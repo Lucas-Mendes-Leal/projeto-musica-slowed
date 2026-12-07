@@ -22,10 +22,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Escrever testes unitários completos com `Vitest` e validar `tsc --noEmit`.
 
 ### Etapa 1.2 — Motor de Áudio (`apps/extension/src/audio`)
-- [ ] Implementar gerador procedural de *Impulse Response* estéreo para `room`, `hall`, `cathedral` e `dream` (sem arquivos externos protegidos).
-- [ ] Implementar grafo *Web Audio API* (`audioGraph.ts`) com EQ 3 bandas, filtro *low-pass* anti-chiado, Dry/Wet para reverb, rotação 8D opcional (`StereoPannerNode` + LFO), bypass limpo e `DynamicsCompressorNode` como limiter.
-- [ ] Implementar `wavEncoder.ts` e `offlineRenderer.ts` (`OfflineAudioContext` com normalização `-1 dBTP`).
-- [ ] Escrever testes unitários para cálculo de parâmetros, geração de IR, codificação de cabeçalho WAV e limites do motor.
+- [x] Implementar gerador procedural de *Impulse Response* estéreo para `room`, `hall`, `cathedral` e `dream` (sem arquivos externos protegidos).
+- [x] Implementar grafo *Web Audio API* (`audioGraph.ts`) com EQ 3 bandas, filtro *low-pass* anti-chiado, Dry/Wet para reverb, rotação 8D opcional (`StereoPannerNode` + LFO), bypass limpo e `DynamicsCompressorNode` como limiter.
+- [x] Implementar `wavEncoder.ts` e `offlineRenderer.ts` (`OfflineAudioContext` com normalização `-1 dBTP`).
+- [x] Escrever testes unitários para cálculo de parâmetros, geração de IR, codificação de cabeçalho WAV e limites do motor.
 
 ### Etapa 1.3 — Integração ao Vivo no YouTube e YouTube Music (`content/` e `background/`)
 - [ ] Configurar `manifest.config.ts` (Manifest V3 com `storage`, `activeTab` e host permissions restritas a `youtube.com` e `music.youtube.com`).
