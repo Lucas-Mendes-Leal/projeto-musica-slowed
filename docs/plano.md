@@ -16,10 +16,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ## Fase 1 — V1: Extensão Chrome / Edge (MV3) + Aba Arquivo Local
 
 ### Etapa 1.1 — Setup do Monorepo e Pacote Compartilhado (`packages/audio-presets`)
-- [ ] Inicializar `package.json` raiz com `npm workspaces` (`packages/audio-presets`, `apps/extension`).
-- [ ] Criar tipos (`PresetId`, `ReverbRoomType`, `AudioSettings`, `AutoBpmRecommendation`), catálogo dos 8 presets oficiais, `clampAudioSettings()` e `computeAutoSettings()`.
-- [ ] Criar serialização e validação de JSON (`serializePresetJson` / `parsePresetJson`) para ponte futura com a V2.
-- [ ] Escrever testes unitários completos com `Vitest` e validar `tsc --noEmit`.
+- [x] Inicializar `package.json` raiz com `npm workspaces` (`packages/*` configurado; `apps/extension` será adicionado na Etapa 1.2).
+- [x] Criar tipos (`PresetId`, `ReverbRoomType`, `AudioSettings`, `AutoBpmRecommendation`), catálogo dos 8 presets oficiais, `clampAudioSettings()` e `computeAutoSettings()`.
+- [x] Criar serialização e validação de JSON (`serializePresetJson` / `parsePresetJson`) para ponte futura com a V2.
+- [x] Escrever testes unitários completos com `Vitest` e validar `tsc --noEmit`.
 
 ### Etapa 1.2 — Motor de Áudio (`apps/extension/src/audio`)
 - [ ] Implementar gerador procedural de *Impulse Response* estéreo para `room`, `hall`, `cathedral` e `dream` (sem arquivos externos protegidos).

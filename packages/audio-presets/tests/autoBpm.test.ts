@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AUDIO_LIMITS,
+  DEFAULT_AUDIO_SETTINGS,
+  clampAudioSettings,
+  computeAutoSettings,
+} from '../src/index.js';
+
+describe('clampAudioSettings', () => {
+  it('limita valores abaixo e acima dos limites seguros', () => {
+    const result = clampAudioSettings({
+      presetId: 'nightcore',
+      enabled: true,
+      speed: 2.8,
+      pitchSemitones: -20,
+      reverbRoom: 'hall',
+      reverbWet: 1.5,
+      bassBoostDb: 25,
+      midGainDb: -12,
+      trebleGainDb: 18,
+      lowPassHz: 500,
+      pan8dEnabled: true,
+      pan8dRateHz: 2.0,
+    });
+
+    expect(result.speed).toBe(AUDIO_LIMITS.speed.max);
+    expect(result.pitchSemitones).toBe(AUDIO_LIMITS.pitchSemitones.min);
+    expect(result.reverbWet).toBe(AUDIO_LIMITS.reverbWet.max);
+    expect(result.bassBoostDb).toBe(AUDIO_LIMITS.bassBoostDb.max);
+    expect(result.midGainDb).toBe(AUDIO_LIMITS.midGainDb.min);
+    expect(result.trebleGainDb).toBe(AUDIO_LIMITS.trebleGainDb.max);
+    expect(result.lowPassHz).toBe(AUDIO_LIMITS.lowPassHz.min);
+    expect(result.pan8dRateHz).toBe(AUDIO_LIMITS.pan8dRateHz.max);
+  });
+
+  it('trata NaN e Infinity com fallback seguro e zera reverbWet quando reverbRoom e none', () => {
+    const result = clampAudioSettings({
+      speed: Number.NaN,
+      reverbRoom: 'none',
+      reverbWet: 0.65,
+      bassBoostDb: Number.POSITIVE_INFINITY,
+      lowPassHz: Number.NEGATIVE_INFINITY,
+    });
+
+    expect(result.speed).toBe(DEFAULT_AUDIO_SETTINGS.speed);
+    expect(result.reverbRoom).toBe('none');
+    expect(result.reverbWet).toBe(0);
+    expect(result.bassBoostDb).toBe(DEFAULT_AUDIO_SETTINGS.bassBoostDb);
+    expect(result.lowPassHz).toBe(DEFAULT_AUDIO_SETTINGS.lowPassHz);
+  });
+
+  it('usa defaults seguros quando presetId ou reverbRoom invalidos chegam em runtime', () => {
+    const result = clampAudioSettings({
+      presetId: 'invalido' as never,
+      reverbRoom: 'estadio' as never,
+      reverbWet: 0.4,
+    });
+
+    expect(result.presetId).toBe('normal');
+    expect(result.reverbRoom).toBe('none');
+    expect(result.reverbWet).toBe(0);
+  });
+});
+
+describe('computeAutoSettings', () => {
+  it('faz fallback seguro quando BPM e nulo, NaN ou fora de [40, 240]', () => {
+    for (const invalidBpm of [null, Number.NaN, 25, 290]) {
+      const rec = computeAutoSettings('slowed-reverb', invalidBpm);
+      expect(rec.detectedBpm).toBeNull();
+      expect(rec.recommendedSpeed).toBe(0.85);
+      expect(rec.settings.speed).toBe(0.85);
+      expect(rec.clamped).toBe(false);
+      expect(rec.explanation).toContain('0.85x');
+    }
+  });
+
+  it('mantem nightcore monotônico por BPM, nunca passa de 1.35x e aplica filtro anti-chiado', () => {
+    const slowTrack = computeAutoSettings('nightcore', 80);
+    const midTrack = computeAutoSettings('nightcore', 115);
+    const fastTrack = computeAutoSettings('nightcore', 150);
+
+    expect(slowTrack.recommendedSpeed).toBeGreaterThan(midTrack.recommendedSpeed);
+    expect(midTrack.recommendedSpeed).toBeGreaterThan(fastTrack.recommendedSpeed);
+
+    expect(slowTrack.recommendedSpeed).toBeLessThanOrEqual(1.35);
+    expect(slowTrack.clamped).toBe(true);
+    expect(midTrack.clamped).toBe(false);
+    expect(fastTrack.clamped).toBe(true);
+
+    expect(slowTrack.settings.lowPassHz).toBeGreaterThanOrEqual(15000);
+    expect(slowTrack.settings.lowPassHz).toBeLessThanOrEqual(17000);
+    expect(slowTrack.explanation).toContain('anti-chiado');
+  });
+
+  it('calibra sped-up de forma monotônica entre músicas lentas e rápidas', () => {
+    const slowTrack = computeAutoSettings('sped-up', 80);
+    const midTrack = computeAutoSettings('sped-up', 118);
+    const fastTrack = computeAutoSettings('sped-up', 155);
+
+    expect(slowTrack.recommendedSpeed).toBeGreaterThan(midTrack.recommendedSpeed);
+    expect(midTrack.recommendedSpeed).toBeGreaterThan(fastTrack.recommendedSpeed);
+    expect(slowTrack.settings.lowPassHz).toBeLessThanOrEqual(17000);
+  });
+
+  it('desacelera menos musicas lentas e modera reverb em slowed-reverb', () => {
+    const slowTrack = computeAutoSettings('slowed-reverb', 70);
+    const midTrack = computeAutoSettings('slowed-reverb', 110);
+    const fastTrack = computeAutoSettings('slowed-reverb', 145);
+
+    expect(slowTrack.recommendedSpeed).toBeGreaterThan(midTrack.recommendedSpeed);
+    expect(midTrack.recommendedSpeed).toBeGreaterThan(fastTrack.recommendedSpeed);
+    expect(slowTrack.settings.reverbWet).toBeLessThan(0.32);
+    expect(slowTrack.settings.reverbWet).toBe(0.28);
+    expect(slowTrack.explanation).toContain('Eco Salão moderado');
+  });
+
+  it('mantem comportamento monotônico para ultra-slowed, daycore e lofi', () => {
+    for (const presetId of ['ultra-slowed', 'daycore', 'lofi'] as const) {
+      const slow = computeAutoSettings(presetId, 75);
+      const fast = computeAutoSettings(presetId, 145);
+      expect(slow.recommendedSpeed).toBeGreaterThan(fast.recommendedSpeed);
+      expect(slow.targetBpm).toBe(Math.round(75 * slow.recommendedSpeed));
+      expect(fast.targetBpm).toBe(Math.round(145 * fast.recommendedSpeed));
+    }
+  });
+
+  it('preserva 1.0x em normal e 8d-audio (pan8dEnabled ativo)', () => {
+    const normal = computeAutoSettings('normal', 120);
+    expect(normal.recommendedSpeed).toBe(1);
+    expect(normal.settings.enabled).toBe(false);
+    expect(normal.targetBpm).toBe(120);
+
+    const audio8d = computeAutoSettings('8d-audio', 128);
+    expect(audio8d.recommendedSpeed).toBe(1);
+    expect(audio8d.settings.pan8dEnabled).toBe(true);
+    expect(audio8d.settings.reverbRoom).toBe('dream');
+    expect(audio8d.targetBpm).toBe(128);
+  });
+});

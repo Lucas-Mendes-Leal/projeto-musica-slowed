@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slowcore.local/schemas/audio-settings.schema.json",
+  "title": "SlowCore Studio Preset Export Envelope",
+  "description": "Contrato compartilhado de presets e configuracoes de audio entre a Extensao (V1) e o Estudio Web Local (V2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "app", "exportedAt", "presets"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "app": {
+      "type": "string",
+      "const": "slowcore-studio"
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "presets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/CustomPreset"
+      }
+    }
+  },
+  "$defs": {
+    "PresetId": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "slowed-reverb",
+        "ultra-slowed",
+        "nightcore",
+        "sped-up",
+        "daycore",
+        "lofi",
+        "8d-audio",
+        "custom"
+      ]
+    },
+    "ReverbRoomType": {
+      "type": "string",
+      "enum": ["none", "room", "hall", "cathedral", "dream"]
+    },
+    "AudioSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "presetId",
+        "enabled",
+        "speed",
+        "preservePitch",
+        "pitchSemitones",
+        "reverbRoom",
+        "reverbWet",
+        "bassBoostDb",
+        "midGainDb",
+        "trebleGainDb",
+        "lowPassHz",
+        "pan8dEnabled",
+        "pan8dRateHz"
+      ],
+      "properties": {
+        "presetId": {
+          "$ref": "#/$defs/PresetId"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5
+        },
+        "preservePitch": {
+          "type": "boolean"
+        },
+        "pitchSemitones": {
+          "type": "number",
+          "minimum": -7,
+          "maximum": 7
+        },
+        "reverbRoom": {
+          "$ref": "#/$defs/ReverbRoomType"
+        },
+        "reverbWet": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.8
+        },
+        "bassBoostDb": {
+          "type": "number",
+          "minimum": -6,
+          "maximum": 10
+        },
+        "midGainDb": {
+          "type": "number",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "trebleGainDb": {
+          "type": "number",
+          "minimum": -6,
+          "maximum": 6
+        },
+        "lowPassHz": {
+          "type": "number",
+          "minimum": 2500,
+          "maximum": 20000
+        },
+        "pan8dEnabled": {
+          "type": "boolean"
+        },
+        "pan8dRateHz": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.4
+        }
+      }
+    },
+    "CustomPreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "createdAt", "settings"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "settings": {
+          "$ref": "#/$defs/AudioSettings"
+        }
+      }
+    }
+  }
+}
