@@ -6,7 +6,7 @@ import {
   type CustomPreset,
   type OfficialPresetId,
 } from '@slowcore/audio-presets';
-import { Info, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import type {
   BackgroundMessage,
   ExtensionStorageState,
@@ -43,7 +43,6 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [localInfoBanner, setLocalInfoBanner] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,35 +215,12 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
         settings={currentSettings}
         busy={busy}
         onTogglePower={handleTogglePower}
-        onOpenLocalFile={() => setLocalInfoBanner(true)}
+        onOpenLocalFile={() => {
+          bridge.openLocalStudio?.();
+        }}
       />
 
       <main className="space-y-3.5 p-4">
-        {localInfoBanner && (
-          <div
-            role="status"
-            className="flex items-start justify-between gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100"
-          >
-            <div className="flex items-start gap-2">
-              <Info
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300"
-                aria-hidden="true"
-              />
-              <span>
-                A aba <strong>Arquivo Local</strong> (MP3, WAV e FLAC com
-                Auto-BPM) entra na próxima etapa (1.5).
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLocalInfoBanner(false)}
-              aria-label="Fechar aviso"
-              className="rounded p-0.5 text-cyan-200 hover:bg-cyan-500/20"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
 
         {errorMessage && (
           <div

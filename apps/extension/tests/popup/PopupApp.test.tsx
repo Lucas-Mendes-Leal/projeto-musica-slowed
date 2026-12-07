@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   OFFICIAL_PRESETS,
   clampAudioSettings,
@@ -22,6 +22,7 @@ function createMockBridge(options?: {
   customPresets?: CustomPreset[];
 }) {
   const sentMessages: BackgroundMessage[] = [];
+  const openLocalStudio = vi.fn();
   const supported = options?.supported ?? true;
 
   let state: ExtensionStorageState = {
@@ -149,9 +150,10 @@ function createMockBridge(options?: {
           return { state, tabStatus };
       }
     },
+    openLocalStudio,
   };
 
-  return { bridge, sentMessages };
+  return { bridge, sentMessages, openLocalStudio };
 }
 
 function escapeRegExp(value: string): string {
@@ -339,14 +341,12 @@ describe('Popup App', () => {
     expect(customSetCalls.length).toBeGreaterThanOrEqual(3);
   });
 
-  it('exibe aviso honesto sobre a Etapa 1.5 ao clicar em Arquivo local', async () => {
+  it('chama openLocalStudio ao clicar em Arquivo local', async () => {
     const user = userEvent.setup();
-    const { bridge } = createMockBridge();
+    const { bridge, openLocalStudio } = createMockBridge();
     render(<App bridge={bridge} />);
 
     await user.click(await screen.findByRole('button', { name: /Arquivo local/i }));
-    expect(
-      screen.getByText(/entra na próxima etapa \(1\.5\)/i),
-    ).toBeInTheDocument();
+    expect(openLocalStudio).toHaveBeenCalledTimes(1);
   });
 });

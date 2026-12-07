@@ -1,6 +1,6 @@
 # Design da Interface — SlowCore Studio
 
-> **Status:** Tela 1 (Popup `~380 px`) implementada na Etapa 1.4 para conferência visual do usuário; Tela 2 (**Arquivo Local**) permanece em rascunho para revisão antes da Etapa 1.5.
+> **Status:** Telas 1 (**Popup `~380 px`**) e 2 (**Aba Arquivo Local**) da V1 implementadas nas Etapas 1.4 e 1.5; revisão final nas larguras previstas e conferência visual no Chrome ocorrem na Etapa 1.6.
 
 ---
 

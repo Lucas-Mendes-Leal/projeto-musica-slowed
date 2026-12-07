@@ -1,0 +1,572 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import {
+  AUDIO_LIMITS,
+  clampAudioSettings,
+  computeAutoSettings,
+  getPresetById,
+  type AudioSettings,
+  type OfficialPresetId,
+  type PresetId,
+} from '@slowcore/audio-presets';
+import {
+  ArrowLeftRight,
+  AudioLines,
+  CheckCircle2,
+  Download,
+  FileAudio,
+  Pause,
+  Play,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
+import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
+import { chromePopupBridge, type PopupBridge } from '../popup/api';
+import { ManualControls } from '../popup/components/ManualControls';
+import { PresetGrid } from '../popup/components/PresetGrid';
+import {
+  createBrowserLocalStudioAdapter,
+  type LocalPlayerController,
+  type LocalPlayerState,
+  type LocalStudioAudioAdapter,
+} from './localPlayer';
+import { PresetJsonTools } from './components/PresetJsonTools';
+import { WaveformView } from './components/WaveformView';
+
+interface LocalStudioAppProps {
+  readonly audioAdapter?: LocalStudioAudioAdapter;
+  readonly bridge?: PopupBridge;
+}
+
+type ProcessingMode = 'auto' | 'manual';
+
+export function buildExportFilename(
+  originalName: string,
+  presetId: PresetId,
+): string {
+  const base = originalName
+    .replace(/\.[^.]+$/, '')
+    .trim()
+    .replace(/[<>:"/\\|?*]+/g, '-')
+    .replace(/\s+/g, '-');
+  const safeBase = base.length > 0 ? base : 'musica';
+  return `${safeBase}-${presetId}.wav`;
+}
+
+export function LocalStudioApp({
+  audioAdapter: providedAdapter,
+  bridge = chromePopupBridge,
+}: LocalStudioAppProps) {
+  const adapter = useMemo(
+    () => providedAdapter ?? createBrowserLocalStudioAdapter(),
+    [providedAdapter],
+  );
+  const playerRef = useRef<LocalPlayerController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
+  const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
+  const [detectedBpm, setDetectedBpm] = useState<number | null>(null);
+  const [effectiveBpm, setEffectiveBpm] = useState<number | null>(null);
+  const [bpmInput, setBpmInput] = useState<string>('');
+
+  const [mode, setMode] = useState<ProcessingMode>('auto');
+  const [selectedAutoPreset, setSelectedAutoPreset] =
+    useState<OfficialPresetId>('slowed-reverb');
+  const [manualSettings, setManualSettings] = useState<AudioSettings>(
+    getPresetById('slowed-reverb').settings,
+  );
+
+  const [playerState, setPlayerState] = useState<LocalPlayerState>({
+    isPlaying: false,
+    currentTime: 0,
+    duration: 0,
+    compareOriginal: false,
+  });
+
+  const [dragActive, setDragActive] = useState(false);
+  const [decoding, setDecoding] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+
+  const autoRecommendation = useMemo(
+    () => computeAutoSettings(selectedAutoPreset, effectiveBpm),
+    [selectedAutoPreset, effectiveBpm],
+  );
+
+  const activeSettings: AudioSettings =
+    mode === 'auto' ? autoRecommendation.settings : manualSettings;
+
+  const estimatedOutputDuration = useMemo(() => {
+    if (!audioBuffer) return 0;
+    return calculateRenderedFrameCount(
+      audioBuffer.length,
+      audioBuffer.sampleRate,
+      activeSettings,
+    ).durationSeconds;
+  }, [audioBuffer, activeSettings]);
+
+  useEffect(() => {
+    const player = adapter.createPlayer();
+    playerRef.current = player;
+    const unsubscribe = player.onStateChange((next) => {
+      setPlayerState(next);
+    });
+    return () => {
+      unsubscribe();
+      player.dispose();
+      playerRef.current = null;
+    };
+  }, [adapter]);
+
+  useEffect(() => {
+    playerRef.current?.applySettings(activeSettings);
+  }, [activeSettings]);
+
+  async function loadAudioFile(file: File): Promise<void> {
+    setDecoding(true);
+    setLoadError(null);
+    setExportStatus(null);
+    try {
+      const decoded = await adapter.decodeAudioFile(file);
+      const bpmResult = adapter.estimateBpm(decoded);
+      const peaks = adapter.extractWaveform(decoded, 100);
+
+      setFileName(file.name);
+      setAudioBuffer(decoded);
+      setWaveformPeaks(peaks);
+      setDetectedBpm(bpmResult.bpm);
+      setEffectiveBpm(bpmResult.bpm);
+      setBpmInput(bpmResult.bpm !== null ? String(bpmResult.bpm) : '');
+
+      const player = playerRef.current;
+      if (player) {
+        player.loadBuffer(decoded);
+        player.setCompareOriginal(false);
+      }
+    } catch {
+      setLoadError(
+        'Não foi possível abrir este arquivo de áudio. Verifique se é um MP3, WAV ou FLAC válido.',
+      );
+    } finally {
+      setDecoding(false);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) {
+      void loadAudioFile(file);
+    }
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragActive(false);
+    const file = event.dataTransfer.files[0];
+    if (file) {
+      void loadAudioFile(file);
+    }
+  }
+
+  function handleBpmFactor(factor: 0.5 | 2) {
+    const baseBpm = effectiveBpm ?? 120;
+    const nextBpm = adjustBpmHalfDouble(baseBpm, factor);
+    setEffectiveBpm(nextBpm);
+    setBpmInput(String(nextBpm));
+  }
+
+  function handleManualBpmInput(rawValue: string) {
+    setBpmInput(rawValue);
+    const parsed = Number(rawValue);
+    if (
+      Number.isFinite(parsed) &&
+      parsed >= AUDIO_LIMITS.bpm.min &&
+      parsed <= AUDIO_LIMITS.bpm.max
+    ) {
+      setEffectiveBpm(Math.round(parsed));
+    }
+  }
+
+  function handleSelectPreset(presetId: OfficialPresetId) {
+    setExportStatus(null);
+    setSelectedAutoPreset(presetId);
+    if (presetId === 'normal') {
+      setMode('manual');
+      setManualSettings(getPresetById('normal').settings);
+      return;
+    }
+    if (mode === 'manual') {
+      setManualSettings(getPresetById(presetId).settings);
+    }
+  }
+
+  function handleManualControlChange(patch: Partial<AudioSettings>) {
+    setExportStatus(null);
+    const base = activeSettings;
+    setMode('manual');
+    setManualSettings(
+      clampAudioSettings({
+        ...base,
+        ...patch,
+        presetId: 'custom',
+        enabled: true,
+      }),
+    );
+  }
+
+  function handleResetManual() {
+    setMode('manual');
+    setManualSettings(getPresetById('normal').settings);
+  }
+
+  function handleModeSwitch(nextMode: ProcessingMode) {
+    setExportStatus(null);
+    if (nextMode === 'auto') {
+      if (selectedAutoPreset === 'normal') {
+        setSelectedAutoPreset('slowed-reverb');
+      }
+      setMode('auto');
+    } else {
+      setManualSettings(activeSettings);
+      setMode('manual');
+    }
+  }
+
+  function handleTogglePlay() {
+    const player = playerRef.current;
+    if (!player || !audioBuffer) return;
+    if (playerState.isPlaying) {
+      player.pause();
+    } else {
+      void player.play();
+    }
+  }
+
+  function handleToggleCompare() {
+    const player = playerRef.current;
+    if (!player) return;
+    player.setCompareOriginal(!playerState.compareOriginal);
+  }
+
+  async function handleExportWav() {
+    if (!audioBuffer || !fileName) return;
+    setExporting(true);
+    setExportStatus(null);
+    setLoadError(null);
+    try {
+      const result = await adapter.exportWav(audioBuffer, activeSettings);
+      const outputName = buildExportFilename(fileName, activeSettings.presetId);
+      adapter.downloadWav(result.wavBuffer, outputName);
+      setExportStatus(
+        `Arquivo "${outputName}" baixado com sucesso (${Math.round(result.durationSeconds)} s · normalizado em -1 dBTP).`,
+      );
+    } catch {
+      setLoadError('Não foi possível exportar o áudio transformado agora.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-studio-bg text-gray-100">
+      <header className="border-b border-studio-border bg-studio-card/90">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
+              <AudioLines className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight text-gray-100 sm:text-lg">
+                SlowCore Studio · Arquivo Local
+              </h1>
+              <p className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>100% no seu PC — nenhum arquivo sai do navegador</span>
+              </p>
+            </div>
+          </div>
+
+          <PresetJsonTools bridge={bridge} />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+        {loadError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          >
+            {loadError}
+          </div>
+        )}
+
+        {/* Dropzone ou painel da faixa */}
+        {!audioBuffer ? (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={handleDrop}
+            className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition ${
+              dragActive
+                ? 'border-violet-400 bg-violet-500/10'
+                : 'border-studio-border bg-studio-card/70 hover:border-violet-500/60'
+            }`}
+          >
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-violet-500/15 text-violet-300">
+              <Upload className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <p className="text-sm font-semibold text-gray-100 sm:text-base">
+              Arraste sua música (.mp3, .wav, .flac) aqui
+            </p>
+            <p className="mt-1 text-xs text-gray-400">
+              Detectamos o ritmo (BPM) e aplicamos Slowed + Reverb, Nightcore ou
+              Sped Up localmente.
+            </p>
+            <button
+              type="button"
+              disabled={decoding}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+            >
+              <FileAudio className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {decoding ? 'Analisando áudio...' : 'Escolher arquivo do PC'}
+              </span>
+            </button>
+          </div>
+        ) : (
+          <section className="space-y-4 rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <FileAudio
+                    className="h-4 w-4 shrink-0 text-violet-300"
+                    aria-hidden="true"
+                  />
+                  <h2
+                    className="truncate text-sm font-semibold text-gray-100 sm:text-base"
+                    title={fileName ?? undefined}
+                  >
+                    {fileName}
+                  </h2>
+                </div>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  Taxa: {(audioBuffer.sampleRate / 1000).toFixed(1)} kHz ·{' '}
+                  {audioBuffer.numberOfChannels} canais
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs">
+                  <span className="text-gray-400">Ritmo:</span>
+                  <strong className="text-cyan-200">
+                    {effectiveBpm !== null ? `~${effectiveBpm} BPM` : 'Não detectado'}
+                  </strong>
+                  {detectedBpm !== null && effectiveBpm === detectedBpm && (
+                    <span className="text-[11px] text-gray-500">(auto)</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleBpmFactor(0.5)}
+                    aria-label="Dividir BPM por 2"
+                    className="ml-1 rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white"
+                  >
+                    ÷2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleBpmFactor(2)}
+                    aria-label="Multiplicar BPM por 2"
+                    className="rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white"
+                  >
+                    ×2
+                  </button>
+                  <input
+                    type="number"
+                    min={AUDIO_LIMITS.bpm.min}
+                    max={AUDIO_LIMITS.bpm.max}
+                    value={bpmInput}
+                    onChange={(e) => handleManualBpmInput(e.target.value)}
+                    aria-label="Ajustar BPM manualmente"
+                    placeholder="BPM"
+                    className="ml-1 w-14 rounded border border-studio-border bg-studio-card px-1.5 py-0.5 text-center text-[11px] text-gray-100 focus:border-violet-500 focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={decoding}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white"
+                >
+                  Trocar arquivo
+                </button>
+              </div>
+            </div>
+
+            <WaveformView
+              peaks={waveformPeaks}
+              currentTime={playerState.currentTime}
+              duration={playerState.duration}
+              estimatedOutputDuration={estimatedOutputDuration}
+              onSeek={(secs) => playerRef.current?.seek(secs)}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
+                >
+                  {playerState.isPlaying ? (
+                    <>
+                      <Pause className="h-4 w-4" aria-hidden="true" />
+                      <span>Pausar</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      <span>Tocar</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleCompare}
+                  aria-pressed={playerState.compareOriginal}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                    playerState.compareOriginal
+                      ? 'border-amber-400 bg-amber-500/15 text-amber-100'
+                      : 'border-studio-border bg-studio-bg text-gray-200 hover:border-cyan-400/60'
+                  }`}
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {playerState.compareOriginal
+                      ? 'Comparar A/B: ORIGINAL'
+                      : 'Comparar A/B: COM EFEITO'}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={() => void handleExportWav()}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {exporting
+                    ? 'Renderizando áudio em WAV 16-bit...'
+                    : 'Baixar versão pronta (.WAV)'}
+                </span>
+              </button>
+            </div>
+
+            {exportStatus && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{exportStatus}</span>
+              </div>
+            )}
+          </section>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
+          onChange={handleFileChange}
+          className="hidden"
+          aria-label="Selecionar arquivo de áudio local"
+        />
+
+        {/* Modo Automatico vs Manual + Presets */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            <section className="space-y-3 rounded-2xl border border-studio-border bg-studio-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Modo de processamento
+                </h2>
+
+                <div className="inline-flex rounded-xl border border-studio-border bg-studio-bg p-1 text-xs">
+                  <button
+                    type="button"
+                    aria-pressed={mode === 'auto'}
+                    onClick={() => handleModeSwitch('auto')}
+                    className={`rounded-lg px-3 py-1 font-semibold transition ${
+                      mode === 'auto'
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-300 hover:text-white'
+                    }`}
+                  >
+                    Automático (recomendado)
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={mode === 'manual'}
+                    onClick={() => handleModeSwitch('manual')}
+                    className={`rounded-lg px-3 py-1 font-semibold transition ${
+                      mode === 'manual'
+                        ? 'bg-cyan-600 text-white'
+                        : 'text-gray-300 hover:text-white'
+                    }`}
+                  >
+                    Manual
+                  </button>
+                </div>
+              </div>
+
+              {mode === 'auto' ? (
+                <div className="flex items-start gap-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2.5 text-xs text-violet-100">
+                  <Sparkles
+                    className="mt-0.5 h-4 w-4 shrink-0 text-violet-300"
+                    aria-hidden="true"
+                  />
+                  <p>{autoRecommendation.explanation}</p>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-studio-border bg-studio-bg px-3.5 py-2.5 text-xs text-gray-300">
+                  Modo Manual ativo: os sliders abaixo determinam velocidade,
+                  tom, eco e equalização diretamente.
+                </p>
+              )}
+            </section>
+
+            <div className="rounded-2xl border border-studio-border bg-studio-card/70 p-4">
+              <PresetGrid
+                activeSettings={activeSettings}
+                onSelectPreset={handleSelectPreset}
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <ManualControls
+              settings={activeSettings}
+              onChange={handleManualControlChange}
+              onReset={handleResetManual}
+            />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default LocalStudioApp;

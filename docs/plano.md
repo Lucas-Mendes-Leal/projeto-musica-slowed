@@ -45,10 +45,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Testar componentes críticos no Vitest (conferência visual final no Chrome ao recarregar a extensão).
 
 ### Etapa 1.5 — Aba Arquivo Local (`apps/extension/src/local-studio`)
-- [ ] Implementar carregador de arquivos locais (`.mp3`, `.wav`, `.flac`) via arrastar e soltar, 100% offline.
-- [ ] Implementar `bpmEstimator.ts` (detecção de BPM no browser + ajuste rápido `÷2` / `×2` / manual).
-- [ ] Implementar tela com *waveform* interativa, alternância **Modo Automático** vs. **Manual**, explicação em português simples do cálculo aplicado, botão **A/B (Original vs. Transformado)** e exportação em `.wav`.
-- [ ] Testar estimativa de BPM e renderização offline com sinais sintéticos gerados em teste (sem commitar áudios).
+- [x] Implementar carregador de arquivos locais (`.mp3`, `.wav`, `.flac`) via arrastar e soltar, 100% offline.
+- [x] Implementar `bpmEstimator.ts` (detecção de BPM no browser + ajuste rápido `÷2` / `×2` / manual).
+- [x] Implementar tela com *waveform* interativa, alternância **Modo Automático** vs. **Manual**, explicação em português simples do cálculo aplicado, botão **A/B (Original vs. Transformado)** e exportação em `.wav`.
+- [x] Testar estimativa de BPM e interface da aba Arquivo Local com sinais sintéticos e mocks em Vitest (sem commitar áudios).
 
 ### Etapa 1.6 — Polimento, Empacotamento e Fechamento da V1
 - [ ] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
