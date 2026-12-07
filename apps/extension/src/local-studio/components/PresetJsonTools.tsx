@@ -95,12 +95,12 @@ export function PresetJsonTools({ bridge }: PresetJsonToolsProps) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="flex flex-col items-start gap-1.5 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => void handleExportPresets()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         >
           <Download className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
           <span>Exportar JSON</span>
@@ -109,7 +109,7 @@ export function PresetJsonTools({ bridge }: PresetJsonToolsProps) {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-cyan-400/60 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-cyan-400/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <Upload className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
           <span>Importar JSON</span>

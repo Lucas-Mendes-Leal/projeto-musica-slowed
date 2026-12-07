@@ -12,6 +12,7 @@ interface PresetGridProps {
   readonly activeSettings: AudioSettings;
   readonly onSelectPreset: (presetId: OfficialPresetId) => void;
   readonly disabled?: boolean;
+  readonly columnsClassName?: string;
 }
 
 type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
@@ -75,6 +76,7 @@ export function PresetGrid({
   activeSettings,
   onSelectPreset,
   disabled = false,
+  columnsClassName = 'grid-cols-2',
 }: PresetGridProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
 
@@ -126,7 +128,7 @@ export function PresetGrid({
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${columnsClassName}`}>
         {visiblePresets.map((preset) => {
           const isActive =
             preset.id === 'normal'
@@ -141,14 +143,14 @@ export function PresetGrid({
               aria-pressed={isActive}
               title={preset.description}
               onClick={() => onSelectPreset(preset.id as OfficialPresetId)}
-              className={`group flex flex-col items-start rounded-xl border px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-violet-500 disabled:opacity-50 ${
+              className={`group flex flex-col items-start rounded-xl border px-2.5 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50 ${
                 isActive
                   ? ACTIVE_FAMILY_STYLES[preset.family]
                   : 'border-studio-border bg-studio-card text-gray-200 hover:border-gray-600 hover:bg-[#1C212E]'
               }`}
             >
-              <div className="flex w-full items-center justify-between gap-1.5">
-                <span className="truncate text-xs font-semibold">
+              <div className="flex w-full flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
+                <span className="text-xs font-semibold leading-tight">
                   {preset.shortLabel}
                 </span>
                 {isActive && (

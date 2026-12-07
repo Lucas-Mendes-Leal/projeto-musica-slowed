@@ -11,6 +11,7 @@ interface ManualControlsProps {
   readonly settings: AudioSettings;
   readonly onChange: (patch: Partial<AudioSettings>) => void;
   readonly onReset: () => void;
+  readonly defaultExpanded?: boolean;
 }
 
 const ROOM_LABELS: Record<ReverbRoomType, string> = {
@@ -37,8 +38,9 @@ export function ManualControls({
   settings,
   onChange,
   onReset,
+  defaultExpanded = false,
 }: ManualControlsProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
 
   const reverbPercent = Math.round(settings.reverbWet * 100);
   const saturationPercent = Math.round(settings.saturation * 100);
@@ -59,7 +61,8 @@ export function ManualControls({
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-[#1C212E] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-violet-500"
+        aria-controls="manual-controls-panel"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-[#1C212E] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"
       >
         <div className="flex items-center gap-2">
           <SlidersHorizontal
@@ -84,7 +87,10 @@ export function ManualControls({
       </button>
 
       {expanded && (
-        <div className="space-y-3 border-t border-studio-border px-3 py-3 text-xs">
+        <div
+          id="manual-controls-panel"
+          className="space-y-3 border-t border-studio-border px-3 py-3 text-xs"
+        >
           {/* Velocidade */}
           <div>
             <div className="mb-1 flex items-center justify-between">
@@ -140,7 +146,7 @@ export function ManualControls({
                 id="manual-reverb-room"
                 value={settings.reverbRoom}
                 onChange={(e) => handleRoomChange(e.target.value as ReverbRoomType)}
-                className="w-full rounded-lg border border-studio-border bg-studio-bg px-2 py-1.5 text-xs text-gray-100 focus:border-violet-500 focus:outline-none"
+                className="w-full rounded-lg border border-studio-border bg-studio-bg px-2 py-1.5 text-xs text-gray-100 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
               >
                 {REVERB_ROOM_TYPES.map((room) => (
                   <option key={room} value={room}>
@@ -358,7 +364,7 @@ export function ManualControls({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-[11px] font-medium text-gray-300 transition hover:border-gray-500 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-[11px] font-medium text-gray-300 transition hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Restaurar padrão</span>

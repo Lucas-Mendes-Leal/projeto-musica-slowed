@@ -83,7 +83,9 @@ export function cleanTrackTitle(rawTitle: string): string | null {
 
 export function isYouTubeAdPlaying(doc: Document): boolean {
   return Boolean(
-    doc.querySelector('.html5-video-player.ad-showing, .html5-video-player.ad-interrupting'),
+    doc.querySelector(
+      '.html5-video-player.ad-showing, .html5-video-player.ad-interrupting, .ytp-ad-player-overlay, .ytp-ad-player-overlay-layout',
+    ),
   );
 }
 
@@ -145,6 +147,9 @@ export class YouTubeSessionObserver {
 
     this.win.addEventListener('yt-navigate-finish', this.handleNavigation);
     this.win.addEventListener('popstate', this.handleNavigation);
+    if (typeof this.doc.addEventListener === 'function') {
+      this.doc.addEventListener('fullscreenchange', this.handleNavigation);
+    }
 
     if (typeof MutationObserver === 'function' && this.doc.documentElement) {
       this.mutationObserver = new MutationObserver(() => {
@@ -196,6 +201,9 @@ export class YouTubeSessionObserver {
     this.started = false;
     this.win.removeEventListener('yt-navigate-finish', this.handleNavigation);
     this.win.removeEventListener('popstate', this.handleNavigation);
+    if (typeof this.doc.removeEventListener === 'function') {
+      this.doc.removeEventListener('fullscreenchange', this.handleNavigation);
+    }
 
     if (this.mutationObserver) {
       this.mutationObserver.disconnect();

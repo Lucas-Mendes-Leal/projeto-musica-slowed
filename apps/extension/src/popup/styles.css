@@ -49,6 +49,15 @@ input[type='range'].studio-range:disabled {
   cursor: not-allowed;
 }
 
+input[type='range'].studio-range:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 4px;
+}
+
+input[type='range'].studio-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.45);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
 }

@@ -105,7 +105,11 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
 
   if (loading) {
     return (
-      <div className="flex min-h-[260px] w-[380px] items-center justify-center bg-studio-bg p-6 text-xs text-gray-400">
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-[260px] w-[380px] items-center justify-center bg-studio-bg p-6 text-xs text-gray-400"
+      >
         Carregando controles do SlowCore Studio...
       </div>
     );
@@ -261,7 +265,7 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
         />
       </main>
 
-      <footer className="flex items-center justify-between gap-2 border-t border-studio-border bg-studio-card/60 px-4 py-2 text-[11px] text-gray-400">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-studio-border bg-studio-card/60 px-4 py-2 text-[11px] text-gray-400">
         <span className="inline-flex items-center gap-1">
           <ShieldCheck
             className="h-3.5 w-3.5 text-emerald-400"

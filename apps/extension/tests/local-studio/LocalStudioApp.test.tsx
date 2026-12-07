@@ -262,4 +262,40 @@ describe('LocalStudioApp', () => {
       screen.getByText(/Verifique se é um MP3, WAV ou FLAC válido/i),
     ).toBeInTheDocument();
   });
+
+  it('oferece navegacao por teclado na waveform e painel manual expandido no estudio', async () => {
+    const user = userEvent.setup();
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    const toggleManualBtn = screen.getByRole('button', {
+      name: /Ajuste fino \(Manual\)/i,
+    });
+    expect(toggleManualBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(toggleManualBtn).toHaveAttribute('aria-controls', 'manual-controls-panel');
+    expect(screen.getByLabelText(/Corte de graves/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ambiente' }));
+    expect(screen.getByRole('button', { name: /Lo-Fi Vinil/i })).toBeInTheDocument();
+
+    const fileInput = screen.getByLabelText(/Selecionar arquivo de áudio local/i);
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(['dummy'], 'teclado.mp3', { type: 'audio/mpeg' })],
+      },
+    });
+    await screen.findByText('teclado.mp3');
+
+    const slider = screen.getByRole('slider', { name: /Posição da música/i });
+    expect(slider).toHaveAttribute('aria-valuetext', '00:00 de 03:00');
+
+    slider.focus();
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.keyDown(slider, { key: 'End' });
+    fireEvent.keyDown(slider, { key: 'Home' });
+
+    expect(mockPlayer.seek).toHaveBeenNthCalledWith(1, 5);
+    expect(mockPlayer.seek).toHaveBeenNthCalledWith(2, 180);
+    expect(mockPlayer.seek).toHaveBeenNthCalledWith(3, 0);
+  });
 });

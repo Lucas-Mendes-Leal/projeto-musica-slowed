@@ -5,7 +5,13 @@ export default defineManifest({
   name: 'SlowCore Studio',
   version: '0.1.0',
   description:
-    'Transforme músicas no YouTube e YouTube Music em Slowed + Reverb, Nightcore e Sped Up ao vivo, 100% local.',
+    'Transforme músicas no YouTube, YouTube Music e arquivos locais em Slowed + Reverb, Nightcore, Sped Up e Lo-Fi, 100% local.',
+  icons: {
+    16: 'icons/icon-16.png',
+    32: 'icons/icon-32.png',
+    48: 'icons/icon-48.png',
+    128: 'icons/icon-128.png',
+  },
   permissions: ['storage', 'activeTab'],
   host_permissions: ['https://www.youtube.com/*', 'https://music.youtube.com/*'],
   background: {
@@ -22,6 +28,11 @@ export default defineManifest({
   action: {
     default_title: 'SlowCore Studio',
     default_popup: 'src/popup/index.html',
+    default_icon: {
+      16: 'icons/icon-16.png',
+      32: 'icons/icon-32.png',
+      48: 'icons/icon-48.png',
+    },
   },
   commands: {
     'toggle-effect': {

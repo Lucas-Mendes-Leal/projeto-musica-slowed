@@ -67,6 +67,13 @@ describe('youtubeObserver helpers', () => {
     expect(isYouTubeAdPlaying(fakeDocWithAd)).toBe(true);
     expect(findPrimaryVideoElement(fakeDocWithAd)).toBe(fakeVideo);
 
+    const fakeDocWithOverlayAd = {
+      querySelector: vi.fn((selector: string) =>
+        selector.includes('ytp-ad-player-overlay') ? {} : null,
+      ),
+    } as unknown as Document;
+    expect(isYouTubeAdPlaying(fakeDocWithOverlayAd)).toBe(true);
+
     const fakeDocClean = {
       querySelector: vi.fn(() => null),
     } as unknown as Document;
@@ -75,6 +82,61 @@ describe('youtubeObserver helpers', () => {
 });
 
 describe('YouTubeSessionObserver', () => {
+  it('reavalia estado em eventos fullscreenchange e remove listener ao parar', async () => {
+    const docListeners = new Map<string, Set<() => void>>();
+    const firstVideo = { tagName: 'VIDEO', id: 'v1' } as unknown as HTMLVideoElement;
+    const fullscreenVideo = { tagName: 'VIDEO', id: 'v2' } as unknown as HTMLVideoElement;
+    let activeVideo = firstVideo;
+
+    const fakeWin = {
+      location: { href: 'https://www.youtube.com/watch?v=fs123' },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as Window;
+
+    const fakeDoc = {
+      title: 'Faixa Tela Cheia - YouTube',
+      documentElement: null,
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = docListeners.get(type);
+        if (!set) {
+          set = new Set();
+          docListeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        docListeners.get(type)?.delete(cb);
+      }),
+      querySelector: vi.fn((selector: string) =>
+        selector.includes('#movie_player') ? activeVideo : null,
+      ),
+    } as unknown as Document;
+
+    const videos: Array<HTMLVideoElement | null> = [];
+    const observer = new YouTubeSessionObserver({
+      doc: fakeDoc,
+      win: fakeWin,
+      onStateChange(snapshot) {
+        videos.push(snapshot.videoElement);
+      },
+    });
+
+    observer.start();
+    expect(videos).toEqual([firstVideo]);
+    expect(docListeners.get('fullscreenchange')?.size).toBe(1);
+
+    activeVideo = fullscreenVideo;
+    for (const cb of docListeners.get('fullscreenchange') ?? []) {
+      cb();
+    }
+    await Promise.resolve();
+    expect(videos).toEqual([firstVideo, fullscreenVideo]);
+
+    observer.stop();
+    expect(docListeners.get('fullscreenchange')?.size ?? 0).toBe(0);
+  });
+
   it('emite snapshots apenas quando ha mudanca e atualiza em navegacao SPA', () => {
     const winListeners = new Map<string, Set<() => void>>();
     let currentHref = 'https://www.youtube.com/watch?v=videoA';

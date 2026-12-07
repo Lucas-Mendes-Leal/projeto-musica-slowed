@@ -334,7 +334,7 @@ export function LocalStudioApp({
               type="button"
               disabled={decoding}
               onClick={() => fileInputRef.current?.click()}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
             >
               <FileAudio className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -365,7 +365,7 @@ export function LocalStudioApp({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs">
                   <span className="text-gray-400">Ritmo:</span>
                   <strong className="text-cyan-200">
                     {effectiveBpm !== null ? `~${effectiveBpm} BPM` : 'Não detectado'}
@@ -377,7 +377,7 @@ export function LocalStudioApp({
                     type="button"
                     onClick={() => handleBpmFactor(0.5)}
                     aria-label="Dividir BPM por 2"
-                    className="ml-1 rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white"
+                    className="ml-1 rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                   >
                     ÷2
                   </button>
@@ -385,7 +385,7 @@ export function LocalStudioApp({
                     type="button"
                     onClick={() => handleBpmFactor(2)}
                     aria-label="Multiplicar BPM por 2"
-                    className="rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white"
+                    className="rounded border border-studio-border px-1.5 py-0.5 text-[11px] font-semibold text-gray-200 hover:border-violet-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                   >
                     ×2
                   </button>
@@ -397,7 +397,7 @@ export function LocalStudioApp({
                     onChange={(e) => handleManualBpmInput(e.target.value)}
                     aria-label="Ajustar BPM manualmente"
                     placeholder="BPM"
-                    className="ml-1 w-14 rounded border border-studio-border bg-studio-card px-1.5 py-0.5 text-center text-[11px] text-gray-100 focus:border-violet-500 focus:outline-none"
+                    className="ml-1 w-14 rounded border border-studio-border bg-studio-card px-1.5 py-0.5 text-center text-[11px] text-gray-100 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
                   />
                 </div>
 
@@ -405,7 +405,7 @@ export function LocalStudioApp({
                   type="button"
                   disabled={decoding}
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white"
+                  className="rounded-xl border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
                   Trocar arquivo
                 </button>
@@ -425,7 +425,7 @@ export function LocalStudioApp({
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500"
+                  className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
                   {playerState.isPlaying ? (
                     <>
@@ -444,7 +444,7 @@ export function LocalStudioApp({
                   type="button"
                   onClick={handleToggleCompare}
                   aria-pressed={playerState.compareOriginal}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                     playerState.compareOriginal
                       ? 'border-amber-400 bg-amber-500/15 text-amber-100'
                       : 'border-studio-border bg-studio-bg text-gray-200 hover:border-cyan-400/60'
@@ -463,7 +463,7 @@ export function LocalStudioApp({
                 type="button"
                 disabled={exporting}
                 onClick={() => void handleExportWav()}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-50 sm:w-auto"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -504,12 +504,12 @@ export function LocalStudioApp({
                   Modo de processamento
                 </h2>
 
-                <div className="inline-flex rounded-xl border border-studio-border bg-studio-bg p-1 text-xs">
+                <div className="inline-flex max-w-full flex-wrap rounded-xl border border-studio-border bg-studio-bg p-1 text-xs">
                   <button
                     type="button"
                     aria-pressed={mode === 'auto'}
                     onClick={() => handleModeSwitch('auto')}
-                    className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                       mode === 'auto'
                         ? 'bg-violet-600 text-white'
                         : 'text-gray-300 hover:text-white'
@@ -521,7 +521,7 @@ export function LocalStudioApp({
                     type="button"
                     aria-pressed={mode === 'manual'}
                     onClick={() => handleModeSwitch('manual')}
-                    className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                       mode === 'manual'
                         ? 'bg-cyan-600 text-white'
                         : 'text-gray-300 hover:text-white'
@@ -552,6 +552,7 @@ export function LocalStudioApp({
               <PresetGrid
                 activeSettings={activeSettings}
                 onSelectPreset={handleSelectPreset}
+                columnsClassName="grid-cols-2 sm:grid-cols-3"
               />
             </div>
           </div>
@@ -561,10 +562,24 @@ export function LocalStudioApp({
               settings={activeSettings}
               onChange={handleManualControlChange}
               onReset={handleResetManual}
+              defaultExpanded={true}
             />
           </div>
         </div>
       </main>
+
+      <footer className="mt-8 border-t border-studio-border bg-studio-card/60">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-gray-400 sm:px-6">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck
+              className="h-3.5 w-3.5 shrink-0 text-emerald-400"
+              aria-hidden="true"
+            />
+            <span>Proteção contra estouro e normalização (-1 dBTP) ativas</span>
+          </span>
+          <span>Processamento offline no navegador · Sem envio para servidores</span>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.0.0-planning` (Fase 0 — Planejamento, governança e arquitetura concluídos)
+> **Status atual:** V1 MVP pronta para teste local (Etapa 1.6 concluída; tag `v0.1.0-mvp` aguardando confirmação final).
 
 ---
 
@@ -27,6 +27,34 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
   - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
   - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, acústica ou remix com modelos musicais open-source locais na RTX 3060).
   - Suporte na extensão para SoundCloud, Bandcamp e players HTML5 padrão.
+
+---
+
+## Como instalar e usar a V1 localmente (Chrome / Edge)
+
+### Pré-requisitos
+- [Node.js](https://nodejs.org/) **20+** e `npm` instalados.
+
+### 1. Clonar e compilar os pacotes
+```bash
+git clone https://github.com/Lucas-Mendes-Leal/projeto-musica-slowed.git
+cd projeto-musica-slowed
+npm install
+npm run build
+```
+> Para rodar build, checagem de tipos e todos os testes automatizados juntos, execute `npm run check`.
+
+### 2. Carregar a extensão no navegador
+1. Abra `chrome://extensions` (Google Chrome) ou `edge://extensions` (Microsoft Edge).
+2. Ative a opção **Modo do desenvolvedor** (*Developer mode*).
+3. Clique em **Carregar sem compactação** (*Load unpacked*).
+4. Selecione a pasta **`apps/extension/dist`** dentro do repositório.
+
+### 3. Como usar no dia a dia
+- **Ao vivo no YouTube e YouTube Music:** abra uma faixa, clique no ícone do **SlowCore Studio** na barra do navegador e escolha um dos **13 presets** ou ajuste manualmente os controles.
+  - **Atalhos padrão:** `Alt+Shift+S` liga/desliga o efeito; `Alt+Shift+N` alterna rápido entre *Slowed + Reverb* e *Nightcore* (você pode personalizar em `chrome://extensions/shortcuts`).
+- **Aba Arquivo Local (offline):** clique em **Arquivo local** no popup, arraste um áudio `.mp3`, `.wav` ou `.flac` do seu computador, ajuste o BPM (ou use `÷2`/`×2`), compare **A/B (Original vs. Com efeito)** e clique em **Baixar versão pronta (.WAV)**.
+- **Atualizar após editar o código:** execute `npm run build` novamente e clique no ícone **Recarregar (`↻`)** no card da extensão em `chrome://extensions`.
 
 ---
 
@@ -57,10 +85,10 @@ projeto-musica-slowed/
 │   ├── design.md              # Diretrizes visuais, layout do popup e telas
 │   └── decisoes/              # ADRs (Decisões Arquiteturais)
 ├── packages/
-│   └── audio-presets/         # [Etapa 1.1] Catálogo compartilhado de presets e Auto-BPM
+│   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
 ├── apps/
 │   ├── extension/             # [V1] Extensão Chrome/Edge MV3 + Aba Arquivo Local
-│   └── studio/                # [V2] Estúdio Web Local (FastAPI + React)
+│   └── studio/                # [V2 planejada] Estúdio Web Local (FastAPI + React)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```
 

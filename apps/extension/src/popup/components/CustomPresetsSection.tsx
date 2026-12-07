@@ -131,12 +131,12 @@ export function CustomPresetsSection({
                 if (formError) setFormError(null);
               }}
               placeholder="Ex: Super Slowed 0.68x"
-              className="min-w-0 flex-1 rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-xs text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-xs text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+              className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
             >
               Salvar
             </button>
@@ -146,7 +146,7 @@ export function CustomPresetsSection({
                 setFormOpen(false);
                 setFormError(null);
               }}
-              className="rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-xs text-gray-300 hover:text-white"
+              className="rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-xs text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
             >
               Cancelar
             </button>
@@ -173,7 +173,7 @@ export function CustomPresetsSection({
                 <button
                   type="button"
                   onClick={() => onApplyCustomPreset(preset)}
-                  className="min-w-0 flex-1 text-left focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
                   <div className="truncate text-xs font-semibold text-gray-100 hover:text-violet-200">
                     {preset.name}

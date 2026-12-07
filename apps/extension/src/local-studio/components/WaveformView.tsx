@@ -44,6 +44,12 @@ export function WaveformView({
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       onSeek(Math.max(0, currentTime - 5));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      onSeek(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      onSeek(duration);
     }
   }
 
@@ -56,6 +62,7 @@ export function WaveformView({
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(currentTime)}
+        aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         className="flex h-20 w-full cursor-pointer items-end gap-[2px] rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"

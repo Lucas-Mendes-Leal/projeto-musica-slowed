@@ -1,6 +1,6 @@
 # Design da Interface — SlowCore Studio
 
-> **Status:** Telas 1 (**Popup `~380 px`**) e 2 (**Aba Arquivo Local**) da V1 implementadas nas Etapas 1.4 e 1.5; revisão final nas larguras previstas e conferência visual no Chrome ocorrem na Etapa 1.6.
+> **Status:** Telas 1 (**Popup `~380 px`**) e 2 (**Aba Arquivo Local**) da V1 implementadas nas Etapas 1.4 e 1.5, expandidas para 13 presets na Etapa 1.5b e revisadas em ícones MV3, acessibilidade por teclado e responsividade (`380`, `390`, `768`, `1024` e `1366 px`) na Etapa 1.6.
 
 ---
 
@@ -55,6 +55,9 @@ Pensado para ser usado em 2 segundos enquanto uma música toca no YouTube ou You
   - Clicar em um preset aplica imediatamente na música que está tocando e atualiza os valores do painel **Ajuste fino** sem precisar fechar o popup.
 - **Lembrar nesta música:**
   - Quando marcado na faixa atual, salva a preferência no navegador; ao voltar para o mesmo vídeo no futuro, o efeito é aplicado sozinho (com opção global para desligar se desejar).
+- **13 presets, filtros por categoria e acessibilidade:**
+  - Abas (`Todos`, `Slowed`, `Acelerados`, `Ambiente`) organizam os 13 presets oficiais sem excesso de rolagem; os cards quebram linha limpamente em larguras estreitas sem truncar títulos ativos.
+  - O painel **Ajuste fino (Manual)** inclui também **Corte de graves (`High-Pass`)**, **Calor / Vinil (`Saturation`)** e **Anti-chiado / Abafamento (`Low-Pass`)** a partir de `400 Hz`, com foco visível via teclado (`focus-visible`) e atributos ARIA em botões, sliders e waveform.
 
 ---
 

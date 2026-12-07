@@ -57,9 +57,9 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Atualizar `PresetGrid` (filtros por categoria), `ManualControls` e todos os testes unitários.
 
 ### Etapa 1.6 — Polimento, Empacotamento e Fechamento da V1
-- [ ] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
-- [ ] Rodar suíte completa (`Vitest`, `tsc --noEmit`, `vite build`) e conferência de higiene/privacidade.
-- [ ] Atualizar `README.md` com guia rápido de instalação local da extensão ("Carregar sem compactação" no Chrome/Edge).
+- [x] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
+- [x] Rodar suíte completa (`Vitest`, `tsc --noEmit`, `vite build`) e conferência de higiene/privacidade.
+- [x] Atualizar `README.md` com guia rápido de instalação local da extensão ("Carregar sem compactação" no Chrome/Edge).
 - [ ] Marcar fechamento da V1 com a tag `v0.1.0-mvp` (após OK do usuário).
 
 ---
