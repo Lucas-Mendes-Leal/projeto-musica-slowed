@@ -1,0 +1,43 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_DATABASE_PATH = REPO_ROOT / "data" / "studio.sqlite"
+DEFAULT_PRESETS_SCHEMA_DIR = REPO_ROOT / "packages" / "audio-presets" / "schema"
+
+
+def default_sqlite_url() -> str:
+    """Retorna a URL padrão do banco SQLite local dentro de data/."""
+    return f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+
+
+def ensure_sqlite_parent_dir(database_url: str) -> None:
+    """Garante que a pasta pai do arquivo SQLite exista antes da conexão."""
+    if not database_url.startswith("sqlite:///"):
+        return
+    raw_path = database_url.removeprefix("sqlite:///")
+    if not raw_path or raw_path == ":memory:" or raw_path.startswith("file:"):
+        return
+    Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+
+
+class Settings(BaseSettings):
+    """Configurações locais do backend FastAPI."""
+
+    model_config = SettingsConfigDict(env_prefix="SLOWCORE_", extra="ignore")
+
+    database_url: str = default_sqlite_url()
+    presets_schema_dir: Path = DEFAULT_PRESETS_SCHEMA_DIR
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
+    app_version: str = "0.3.0-dev"
+
+
+def get_settings() -> Settings:
+    """Lê as configurações atuais a partir do ambiente."""
+    return Settings()

@@ -10,7 +10,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./schema": "./schema/audio-settings.schema.json"
+    "./schema": "./schema/audio-settings.schema.json",
+    "./official-presets": "./schema/official-presets.json"
   },
   "scripts": {
     "test": "vitest run",

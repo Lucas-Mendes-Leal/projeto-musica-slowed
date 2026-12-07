@@ -94,8 +94,8 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ## Fase 3 — V3: Estúdio Web Local + Lote + Exportador de Vídeo YouTube
 
 ### Etapa 3.1 — Backend Base (`apps/studio/backend`)
-- [ ] Estruturar FastAPI + SQLAlchemy 2.0 + Alembic + SQLite (`data/studio.sqlite`, ignorado no Git) para biblioteca de faixas, presets e fila de jobs.
-- [ ] Criar contrato Pydantic v2 espelhando `packages/audio-presets` com teste de paridade JSON.
+- [x] Estruturar FastAPI + SQLAlchemy 2.0 + Alembic + SQLite (`data/studio.sqlite`, ignorado no Git) para biblioteca de faixas, presets e fila de jobs.
+- [x] Criar contrato Pydantic v2 espelhando `packages/audio-presets` com teste de paridade JSON.
 
 ### Etapa 3.2 — Motor DSP Profissional em Python
 - [ ] Integrar `librosa` (detecção de BPM real e perfil de energia/brilho), `FFmpeg` + `Rubberband` (tempo/pitch de estúdio) e `pedalboard` (reverb, EQ, limiter e normalização `-14 LUFS`).

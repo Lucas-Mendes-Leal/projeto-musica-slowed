@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import officialPresetsJson from '../schema/official-presets.json';
 import {
   DEFAULT_AUDIO_SETTINGS,
   OFFICIAL_PRESETS,
@@ -109,5 +110,9 @@ describe('OFFICIAL_PRESETS', () => {
     expect(isPresetId('desconhecido')).toBe(false);
     expect(isReverbRoomType('cathedral')).toBe(true);
     expect(isReverbRoomType('arena')).toBe(false);
+  });
+
+  it('mantem official-presets.json identico a OFFICIAL_PRESETS para o backend Python', () => {
+    expect(officialPresetsJson).toEqual(OFFICIAL_PRESETS);
   });
 });

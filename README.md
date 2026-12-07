@@ -135,7 +135,7 @@ projeto-musica-slowed/
 ├── apps/
 │   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local
 │   ├── android/               # [V2] App Android APK em Kotlin (Arquivo Local + WebView YouTube)
-│   └── studio/                # [V3 planejada] Estúdio Web Local (FastAPI + React)
+│   └── studio/                # [V3 em andamento] Estúdio Web Local (Backend FastAPI + SQLite/Alembic)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://slowcore.local/schemas/audio-settings.schema.json",
   "title": "SlowCore Studio Preset Export Envelope",
-  "description": "Contrato compartilhado de presets e configuracoes de audio entre a Extensao (V1) e o Estudio Web Local (V2).",
+  "description": "Contrato compartilhado de presets e configuracoes de audio entre a Extensao (V1/V2) e o Estudio Web Local (V3).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "app", "exportedAt", "presets"],
