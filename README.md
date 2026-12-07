@@ -13,8 +13,8 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 ### O que o projeto entrega por fase
 
 - **V1 — Extensão Chrome / Edge (Manifest V3) + Aba Arquivo Local**
-  - Transforma áudio ao vivo no **YouTube** e **YouTube Music** com 1 clique (`Slowed + Reverb`, `Ultra Slowed`, `Nightcore`, `Sped Up`, `Daycore`, `Lo-Fi`, `8D Audio`).
-  - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves e filtro suave anti-chiado.
+  - Transforma áudio ao vivo no **YouTube** e **YouTube Music** com 1 clique com **13 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio` e `Normal`).
+  - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves, corte de graves, abafamento/anti-chiado e calor analógico de vinil.
   - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
   - Memória de preset por música e atalhos de teclado.
 
@@ -25,6 +25,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 
 - **V3 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
   - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
+  - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, acústica ou remix com modelos musicais open-source locais na RTX 3060).
   - Suporte na extensão para SoundCloud, Bandcamp e players HTML5 padrão.
 
 ---

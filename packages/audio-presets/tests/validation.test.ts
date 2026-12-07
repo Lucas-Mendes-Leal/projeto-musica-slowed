@@ -76,7 +76,9 @@ describe('serializePresetJson e parsePresetJson', () => {
             bassBoostDb: 50,
             midGainDb: -20,
             trebleGainDb: 20,
-            lowPassHz: 1000,
+            highPassHz: 5000,
+            lowPassHz: 100,
+            saturation: 3,
             pan8dEnabled: true,
             pan8dRateHz: 5,
           },
@@ -92,7 +94,9 @@ describe('serializePresetJson e parsePresetJson', () => {
     expect(imported.bassBoostDb).toBe(AUDIO_LIMITS.bassBoostDb.max);
     expect(imported.midGainDb).toBe(AUDIO_LIMITS.midGainDb.min);
     expect(imported.trebleGainDb).toBe(AUDIO_LIMITS.trebleGainDb.max);
+    expect(imported.highPassHz).toBe(AUDIO_LIMITS.highPassHz.max);
     expect(imported.lowPassHz).toBe(AUDIO_LIMITS.lowPassHz.min);
+    expect(imported.saturation).toBe(AUDIO_LIMITS.saturation.max);
     expect(imported.pan8dRateHz).toBe(AUDIO_LIMITS.pan8dRateHz.max);
   });
 
@@ -152,8 +156,12 @@ describe('serializePresetJson e parsePresetJson', () => {
     expect(props.midGainDb.maximum).toBe(AUDIO_LIMITS.midGainDb.max);
     expect(props.trebleGainDb.minimum).toBe(AUDIO_LIMITS.trebleGainDb.min);
     expect(props.trebleGainDb.maximum).toBe(AUDIO_LIMITS.trebleGainDb.max);
+    expect(props.highPassHz.minimum).toBe(AUDIO_LIMITS.highPassHz.min);
+    expect(props.highPassHz.maximum).toBe(AUDIO_LIMITS.highPassHz.max);
     expect(props.lowPassHz.minimum).toBe(AUDIO_LIMITS.lowPassHz.min);
     expect(props.lowPassHz.maximum).toBe(AUDIO_LIMITS.lowPassHz.max);
+    expect(props.saturation.minimum).toBe(AUDIO_LIMITS.saturation.min);
+    expect(props.saturation.maximum).toBe(AUDIO_LIMITS.saturation.max);
     expect(props.pan8dRateHz.minimum).toBe(AUDIO_LIMITS.pan8dRateHz.min);
     expect(props.pan8dRateHz.maximum).toBe(AUDIO_LIMITS.pan8dRateHz.max);
   });

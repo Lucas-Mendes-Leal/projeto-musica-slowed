@@ -95,7 +95,7 @@ projeto-musica-slowed/
 Toda configuração de efeito — seja aplicada no YouTube, na Aba Arquivo Local ou no Estúdio Python V2 — obedece ao mesmo contrato tipado:
 
 ### Tipos principais (`src/types.ts`)
-- **`PresetId`:** `'normal' | 'slowed-reverb' | 'ultra-slowed' | 'nightcore' | 'sped-up' | 'daycore' | 'lofi' | '8d-audio' | 'custom'`
+- **`PresetId`:** `'normal' | 'slowed-reverb' | 'super-slowed' | 'ultra-slowed' | 'daycore' | 'nightcore' | 'sped-up' | 'lofi' | 'muffled' | 'underwater' | 'vintage-radio' | 'bass-boost' | '8d-audio' | 'custom'`
 - **`ReverbRoomType`:** `'none' | 'room' | 'hall' | 'cathedral' | 'dream'`
 - **`AudioSettings`:**
   - `presetId: PresetId`
@@ -108,7 +108,9 @@ Toda configuração de efeito — seja aplicada no YouTube, na Aba Arquivo Local
   - `bassBoostDb: number` (`-6` a `+10` dB)
   - `midGainDb: number` (`-6` a `+6` dB)
   - `trebleGainDb: number` (`-6` a `+6` dB)
-  - `lowPassHz: number` (`2500` a `20000` Hz — filtro anti-chiado / efeito Lo-Fi)
+  - `highPassHz: number` (`20` a `1200` Hz — corte de graves / efeito rádio)
+  - `lowPassHz: number` (`400` a `20000` Hz — anti-chiado, Lo-Fi, abafamento de parede e submerso)
+  - `saturation: number` (`0.0` a `1.0` — saturação analógica quente / textura de vinil e rádio AM)
   - `pan8dEnabled: boolean`
   - `pan8dRateHz: number` (`0.05` a `0.40` Hz)
 - **`AutoBpmRecommendation`:**
@@ -143,6 +145,9 @@ Fluxo dos nós de áudio para reprodução ao vivo e renderização offline:
 [MediaElementAudioSource / AudioBufferSource]
         │
         ▼
+[BiquadFilter: HighPass]            <── Corte de graves / Rádio AM (highPassHz)
+        │
+        ▼
 [BiquadFilter: LowShelf (110 Hz)]   <── Bass Boost (bassBoostDb)
         │
         ▼
@@ -152,7 +157,10 @@ Fluxo dos nós de áudio para reprodução ao vivo e renderização offline:
 [BiquadFilter: HighShelf (6500 Hz)] <── Agudo (trebleGainDb)
         │
         ▼
-[BiquadFilter: LowPass]             <── Filtro anti-chiado / Lo-Fi (lowPassHz)
+[BiquadFilter: LowPass]             <── Anti-chiado / Abafamento / Submerso (lowPassHz + Q ressonante)
+        │
+        ▼
+[WaveShaperNode (Saturação)]        <── Calor analógico / Vinil / Rádio (saturation)
         │
         ├──────────────────────────────┐
         ▼ (Dry Gain)                   ▼ (Wet Gain)

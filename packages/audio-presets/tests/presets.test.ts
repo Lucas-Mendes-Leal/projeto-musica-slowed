@@ -11,11 +11,11 @@ import {
 } from '../src/index.js';
 
 describe('OFFICIAL_PRESETS', () => {
-  it('contem os 8 presets oficiais com IDs unicos e textos preenchidos', () => {
-    expect(OFFICIAL_PRESETS).toHaveLength(8);
+  it('contem os 13 presets oficiais com IDs unicos e textos preenchidos', () => {
+    expect(OFFICIAL_PRESETS).toHaveLength(13);
 
     const ids = OFFICIAL_PRESETS.map((preset) => preset.id);
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(13);
     expect(ids).toEqual([...OFFICIAL_PRESET_IDS]);
 
     for (const preset of OFFICIAL_PRESETS) {
@@ -41,6 +41,49 @@ describe('OFFICIAL_PRESETS', () => {
     expect(normal.autoBpm).toBeNull();
   });
 
+  it('calibra fielmente Daycore, Sped Up, Nightcore, Slowed e variacoes DSP', () => {
+    const daycore = getPresetById('daycore').settings;
+    expect(daycore.speed).toBe(0.81);
+    expect(daycore.preservePitch).toBe(false);
+    expect(daycore.reverbRoom).toBe('none');
+    expect(daycore.reverbWet).toBe(0);
+
+    const spedUp = getPresetById('sped-up').settings;
+    expect(spedUp.speed).toBe(1.15);
+    expect(spedUp.reverbRoom).toBe('none');
+    expect(spedUp.reverbWet).toBe(0);
+
+    const nightcore = getPresetById('nightcore').settings;
+    expect(nightcore.speed).toBe(1.28);
+    expect(nightcore.preservePitch).toBe(false);
+
+    const superSlowed = getPresetById('super-slowed').settings;
+    const ultraSlowed = getPresetById('ultra-slowed').settings;
+    expect(superSlowed.speed).toBe(0.76);
+    expect(superSlowed.reverbRoom).toBe('hall');
+    expect(ultraSlowed.speed).toBe(0.68);
+    expect(ultraSlowed.reverbRoom).toBe('cathedral');
+
+    const lofi = getPresetById('lofi').settings;
+    expect(lofi.saturation).toBeGreaterThan(0);
+    expect(lofi.highPassHz).toBeGreaterThan(20);
+
+    const muffled = getPresetById('muffled').settings;
+    expect(muffled.lowPassHz).toBeLessThan(1200);
+
+    const underwater = getPresetById('underwater').settings;
+    expect(underwater.lowPassHz).toBeLessThan(700);
+    expect(underwater.reverbRoom).toBe('dream');
+
+    const radio = getPresetById('vintage-radio').settings;
+    expect(radio.highPassHz).toBeGreaterThanOrEqual(300);
+    expect(radio.saturation).toBeGreaterThan(0);
+
+    const bass = getPresetById('bass-boost').settings;
+    expect(bass.bassBoostDb).toBeGreaterThanOrEqual(6);
+    expect(bass.speed).toBe(1);
+  });
+
   it('getPresetById retorna copia isolada e suporta custom', () => {
     const slowedA = getPresetById('slowed-reverb');
     slowedA.settings.speed = 0.55;
@@ -60,6 +103,7 @@ describe('OFFICIAL_PRESETS', () => {
 
   it('type guards identificam IDs e salas validas e rejeitam invalidos', () => {
     expect(isOfficialPresetId('slowed-reverb')).toBe(true);
+    expect(isOfficialPresetId('underwater')).toBe(true);
     expect(isOfficialPresetId('custom')).toBe(false);
     expect(isPresetId('custom')).toBe(true);
     expect(isPresetId('desconhecido')).toBe(false);

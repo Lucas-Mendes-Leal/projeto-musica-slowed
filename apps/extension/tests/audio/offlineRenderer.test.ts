@@ -64,9 +64,9 @@ describe('calculateRenderedFrameCount', () => {
       getPresetById('nightcore').settings,
     );
 
-    expect(estimate.effectiveSpeed).toBe(1.25);
+    expect(estimate.effectiveSpeed).toBe(1.28);
     expect(estimate.tailSeconds).toBe(1.1);
-    const expectedSeconds = 10 / 1.25 + 1.1;
+    const expectedSeconds = 10 / 1.28 + 1.1;
     expect(estimate.durationSeconds).toBeCloseTo(expectedSeconds, 5);
     expect(estimate.frameCount).toBe(Math.ceil(expectedSeconds * sampleRate));
   });
@@ -135,6 +135,8 @@ describe('renderAudioOffline', () => {
           }) as unknown as BiquadFilterNode,
         createConvolver: () =>
           ({ ...createMockNode(), buffer: null }) as unknown as ConvolverNode,
+        createWaveShaper: () =>
+          ({ ...createMockNode(), curve: null, oversample: 'none' }) as unknown as WaveShaperNode,
         createStereoPanner: () =>
           ({ ...createMockNode(), pan: createParam(0) }) as unknown as StereoPannerNode,
         createOscillator: () =>

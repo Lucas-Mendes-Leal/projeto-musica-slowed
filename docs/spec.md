@@ -34,18 +34,23 @@ Para manter a interface e a documentação fáceis de entender sem exigir forma�
 
 Todos os presets vivem em uma fonte única (`packages/audio-presets`) compartilhada entre a Extensão (V1) e o Estúdio Local (V2).
 
-| Preset | Velocidade Padrão | Tom Acoplado (*Tape*) | Ambiente de Reverb | Nível de Reverb (*Wet*) | EQ / Filtro Principal | Faixa-Alvo no Modo Auto |
-|---|---|---|---|---|---|---|
-| **Normal** *(Bypass)* | `1.00x` | — | Desligado | `0%` | Neutro | Mantém original |
-| **Slowed + Reverb** | `0.85x` | Sim *(mais grave)* | `hall` *(Salão)* | `32%` | Grave `+2.5 dB`, leve corte em agudos (`14 kHz`) | `68 – 96 BPM` |
-| **Ultra Slowed** | `0.74x` | Sim *(bem grave)* | `cathedral` *(Catedral)* | `48%` | Grave `+4.0 dB`, médio `-1.5 dB`, filtro `11 kHz` | `55 – 80 BPM` |
-| **Nightcore** | `1.25x` | Sim *(mais agudo)* | `room` *(Quarto sutil)* | `10%` | Leve brilho médio-agudo, filtro anti-chiado `16 kHz` | `145 – 175 BPM` |
-| **Sped Up** | `1.18x` | Sim *(TikTok/Shorts)* | Desligado / `room` leve | `6%` | Neutro + filtro `17 kHz` | `130 – 160 BPM` |
-| **Daycore** | `0.88x` | Sim *(suave, sem excesso)* | `room` *(Quarto quente)* | `20%` | Grave `+1.5 dB`, filtro `13 kHz` | `75 – 105 BPM` |
-| **Lo-Fi / Quarto ao Lado** | `0.94x` | Sim *(levemente mais grave)* | `room` *(Abafado)* | `26%` | Corte forte de agudos (`3.2 kHz`–`5 kHz`), grave macio `+2 dB` | `72 – 98 BPM` |
-| **8D Audio** | `1.00x` *(ou combinado)* | Opcional | `dream` *(Etéreo)* | `35%` | Panorâmica circular esquerda ↔ direita suave (`0.14 Hz`) | Mantém BPM ou acompanha preset |
+| Preset | Velocidade Padrão | Tom Acoplado (*Tape*) | Ambiente / Eco (*Wet*) | EQ, Filtros e Textura | Faixa-Alvo no Modo Auto |
+|---|---|---|---|---|---|
+| **Normal** *(Bypass)* | `1.00x` | — | Desligado (`0%`) | Neutro (`20 Hz – 20 kHz`) | Mantém original |
+| **Slowed + Reverb** | `0.85x` | Sim *(mais grave)* | `hall` *(Salão · `36%`)* | Grave `+2.5 dB`, corte em `14 kHz` | `68 – 96 BPM` |
+| **Super Slowed** | `0.76x` | Sim *(bem grave)* | `hall` *(Salão · `42%`)* | Grave `+3.5 dB`, corte em `12 kHz` | `60 – 88 BPM` |
+| **Ultra Slowed** | `0.68x` | Sim *(profundo)* | `cathedral` *(Catedral · `52%`)* | Grave `+4.5 dB`, médio `-1.5 dB`, corte `10 kHz` | `50 – 76 BPM` |
+| **Daycore** *(Anti-Nightcore)* | `0.81x` | Sim *(voz grave e limpa)* | Desligado (`0%`) | Grave `+1.5 dB`, agudo `-0.5 dB`, filtro `15 kHz` | `66 – 96 BPM` |
+| **Nightcore** | `1.28x` | Sim *(voz aguda/anime)* | `room` *(Quarto sutil · `5%`)* | Brilho `+1.5 dB`, filtro anti-chiado `16 kHz` | `145 – 178 BPM` |
+| **Sped Up** | `1.15x` | Sim *(TikTok/Shorts)* | Desligado (`0%`) | Leve presença, filtro `17.5 kHz` | `128 – 158 BPM` |
+| **Lo-Fi Vinil** | `0.95x` | Sim *(quente)* | `room` *(Quarto · `18%`)* | Corte `120 Hz – 4.5 kHz` + **calor de fita/vinil `22%`** | `74 – 100 BPM` |
+| **Quarto ao Lado** *(Muffled)* | `0.98x` | Sim *(suave)* | `room` *(Quarto · `24%`)* | Abafamento forte (`950 Hz`), grave `+2.0 dB`, agudo `-5.0 dB` | Mantém efeito |
+| **Debaixo d'Água** *(Underwater)* | `0.92x` | Sim *(suave)* | `dream` *(Etéreo · `45%`)* | Corte submerso ressonante (`520 Hz`), agudo `-6.0 dB` | Mantém efeito |
+| **Rádio Antigo** | `1.00x` | — | Desligado (`0%`) | Banda estreita (`380 Hz – 3 kHz`), médio `+4.0 dB`, **crunch `45%`** | Mantém original |
+| **Bass Boosted** | `1.00x` | — | Desligado (`0%`) | Grave `+7.0 dB` limpo + proteção contra estouro | Mantém original |
+| **8D Audio** | `1.00x` | — | `dream` *(Etéreo · `35%`)* | Panorâmica circular esquerda ↔ direita (`0.14 Hz`) | Mantém original |
 
-> **Nota sobre uso combinado:** o usuário pode escolher qualquer preset acima com 1 clique e depois ajustar manualmente os sliders (velocidade, semitons independentes, tamanho/intensidade do reverb, grave, médio, agudo e rotação 8D), além de salvar seus próprios presets personalizados.
+> **Diferenças na prática:** **Nightcore** acelera com força (`1.28x`) e deixa a voz bem aguda; **Sped Up** é uma aceleração limpa e sem eco (`1.15x`); **Daycore** é o oposto exato do Nightcore (voz grave e seca, sem eco); já **Slowed + Reverb**, **Super Slowed** e **Ultra Slowed** adicionam profundidade e eco amplo em degraus crescentes. O usuário também pode combinar ou ajustar qualquer controle manualmente (velocidade, semitons, reverb, EQ, corte de graves, calor analógico e 8D).
 
 ---
 
@@ -70,8 +75,8 @@ O **Modo Automático** resolve isso em três passos:
 
 ### V1 — Extensão Chrome / Edge (MV3) + Aba Arquivo Local
 - **Player ao vivo (YouTube e YouTube Music):**
-  - Presets 1-clique (`Normal`, `Slowed + Reverb`, `Ultra Slowed`, `Nightcore`, `Sped Up`, `Daycore`, `Lo-Fi`, `8D Audio`).
-  - Modo Manual completo (velocidade `0.50x` a `1.50x`, tom acoplado ou independente por semitons, escolha de sala de reverb, intensidade *wet*, grave, EQ 3 bandas, filtro anti-chiado).
+  - 13 presets 1-clique com filtros por categoria (`Normal`, `Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio`).
+  - Modo Manual completo (velocidade `0.50x` a `1.50x`, tom acoplado ou independente, escolha de sala de reverb, intensidade *wet*, EQ 3 bandas, filtro anti-chiado / abafamento de `400 Hz` a `20 kHz`, corte de graves `20–1200 Hz`, calor analógico / vinil e rotação 8D).
   - Botão **Lembrar nesta música** (salva configuração por vídeo/faixa no `chrome.storage.local`) e lista de presets customizados.
   - Atalhos de teclado (ligar/desligar efeito e alternar último preset).
 - **Aba Arquivo Local (dentro da extensão):**
@@ -97,6 +102,8 @@ O **Modo Automático** resolve isso em três passos:
 - **Modo Produtor (*Stem-Aware* com Demucs na RTX 3060 12 GB):**
   - Separa voz, bateria, baixo e harmonia localmente.
   - Permite aplicar reverb mais profundo na voz e nos instrumentos, preservando a batida limpa e reforçando apenas o subgrave — resultado de estúdio muito acima de filtros globais comuns.
+- **Modo Troca de Estilo / Versão Jazz e Remix com IA Local (`RTX 3060 12 GB`):**
+  - Pipeline offline opcional para arquivos locais combinando `Demucs` (preservando a voz original ou melodia) com modelos generativos musicais open-source locais (como `ACE-Step`) para reimaginar uma faixa em **Jazz**, **Acústico** ou **Remix eletrônico**.
 - **Novos players na extensão:**
   - Suporte opcional ativável por domínio para SoundCloud, Bandcamp e players HTML5 padrão.
 
@@ -111,3 +118,5 @@ O **Modo Automático** resolve isso em três passos:
    - O repositório público nunca conterá scripts ou dependências para baixar áudio do YouTube, Spotify ou serviços protegidos. A transformação de arquivos parte sempre de arquivos que o próprio usuário possui em seu computador.
 3. **Uso responsável no YouTube (Content ID):**
    - Ao publicar remixes no YouTube na V2, o Content ID pode reivindicar direitos autorais para o detentor original da faixa. O gerador de vídeo incluirá um campo opcional para créditos do artista/música original na descrição, sem prometer isenção de reivindicação.
+4. **Por que "Versão Jazz / Remix" não entra na V1 ao vivo:**
+   - Filtros de áudio (*Web Audio API* na V1) alteram velocidade, tom e frequências da gravação original, mas não conseguem inventar instrumentos novos (piano de jazz, saxofone ou bateria acústica). Reimaginar o gênero musical exige IA generativa local na GPU (planejada na V3 para arquivos locais).

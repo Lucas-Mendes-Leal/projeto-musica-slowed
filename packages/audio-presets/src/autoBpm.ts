@@ -63,7 +63,9 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
     bassBoostDb: clampNumeric(input.bassBoostDb, AUDIO_LIMITS.bassBoostDb, 1),
     midGainDb: clampNumeric(input.midGainDb, AUDIO_LIMITS.midGainDb, 1),
     trebleGainDb: clampNumeric(input.trebleGainDb, AUDIO_LIMITS.trebleGainDb, 1),
+    highPassHz: clampNumeric(input.highPassHz, AUDIO_LIMITS.highPassHz, 0),
     lowPassHz: clampNumeric(input.lowPassHz, AUDIO_LIMITS.lowPassHz, 0),
+    saturation: clampNumeric(input.saturation, AUDIO_LIMITS.saturation, 2),
     pan8dEnabled:
       typeof input.pan8dEnabled === 'boolean' ? input.pan8dEnabled : base.pan8dEnabled,
     pan8dRateHz: clampNumeric(input.pan8dRateHz, AUDIO_LIMITS.pan8dRateHz, 2),
@@ -83,6 +85,25 @@ function normalizeDetectedBpm(detectedBpm: number | null): number | null {
   return Math.round(detectedBpm);
 }
 
+function describeStaticPreset(presetId: PresetId): string {
+  switch (presetId) {
+    case 'normal':
+      return 'Modo Normal mantém a música exatamente como no original, sem alterar velocidade ou eco.';
+    case '8d-audio':
+      return 'O efeito 8D mantém a velocidade original da faixa e aplica movimento espacial com eco Etéreo.';
+    case 'muffled':
+      return 'Quarto ao Lado aplica abafamento de parede (~950 Hz) com eco curto de Quarto.';
+    case 'underwater':
+      return "Debaixo d'Água aplica filtro profundo (~520 Hz) e eco Etéreo longo, preservando o clima submerso.";
+    case 'vintage-radio':
+      return 'Rádio Antigo filtra graves e agudos (380 Hz–3 kHz) com textura quente de rádio AM.';
+    case 'bass-boost':
+      return 'Bass Boosted mantém a velocidade original e reforça os graves (+7.0 dB) com limiter anti-estouro.';
+    default:
+      return 'Modo personalizado usa os ajustes manuais escolhidos por você.';
+  }
+}
+
 export function computeAutoSettings(
   presetId: PresetId,
   detectedBpm: number | null,
@@ -94,19 +115,13 @@ export function computeAutoSettings(
   if (!preset.autoBpm) {
     const speed = baseSettings.speed;
     const targetBpm = validBpm !== null ? Math.round(validBpm * speed) : 0;
-    const explanation =
-      preset.id === 'normal'
-        ? 'Modo Normal mantém a música exatamente como no original, sem alterar velocidade ou eco.'
-        : preset.id === '8d-audio'
-          ? 'O efeito 8D mantém a velocidade original da faixa e aplica movimento espacial com eco Etéreo.'
-          : 'Modo personalizado usa os ajustes manuais escolhidos por você.';
 
     return {
       detectedBpm: validBpm,
       targetBpm,
       recommendedSpeed: speed,
       clamped: false,
-      explanation,
+      explanation: describeStaticPreset(preset.id),
       settings: baseSettings,
     };
   }
@@ -140,10 +155,12 @@ export function computeAutoSettings(
   let extraNote = '';
 
   if (auto.direction === 'slow') {
-    if (validBpm <= auto.referenceSlowBpm && baseSettings.reverbRoom !== 'none') {
+    if (baseSettings.reverbRoom === 'none') {
+      extraNote = ' Timbre limpo e grave sem eco.';
+    } else if (validBpm <= auto.referenceSlowBpm) {
       reverbWet = Math.max(0.1, roundTo(baseSettings.reverbWet - 0.04, 2));
       extraNote = ` Eco ${ROOM_LABELS_PT[baseSettings.reverbRoom]} moderado (${Math.round(reverbWet * 100)}%) para não embolar a batida.`;
-    } else if (baseSettings.reverbRoom !== 'none') {
+    } else {
       extraNote = ` Eco ${ROOM_LABELS_PT[baseSettings.reverbRoom]} (${Math.round(reverbWet * 100)}%) com proteção contra estouro ligada.`;
     }
   } else if (recommendedSpeed > 1.15) {

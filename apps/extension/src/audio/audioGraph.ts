@@ -5,6 +5,7 @@ import {
 } from './impulseResponse.js';
 
 export const EQ_FREQUENCIES = {
+  highPassQ: 0.707,
   lowShelfHz: 110,
   midPeakingHz: 1000,
   midQ: 1.0,
@@ -30,10 +31,42 @@ export interface AudioGraphParameters {
   readonly dryGain: number;
   readonly wetGain: number;
   readonly reverbActive: boolean;
+  readonly lowPassQ: number;
+  readonly saturationActive: boolean;
   readonly pan8dDepth: number;
   readonly playbackRate: number;
   readonly preservePitch: boolean;
   readonly detuneCents: number;
+}
+
+export function computeLowPassQ(lowPassHz: number): number {
+  if (!Number.isFinite(lowPassHz) || lowPassHz >= 1000) {
+    return EQ_FREQUENCIES.lowPassQ;
+  }
+  const safeHz = Math.max(400, lowPassHz);
+  const t = (1000 - safeHz) / 600;
+  return Math.round((EQ_FREQUENCIES.lowPassQ + t * (2.6 - EQ_FREQUENCIES.lowPassQ)) * 1000) / 1000;
+}
+
+export function createSaturationCurve(
+  amount: number,
+  samples: number = 1024,
+): Float32Array<ArrayBuffer> | null {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return null;
+  }
+  const safeSamples = Math.max(16, Math.round(samples));
+  const clamped = Math.min(1, Math.max(0, amount));
+  const drive = 1 + clamped * 8;
+  const norm = Math.tanh(drive);
+  const curve = new Float32Array(safeSamples);
+
+  for (let i = 0; i < safeSamples; i++) {
+    const x = (i * 2) / (safeSamples - 1) - 1;
+    curve[i] = Math.tanh(x * drive) / norm;
+  }
+
+  return curve;
 }
 
 export function computeGraphParameters(
@@ -64,6 +97,10 @@ export function computeGraphParameters(
     dryGain,
     wetGain,
     reverbActive,
+    lowPassQ: isBypassed
+      ? EQ_FREQUENCIES.lowPassQ
+      : computeLowPassQ(settings.lowPassHz),
+    saturationActive: !isBypassed && settings.saturation > 0,
     pan8dDepth: !isBypassed && settings.pan8dEnabled ? PAN_8D_DEPTH : 0,
     playbackRate: isBypassed ? 1 : settings.speed,
     preservePitch: isBypassed ? true : settings.preservePitch,
@@ -85,10 +122,12 @@ export class AudioGraphController {
 
   private readonly bypassGainNode: GainNode;
   private readonly activeGainNode: GainNode;
+  private readonly highPassFilter: BiquadFilterNode;
   private readonly lowShelfFilter: BiquadFilterNode;
   private readonly midPeakingFilter: BiquadFilterNode;
   private readonly highShelfFilter: BiquadFilterNode;
   private readonly lowPassFilter: BiquadFilterNode;
+  private readonly waveShaperNode: WaveShaperNode;
   private readonly dryGainNode: GainNode;
   private readonly wetGainNode: GainNode;
   private readonly convolverNode: ConvolverNode;
@@ -99,6 +138,7 @@ export class AudioGraphController {
 
   private readonly irCache = new Map<ActiveReverbRoomType, AudioBuffer>();
   private currentParameters: AudioGraphParameters;
+  private lastSaturationAmount = -1;
   private disposed = false;
 
   constructor(
@@ -116,6 +156,10 @@ export class AudioGraphController {
     this.bypassGainNode = context.createGain();
     this.activeGainNode = context.createGain();
 
+    this.highPassFilter = context.createBiquadFilter();
+    this.highPassFilter.type = 'highpass';
+    setAudioParam(this.highPassFilter.Q, EQ_FREQUENCIES.highPassQ, now);
+
     this.lowShelfFilter = context.createBiquadFilter();
     this.lowShelfFilter.type = 'lowshelf';
     setAudioParam(this.lowShelfFilter.frequency, EQ_FREQUENCIES.lowShelfHz, now);
@@ -132,6 +176,9 @@ export class AudioGraphController {
     this.lowPassFilter = context.createBiquadFilter();
     this.lowPassFilter.type = 'lowpass';
     setAudioParam(this.lowPassFilter.Q, EQ_FREQUENCIES.lowPassQ, now);
+
+    this.waveShaperNode = context.createWaveShaper();
+    this.waveShaperNode.oversample = '2x';
 
     this.dryGainNode = context.createGain();
     this.wetGainNode = context.createGain();
@@ -154,15 +201,17 @@ export class AudioGraphController {
     this.bypassGainNode.connect(this.outputNode);
 
     this.sourceNode.connect(this.activeGainNode);
-    this.activeGainNode.connect(this.lowShelfFilter);
+    this.activeGainNode.connect(this.highPassFilter);
+    this.highPassFilter.connect(this.lowShelfFilter);
     this.lowShelfFilter.connect(this.midPeakingFilter);
     this.midPeakingFilter.connect(this.highShelfFilter);
     this.highShelfFilter.connect(this.lowPassFilter);
+    this.lowPassFilter.connect(this.waveShaperNode);
 
-    this.lowPassFilter.connect(this.dryGainNode);
+    this.waveShaperNode.connect(this.dryGainNode);
     this.dryGainNode.connect(this.stereoPannerNode);
 
-    this.lowPassFilter.connect(this.wetGainNode);
+    this.waveShaperNode.connect(this.wetGainNode);
     this.wetGainNode.connect(this.convolverNode);
     this.convolverNode.connect(this.stereoPannerNode);
 
@@ -196,10 +245,18 @@ export class AudioGraphController {
     setAudioParam(this.bypassGainNode.gain, params.bypassGain, now);
     setAudioParam(this.activeGainNode.gain, params.activeGain, now);
 
+    setAudioParam(this.highPassFilter.frequency, settings.highPassHz, now);
     setAudioParam(this.lowShelfFilter.gain, settings.bassBoostDb, now);
     setAudioParam(this.midPeakingFilter.gain, settings.midGainDb, now);
     setAudioParam(this.highShelfFilter.gain, settings.trebleGainDb, now);
     setAudioParam(this.lowPassFilter.frequency, settings.lowPassHz, now);
+    setAudioParam(this.lowPassFilter.Q, params.lowPassQ, now);
+
+    const effectiveSaturation = params.saturationActive ? settings.saturation : 0;
+    if (effectiveSaturation !== this.lastSaturationAmount) {
+      this.lastSaturationAmount = effectiveSaturation;
+      this.waveShaperNode.curve = createSaturationCurve(effectiveSaturation);
+    }
 
     setAudioParam(this.dryGainNode.gain, params.dryGain, now);
     setAudioParam(this.wetGainNode.gain, params.wetGain, now);
@@ -243,10 +300,12 @@ export class AudioGraphController {
     const nodesToDisconnect: AudioNode[] = [
       this.bypassGainNode,
       this.activeGainNode,
+      this.highPassFilter,
       this.lowShelfFilter,
       this.midPeakingFilter,
       this.highShelfFilter,
       this.lowPassFilter,
+      this.waveShaperNode,
       this.dryGainNode,
       this.wetGainNode,
       this.convolverNode,

@@ -50,6 +50,12 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Implementar tela com *waveform* interativa, alternância **Modo Automático** vs. **Manual**, explicação em português simples do cálculo aplicado, botão **A/B (Original vs. Transformado)** e exportação em `.wav`.
 - [x] Testar estimativa de BPM e interface da aba Arquivo Local com sinais sintéticos e mocks em Vitest (sem commitar áudios).
 
+### Etapa 1.5b — Calibração Musical e Expansão para 13 Presets DSP
+- [x] Calibrar fidelidade musical de `Daycore` (seco/grave), `Sped Up` (limpo sem eco), `Slowed + Reverb`, `Ultra Slowed` e `Nightcore`.
+- [x] Expandir catálogo compartilhado (`packages/audio-presets` + JSON Schema) para **13 presets oficiais**, adicionando `Super Slowed`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo` e `Bass Boosted`.
+- [x] Evoluir `audioGraph.ts` com filtro `HighPass`, ressonância submersa (`computeLowPassQ`) e saturação analógica (`WaveShaperNode`).
+- [x] Atualizar `PresetGrid` (filtros por categoria), `ManualControls` e todos os testes unitários.
+
 ### Etapa 1.6 — Polimento, Empacotamento e Fechamento da V1
 - [ ] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
 - [ ] Rodar suíte completa (`Vitest`, `tsc --noEmit`, `vite build`) e conferência de higiene/privacidade.
@@ -85,9 +91,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 
 ## Fase 3 — V3: IA Local na RTX 3060 + Expansão de Players
 
-### Etapa 3.1 — Modo Produtor com Demucs na GPU (`RTX 3060 12 GB`)
+### Etapa 3.1 — Modo Produtor e Troca de Estilo na GPU (`RTX 3060 12 GB`)
 - [ ] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
 - [ ] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
+- [ ] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelo generativo open-source *audio-to-audio* offline para arquivos do PC).
 - [ ] Registrar benchmark real de tempo e uso de VRAM na RTX 3060.
 
 ### Etapa 3.2 — Expansão de Players Web na Extensão

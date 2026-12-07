@@ -84,6 +84,7 @@ function createMockMediaAudioContext(initialState: AudioContextState = 'running'
       }),
     ),
     createConvolver: vi.fn(() => makeNode({ buffer: null })),
+    createWaveShaper: vi.fn(() => makeNode({ curve: null, oversample: 'none' })),
     createStereoPanner: vi.fn(() => makeNode({ pan: createParam(0) })),
     createOscillator: vi.fn(() =>
       makeNode({
@@ -143,7 +144,7 @@ describe('MediaController', () => {
 
     expect(createAudioContext).toHaveBeenCalledTimes(1);
     expect(audioMock.createMediaElementSource).toHaveBeenCalledTimes(1);
-    expect(video.playbackRate).toBe(0.74);
+    expect(video.playbackRate).toBe(0.68);
     expect(video.preservesPitch).toBe(false);
 
     controller.dispose();
@@ -192,7 +193,7 @@ describe('MediaController', () => {
     controller.attachTarget(video as unknown as HTMLVideoElement);
     controller.applySettings(getPresetById('nightcore').settings);
 
-    expect(video.playbackRate).toBe(1.25);
+    expect(video.playbackRate).toBe(1.28);
     expect(video.preservesPitch).toBe(false);
 
     controller.setAdPlaying(true);
@@ -202,7 +203,7 @@ describe('MediaController', () => {
     expect(controller.getStatus().settings.presetId).toBe('nightcore');
 
     controller.setAdPlaying(false);
-    expect(video.playbackRate).toBe(1.25);
+    expect(video.playbackRate).toBe(1.28);
     expect(video.preservesPitch).toBe(false);
     expect(controller.getStatus().adPlaying).toBe(false);
 

@@ -161,7 +161,7 @@ function escapeRegExp(value: string): string {
 }
 
 describe('Popup App', () => {
-  it('renderiza todos os 8 presets oficiais e aplica Sped Up, Ultra Slowed e 8D Audio', async () => {
+  it('renderiza todos os 13 presets oficiais, filtra categorias e aplica Sped Up, Ultra Slowed e Debaixo dAgua', async () => {
     const user = userEvent.setup();
     const { bridge, sentMessages } = createMockBridge();
     render(<App bridge={bridge} />);
@@ -176,6 +176,21 @@ describe('Popup App', () => {
       ).toBeInTheDocument();
     }
 
+    // Testa filtros de categoria
+    await user.click(screen.getByRole('button', { name: /^Acelerados$/i }));
+    expect(screen.getByRole('button', { name: /Nightcore/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sped Up/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ultra Slowed/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Slowed$/i }));
+    expect(screen.getByRole('button', { name: /Super Slowed/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Ambiente$/i }));
+    expect(screen.getByRole('button', { name: /Debaixo d'Água/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Rádio Antigo/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Todos$/i }));
+
     await user.click(screen.getByRole('button', { name: /Sped Up/i }));
     await waitFor(() => {
       const btn = screen.getByRole('button', { name: /Sped Up/i });
@@ -189,9 +204,9 @@ describe('Popup App', () => {
       ).toHaveAttribute('aria-pressed', 'true');
     });
 
-    await user.click(screen.getByRole('button', { name: /8D Audio/i }));
+    await user.click(screen.getByRole('button', { name: /Debaixo d'Água/i }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /8D Audio/i })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /Debaixo d'Água/i })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
@@ -209,7 +224,7 @@ describe('Popup App', () => {
     });
     expect(setCalls[2]).toMatchObject({
       type: 'SET_GLOBAL_SETTINGS',
-      settings: getPresetById('8d-audio').settings,
+      settings: getPresetById('underwater').settings,
     });
   });
 
@@ -335,10 +350,22 @@ describe('Popup App', () => {
     fireEvent.change(bassInput, { target: { value: '5.5' } });
     expect(screen.getByText('+5.5 dB')).toBeInTheDocument();
 
+    const lowPassInput = screen.getByLabelText(/Filtro anti-chiado \/ Abafamento/i);
+    fireEvent.change(lowPassInput, { target: { value: '550' } });
+    expect(screen.getByText('550 Hz')).toBeInTheDocument();
+
+    const highPassInput = screen.getByLabelText(/Corte de graves/i);
+    fireEvent.change(highPassInput, { target: { value: '350' } });
+    expect(screen.getByText('350 Hz')).toBeInTheDocument();
+
+    const saturationInput = screen.getByLabelText(/Calor \/ Vinil/i);
+    fireEvent.change(saturationInput, { target: { value: '45' } });
+    expect(screen.getByText('45%')).toBeInTheDocument();
+
     const customSetCalls = sentMessages.filter(
       (m) => m.type === 'SET_GLOBAL_SETTINGS' && m.settings.presetId === 'custom',
     );
-    expect(customSetCalls.length).toBeGreaterThanOrEqual(3);
+    expect(customSetCalls.length).toBeGreaterThanOrEqual(6);
   });
 
   it('chama openLocalStudio ao clicar em Arquivo local', async () => {

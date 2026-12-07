@@ -18,7 +18,9 @@ describe('clampAudioSettings', () => {
       bassBoostDb: 25,
       midGainDb: -12,
       trebleGainDb: 18,
-      lowPassHz: 500,
+      highPassHz: 5000,
+      lowPassHz: 100,
+      saturation: 2.5,
       pan8dEnabled: true,
       pan8dRateHz: 2.0,
     });
@@ -29,7 +31,9 @@ describe('clampAudioSettings', () => {
     expect(result.bassBoostDb).toBe(AUDIO_LIMITS.bassBoostDb.max);
     expect(result.midGainDb).toBe(AUDIO_LIMITS.midGainDb.min);
     expect(result.trebleGainDb).toBe(AUDIO_LIMITS.trebleGainDb.max);
+    expect(result.highPassHz).toBe(AUDIO_LIMITS.highPassHz.max);
     expect(result.lowPassHz).toBe(AUDIO_LIMITS.lowPassHz.min);
+    expect(result.saturation).toBe(AUDIO_LIMITS.saturation.max);
     expect(result.pan8dRateHz).toBe(AUDIO_LIMITS.pan8dRateHz.max);
   });
 
@@ -39,14 +43,18 @@ describe('clampAudioSettings', () => {
       reverbRoom: 'none',
       reverbWet: 0.65,
       bassBoostDb: Number.POSITIVE_INFINITY,
+      highPassHz: Number.NaN,
       lowPassHz: Number.NEGATIVE_INFINITY,
+      saturation: Number.POSITIVE_INFINITY,
     });
 
     expect(result.speed).toBe(DEFAULT_AUDIO_SETTINGS.speed);
     expect(result.reverbRoom).toBe('none');
     expect(result.reverbWet).toBe(0);
     expect(result.bassBoostDb).toBe(DEFAULT_AUDIO_SETTINGS.bassBoostDb);
+    expect(result.highPassHz).toBe(DEFAULT_AUDIO_SETTINGS.highPassHz);
     expect(result.lowPassHz).toBe(DEFAULT_AUDIO_SETTINGS.lowPassHz);
+    expect(result.saturation).toBe(DEFAULT_AUDIO_SETTINGS.saturation);
   });
 
   it('usa defaults seguros quando presetId ou reverbRoom invalidos chegam em runtime', () => {
@@ -99,7 +107,7 @@ describe('computeAutoSettings', () => {
 
     expect(slowTrack.recommendedSpeed).toBeGreaterThan(midTrack.recommendedSpeed);
     expect(midTrack.recommendedSpeed).toBeGreaterThan(fastTrack.recommendedSpeed);
-    expect(slowTrack.settings.lowPassHz).toBeLessThanOrEqual(17000);
+    expect(slowTrack.settings.lowPassHz).toBeLessThanOrEqual(17500);
   });
 
   it('desacelera menos musicas lentas e modera reverb em slowed-reverb', () => {
@@ -109,22 +117,26 @@ describe('computeAutoSettings', () => {
 
     expect(slowTrack.recommendedSpeed).toBeGreaterThan(midTrack.recommendedSpeed);
     expect(midTrack.recommendedSpeed).toBeGreaterThan(fastTrack.recommendedSpeed);
-    expect(slowTrack.settings.reverbWet).toBeLessThan(0.32);
-    expect(slowTrack.settings.reverbWet).toBe(0.28);
+    expect(slowTrack.settings.reverbWet).toBeLessThan(0.36);
+    expect(slowTrack.settings.reverbWet).toBe(0.32);
     expect(slowTrack.explanation).toContain('Eco Salão moderado');
   });
 
-  it('mantem comportamento monotônico para ultra-slowed, daycore e lofi', () => {
-    for (const presetId of ['ultra-slowed', 'daycore', 'lofi'] as const) {
+  it('mantem comportamento monotônico para super-slowed, ultra-slowed, daycore e lofi', () => {
+    for (const presetId of ['super-slowed', 'ultra-slowed', 'daycore', 'lofi'] as const) {
       const slow = computeAutoSettings(presetId, 75);
       const fast = computeAutoSettings(presetId, 145);
       expect(slow.recommendedSpeed).toBeGreaterThan(fast.recommendedSpeed);
       expect(slow.targetBpm).toBe(Math.round(75 * slow.recommendedSpeed));
       expect(fast.targetBpm).toBe(Math.round(145 * fast.recommendedSpeed));
     }
+
+    const daycore = computeAutoSettings('daycore', 100);
+    expect(daycore.settings.reverbRoom).toBe('none');
+    expect(daycore.explanation).toContain('sem eco');
   });
 
-  it('preserva 1.0x em normal e 8d-audio (pan8dEnabled ativo)', () => {
+  it('preserva configuracoes e gera explicacoes claras em presets estaticos', () => {
     const normal = computeAutoSettings('normal', 120);
     expect(normal.recommendedSpeed).toBe(1);
     expect(normal.settings.enabled).toBe(false);
@@ -134,6 +146,10 @@ describe('computeAutoSettings', () => {
     expect(audio8d.recommendedSpeed).toBe(1);
     expect(audio8d.settings.pan8dEnabled).toBe(true);
     expect(audio8d.settings.reverbRoom).toBe('dream');
-    expect(audio8d.targetBpm).toBe(128);
+
+    expect(computeAutoSettings('muffled', 120).explanation).toContain('Quarto ao Lado');
+    expect(computeAutoSettings('underwater', 120).explanation).toContain("Debaixo d'Água");
+    expect(computeAutoSettings('vintage-radio', 120).explanation).toContain('Rádio Antigo');
+    expect(computeAutoSettings('bass-boost', 120).explanation).toContain('Bass Boosted');
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   OFFICIAL_PRESETS,
   type AudioPresetDefinition,
@@ -12,6 +13,15 @@ interface PresetGridProps {
   readonly onSelectPreset: (presetId: OfficialPresetId) => void;
   readonly disabled?: boolean;
 }
+
+type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
+
+const CATEGORY_TABS: readonly { readonly id: CategoryFilter; readonly label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'slowed', label: 'Slowed' },
+  { id: 'nightcore', label: 'Acelerados' },
+  { id: 'atmospheric', label: 'Ambiente' },
+];
 
 const ROOM_SHORT_LABELS: Record<ReverbRoomType, string> = {
   none: 'Sem eco',
@@ -37,13 +47,28 @@ const BADGE_FAMILY_STYLES: Record<PresetFamily, string> = {
 };
 
 function formatPresetSummary(preset: AudioPresetDefinition): string {
-  if (preset.id === 'normal') {
-    return 'Som original';
+  switch (preset.id) {
+    case 'normal':
+      return 'Som original';
+    case '8d-audio':
+      return '1.00x · Movimento 8D';
+    case 'daycore':
+      return '0.81x · Seco/Grave';
+    case 'sped-up':
+      return '1.15x · Limpo';
+    case 'lofi':
+      return '0.95x · Vinil quente';
+    case 'muffled':
+      return 'Abafado 950 Hz';
+    case 'underwater':
+      return 'Fundo + Eco';
+    case 'vintage-radio':
+      return 'AM 380–3k Hz';
+    case 'bass-boost':
+      return '1.00x · +7 dB';
+    default:
+      return `${preset.settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[preset.settings.reverbRoom]}`;
   }
-  if (preset.id === '8d-audio') {
-    return '1.00x · Movimento 8D';
-  }
-  return `${preset.settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[preset.settings.reverbRoom]}`;
 }
 
 export function PresetGrid({
@@ -51,9 +76,18 @@ export function PresetGrid({
   onSelectPreset,
   disabled = false,
 }: PresetGridProps) {
+  const [category, setCategory] = useState<CategoryFilter>('all');
+
+  const visiblePresets =
+    category === 'all'
+      ? OFFICIAL_PRESETS
+      : OFFICIAL_PRESETS.filter(
+          (preset) => preset.family === category || preset.id === 'normal',
+        );
+
   return (
     <section aria-labelledby="presets-heading">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h2
           id="presets-heading"
           className="text-[11px] font-semibold uppercase tracking-wider text-gray-400"
@@ -67,8 +101,33 @@ export function PresetGrid({
         )}
       </div>
 
+      <div
+        role="group"
+        aria-label="Filtrar presets por estilo"
+        className="mb-2.5 flex flex-wrap gap-1.5"
+      >
+        {CATEGORY_TABS.map((tab) => {
+          const active = category === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setCategory(tab.id)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition focus:outline-none focus:ring-2 focus:ring-violet-500 ${
+                active
+                  ? 'border-violet-500/70 bg-violet-500/20 text-violet-100'
+                  : 'border-studio-border bg-studio-bg text-gray-400 hover:border-gray-600 hover:text-gray-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-2 gap-2">
-        {OFFICIAL_PRESETS.map((preset) => {
+        {visiblePresets.map((preset) => {
           const isActive =
             preset.id === 'normal'
               ? !activeSettings.enabled || activeSettings.presetId === 'normal'

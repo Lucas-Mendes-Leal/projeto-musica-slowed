@@ -4,11 +4,16 @@ export const APP_IDENTIFIER = 'slowcore-studio' as const;
 export const OFFICIAL_PRESET_IDS = [
   'normal',
   'slowed-reverb',
+  'super-slowed',
   'ultra-slowed',
+  'daycore',
   'nightcore',
   'sped-up',
-  'daycore',
   'lofi',
+  'muffled',
+  'underwater',
+  'vintage-radio',
+  'bass-boost',
   '8d-audio',
 ] as const;
 
@@ -47,7 +52,9 @@ export const AUDIO_LIMITS = {
   bassBoostDb: { min: -6, max: 10, default: 0 },
   midGainDb: { min: -6, max: 6, default: 0 },
   trebleGainDb: { min: -6, max: 6, default: 0 },
-  lowPassHz: { min: 2500, max: 20000, default: 20000 },
+  highPassHz: { min: 20, max: 1200, default: 20 },
+  lowPassHz: { min: 400, max: 20000, default: 20000 },
+  saturation: { min: 0, max: 1, default: 0 },
   pan8dRateHz: { min: 0.05, max: 0.4, default: 0.14 },
   bpm: { min: 40, max: 240 },
 } as const satisfies Record<string, NumericLimit | { readonly min: number; readonly max: number }>;
@@ -63,7 +70,9 @@ export interface AudioSettings {
   bassBoostDb: number;
   midGainDb: number;
   trebleGainDb: number;
+  highPassHz: number;
   lowPassHz: number;
+  saturation: number;
   pan8dEnabled: boolean;
   pan8dRateHz: number;
 }

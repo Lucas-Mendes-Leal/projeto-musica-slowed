@@ -33,11 +33,16 @@
       "enum": [
         "normal",
         "slowed-reverb",
+        "super-slowed",
         "ultra-slowed",
+        "daycore",
         "nightcore",
         "sped-up",
-        "daycore",
         "lofi",
+        "muffled",
+        "underwater",
+        "vintage-radio",
+        "bass-boost",
         "8d-audio",
         "custom"
       ]
@@ -107,10 +112,20 @@
           "minimum": -6,
           "maximum": 6
         },
+        "highPassHz": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 1200
+        },
         "lowPassHz": {
           "type": "number",
-          "minimum": 2500,
+          "minimum": 400,
           "maximum": 20000
+        },
+        "saturation": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "pan8dEnabled": {
           "type": "boolean"

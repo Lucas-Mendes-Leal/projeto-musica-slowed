@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { getPresetById } from '@slowcore/audio-presets';
 import {
   AudioGraphController,
+  EQ_FREQUENCIES,
   LIMITER_CONFIG,
   PAN_8D_DEPTH,
   computeGraphParameters,
+  computeLowPassQ,
+  createSaturationCurve,
 } from '../../src/audio/audioGraph.js';
 
 interface MockParam {
@@ -22,6 +25,8 @@ interface MockNode {
   Q?: MockParam;
   type?: string;
   buffer?: AudioBuffer | null;
+  curve?: Float32Array | null;
+  oversample?: OverSampleType;
   pan?: MockParam;
   threshold?: MockParam;
   knee?: MockParam;
@@ -88,6 +93,11 @@ function createMockAudioContext() {
       const node = createMockNode('convolver', { buffer: null });
       createdNodes.push(node);
       return node as unknown as ConvolverNode;
+    }),
+    createWaveShaper: vi.fn(() => {
+      const node = createMockNode('waveShaper', { curve: null, oversample: 'none' });
+      createdNodes.push(node);
+      return node as unknown as WaveShaperNode;
     }),
     createStereoPanner: vi.fn(() => {
       const node = createMockNode('stereoPanner', { pan: createParam(0) });
@@ -182,6 +192,16 @@ describe('computeGraphParameters', () => {
       pitchSemitones: 3,
     });
     expect(customPitch.detuneCents).toBe(300);
+
+    expect(computeLowPassQ(14000)).toBe(EQ_FREQUENCIES.lowPassQ);
+    expect(computeLowPassQ(520)).toBeGreaterThan(2.0);
+    expect(computeLowPassQ(400)).toBe(2.6);
+
+    expect(createSaturationCurve(0)).toBeNull();
+    const curve = createSaturationCurve(0.45);
+    expect(curve).toBeInstanceOf(Float32Array);
+    expect(curve![0]).toBeCloseTo(-1, 5);
+    expect(curve![curve!.length - 1]).toBeCloseTo(1, 5);
   });
 });
 
@@ -254,5 +274,30 @@ describe('AudioGraphController', () => {
     const callsBefore = mock.createBufferCalls.length;
     controller.applySettings(getPresetById('ultra-slowed').settings);
     expect(mock.createBufferCalls.length).toBe(callsBefore);
+  });
+
+  it('aplica highPassHz, lowPassQ ressonante e curva de saturacao nos nos', () => {
+    const mock = createMockAudioContext();
+    const controller = new AudioGraphController(
+      mock.context,
+      mock.sourceNode as unknown as AudioNode,
+      mock.destination as unknown as AudioNode,
+      getPresetById('lofi').settings,
+    );
+
+    const waveShaper = mock.createdNodes.find((n) => n.kind === 'waveShaper')!;
+    expect(waveShaper.curve).toBeInstanceOf(Float32Array);
+
+    const biquads = mock.createdNodes.filter((n) => n.kind === 'biquad');
+    const highPass = biquads.find((n) => n.type === 'highpass')!;
+    const lowPass = biquads.find((n) => n.type === 'lowpass')!;
+    expect(highPass.frequency?.value).toBe(120);
+    expect(lowPass.Q?.value).toBe(EQ_FREQUENCIES.lowPassQ);
+
+    controller.applySettings(getPresetById('underwater').settings);
+    expect(waveShaper.curve).toBeNull();
+    expect(lowPass.Q?.value).toBeGreaterThan(2.0);
+
+    controller.dispose();
   });
 });

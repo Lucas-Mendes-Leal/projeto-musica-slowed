@@ -26,6 +26,13 @@ function formatDb(value: number): string {
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
 }
 
+function formatFrequency(hz: number): string {
+  if (hz < 1000) {
+    return `${Math.round(hz)} Hz`;
+  }
+  return `${(hz / 1000).toFixed(1)} kHz`;
+}
+
 export function ManualControls({
   settings,
   onChange,
@@ -34,6 +41,7 @@ export function ManualControls({
   const [expanded, setExpanded] = useState(false);
 
   const reverbPercent = Math.round(settings.reverbWet * 100);
+  const saturationPercent = Math.round(settings.saturation * 100);
   const tapePitchEnabled = !settings.preservePitch;
 
   function handleRoomChange(nextRoom: ReverbRoomType) {
@@ -235,26 +243,74 @@ export function ManualControls({
             </div>
           </div>
 
-          {/* Filtro anti-chiado */}
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="manual-lowpass" className="font-medium text-gray-200">
-                Filtro anti-chiado (Low-Pass)
-              </label>
-              <span className="font-mono text-[11px] text-cyan-200">
-                {(settings.lowPassHz / 1000).toFixed(1)} kHz
-              </span>
+          {/* Filtros e textura analogica */}
+          <div className="space-y-2.5 border-t border-studio-border/60 pt-2.5">
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="manual-lowpass" className="font-medium text-gray-200">
+                  Filtro anti-chiado / Abafamento (Low-Pass)
+                </label>
+                <span className="font-mono text-[11px] text-cyan-200">
+                  {formatFrequency(settings.lowPassHz)}
+                </span>
+              </div>
+              <input
+                id="manual-lowpass"
+                type="range"
+                min={AUDIO_LIMITS.lowPassHz.min}
+                max={AUDIO_LIMITS.lowPassHz.max}
+                step={50}
+                value={settings.lowPassHz}
+                onChange={(e) => onChange({ lowPassHz: Number(e.target.value) })}
+                className="studio-range"
+              />
             </div>
-            <input
-              id="manual-lowpass"
-              type="range"
-              min={AUDIO_LIMITS.lowPassHz.min}
-              max={AUDIO_LIMITS.lowPassHz.max}
-              step={500}
-              value={settings.lowPassHz}
-              onChange={(e) => onChange({ lowPassHz: Number(e.target.value) })}
-              className="studio-range"
-            />
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label htmlFor="manual-highpass" className="font-medium text-gray-200">
+                    Corte de graves
+                  </label>
+                  <span className="font-mono text-[11px] text-gray-300">
+                    {formatFrequency(settings.highPassHz)}
+                  </span>
+                </div>
+                <input
+                  id="manual-highpass"
+                  type="range"
+                  min={AUDIO_LIMITS.highPassHz.min}
+                  max={AUDIO_LIMITS.highPassHz.max}
+                  step={10}
+                  value={settings.highPassHz}
+                  onChange={(e) => onChange({ highPassHz: Number(e.target.value) })}
+                  className="studio-range"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label htmlFor="manual-saturation" className="font-medium text-gray-200">
+                    Calor / Vinil
+                  </label>
+                  <span className="font-mono text-[11px] text-amber-200">
+                    {saturationPercent}%
+                  </span>
+                </div>
+                <input
+                  id="manual-saturation"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={saturationPercent}
+                  onChange={(e) =>
+                    onChange({ saturation: Number(e.target.value) / 100 })
+                  }
+                  className="studio-range"
+                />
+              </div>
+            </div>
           </div>
 
           {/* Rotacao 8D */}
