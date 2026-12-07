@@ -67,10 +67,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ## Fase 2 — V2: SlowCore Studio Mobile (Android)
 
 ### Etapa 2.1 — Suporte a `m.youtube.com` + Botão Flutuante e Gaveta Lateral (*Shadow DOM*)
-- [ ] Adicionar suporte completo a `https://m.youtube.com/*` em `manifest.config.ts` e adaptar seletores/navegação SPA mobile em `youtubeObserver.ts`.
-- [ ] Implementar injeção isolada em *Shadow DOM* de um botão flutuante discreto na borda lateral da tela (arrastável, recolhível e amigável ao toque).
-- [ ] Abrir **gaveta lateral / pop-up compacto** direto sobre o player com os **13 presets**, filtros por categoria, botão Liga/Desliga e sliders essenciais de ajuste fino.
-- [ ] Escrever testes unitários em `Vitest` cobrindo detecção em `m.youtube.com`, montagem isolada em *Shadow DOM* e aplicação de presets pelo painel lateral.
+- [x] Adicionar suporte completo a `https://m.youtube.com/*` em `manifest.config.ts` e adaptar seletores/navegação SPA mobile em `youtubeObserver.ts`.
+- [x] Implementar injeção isolada em *Shadow DOM* de um botão flutuante discreto na borda lateral da tela (arrastável, recolhível e amigável ao toque).
+- [x] Abrir **gaveta lateral / pop-up compacto** direto sobre o player com os **13 presets**, filtros por categoria, botão Liga/Desliga e sliders essenciais de ajuste fino.
+- [x] Escrever testes unitários em `Vitest` cobrindo detecção em `m.youtube.com`, montagem isolada em *Shadow DOM* e aplicação de presets pelo painel lateral.
 
 ### Etapa 2.2 — Empacotamento Mobile Android (`.crx` Chromium + `.xpi` Firefox Android)
 - [ ] Adicionar compatibilidade WebExtensions para **Firefox Android / Nightly** (`browser_specific_settings.gecko`, fallback `browser` / `chrome` e suporte ao motor Gecko no `manifest.config.ts`).

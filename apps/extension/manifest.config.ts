@@ -13,14 +13,22 @@ export default defineManifest({
     128: 'icons/icon-128.png',
   },
   permissions: ['storage', 'activeTab'],
-  host_permissions: ['https://www.youtube.com/*', 'https://music.youtube.com/*'],
+  host_permissions: [
+    'https://www.youtube.com/*',
+    'https://m.youtube.com/*',
+    'https://music.youtube.com/*',
+  ],
   background: {
     service_worker: 'src/background/index.ts',
     type: 'module',
   },
   content_scripts: [
     {
-      matches: ['https://www.youtube.com/*', 'https://music.youtube.com/*'],
+      matches: [
+        'https://www.youtube.com/*',
+        'https://m.youtube.com/*',
+        'https://music.youtube.com/*',
+      ],
       js: ['src/content/index.ts'],
       run_at: 'document_idle',
     },

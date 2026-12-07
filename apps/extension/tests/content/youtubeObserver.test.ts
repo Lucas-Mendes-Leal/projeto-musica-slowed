@@ -10,11 +10,14 @@ import {
 } from '../../src/content/youtubeObserver.js';
 
 describe('youtubeObserver helpers', () => {
-  it('detecta plataforma suportada e rejeita outros sites', () => {
+  it('detecta plataforma suportada (incluindo m.youtube.com) e rejeita outros sites', () => {
     expect(detectSupportedPlatform('https://www.youtube.com/watch?v=abc')).toBe(
       'youtube',
     );
     expect(detectSupportedPlatform('https://youtube.com/shorts/xyz')).toBe('youtube');
+    expect(detectSupportedPlatform('https://m.youtube.com/watch?v=mob1')).toBe(
+      'youtube-mobile',
+    );
     expect(detectSupportedPlatform('https://music.youtube.com/watch?v=123')).toBe(
       'youtube-music',
     );
@@ -23,9 +26,18 @@ describe('youtubeObserver helpers', () => {
     expect(detectSupportedPlatform('invalido')).toBeNull();
   });
 
-  it('extrai videoId de watch, shorts, live e fallback do YouTube Music', () => {
+  it('extrai videoId de watch, shorts, live e m.youtube.com', () => {
     expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(
       'dQw4w9WgXcQ',
+    );
+    expect(extractYouTubeVideoId('https://m.youtube.com/watch?v=mobWatch1')).toBe(
+      'mobWatch1',
+    );
+    expect(extractYouTubeVideoId('https://m.youtube.com/shorts/mobShort2')).toBe(
+      'mobShort2',
+    );
+    expect(extractYouTubeVideoId('https://m.youtube.com/live/mobLive3')).toBe(
+      'mobLive3',
     );
     expect(extractYouTubeVideoId('https://www.youtube.com/shorts/shortId99')).toBe(
       'shortId99',
@@ -215,5 +227,97 @@ describe('YouTubeSessionObserver', () => {
 
     observer.stop();
     expect(winListeners.get('yt-navigate-finish')?.size ?? 0).toBe(0);
+    expect(winListeners.get('state-navigateend')?.size ?? 0).toBe(0);
+  });
+
+  it('suporta seletores mobile de m.youtube.com, state-navigateend e anuncio .ad-showing video', async () => {
+    const winListeners = new Map<string, Set<() => void>>();
+    let currentHref = 'https://m.youtube.com/watch?v=mobA';
+    let adActive = false;
+    const mobileVideo = { tagName: 'VIDEO', id: 'mobile-v' } as unknown as HTMLVideoElement;
+
+    const fakeWin = {
+      get location() {
+        return { href: currentHref };
+      },
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = winListeners.get(type);
+        if (!set) {
+          set = new Set();
+          winListeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        winListeners.get(type)?.delete(cb);
+      }),
+    } as unknown as Window;
+
+    const fakeDoc = {
+      title: ' - YouTube',
+      documentElement: null,
+      querySelector: vi.fn((selector: string) => {
+        if (selector.includes('.ad-showing video')) {
+          return adActive ? {} : null;
+        }
+        if (selector.includes('ytm-player video.html5-main-video')) {
+          return mobileVideo;
+        }
+        if (selector.includes('.slim-video-information-title')) {
+          return { textContent: 'Musica no Celular' };
+        }
+        return null;
+      }),
+    } as unknown as Document;
+
+    const snapshots: Array<{
+      platform: string | null;
+      videoKey: string | null;
+      trackTitle: string | null;
+      adPlaying: boolean;
+      hasVideo: boolean;
+    }> = [];
+
+    const observer = new YouTubeSessionObserver({
+      doc: fakeDoc,
+      win: fakeWin,
+      onStateChange(snapshot) {
+        snapshots.push({
+          platform: snapshot.platform,
+          videoKey: snapshot.videoKey,
+          trackTitle: snapshot.trackTitle,
+          adPlaying: snapshot.adPlaying,
+          hasVideo: snapshot.videoElement === mobileVideo,
+        });
+      },
+    });
+
+    observer.start();
+    expect(snapshots[0]).toEqual({
+      platform: 'youtube-mobile',
+      videoKey: 'youtube:mobA',
+      trackTitle: 'Musica no Celular',
+      adPlaying: false,
+      hasVideo: true,
+    });
+    expect(winListeners.get('state-navigateend')?.size).toBe(1);
+
+    currentHref = 'https://m.youtube.com/watch?v=mobB';
+    adActive = true;
+    for (const cb of winListeners.get('state-navigateend') ?? []) {
+      cb();
+    }
+    await Promise.resolve();
+
+    expect(snapshots[1]).toEqual({
+      platform: 'youtube-mobile',
+      videoKey: 'youtube:mobB',
+      trackTitle: 'Musica no Celular',
+      adPlaying: true,
+      hasVideo: true,
+    });
+
+    observer.stop();
+    expect(winListeners.get('state-navigateend')?.size ?? 0).toBe(0);
   });
 });

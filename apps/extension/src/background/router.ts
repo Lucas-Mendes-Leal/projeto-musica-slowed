@@ -24,6 +24,7 @@ export interface BackgroundControllerDeps {
   readonly repository: ExtensionStorageRepository;
   getActiveTab(): Promise<ActiveTabInfo | null>;
   sendToTab<T>(tabId: number, message: ContentMessage): Promise<T | null>;
+  openLocalStudio?(): Promise<void> | void;
 }
 
 function createUnsupportedTabStatus(settings: AudioSettings): TabMediaStatus {
@@ -261,6 +262,11 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
 
         case 'RESOLVE_VIDEO_SETTINGS': {
           return await deps.repository.resolveSettingsForVideo(message.videoKey);
+        }
+
+        case 'OPEN_LOCAL_STUDIO': {
+          await deps.openLocalStudio?.();
+          return { ok: true };
         }
       }
     } catch (error) {

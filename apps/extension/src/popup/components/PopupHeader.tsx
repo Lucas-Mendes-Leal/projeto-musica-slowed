@@ -22,7 +22,9 @@ export function PopupHeader({
   const platformLabel =
     tabStatus.platform === 'youtube-music'
       ? 'Conectado: YouTube Music'
-      : 'Conectado: YouTube';
+      : tabStatus.platform === 'youtube-mobile'
+        ? 'Conectado: YouTube Mobile'
+        : 'Conectado: YouTube';
 
   return (
     <header className="border-b border-studio-border bg-studio-card/90 px-4 py-3">

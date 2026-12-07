@@ -21,6 +21,9 @@ export function detectSupportedPlatform(urlString: string): SupportedPlatform | 
     if (parsed.hostname === 'music.youtube.com') {
       return 'youtube-music';
     }
+    if (parsed.hostname === 'm.youtube.com') {
+      return 'youtube-mobile';
+    }
     if (parsed.hostname === 'www.youtube.com' || parsed.hostname === 'youtube.com') {
       return 'youtube';
     }
@@ -84,7 +87,7 @@ export function cleanTrackTitle(rawTitle: string): string | null {
 export function isYouTubeAdPlaying(doc: Document): boolean {
   return Boolean(
     doc.querySelector(
-      '.html5-video-player.ad-showing, .html5-video-player.ad-interrupting, .ytp-ad-player-overlay, .ytp-ad-player-overlay-layout',
+      '.html5-video-player.ad-showing, .html5-video-player.ad-interrupting, .ad-showing video, .ytp-ad-player-overlay, .ytp-ad-player-overlay-layout',
     ),
   );
 }
@@ -92,9 +95,19 @@ export function isYouTubeAdPlaying(doc: Document): boolean {
 export function findPrimaryVideoElement(doc: Document): HTMLVideoElement | null {
   return (
     doc.querySelector<HTMLVideoElement>('#movie_player video.html5-main-video') ??
+    doc.querySelector<HTMLVideoElement>('ytm-player video.html5-main-video') ??
     doc.querySelector<HTMLVideoElement>('video.html5-main-video') ??
+    doc.querySelector<HTMLVideoElement>('video.video-stream') ??
     doc.querySelector<HTMLVideoElement>('video')
   );
+}
+
+function findMobileTrackTitle(doc: Document): string | null {
+  const el = doc.querySelector<HTMLElement>(
+    '.slim-video-information-title, ytm-slim-video-metadata-section-renderer h2',
+  );
+  const raw = el?.textContent?.trim() ?? '';
+  return raw.length > 0 ? cleanTrackTitle(raw) : null;
 }
 
 function findFallbackTrackHref(doc: Document): string | null {
@@ -146,6 +159,7 @@ export class YouTubeSessionObserver {
     this.started = true;
 
     this.win.addEventListener('yt-navigate-finish', this.handleNavigation);
+    this.win.addEventListener('state-navigateend', this.handleNavigation);
     this.win.addEventListener('popstate', this.handleNavigation);
     if (typeof this.doc.addEventListener === 'function') {
       this.doc.addEventListener('fullscreenchange', this.handleNavigation);
@@ -173,7 +187,10 @@ export class YouTubeSessionObserver {
       platform === 'youtube-music' ? findFallbackTrackHref(this.doc) : null;
     const videoId = extractYouTubeVideoId(href, fallbackHref);
     const videoKey = buildVideoKey(videoId);
-    const trackTitle = cleanTrackTitle(this.doc.title ?? '');
+    const rawTitle = cleanTrackTitle(this.doc.title ?? '');
+    const trackTitle =
+      rawTitle ??
+      (platform === 'youtube-mobile' ? findMobileTrackTitle(this.doc) : null);
     const videoElement = findPrimaryVideoElement(this.doc);
     const adPlaying = isYouTubeAdPlaying(this.doc);
 
@@ -200,6 +217,7 @@ export class YouTubeSessionObserver {
     }
     this.started = false;
     this.win.removeEventListener('yt-navigate-finish', this.handleNavigation);
+    this.win.removeEventListener('state-navigateend', this.handleNavigation);
     this.win.removeEventListener('popstate', this.handleNavigation);
     if (typeof this.doc.removeEventListener === 'function') {
       this.doc.removeEventListener('fullscreenchange', this.handleNavigation);

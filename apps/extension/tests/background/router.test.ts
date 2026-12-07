@@ -172,4 +172,42 @@ describe('background router', () => {
     expect(afterForget.tabStatus.rememberedForVideo).toBe(false);
     expect(afterForget.tabStatus.settings.presetId).toBe('nightcore');
   });
+
+  it('suporta m.youtube.com em comandos e abre Aba Arquivo Local por OPEN_LOCAL_STUDIO', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const channel = createFakeTabChannel({
+      supported: true,
+      platform: 'youtube-mobile',
+      videoKey: 'youtube:mob777',
+      trackTitle: 'Mobile Track',
+      hasVideoElement: true,
+      adPlaying: false,
+      audioContextState: 'running',
+      rememberedForVideo: false,
+      settings: getPresetById('normal').settings,
+    });
+    const openLocalStudio = vi.fn(async () => undefined);
+
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({
+        id: 99,
+        url: 'https://m.youtube.com/watch?v=mob777',
+      }),
+      sendToTab: channel.sendToTab,
+      openLocalStudio,
+    });
+
+    const cycled = await controller.handleCommand(COMMAND_CYCLE_QUICK_PRESET);
+    expect(cycled?.presetId).toBe('slowed-reverb');
+    expect(channel.spy).toHaveBeenCalledWith(99, {
+      type: 'APPLY_SETTINGS',
+      settings: getPresetById('slowed-reverb').settings,
+      rememberedForVideo: false,
+    });
+
+    const openRes = await controller.handleMessage({ type: 'OPEN_LOCAL_STUDIO' });
+    expect(openRes).toEqual({ ok: true });
+    expect(openLocalStudio).toHaveBeenCalledTimes(1);
+  });
 });

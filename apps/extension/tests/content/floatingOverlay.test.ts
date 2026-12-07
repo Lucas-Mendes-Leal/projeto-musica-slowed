@@ -1,0 +1,270 @@
+// @vitest-environment jsdom
+import { fireEvent } from '@testing-library/react';
+import { OFFICIAL_PRESETS, getPresetById } from '@slowcore/audio-presets';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  FLOATING_OVERLAY_HOST_ID,
+  FloatingOverlayController,
+  clampTriggerTopPercent,
+  shouldShowFloatingOverlay,
+  type FloatingOverlayCallbacks,
+} from '../../src/content/floatingOverlay.js';
+import type { TabMediaStatus } from '../../src/shared/messages.js';
+
+if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined') {
+  window.PointerEvent = window.MouseEvent as unknown as typeof PointerEvent;
+}
+
+function createCallbacks(): FloatingOverlayCallbacks {
+  return {
+    onSelectPreset: vi.fn(),
+    onTogglePower: vi.fn(),
+    onManualChange: vi.fn(),
+    onReset: vi.fn(),
+    onToggleRemember: vi.fn(),
+    onOpenLocalStudio: vi.fn(),
+  };
+}
+
+function createStatus(overrides?: Partial<TabMediaStatus>): TabMediaStatus {
+  return {
+    supported: true,
+    platform: 'youtube-mobile',
+    videoKey: 'youtube:mob123',
+    trackTitle: 'Faixa Teste Mobile',
+    hasVideoElement: true,
+    adPlaying: false,
+    audioContextState: 'running',
+    rememberedForVideo: false,
+    settings: getPresetById('normal').settings,
+    ...overrides,
+  };
+}
+
+describe('floatingOverlay helpers', () => {
+  it('decide visibilidade para m.youtube.com, viewport estreita, touch e desktop', () => {
+    expect(
+      shouldShowFloatingOverlay({
+        platform: null,
+        viewportWidth: 390,
+        isCoarsePointer: true,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldShowFloatingOverlay({
+        platform: 'youtube-mobile',
+        viewportWidth: 1200,
+        isCoarsePointer: false,
+      }),
+    ).toBe(true);
+
+    expect(
+      shouldShowFloatingOverlay({
+        platform: 'youtube',
+        viewportWidth: 1366,
+        isCoarsePointer: false,
+      }),
+    ).toBe(false);
+
+    expect(
+      shouldShowFloatingOverlay({
+        platform: 'youtube',
+        viewportWidth: 820,
+        isCoarsePointer: false,
+      }),
+    ).toBe(true);
+
+    expect(
+      shouldShowFloatingOverlay({
+        platform: 'youtube-music',
+        viewportWidth: 1366,
+        isCoarsePointer: true,
+      }),
+    ).toBe(true);
+
+    expect(
+      shouldShowFloatingOverlay({
+        platform: 'youtube',
+        viewportWidth: 1366,
+        isCoarsePointer: false,
+        forceVisible: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('limita posicao vertical do botao flutuante entre 12% e 84%', () => {
+    expect(clampTriggerTopPercent(-20)).toBe(12);
+    expect(clampTriggerTopPercent(48.4)).toBe(48);
+    expect(clampTriggerTopPercent(99)).toBe(84);
+    expect(clampTriggerTopPercent(Number.NaN)).toBe(62);
+  });
+});
+
+describe('FloatingOverlayController (Shadow DOM)', () => {
+  let controller: FloatingOverlayController | null = null;
+
+  afterEach(() => {
+    controller?.dispose();
+    controller = null;
+    document.body.innerHTML = '';
+  });
+
+  it('monta em Shadow DOM isolado de forma idempotente, abre/fecha e limpa no dispose', () => {
+    const callbacks = createCallbacks();
+    controller = new FloatingOverlayController({ callbacks });
+
+    controller.mount();
+    controller.mount();
+
+    const hosts = document.querySelectorAll(`#${FLOATING_OVERLAY_HOST_ID}`);
+    expect(hosts).toHaveLength(1);
+
+    const shadow = controller.getShadowRoot();
+    expect(shadow).not.toBeNull();
+    expect(shadow?.querySelector('style')?.textContent).toContain('.sc-drawer');
+
+    controller.setVisible(true);
+    const trigger = shadow?.querySelector('.sc-trigger') as HTMLButtonElement;
+    const dialog = shadow?.querySelector('[role="dialog"]') as HTMLElement;
+    const backdrop = shadow?.querySelector('.sc-backdrop') as HTMLDivElement;
+
+    expect(dialog.hidden).toBe(true);
+    fireEvent.click(trigger);
+    expect(controller.isOpen()).toBe(true);
+    expect(dialog.hidden).toBe(false);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(controller.isOpen()).toBe(false);
+    expect(dialog.hidden).toBe(true);
+
+    fireEvent.click(trigger);
+    expect(controller.isOpen()).toBe(true);
+    fireEvent.click(backdrop);
+    expect(controller.isOpen()).toBe(false);
+
+    controller.dispose();
+    expect(document.getElementById(FLOATING_OVERLAY_HOST_ID)).toBeNull();
+  });
+
+  it('renderiza os 13 presets, filtra categorias e dispara acoes rapidas e manuais', () => {
+    const callbacks = createCallbacks();
+    controller = new FloatingOverlayController({ callbacks });
+    controller.mount();
+    controller.update(
+      createStatus({
+        settings: getPresetById('slowed-reverb').settings,
+        rememberedForVideo: true,
+        adPlaying: true,
+      }),
+      { visible: true },
+    );
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const trigger = shadow.querySelector('.sc-trigger') as HTMLButtonElement;
+    expect(trigger.textContent).toContain('0.85x');
+
+    // Alerta de anuncio visivel e titulo seguro via textContent
+    const adBanner = shadow.querySelector('.sc-ad-banner') as HTMLDivElement;
+    expect(adBanner.hidden).toBe(false);
+    expect(shadow.querySelector('.sc-subtitle')?.textContent).toBe(
+      'YouTube Mobile · Faixa Teste Mobile',
+    );
+
+    // Todos os 13 presets presentes e Slowed + Reverb marcado como Ativo
+    const presetButtons = shadow.querySelectorAll('[data-preset-id]');
+    expect(presetButtons).toHaveLength(OFFICIAL_PRESETS.length);
+    const slowedBtn = shadow.querySelector(
+      '[data-preset-id="slowed-reverb"]',
+    ) as HTMLButtonElement;
+    expect(slowedBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // Filtra categoria Ambiente -> mostra Lo-Fi Vinil, esconde Nightcore
+    const tabs = Array.from(shadow.querySelectorAll('.sc-tab')) as HTMLButtonElement[];
+    const ambientTab = tabs.find((btn) => btn.textContent === 'Ambiente')!;
+    fireEvent.click(ambientTab);
+
+    const nightcoreBtn = shadow.querySelector(
+      '[data-preset-id="nightcore"]',
+    ) as HTMLButtonElement;
+    const lofiBtn = shadow.querySelector(
+      '[data-preset-id="lofi"]',
+    ) as HTMLButtonElement;
+    expect(nightcoreBtn.hidden).toBe(true);
+    expect(lofiBtn.hidden).toBe(false);
+
+    // Aplica preset, power, lembrar e arquivo local
+    fireEvent.click(lofiBtn);
+    expect(callbacks.onSelectPreset).toHaveBeenCalledWith('lofi');
+
+    const powerBtn = Array.from(shadow.querySelectorAll('.sc-btn')).find(
+      (btn) => btn.textContent === 'Ativo',
+    ) as HTMLButtonElement;
+    fireEvent.click(powerBtn);
+    expect(callbacks.onTogglePower).toHaveBeenCalledTimes(1);
+
+    const rememberBtn = Array.from(shadow.querySelectorAll('.sc-btn')).find(
+      (btn) => btn.textContent === 'Lembrado',
+    ) as HTMLButtonElement;
+    fireEvent.click(rememberBtn);
+    expect(callbacks.onToggleRemember).toHaveBeenCalledTimes(1);
+
+    const localBtn = Array.from(shadow.querySelectorAll('.sc-btn')).find(
+      (btn) => btn.textContent === 'Arquivo local',
+    ) as HTMLButtonElement;
+    fireEvent.click(localBtn);
+    expect(callbacks.onOpenLocalStudio).toHaveBeenCalledTimes(1);
+
+    // Painel manual expande e dispara mudancas + restaurar
+    const manualToggle = shadow.querySelector('.sc-manual-toggle') as HTMLButtonElement;
+    const manualPanel = shadow.querySelector('#sc-mobile-manual-panel') as HTMLDivElement;
+    expect(manualPanel.hidden).toBe(true);
+    fireEvent.click(manualToggle);
+    expect(manualPanel.hidden).toBe(false);
+    expect(manualToggle.getAttribute('aria-expanded')).toBe('true');
+
+    // Nenhum callback foi re-emitido durante update programatico
+    expect(callbacks.onManualChange).not.toHaveBeenCalled();
+
+    const speedRange = shadow.querySelector('#sc-m-speed') as HTMLInputElement;
+    fireEvent.input(speedRange, { target: { value: '0.79' } });
+    expect(callbacks.onManualChange).toHaveBeenCalledWith({ speed: 0.79 });
+
+    const highPassRange = shadow.querySelector('#sc-m-highpass') as HTMLInputElement;
+    fireEvent.input(highPassRange, { target: { value: '350' } });
+    expect(callbacks.onManualChange).toHaveBeenCalledWith({ highPassHz: 350 });
+
+    const satRange = shadow.querySelector('#sc-m-saturation') as HTMLInputElement;
+    fireEvent.input(satRange, { target: { value: '40' } });
+    expect(callbacks.onManualChange).toHaveBeenCalledWith({ saturation: 0.4 });
+
+    const resetBtn = Array.from(shadow.querySelectorAll('.sc-btn')).find(
+      (btn) => btn.textContent === 'Restaurar padrão',
+    ) as HTMLButtonElement;
+    fireEvent.click(resetBtn);
+    expect(callbacks.onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('permite arrastar o botao flutuante na vertical sem abrir a gaveta por engano', () => {
+    const callbacks = createCallbacks();
+    controller = new FloatingOverlayController({ callbacks, initialTopPercent: 60 });
+    controller.mount();
+    controller.setVisible(true);
+
+    const shadow = controller.getShadowRoot()!;
+    const trigger = shadow.querySelector('.sc-trigger') as HTMLButtonElement;
+
+    fireEvent.pointerDown(trigger, { clientY: 400 });
+    fireEvent.pointerMove(document, { clientY: 320 });
+    fireEvent.pointerUp(document, { clientY: 320 });
+    fireEvent.click(trigger);
+
+    expect(controller.isOpen()).toBe(false);
+    expect(trigger.style.top).not.toBe('60%');
+
+    // Proximo clique simples sem arraste abre normalmente
+    fireEvent.click(trigger);
+    expect(controller.isOpen()).toBe(true);
+  });
+});

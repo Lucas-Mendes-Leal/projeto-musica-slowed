@@ -1,3 +1,10 @@
+import {
+  clampAudioSettings,
+  getPresetById,
+  type AudioSettings,
+  type OfficialPresetId,
+  type PresetId,
+} from '@slowcore/audio-presets';
 import { computeToggledSettings } from '../background/storage.js';
 import type {
   BackgroundMessage,
@@ -5,6 +12,10 @@ import type {
   ResolvedVideoSettingsResponse,
   TabMediaStatus,
 } from '../shared/messages.js';
+import {
+  FloatingOverlayController,
+  shouldShowFloatingOverlay,
+} from './floatingOverlay.js';
 import { MediaController } from './mediaController.js';
 import {
   YouTubeSessionObserver,
@@ -22,7 +33,23 @@ let latestSnapshot: YouTubeSessionSnapshot = {
 };
 let rememberedForVideo = false;
 let lastResolvedVideoKey: string | null = null;
+let lastActivePresetId: Exclude<PresetId, 'normal'> = 'slowed-reverb';
 let gestureHooked = false;
+let manualPersistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function updateLastActivePreset(settings: AudioSettings): void {
+  if (settings.enabled && settings.presetId !== 'normal') {
+    lastActivePresetId = settings.presetId;
+  }
+}
+
+function sendBackgroundMessage(message: BackgroundMessage): void {
+  try {
+    void chrome.runtime.sendMessage(message).catch(() => undefined);
+  } catch {
+    // Extensao recarregada ou worker dormindo momentaneamente
+  }
+}
 
 function registerGestureResume(): void {
   if (gestureHooked) return;
@@ -52,6 +79,110 @@ function buildTabStatus(): TabMediaStatus {
   };
 }
 
+function computeOverlayVisibility(): boolean {
+  const isCoarsePointer =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false;
+
+  return shouldShowFloatingOverlay({
+    platform: latestSnapshot.platform,
+    viewportWidth: window.innerWidth,
+    isCoarsePointer,
+  });
+}
+
+function applyPresetFromOverlay(presetId: OfficialPresetId): void {
+  const next = getPresetById(presetId).settings;
+  updateLastActivePreset(next);
+  rememberedForVideo = false;
+  mediaController.applySettings(next);
+  void mediaController.resumeIfSuspended();
+  syncOverlay();
+  sendBackgroundMessage({ type: 'SET_GLOBAL_SETTINGS', settings: next });
+}
+
+const floatingOverlay = new FloatingOverlayController({
+  callbacks: {
+    onSelectPreset: applyPresetFromOverlay,
+    onTogglePower() {
+      const current = mediaController.getStatus().settings;
+      const next = computeToggledSettings(current, lastActivePresetId);
+      updateLastActivePreset(next);
+      mediaController.applySettings(next);
+      void mediaController.resumeIfSuspended();
+      syncOverlay();
+
+      if (rememberedForVideo && latestSnapshot.videoKey) {
+        sendBackgroundMessage({
+          type: 'REMEMBER_FOR_VIDEO',
+          videoKey: latestSnapshot.videoKey,
+          settings: next,
+          title: latestSnapshot.trackTitle ?? undefined,
+        });
+      } else {
+        sendBackgroundMessage({ type: 'SET_GLOBAL_SETTINGS', settings: next });
+      }
+    },
+    onManualChange(patch) {
+      const current = mediaController.getStatus().settings;
+      const next = clampAudioSettings({
+        ...current,
+        ...patch,
+        presetId: 'custom',
+        enabled: true,
+      });
+      updateLastActivePreset(next);
+      rememberedForVideo = false;
+      mediaController.applySettings(next);
+      void mediaController.resumeIfSuspended();
+      syncOverlay();
+
+      if (manualPersistTimer !== null) {
+        clearTimeout(manualPersistTimer);
+      }
+      manualPersistTimer = setTimeout(() => {
+        manualPersistTimer = null;
+        sendBackgroundMessage({ type: 'SET_GLOBAL_SETTINGS', settings: next });
+      }, 150);
+    },
+    onReset() {
+      applyPresetFromOverlay('normal');
+    },
+    onToggleRemember() {
+      const videoKey = latestSnapshot.videoKey;
+      if (!videoKey) return;
+
+      if (rememberedForVideo) {
+        rememberedForVideo = false;
+        syncOverlay();
+        sendBackgroundMessage({ type: 'FORGET_FOR_VIDEO', videoKey });
+      } else {
+        const current = mediaController.getStatus().settings;
+        rememberedForVideo = true;
+        syncOverlay();
+        sendBackgroundMessage({
+          type: 'REMEMBER_FOR_VIDEO',
+          videoKey,
+          settings: current,
+          title: latestSnapshot.trackTitle ?? undefined,
+        });
+      }
+    },
+    onOpenLocalStudio() {
+      sendBackgroundMessage({ type: 'OPEN_LOCAL_STUDIO' });
+    },
+  },
+});
+
+function syncOverlay(): void {
+  const visible = computeOverlayVisibility();
+  if (visible) {
+    floatingOverlay.mount();
+  }
+  floatingOverlay.update(buildTabStatus(), { visible });
+}
+
 async function resolveAndApplyForTrack(videoKey: string | null): Promise<void> {
   try {
     const message: BackgroundMessage = {
@@ -64,10 +195,12 @@ async function resolveAndApplyForTrack(videoKey: string | null): Promise<void> {
 
     if (response && response.settings) {
       rememberedForVideo = Boolean(response.rememberedForVideo);
+      updateLastActivePreset(response.settings);
       mediaController.applySettings(response.settings);
       if (mediaController.getStatus().audioContextState === 'suspended') {
         registerGestureResume();
       }
+      syncOverlay();
     }
   } catch {
     // Extensao recarregada ou worker dormindo momentaneamente
@@ -81,6 +214,7 @@ const sessionObserver = new YouTubeSessionObserver({
 
     mediaController.attachTarget(snapshot.videoElement);
     mediaController.setAdPlaying(snapshot.adPlaying);
+    syncOverlay();
 
     if (videoKeyChanged) {
       lastResolvedVideoKey = snapshot.videoKey;
@@ -94,6 +228,7 @@ chrome.runtime.onMessage.addListener(
     switch (message.type) {
       case 'GET_TAB_STATUS': {
         sessionObserver.refresh();
+        syncOverlay();
         sendResponse(buildTabStatus());
         return false;
       }
@@ -102,21 +237,25 @@ chrome.runtime.onMessage.addListener(
         if (typeof message.rememberedForVideo === 'boolean') {
           rememberedForVideo = message.rememberedForVideo;
         }
+        updateLastActivePreset(message.settings);
         mediaController.applySettings(message.settings);
         if (mediaController.getStatus().audioContextState === 'suspended') {
           registerGestureResume();
         }
+        syncOverlay();
         sendResponse(buildTabStatus());
         return false;
       }
 
       case 'TOGGLE_EFFECT': {
         const current = mediaController.getStatus().settings;
-        const next = computeToggledSettings(current, 'slowed-reverb');
+        const next = computeToggledSettings(current, lastActivePresetId);
+        updateLastActivePreset(next);
         mediaController.applySettings(next);
         if (mediaController.getStatus().audioContextState === 'suspended') {
           registerGestureResume();
         }
+        syncOverlay();
         sendResponse(buildTabStatus());
         return false;
       }
@@ -124,5 +263,7 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
+window.addEventListener('resize', syncOverlay, { passive: true });
 sessionObserver.start();
+syncOverlay();
 void resolveAndApplyForTrack(latestSnapshot.videoKey);

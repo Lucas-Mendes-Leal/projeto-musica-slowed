@@ -1,6 +1,6 @@
 import type { AudioSettings, CustomPreset, PresetId } from '@slowcore/audio-presets';
 
-export type SupportedPlatform = 'youtube' | 'youtube-music';
+export type SupportedPlatform = 'youtube' | 'youtube-mobile' | 'youtube-music';
 
 export const COMMAND_TOGGLE_EFFECT = 'toggle-effect';
 export const COMMAND_CYCLE_QUICK_PRESET = 'cycle-quick-preset';
@@ -73,7 +73,12 @@ export type BackgroundMessage =
   | {
       readonly type: 'RESOLVE_VIDEO_SETTINGS';
       readonly videoKey: string | null;
-    };
+    }
+  | { readonly type: 'OPEN_LOCAL_STUDIO' };
+
+export interface ActionOkResponse {
+  readonly ok: true;
+}
 
 export interface ResolvedVideoSettingsResponse {
   readonly settings: AudioSettings;
@@ -103,4 +108,5 @@ export type BackgroundResponse =
   | StateOnlyResponse
   | ImportPresetsResponse
   | ResolvedVideoSettingsResponse
+  | ActionOkResponse
   | ErrorResponse;

@@ -22,6 +22,10 @@ const controller = createBackgroundController({
       return null;
     }
   },
+  async openLocalStudio() {
+    const url = chrome.runtime.getURL('src/local-studio/index.html');
+    await chrome.tabs.create({ url });
+  },
 });
 
 chrome.runtime.onMessage.addListener(

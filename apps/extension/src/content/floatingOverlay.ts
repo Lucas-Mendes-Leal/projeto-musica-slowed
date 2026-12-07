@@ -1,0 +1,1027 @@
+import {
+  AUDIO_LIMITS,
+  OFFICIAL_PRESETS,
+  REVERB_ROOM_TYPES,
+  type AudioPresetDefinition,
+  type AudioSettings,
+  type OfficialPresetId,
+  type ReverbRoomType,
+} from '@slowcore/audio-presets';
+import type { SupportedPlatform, TabMediaStatus } from '../shared/messages.js';
+import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
+
+export const FLOATING_OVERLAY_HOST_ID = 'slowcore-studio-floating-host';
+
+export interface FloatingOverlayVisibilityInput {
+  readonly platform: SupportedPlatform | null;
+  readonly viewportWidth: number;
+  readonly isCoarsePointer: boolean;
+  readonly forceVisible?: boolean;
+}
+
+export interface FloatingOverlayCallbacks {
+  onSelectPreset(presetId: OfficialPresetId): void;
+  onTogglePower(): void;
+  onManualChange(patch: Partial<AudioSettings>): void;
+  onReset(): void;
+  onToggleRemember(): void;
+  onOpenLocalStudio(): void;
+}
+
+export interface FloatingOverlayControllerOptions {
+  readonly doc?: Document;
+  readonly win?: Window;
+  readonly callbacks: FloatingOverlayCallbacks;
+  readonly initialTopPercent?: number;
+}
+
+type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
+
+const CATEGORY_TABS: readonly { readonly id: CategoryFilter; readonly label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'slowed', label: 'Slowed' },
+  { id: 'nightcore', label: 'Acelerados' },
+  { id: 'atmospheric', label: 'Ambiente' },
+];
+
+const ROOM_SHORT_LABELS: Record<ReverbRoomType, string> = {
+  none: 'Sem eco',
+  room: 'Quarto',
+  hall: 'Salão',
+  cathedral: 'Catedral',
+  dream: 'Etéreo',
+};
+
+const ROOM_MANUAL_LABELS: Record<ReverbRoomType, string> = {
+  none: 'Desligado',
+  room: 'Quarto',
+  hall: 'Salão',
+  cathedral: 'Catedral',
+  dream: 'Etéreo',
+};
+
+export function shouldShowFloatingOverlay(
+  input: FloatingOverlayVisibilityInput,
+): boolean {
+  if (input.platform === null) {
+    return false;
+  }
+  if (input.forceVisible) {
+    return true;
+  }
+  if (input.platform === 'youtube-mobile') {
+    return true;
+  }
+  if (input.viewportWidth <= 900 || input.isCoarsePointer) {
+    return true;
+  }
+  return false;
+}
+
+export function clampTriggerTopPercent(percent: number): number {
+  if (!Number.isFinite(percent)) {
+    return 62;
+  }
+  return Math.min(84, Math.max(12, Math.round(percent)));
+}
+
+function formatPresetSummary(preset: AudioPresetDefinition): string {
+  switch (preset.id) {
+    case 'normal':
+      return 'Som original';
+    case '8d-audio':
+      return '1.00x · Movimento 8D';
+    case 'daycore':
+      return '0.81x · Seco/Grave';
+    case 'sped-up':
+      return '1.15x · Limpo';
+    case 'lofi':
+      return '0.95x · Vinil quente';
+    case 'muffled':
+      return 'Abafado 950 Hz';
+    case 'underwater':
+      return 'Fundo + Eco';
+    case 'vintage-radio':
+      return 'AM 380–3k Hz';
+    case 'bass-boost':
+      return '1.00x · +7 dB';
+    default:
+      return `${preset.settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[preset.settings.reverbRoom]}`;
+  }
+}
+
+function formatDb(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
+}
+
+function formatFrequency(hz: number): string {
+  if (hz < 1000) {
+    return `${Math.round(hz)} Hz`;
+  }
+  return `${(hz / 1000).toFixed(1)} kHz`;
+}
+
+function formatPlatformLabel(platform: SupportedPlatform | null): string {
+  if (platform === 'youtube-music') {
+    return 'YouTube Music';
+  }
+  if (platform === 'youtube-mobile') {
+    return 'YouTube Mobile';
+  }
+  return 'YouTube';
+}
+
+function createWaveIconSvg(doc: Document, className: string): SVGElement {
+  const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', className);
+
+  const lines = [
+    ['4', '10', '4', '14'],
+    ['8', '7', '8', '17'],
+    ['12', '4', '12', '20'],
+    ['16', '7', '16', '17'],
+    ['20', '10', '20', '14'],
+  ] as const;
+
+  for (const [x1, y1, x2, y2] of lines) {
+    const line = doc.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    svg.appendChild(line);
+  }
+
+  return svg;
+}
+
+export class FloatingOverlayController {
+  private readonly doc: Document;
+  private readonly win: Window;
+  private readonly callbacks: FloatingOverlayCallbacks;
+
+  private host: HTMLElement | null = null;
+  private shadowRoot: ShadowRoot | null = null;
+  private rootEl: HTMLDivElement | null = null;
+
+  private triggerBtn!: HTMLButtonElement;
+  private triggerLabelEl!: HTMLSpanElement;
+  private backdropEl!: HTMLDivElement;
+  private drawerEl!: HTMLElement;
+  private subtitleEl!: HTMLParagraphElement;
+  private powerBtn!: HTMLButtonElement;
+  private closeBtn!: HTMLButtonElement;
+  private adBannerEl!: HTMLDivElement;
+  private rememberBtn!: HTMLButtonElement;
+  private localStudioBtn!: HTMLButtonElement;
+  private customBadgeEl!: HTMLSpanElement;
+  private categoryTabs = new Map<CategoryFilter, HTMLButtonElement>();
+  private presetGridEl!: HTMLDivElement;
+  private presetButtons = new Map<OfficialPresetId, HTMLButtonElement>();
+
+  private manualToggleBtn!: HTMLButtonElement;
+  private manualMetaEl!: HTMLSpanElement;
+  private manualPanelEl!: HTMLDivElement;
+  private speedInput!: HTMLInputElement;
+  private speedValueEl!: HTMLSpanElement;
+  private tapePitchCheckbox!: HTMLInputElement;
+  private reverbSelect!: HTMLSelectElement;
+  private reverbWetInput!: HTMLInputElement;
+  private reverbWetValueEl!: HTMLSpanElement;
+  private bassInput!: HTMLInputElement;
+  private bassValueEl!: HTMLSpanElement;
+  private midInput!: HTMLInputElement;
+  private midValueEl!: HTMLSpanElement;
+  private trebleInput!: HTMLInputElement;
+  private trebleValueEl!: HTMLSpanElement;
+  private lowPassInput!: HTMLInputElement;
+  private lowPassValueEl!: HTMLSpanElement;
+  private highPassInput!: HTMLInputElement;
+  private highPassValueEl!: HTMLSpanElement;
+  private saturationInput!: HTMLInputElement;
+  private saturationValueEl!: HTMLSpanElement;
+  private pan8dCheckbox!: HTMLInputElement;
+  private pan8dRateContainer!: HTMLDivElement;
+  private pan8dRateInput!: HTMLInputElement;
+  private pan8dRateValueEl!: HTMLSpanElement;
+  private resetBtn!: HTMLButtonElement;
+
+  private mounted = false;
+  private disposed = false;
+  private visible = false;
+  private openState = false;
+  private manualExpanded = false;
+  private activeCategory: CategoryFilter = 'all';
+  private topPercent: number;
+  private currentStatus: TabMediaStatus | null = null;
+
+  private dragActive = false;
+  private dragStartY = 0;
+  private dragStartTopPercent = 62;
+  private suppressNextClick = false;
+  private isSyncingUi = false;
+
+  private readonly onDocumentKeyDown = (event: KeyboardEvent) => {
+    if (this.disposed || !this.openState) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      this.triggerBtn.focus();
+    }
+  };
+
+  private readonly onGlobalPointerMove = (event: { readonly clientY?: number }) => {
+    if (this.disposed || !this.dragActive) return;
+    const clientY = event.clientY;
+    if (typeof clientY !== 'number') return;
+
+    const deltaY = clientY - this.dragStartY;
+    if (Math.abs(deltaY) > 6) {
+      this.suppressNextClick = true;
+    }
+
+    const viewportH = this.win.innerHeight > 0 ? this.win.innerHeight : 800;
+    const nextPercent = clampTriggerTopPercent(
+      this.dragStartTopPercent + (deltaY / viewportH) * 100,
+    );
+    this.topPercent = nextPercent;
+    if (this.triggerBtn) {
+      this.triggerBtn.style.top = `${nextPercent}%`;
+    }
+  };
+
+  private readonly onGlobalPointerUp = () => {
+    if (!this.dragActive) return;
+    this.dragActive = false;
+  };
+
+  constructor(options: FloatingOverlayControllerOptions) {
+    this.doc = options.doc ?? document;
+    this.win = options.win ?? window;
+    this.callbacks = options.callbacks;
+    this.topPercent = clampTriggerTopPercent(options.initialTopPercent ?? 62);
+  }
+
+  mount(): void {
+    if (this.disposed || this.mounted) {
+      return;
+    }
+
+    const parent = this.doc.body ?? this.doc.documentElement;
+    if (!parent) {
+      return;
+    }
+
+    const existing = this.doc.getElementById(FLOATING_OVERLAY_HOST_ID);
+    existing?.remove();
+
+    const host = this.doc.createElement('div');
+    host.id = FLOATING_OVERLAY_HOST_ID;
+    host.hidden = !this.visible;
+
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const styleEl = this.doc.createElement('style');
+    styleEl.textContent = FLOATING_OVERLAY_CSS;
+    shadowRoot.appendChild(styleEl);
+
+    const root = this.doc.createElement('div');
+    root.className = 'sc-root';
+    shadowRoot.appendChild(root);
+
+    this.host = host;
+    this.shadowRoot = shadowRoot;
+    this.rootEl = root;
+
+    this.buildDom(root);
+    parent.appendChild(host);
+
+    if (typeof this.doc.addEventListener === 'function') {
+      this.doc.addEventListener('keydown', this.onDocumentKeyDown);
+      this.doc.addEventListener('pointermove', this.onGlobalPointerMove as EventListener);
+      this.doc.addEventListener('pointerup', this.onGlobalPointerUp);
+      this.doc.addEventListener('pointercancel', this.onGlobalPointerUp);
+    }
+
+    this.mounted = true;
+    if (this.currentStatus) {
+      this.update(this.currentStatus, { visible: this.visible });
+    }
+  }
+
+  setVisible(visible: boolean): void {
+    if (this.disposed) return;
+    this.visible = visible;
+    if (!visible && this.openState) {
+      this.openState = false;
+    }
+    if (this.host) {
+      this.host.hidden = !visible;
+    }
+    this.syncOpenState();
+  }
+
+  open(): void {
+    if (this.disposed || !this.mounted || !this.visible) return;
+    this.openState = true;
+    this.syncOpenState();
+  }
+
+  close(): void {
+    if (this.disposed || !this.mounted) return;
+    this.openState = false;
+    this.syncOpenState();
+  }
+
+  toggle(): void {
+    if (this.openState) {
+      this.close();
+    } else {
+      this.open();
+    }
+  }
+
+  isOpen(): boolean {
+    return this.openState;
+  }
+
+  update(status: TabMediaStatus, options?: { readonly visible?: boolean }): void {
+    if (this.disposed) return;
+    this.currentStatus = status;
+
+    if (typeof options?.visible === 'boolean') {
+      this.setVisible(options.visible);
+    }
+
+    if (!this.mounted) {
+      return;
+    }
+
+    this.isSyncingUi = true;
+    try {
+      const { settings } = status;
+      const isEffectOn = settings.enabled && settings.presetId !== 'normal';
+
+      this.triggerBtn.classList.toggle('sc-trigger--active', isEffectOn);
+      this.triggerLabelEl.textContent = isEffectOn
+        ? `${settings.speed.toFixed(2)}x`
+        : 'OFF';
+
+      const platformLabel = formatPlatformLabel(status.platform);
+      this.subtitleEl.textContent = status.trackTitle
+        ? `${platformLabel} · ${status.trackTitle}`
+        : platformLabel;
+
+      this.powerBtn.textContent = isEffectOn ? 'Ativo' : 'Desligado';
+      this.powerBtn.setAttribute('aria-pressed', String(isEffectOn));
+      this.powerBtn.classList.toggle('sc-btn--power-on', isEffectOn);
+
+      this.adBannerEl.hidden = !status.adPlaying;
+
+      const canRemember = status.supported && Boolean(status.videoKey);
+      this.rememberBtn.disabled = !canRemember;
+      this.rememberBtn.setAttribute('aria-pressed', String(status.rememberedForVideo));
+      this.rememberBtn.classList.toggle('sc-btn--remember-on', status.rememberedForVideo);
+      this.rememberBtn.textContent = status.rememberedForVideo
+        ? 'Lembrado'
+        : 'Lembrar música';
+
+      this.customBadgeEl.hidden = !(
+        settings.enabled && settings.presetId === 'custom'
+      );
+
+      for (const preset of OFFICIAL_PRESETS) {
+        const btn = this.presetButtons.get(preset.id as OfficialPresetId);
+        if (!btn) continue;
+
+        const active =
+          preset.id === 'normal'
+            ? !settings.enabled || settings.presetId === 'normal'
+            : settings.enabled && settings.presetId === preset.id;
+
+        btn.setAttribute('aria-pressed', String(active));
+        btn.classList.remove(
+          'sc-preset-card--active-neutral',
+          'sc-preset-card--active-slowed',
+          'sc-preset-card--active-nightcore',
+          'sc-preset-card--active-atmospheric',
+        );
+        if (active) {
+          btn.classList.add(`sc-preset-card--active-${preset.family}`);
+        }
+
+        const badge = btn.querySelector<HTMLSpanElement>('[data-badge="active"]');
+        if (badge) {
+          badge.hidden = !active;
+        }
+      }
+
+      const reverbPct = Math.round(settings.reverbWet * 100);
+      this.manualMetaEl.textContent = `${settings.speed.toFixed(2)}x · Eco ${reverbPct}%`;
+
+      this.speedInput.value = String(settings.speed);
+      this.speedValueEl.textContent = `${settings.speed.toFixed(2)}x`;
+
+      this.tapePitchCheckbox.checked = !settings.preservePitch;
+
+      this.reverbSelect.value = settings.reverbRoom;
+      this.reverbWetInput.disabled = settings.reverbRoom === 'none';
+      this.reverbWetInput.value = String(reverbPct);
+      this.reverbWetValueEl.textContent = `${reverbPct}%`;
+
+      this.bassInput.value = String(settings.bassBoostDb);
+      this.bassValueEl.textContent = formatDb(settings.bassBoostDb);
+
+      this.midInput.value = String(settings.midGainDb);
+      this.midValueEl.textContent = formatDb(settings.midGainDb);
+
+      this.trebleInput.value = String(settings.trebleGainDb);
+      this.trebleValueEl.textContent = formatDb(settings.trebleGainDb);
+
+      this.lowPassInput.value = String(settings.lowPassHz);
+      this.lowPassValueEl.textContent = formatFrequency(settings.lowPassHz);
+
+      this.highPassInput.value = String(settings.highPassHz);
+      this.highPassValueEl.textContent = formatFrequency(settings.highPassHz);
+
+      const satPct = Math.round(settings.saturation * 100);
+      this.saturationInput.value = String(satPct);
+      this.saturationValueEl.textContent = `${satPct}%`;
+
+      this.pan8dCheckbox.checked = settings.pan8dEnabled;
+      this.pan8dRateContainer.hidden = !settings.pan8dEnabled;
+      this.pan8dRateInput.value = String(settings.pan8dRateHz);
+      this.pan8dRateValueEl.textContent = `${settings.pan8dRateHz.toFixed(2)} Hz`;
+    } finally {
+      this.isSyncingUi = false;
+    }
+  }
+
+  getShadowRoot(): ShadowRoot | null {
+    return this.shadowRoot;
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.mounted = false;
+    this.openState = false;
+    this.visible = false;
+
+    if (typeof this.doc.removeEventListener === 'function') {
+      this.doc.removeEventListener('keydown', this.onDocumentKeyDown);
+      this.doc.removeEventListener('pointermove', this.onGlobalPointerMove as EventListener);
+      this.doc.removeEventListener('pointerup', this.onGlobalPointerUp);
+      this.doc.removeEventListener('pointercancel', this.onGlobalPointerUp);
+    }
+
+    this.host?.remove();
+    this.host = null;
+    this.shadowRoot = null;
+    this.rootEl = null;
+    this.categoryTabs.clear();
+    this.presetButtons.clear();
+  }
+
+  private syncOpenState(): void {
+    if (!this.mounted) return;
+    const shown = this.visible && this.openState;
+    this.backdropEl.hidden = !shown;
+    this.drawerEl.hidden = !shown;
+    this.drawerEl.classList.toggle('sc-drawer--closed', !shown);
+    this.triggerBtn.setAttribute('aria-expanded', String(shown));
+  }
+
+  private applyCategoryFilter(category: CategoryFilter): void {
+    this.activeCategory = category;
+    for (const [tabId, tabBtn] of this.categoryTabs) {
+      const isSelected = tabId === category;
+      tabBtn.setAttribute('aria-pressed', String(isSelected));
+      tabBtn.classList.toggle('sc-tab--active', isSelected);
+    }
+
+    for (const preset of OFFICIAL_PRESETS) {
+      const cardBtn = this.presetButtons.get(preset.id as OfficialPresetId);
+      if (!cardBtn) continue;
+      const shouldShow =
+        category === 'all' || preset.family === category || preset.id === 'normal';
+      cardBtn.hidden = !shouldShow;
+    }
+  }
+
+  private emitManualChange(patch: Partial<AudioSettings>): void {
+    if (this.isSyncingUi) return;
+    this.callbacks.onManualChange(patch);
+  }
+
+  private buildDom(root: HTMLDivElement): void {
+    // Botao flutuante preso na borda direita
+    this.triggerBtn = this.doc.createElement('button');
+    this.triggerBtn.type = 'button';
+    this.triggerBtn.className = 'sc-trigger';
+    this.triggerBtn.style.top = `${this.topPercent}%`;
+    this.triggerBtn.setAttribute('aria-label', 'Abrir controles do SlowCore Studio');
+    this.triggerBtn.setAttribute('aria-expanded', 'false');
+    this.triggerBtn.appendChild(createWaveIconSvg(this.doc, 'sc-trigger-icon'));
+
+    this.triggerLabelEl = this.doc.createElement('span');
+    this.triggerLabelEl.textContent = 'OFF';
+    this.triggerBtn.appendChild(this.triggerLabelEl);
+
+    this.triggerBtn.addEventListener('pointerdown', (rawEvent) => {
+      const event = rawEvent as { readonly clientY?: number; readonly pointerId?: number };
+      if (typeof event.clientY !== 'number') return;
+      this.dragActive = true;
+      this.suppressNextClick = false;
+      this.dragStartY = event.clientY;
+      this.dragStartTopPercent = this.topPercent;
+      if (
+        typeof this.triggerBtn.setPointerCapture === 'function' &&
+        typeof event.pointerId === 'number'
+      ) {
+        try {
+          this.triggerBtn.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignora captura quando pointerId sintetico nao esta ativo no DOM
+        }
+      }
+    });
+
+    this.triggerBtn.addEventListener('click', () => {
+      if (this.suppressNextClick) {
+        this.suppressNextClick = false;
+        return;
+      }
+      this.toggle();
+    });
+
+    // Backdrop para fechar tocando fora
+    this.backdropEl = this.doc.createElement('div');
+    this.backdropEl.className = 'sc-backdrop';
+    this.backdropEl.hidden = true;
+    this.backdropEl.addEventListener('click', () => this.close());
+
+    // Gaveta lateral
+    this.drawerEl = this.doc.createElement('aside');
+    this.drawerEl.className = 'sc-drawer sc-drawer--closed';
+    this.drawerEl.hidden = true;
+    this.drawerEl.setAttribute('role', 'dialog');
+    this.drawerEl.setAttribute('aria-modal', 'true');
+    this.drawerEl.setAttribute('aria-label', 'Controles do SlowCore Studio');
+
+    const header = this.doc.createElement('header');
+    header.className = 'sc-drawer-header';
+
+    const brand = this.doc.createElement('div');
+    brand.className = 'sc-brand';
+
+    const badge = this.doc.createElement('div');
+    badge.className = 'sc-brand-badge';
+    badge.appendChild(createWaveIconSvg(this.doc, 'sc-trigger-icon'));
+
+    const brandText = this.doc.createElement('div');
+    brandText.className = 'sc-brand-text';
+
+    const titleEl = this.doc.createElement('h2');
+    titleEl.className = 'sc-title';
+    titleEl.textContent = 'SlowCore Studio';
+
+    this.subtitleEl = this.doc.createElement('p');
+    this.subtitleEl.className = 'sc-subtitle';
+    this.subtitleEl.textContent = 'YouTube Mobile';
+
+    brandText.appendChild(titleEl);
+    brandText.appendChild(this.subtitleEl);
+    brand.appendChild(badge);
+    brand.appendChild(brandText);
+
+    const headerActions = this.doc.createElement('div');
+    headerActions.className = 'sc-header-actions';
+
+    this.powerBtn = this.doc.createElement('button');
+    this.powerBtn.type = 'button';
+    this.powerBtn.className = 'sc-btn';
+    this.powerBtn.setAttribute('aria-pressed', 'false');
+    this.powerBtn.textContent = 'Desligado';
+    this.powerBtn.addEventListener('click', () => this.callbacks.onTogglePower());
+
+    this.closeBtn = this.doc.createElement('button');
+    this.closeBtn.type = 'button';
+    this.closeBtn.className = 'sc-btn sc-btn--icon';
+    this.closeBtn.setAttribute('aria-label', 'Fechar painel');
+    this.closeBtn.textContent = '✕';
+    this.closeBtn.addEventListener('click', () => this.close());
+
+    headerActions.appendChild(this.powerBtn);
+    headerActions.appendChild(this.closeBtn);
+    header.appendChild(brand);
+    header.appendChild(headerActions);
+    this.drawerEl.appendChild(header);
+
+    const body = this.doc.createElement('div');
+    body.className = 'sc-body';
+
+    this.adBannerEl = this.doc.createElement('div');
+    this.adBannerEl.className = 'sc-ad-banner';
+    this.adBannerEl.hidden = true;
+    this.adBannerEl.textContent =
+      'Anúncio em reprodução · efeito pausado temporariamente';
+    body.appendChild(this.adBannerEl);
+
+    // Acoes rapidas: Lembrar nesta musica + Arquivo local
+    const quickActions = this.doc.createElement('div');
+    quickActions.className = 'sc-quick-actions';
+
+    this.rememberBtn = this.doc.createElement('button');
+    this.rememberBtn.type = 'button';
+    this.rememberBtn.className = 'sc-btn';
+    this.rememberBtn.setAttribute('aria-pressed', 'false');
+    this.rememberBtn.textContent = 'Lembrar música';
+    this.rememberBtn.addEventListener('click', () => this.callbacks.onToggleRemember());
+
+    this.localStudioBtn = this.doc.createElement('button');
+    this.localStudioBtn.type = 'button';
+    this.localStudioBtn.className = 'sc-btn';
+    this.localStudioBtn.textContent = 'Arquivo local';
+    this.localStudioBtn.addEventListener('click', () => this.callbacks.onOpenLocalStudio());
+
+    quickActions.appendChild(this.rememberBtn);
+    quickActions.appendChild(this.localStudioBtn);
+    body.appendChild(quickActions);
+
+    // Secao de presets + abas de categoria
+    const presetsHead = this.doc.createElement('div');
+    presetsHead.className = 'sc-section-head';
+
+    const presetsTitle = this.doc.createElement('h3');
+    presetsTitle.className = 'sc-section-title';
+    presetsTitle.textContent = 'Presets rápidos (1 toque)';
+
+    this.customBadgeEl = this.doc.createElement('span');
+    this.customBadgeEl.className = 'sc-custom-pill';
+    this.customBadgeEl.hidden = true;
+    this.customBadgeEl.textContent = 'Personalizado';
+
+    presetsHead.appendChild(presetsTitle);
+    presetsHead.appendChild(this.customBadgeEl);
+    body.appendChild(presetsHead);
+
+    const tabsEl = this.doc.createElement('div');
+    tabsEl.className = 'sc-tabs';
+    tabsEl.setAttribute('role', 'group');
+    tabsEl.setAttribute('aria-label', 'Filtrar presets por estilo');
+
+    for (const tab of CATEGORY_TABS) {
+      const tabBtn = this.doc.createElement('button');
+      tabBtn.type = 'button';
+      tabBtn.className = tab.id === 'all' ? 'sc-tab sc-tab--active' : 'sc-tab';
+      tabBtn.textContent = tab.label;
+      tabBtn.setAttribute('aria-pressed', String(tab.id === 'all'));
+      tabBtn.addEventListener('click', () => this.applyCategoryFilter(tab.id));
+      this.categoryTabs.set(tab.id, tabBtn);
+      tabsEl.appendChild(tabBtn);
+    }
+    body.appendChild(tabsEl);
+
+    this.presetGridEl = this.doc.createElement('div');
+    this.presetGridEl.className = 'sc-preset-grid';
+
+    for (const preset of OFFICIAL_PRESETS) {
+      const cardBtn = this.doc.createElement('button');
+      cardBtn.type = 'button';
+      cardBtn.className = 'sc-preset-card';
+      cardBtn.dataset.presetId = preset.id;
+      cardBtn.title = preset.description;
+      cardBtn.setAttribute('aria-pressed', 'false');
+
+      const topRow = this.doc.createElement('div');
+      topRow.className = 'sc-preset-top';
+
+      const nameEl = this.doc.createElement('span');
+      nameEl.className = 'sc-preset-name';
+      nameEl.textContent = preset.shortLabel;
+
+      const activeBadge = this.doc.createElement('span');
+      activeBadge.className = 'sc-preset-badge';
+      activeBadge.dataset.badge = 'active';
+      activeBadge.hidden = true;
+      activeBadge.textContent = 'Ativo';
+
+      topRow.appendChild(nameEl);
+      topRow.appendChild(activeBadge);
+
+      const summaryEl = this.doc.createElement('span');
+      summaryEl.className = 'sc-preset-summary';
+      summaryEl.textContent = formatPresetSummary(preset);
+
+      cardBtn.appendChild(topRow);
+      cardBtn.appendChild(summaryEl);
+      cardBtn.addEventListener('click', () =>
+        this.callbacks.onSelectPreset(preset.id as OfficialPresetId),
+      );
+
+      this.presetButtons.set(preset.id as OfficialPresetId, cardBtn);
+      this.presetGridEl.appendChild(cardBtn);
+    }
+    body.appendChild(this.presetGridEl);
+
+    // Painel expansivel Ajuste fino (Manual)
+    const manualBox = this.doc.createElement('section');
+    manualBox.className = 'sc-manual-box';
+
+    this.manualToggleBtn = this.doc.createElement('button');
+    this.manualToggleBtn.type = 'button';
+    this.manualToggleBtn.className = 'sc-manual-toggle';
+    this.manualToggleBtn.setAttribute('aria-expanded', 'false');
+    this.manualToggleBtn.setAttribute('aria-controls', 'sc-mobile-manual-panel');
+
+    const manualTitle = this.doc.createElement('span');
+    manualTitle.textContent = 'Ajuste fino (Manual)';
+
+    this.manualMetaEl = this.doc.createElement('span');
+    this.manualMetaEl.className = 'sc-manual-meta';
+    this.manualMetaEl.textContent = '1.00x · Eco 0%';
+
+    this.manualToggleBtn.appendChild(manualTitle);
+    this.manualToggleBtn.appendChild(this.manualMetaEl);
+    this.manualToggleBtn.addEventListener('click', () => {
+      this.manualExpanded = !this.manualExpanded;
+      this.manualPanelEl.hidden = !this.manualExpanded;
+      this.manualToggleBtn.setAttribute('aria-expanded', String(this.manualExpanded));
+    });
+
+    this.manualPanelEl = this.doc.createElement('div');
+    this.manualPanelEl.id = 'sc-mobile-manual-panel';
+    this.manualPanelEl.className = 'sc-manual-panel';
+    this.manualPanelEl.hidden = true;
+
+    const speedControl = this.createRangeField(
+      'sc-m-speed',
+      'Velocidade',
+      AUDIO_LIMITS.speed.min,
+      AUDIO_LIMITS.speed.max,
+      0.01,
+      (val) => this.emitManualChange({ speed: val }),
+    );
+    this.speedInput = speedControl.input;
+    this.speedValueEl = speedControl.valueEl;
+    this.manualPanelEl.appendChild(speedControl.wrapper);
+
+    const tapeRow = this.doc.createElement('label');
+    tapeRow.className = 'sc-check-row';
+    tapeRow.htmlFor = 'sc-m-tape';
+    this.tapePitchCheckbox = this.doc.createElement('input');
+    this.tapePitchCheckbox.id = 'sc-m-tape';
+    this.tapePitchCheckbox.type = 'checkbox';
+    this.tapePitchCheckbox.className = 'sc-checkbox';
+    this.tapePitchCheckbox.addEventListener('change', () => {
+      if (this.isSyncingUi) return;
+      this.callbacks.onManualChange({ preservePitch: !this.tapePitchCheckbox.checked });
+    });
+    const tapeSpan = this.doc.createElement('span');
+    tapeSpan.textContent = 'Tom acompanha velocidade (Efeito fita)';
+    tapeRow.appendChild(this.tapePitchCheckbox);
+    tapeRow.appendChild(tapeSpan);
+    this.manualPanelEl.appendChild(tapeRow);
+
+    const reverbRow = this.doc.createElement('div');
+    reverbRow.className = 'sc-grid-2';
+
+    const roomField = this.doc.createElement('div');
+    roomField.className = 'sc-field';
+    const roomLabel = this.doc.createElement('label');
+    roomLabel.htmlFor = 'sc-m-room';
+    roomLabel.className = 'sc-field-label';
+    roomLabel.textContent = 'Ambiente (Reverb)';
+    this.reverbSelect = this.doc.createElement('select');
+    this.reverbSelect.id = 'sc-m-room';
+    this.reverbSelect.className = 'sc-select';
+    for (const room of REVERB_ROOM_TYPES) {
+      const opt = this.doc.createElement('option');
+      opt.value = room;
+      opt.textContent = ROOM_MANUAL_LABELS[room];
+      this.reverbSelect.appendChild(opt);
+    }
+    this.reverbSelect.addEventListener('change', () => {
+      if (this.isSyncingUi) return;
+      const room = this.reverbSelect.value as ReverbRoomType;
+      if (room === 'none') {
+        this.emitManualChange({ reverbRoom: 'none', reverbWet: 0 });
+      } else {
+        const currentWet = this.currentStatus?.settings.reverbWet ?? 0;
+        this.emitManualChange({
+          reverbRoom: room,
+          reverbWet: currentWet > 0 ? currentWet : 0.25,
+        });
+      }
+    });
+    roomField.appendChild(roomLabel);
+    roomField.appendChild(this.reverbSelect);
+
+    const wetControl = this.createRangeField('sc-m-wet', 'Eco', 0, 80, 1, (val) =>
+      this.emitManualChange({ reverbWet: val / 100 }),
+    );
+    this.reverbWetInput = wetControl.input;
+    this.reverbWetValueEl = wetControl.valueEl;
+
+    reverbRow.appendChild(roomField);
+    reverbRow.appendChild(wetControl.wrapper);
+    this.manualPanelEl.appendChild(reverbRow);
+
+    const bassControl = this.createRangeField(
+      'sc-m-bass',
+      'Graves (Bass Boost)',
+      AUDIO_LIMITS.bassBoostDb.min,
+      AUDIO_LIMITS.bassBoostDb.max,
+      0.5,
+      (val) => this.emitManualChange({ bassBoostDb: val }),
+    );
+    this.bassInput = bassControl.input;
+    this.bassValueEl = bassControl.valueEl;
+    this.manualPanelEl.appendChild(bassControl.wrapper);
+
+    const eqRow = this.doc.createElement('div');
+    eqRow.className = 'sc-grid-2';
+
+    const midControl = this.createRangeField(
+      'sc-m-mid',
+      'Médios',
+      AUDIO_LIMITS.midGainDb.min,
+      AUDIO_LIMITS.midGainDb.max,
+      0.5,
+      (val) => this.emitManualChange({ midGainDb: val }),
+    );
+    this.midInput = midControl.input;
+    this.midValueEl = midControl.valueEl;
+
+    const trebleControl = this.createRangeField(
+      'sc-m-treble',
+      'Agudos',
+      AUDIO_LIMITS.trebleGainDb.min,
+      AUDIO_LIMITS.trebleGainDb.max,
+      0.5,
+      (val) => this.emitManualChange({ trebleGainDb: val }),
+    );
+    this.trebleInput = trebleControl.input;
+    this.trebleValueEl = trebleControl.valueEl;
+
+    eqRow.appendChild(midControl.wrapper);
+    eqRow.appendChild(trebleControl.wrapper);
+    this.manualPanelEl.appendChild(eqRow);
+
+    const lowPassControl = this.createRangeField(
+      'sc-m-lowpass',
+      'Anti-chiado / Abafamento (Low-Pass)',
+      AUDIO_LIMITS.lowPassHz.min,
+      AUDIO_LIMITS.lowPassHz.max,
+      50,
+      (val) => this.emitManualChange({ lowPassHz: val }),
+    );
+    this.lowPassInput = lowPassControl.input;
+    this.lowPassValueEl = lowPassControl.valueEl;
+    this.manualPanelEl.appendChild(lowPassControl.wrapper);
+
+    const textureRow = this.doc.createElement('div');
+    textureRow.className = 'sc-grid-2';
+
+    const highPassControl = this.createRangeField(
+      'sc-m-highpass',
+      'Corte de graves',
+      AUDIO_LIMITS.highPassHz.min,
+      AUDIO_LIMITS.highPassHz.max,
+      10,
+      (val) => this.emitManualChange({ highPassHz: val }),
+    );
+    this.highPassInput = highPassControl.input;
+    this.highPassValueEl = highPassControl.valueEl;
+
+    const satControl = this.createRangeField(
+      'sc-m-saturation',
+      'Calor / Vinil',
+      0,
+      100,
+      1,
+      (val) => this.emitManualChange({ saturation: val / 100 }),
+    );
+    this.saturationInput = satControl.input;
+    this.saturationValueEl = satControl.valueEl;
+
+    textureRow.appendChild(highPassControl.wrapper);
+    textureRow.appendChild(satControl.wrapper);
+    this.manualPanelEl.appendChild(textureRow);
+
+    const pan8dRow = this.doc.createElement('label');
+    pan8dRow.className = 'sc-check-row';
+    pan8dRow.htmlFor = 'sc-m-8d';
+    this.pan8dCheckbox = this.doc.createElement('input');
+    this.pan8dCheckbox.id = 'sc-m-8d';
+    this.pan8dCheckbox.type = 'checkbox';
+    this.pan8dCheckbox.className = 'sc-checkbox';
+    this.pan8dCheckbox.addEventListener('change', () => {
+      if (this.isSyncingUi) return;
+      this.callbacks.onManualChange({ pan8dEnabled: this.pan8dCheckbox.checked });
+    });
+    const pan8dSpan = this.doc.createElement('span');
+    pan8dSpan.textContent = 'Rotação 8D suave';
+    pan8dRow.appendChild(this.pan8dCheckbox);
+    pan8dRow.appendChild(pan8dSpan);
+    this.manualPanelEl.appendChild(pan8dRow);
+
+    const panRateControl = this.createRangeField(
+      'sc-m-8d-rate',
+      'Velocidade 8D',
+      AUDIO_LIMITS.pan8dRateHz.min,
+      AUDIO_LIMITS.pan8dRateHz.max,
+      0.01,
+      (val) => this.emitManualChange({ pan8dRateHz: val }),
+    );
+    this.pan8dRateContainer = panRateControl.wrapper;
+    this.pan8dRateContainer.hidden = true;
+    this.pan8dRateInput = panRateControl.input;
+    this.pan8dRateValueEl = panRateControl.valueEl;
+    this.manualPanelEl.appendChild(this.pan8dRateContainer);
+
+    const resetRow = this.doc.createElement('div');
+    resetRow.className = 'sc-manual-actions';
+    this.resetBtn = this.doc.createElement('button');
+    this.resetBtn.type = 'button';
+    this.resetBtn.className = 'sc-btn';
+    this.resetBtn.textContent = 'Restaurar padrão';
+    this.resetBtn.addEventListener('click', () => this.callbacks.onReset());
+    resetRow.appendChild(this.resetBtn);
+    this.manualPanelEl.appendChild(resetRow);
+
+    manualBox.appendChild(this.manualToggleBtn);
+    manualBox.appendChild(this.manualPanelEl);
+    body.appendChild(manualBox);
+
+    this.drawerEl.appendChild(body);
+
+    const footer = this.doc.createElement('footer');
+    footer.className = 'sc-footer';
+    const dot = this.doc.createElement('span');
+    dot.className = 'sc-footer-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const footerText = this.doc.createElement('span');
+    footerText.textContent = 'Proteção contra estouro ligada';
+    footer.appendChild(dot);
+    footer.appendChild(footerText);
+    this.drawerEl.appendChild(footer);
+
+    root.appendChild(this.triggerBtn);
+    root.appendChild(this.backdropEl);
+    root.appendChild(this.drawerEl);
+  }
+
+  private createRangeField(
+    id: string,
+    labelText: string,
+    min: number,
+    max: number,
+    step: number,
+    onValueChange: (val: number) => void,
+  ): {
+    wrapper: HTMLDivElement;
+    input: HTMLInputElement;
+    valueEl: HTMLSpanElement;
+  } {
+    const wrapper = this.doc.createElement('div');
+    wrapper.className = 'sc-field';
+
+    const row = this.doc.createElement('div');
+    row.className = 'sc-field-row';
+
+    const label = this.doc.createElement('label');
+    label.htmlFor = id;
+    label.className = 'sc-field-label';
+    label.textContent = labelText;
+
+    const valueEl = this.doc.createElement('span');
+    valueEl.className = 'sc-field-value';
+
+    row.appendChild(label);
+    row.appendChild(valueEl);
+
+    const input = this.doc.createElement('input');
+    input.id = id;
+    input.type = 'range';
+    input.className = 'sc-range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.addEventListener('input', () => {
+      if (this.isSyncingUi) return;
+      onValueChange(Number(input.value));
+    });
+
+    wrapper.appendChild(row);
+    wrapper.appendChild(input);
+    return { wrapper, input, valueEl };
+  }
+}
