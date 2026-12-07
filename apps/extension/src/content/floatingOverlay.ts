@@ -28,11 +28,17 @@ export interface FloatingOverlayCallbacks {
   onOpenLocalStudio(): void;
 }
 
+export interface FloatingOverlayCompatModeOption {
+  readonly enabled: boolean;
+  readonly onToggle: (next: boolean) => void;
+}
+
 export interface FloatingOverlayControllerOptions {
   readonly doc?: Document;
   readonly win?: Window;
   readonly callbacks: FloatingOverlayCallbacks;
   readonly initialTopPercent?: number;
+  readonly compatMode?: FloatingOverlayCompatModeOption;
 }
 
 type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
@@ -166,6 +172,7 @@ export class FloatingOverlayController {
   private readonly doc: Document;
   private readonly win: Window;
   private readonly callbacks: FloatingOverlayCallbacks;
+  private readonly compatMode?: FloatingOverlayCompatModeOption;
 
   private host: HTMLElement | null = null;
   private shadowRoot: ShadowRoot | null = null;
@@ -266,6 +273,7 @@ export class FloatingOverlayController {
     this.doc = options.doc ?? document;
     this.win = options.win ?? window;
     this.callbacks = options.callbacks;
+    this.compatMode = options.compatMode;
     this.topPercent = clampTriggerTopPercent(options.initialTopPercent ?? 62);
   }
 
@@ -946,6 +954,35 @@ export class FloatingOverlayController {
     this.pan8dRateInput = panRateControl.input;
     this.pan8dRateValueEl = panRateControl.valueEl;
     this.manualPanelEl.appendChild(this.pan8dRateContainer);
+
+    if (this.compatMode) {
+      const compatMode = this.compatMode;
+      const compatRow = this.doc.createElement('label');
+      compatRow.className = 'sc-check-row';
+      compatRow.htmlFor = 'sc-m-compat';
+
+      const compatCheckbox = this.doc.createElement('input');
+      compatCheckbox.id = 'sc-m-compat';
+      compatCheckbox.type = 'checkbox';
+      compatCheckbox.className = 'sc-checkbox';
+      compatCheckbox.checked = compatMode.enabled;
+      compatCheckbox.addEventListener('change', () => {
+        compatMode.onToggle(compatCheckbox.checked);
+      });
+
+      const compatSpan = this.doc.createElement('span');
+      compatSpan.textContent = 'Modo compatibilidade WebView (só Velocidade/Tom)';
+      compatRow.appendChild(compatCheckbox);
+      compatRow.appendChild(compatSpan);
+
+      const compatHint = this.doc.createElement('p');
+      compatHint.className = 'sc-field-hint';
+      compatHint.textContent =
+        'Use se algum vídeo do YouTube ficar mudo por bloqueio de áudio do navegador.';
+
+      this.manualPanelEl.appendChild(compatRow);
+      this.manualPanelEl.appendChild(compatHint);
+    }
 
     const resetRow = this.doc.createElement('div');
     resetRow.className = 'sc-manual-actions';

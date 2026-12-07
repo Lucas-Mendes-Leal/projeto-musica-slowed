@@ -532,6 +532,12 @@ export const FLOATING_OVERLAY_CSS = `
   cursor: pointer;
 }
 
+.sc-field-hint {
+  margin: -2px 0 0 25px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
 .sc-manual-actions {
   display: flex;
   justify-content: flex-end;

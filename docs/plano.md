@@ -77,14 +77,16 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Criar scripts reproduzíveis de empacotamento para gerar pacote Chromium (`.crx`/`.zip` para **Edge Canary / Quetta Browser**) e pacote Firefox (`.xpi` para **Firefox Nightly/Android**).
 - [x] Atualizar `README.md` com guia claro de instalação passo a passo no Android (sem depender do descontinuado Kiwi Browser).
 
-### Etapa 2.3 — PWA Offline para Músicas do Celular (Arquivo Local Mobile)
+### Etapa 2.3 — PWA Offline para Músicas do Celular *(adiada temporariamente a pedido do usuário)*
 - [ ] Evoluir a aba **Arquivo Local** para **PWA instalável** (*Web App Manifest* + *Service Worker* para funcionamento 100% offline na tela inicial do celular).
 - [ ] Integrar *Media Session API* (título, play/pause, avanço/retrocesso na barra de notificação e tela de bloqueio) e ajustar alvos de toque para `360–430 px`.
 - [ ] Manter ponte 100% compatível com JSONs de presets criados no PC (`packages/audio-presets/`).
-- [ ] Fechar V2 Mobile com a tag `v0.2.0-mobile` (após OK do usuário).
+- [ ] Fechar V2 Mobile com a tag `v0.2.0-mobile` (após OK do usuário e conclusão da Etapa 2.3 ou decisão final).
 
-### Etapa 2.4 *(opcional)* — Wrapper Android (APK)
-- [ ] Avaliar necessidade após o uso diário da extensão mobile; se desejado, criar wrapper Android (APK) com reprodutor offline em segundo plano para arquivos do aparelho + experimento controlado de `WebView`.
+### Etapa 2.4 — App Android Próprio (APK em Kotlin + Assets WebView)
+- [x] Criar projeto nativo Android (`apps/android/`) em Kotlin com abas **Arquivo Local** (offline + `ForegroundService` em segundo plano + `MediaStore.Downloads`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`) com botão flutuante lateral.
+- [x] Implementar pipeline `npm run build:android-assets` gerando bundle standalone de `local-studio`, injetor IIFE `slowcore-inject.js` com `compatMode` (`rateOnlyMode`) e ícones `mipmap-*`.
+- [x] Configurar workflow GitHub Actions (`.github/workflows/android-apk.yml`) compilando `:app:assembleDebug` e disponibilizando `SlowCoreStudio-debug-apk`.
 
 ---
 

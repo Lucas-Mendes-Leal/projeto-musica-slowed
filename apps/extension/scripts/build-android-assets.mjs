@@ -1,0 +1,80 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { build } from 'vite';
+import { renderIcon } from './generate-icons.mjs';
+
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const extensionDir = resolve(scriptDir, '..');
+const androidResDir = resolve(extensionDir, '../android/app/src/main/res');
+const androidAssetsDir = resolve(extensionDir, '../android/app/src/main/assets');
+const localStudioAssetsDir = resolve(androidAssetsDir, 'local-studio');
+
+const ANDROID_LAUNCHER_ICONS = [
+  { density: 'mipmap-mdpi', size: 48 },
+  { density: 'mipmap-hdpi', size: 72 },
+  { density: 'mipmap-xhdpi', size: 96 },
+  { density: 'mipmap-xxhdpi', size: 144 },
+  { density: 'mipmap-xxxhdpi', size: 192 },
+];
+
+async function buildAndroidAssets() {
+  process.chdir(extensionDir);
+  // Garante pasta de trabalho limpa antes de gerar os assets offline
+  rmSync(androidAssetsDir, { recursive: true, force: true });
+  mkdirSync(androidAssetsDir, { recursive: true });
+
+  // 1. Build standalone da aba Arquivo Local com caminhos relativos ./assets/...
+  await build({
+    configFile: false,
+    root: resolve(extensionDir, 'src/local-studio'),
+    base: './',
+    plugins: [react()],
+    css: {
+      postcss: extensionDir,
+    },
+    build: {
+      outDir: localStudioAssetsDir,
+      emptyOutDir: true,
+      sourcemap: false,
+    },
+  });
+
+  // 2. Build em bundle unico IIFE para injecao em m.youtube.com e music.youtube.com
+  await build({
+    configFile: false,
+    root: extensionDir,
+    build: {
+      outDir: androidAssetsDir,
+      emptyOutDir: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(extensionDir, 'src/android/injectEntry.ts'),
+        name: 'SlowCoreAndroidInject',
+        formats: ['iife'],
+        fileName: () => 'slowcore-inject.js',
+      },
+      rollupOptions: {
+        output: {
+          entryFileNames: 'slowcore-inject.js',
+          extend: false,
+        },
+      },
+    },
+  });
+
+  // 3. Icones Dark Studio para todas as densidades Android
+  for (const { density, size } of ANDROID_LAUNCHER_ICONS) {
+    const targetDir = resolve(androidResDir, density);
+    mkdirSync(targetDir, { recursive: true });
+    writeFileSync(resolve(targetDir, 'ic_launcher.png'), renderIcon(size));
+  }
+
+  console.log('Assets WebView e icones Android gerados em apps/android/app/src/main/.');
+}
+
+buildAndroidAssets().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

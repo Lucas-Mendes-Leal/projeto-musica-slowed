@@ -89,7 +89,14 @@ Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download
   - **Quetta Browser:** abra o menu **Extensões**, habilite a importação local/modo desenvolvedor e selecione `slowcore-studio-chromium.crx` (ou `.zip`).
   - **Edge Canary:** vá em **Configurações → Sobre o Microsoft Edge**, toque **5 vezes no ícone/versão** para ativar **Opções de desenvolvedor**, depois abra **Opções de desenvolvedor → Extension install by crx** e escolha `slowcore-studio-chromium.crx`.
 
-> **Nota sobre o Kiwi Browser:** o antigo *Kiwi Browser* foi oficialmente descontinuado e arquivado em 2025, portanto o suporte desta fase foca em **Firefox Android**, **Edge Canary** e **Quetta**.
+- **Opção C — App Android próprio (APK · Etapa 2.4):**
+  - Código nativo Kotlin em **`apps/android/`** com **3 abas** (**Arquivo Local** 100% offline com serviço em segundo plano e salvamento direto na pasta `Downloads/`, **YouTube** em `m.youtube.com` e **YT Music** em `music.youtube.com` com o botão flutuante lateral dos 13 presets).
+  - **Como gerar ou baixar o APK:**
+    - **Pelo GitHub Actions (sem precisar instalar Android SDK no PC):** o workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) gera automaticamente o artifact **`SlowCoreStudio-debug-apk`** (`app-debug.apk`) a cada push em código Android/Web ou disparo manual na aba *Actions* do GitHub (ou via `gh run download -n SlowCoreStudio-debug-apk`).
+    - **Localmente no PC:** execute `npm run build:android-assets` e abra `apps/android` no Android Studio (ou rode `gradle -p apps/android :app:assembleDebug` com JDK 17 + Android SDK API 35).
+  - **Nota sobre YouTube no APK (`WebView`):** alguns vídeos específicos do YouTube podem sofrer bloqueio de CORS no *Android WebView* quando filtros completos (Reverb/EQ) são ligados. Se um vídeo ficar mudo, basta abrir **Ajuste fino (Manual)** no botão lateral e ativar **"Modo compatibilidade WebView (só Velocidade/Tom)"**.
+
+> **Nota sobre o Kiwi Browser:** o antigo *Kiwi Browser* foi oficialmente descontinuado e arquivado em 2025, portanto o suporte desta fase foca em **Firefox Android**, **Edge Canary**, **Quetta** e no **APK próprio**.
 
 ### 3. Usar no YouTube Mobile (`m.youtube.com`)
 1. Abra **`https://m.youtube.com`** ou **`https://music.youtube.com`** dentro do navegador onde você instalou a extensão.
@@ -126,7 +133,8 @@ projeto-musica-slowed/
 ├── packages/
 │   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
 ├── apps/
-│   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local / PWA
+│   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local
+│   ├── android/               # [V2] App Android APK em Kotlin (Arquivo Local + WebView YouTube)
 │   └── studio/                # [V3 planejada] Estúdio Web Local (FastAPI + React)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```

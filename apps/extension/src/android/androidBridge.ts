@@ -1,0 +1,65 @@
+export type AndroidTabName = 'local' | 'youtube' | 'youtube-music';
+
+export interface SlowCoreAndroidBridge {
+  saveWavFile?(base64Data: string, filename: string): boolean;
+  saveJsonFile?(jsonText: string, filename: string): boolean;
+  notifyPlaybackState?(isPlaying: boolean, title: string): void;
+  switchTab?(tab: AndroidTabName): void;
+}
+
+export interface AndroidBridgeGlobalScope {
+  readonly SlowCoreAndroid?: SlowCoreAndroidBridge;
+}
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length === 0) {
+    return '';
+  }
+
+  // Blocos de 16 kB evitam estouro de pilha em arquivos WAV longos
+  const chunkSize = 0x4000;
+  const parts: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    const chunk = bytes.subarray(offset, offset + chunkSize);
+    parts.push(String.fromCharCode(...chunk));
+  }
+  return btoa(parts.join(''));
+}
+
+export function getAndroidBridge(
+  scope: AndroidBridgeGlobalScope = globalThis as unknown as AndroidBridgeGlobalScope,
+): SlowCoreAndroidBridge | null {
+  return scope.SlowCoreAndroid ?? null;
+}
+
+export function saveWavWithFallback(
+  wavBuffer: ArrayBuffer,
+  filename: string,
+  browserFallback: (buffer: ArrayBuffer, fileName: string) => void,
+  bridge: SlowCoreAndroidBridge | null = getAndroidBridge(),
+): 'android' | 'browser' {
+  if (bridge && typeof bridge.saveWavFile === 'function') {
+    const base64 = arrayBufferToBase64(wavBuffer);
+    if (bridge.saveWavFile(base64, filename)) {
+      return 'android';
+    }
+  }
+  browserFallback(wavBuffer, filename);
+  return 'browser';
+}
+
+export function saveJsonWithFallback(
+  jsonText: string,
+  filename: string,
+  browserFallback: (json: string, fileName: string) => void,
+  bridge: SlowCoreAndroidBridge | null = getAndroidBridge(),
+): 'android' | 'browser' {
+  if (bridge && typeof bridge.saveJsonFile === 'function') {
+    if (bridge.saveJsonFile(jsonText, filename)) {
+      return 'android';
+    }
+  }
+  browserFallback(jsonText, filename);
+  return 'browser';
+}

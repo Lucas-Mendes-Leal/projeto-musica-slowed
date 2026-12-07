@@ -1,3 +1,4 @@
+import { createLocalStoragePopupBridge } from '../android/androidStorage';
 import type {
   BackgroundMessage,
   BackgroundResponse,
@@ -5,11 +6,23 @@ import type {
   StateAndTabResponse,
   StateOnlyResponse,
 } from '../shared/messages';
-import { getWebExtensionApi } from '../shared/webExtensionApi';
+import {
+  getWebExtensionApi,
+  type WebExtensionGlobalScope,
+} from '../shared/webExtensionApi';
 
 export interface PopupBridge {
   send(message: BackgroundMessage): Promise<BackgroundResponse>;
   openLocalStudio?(): void;
+}
+
+export function hasWebExtensionRuntime(
+  scope: WebExtensionGlobalScope = globalThis as unknown as WebExtensionGlobalScope,
+): boolean {
+  const candidate = scope.browser ?? scope.chrome;
+  return Boolean(
+    candidate?.runtime && typeof candidate.runtime.sendMessage === 'function',
+  );
 }
 
 export const chromePopupBridge: PopupBridge = {
@@ -22,6 +35,12 @@ export const chromePopupBridge: PopupBridge = {
     void extApi.tabs.create({ url });
   },
 };
+
+export function createRuntimePopupBridge(): PopupBridge {
+  return hasWebExtensionRuntime()
+    ? chromePopupBridge
+    : createLocalStoragePopupBridge();
+}
 
 export function isErrorResponse(
   response: BackgroundResponse,

@@ -29,6 +29,7 @@
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "package:mobile": "node scripts/package-mobile.mjs"
+    "package:mobile": "node scripts/package-mobile.mjs",
+    "build:android-assets": "node scripts/build-android-assets.mjs"
   }
 }

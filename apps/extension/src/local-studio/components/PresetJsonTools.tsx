@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { PresetValidationError, serializePresetJson } from '@slowcore/audio-presets';
 import { Download, Upload } from 'lucide-react';
+import { saveJsonWithFallback } from '../../android/androidBridge';
 import {
   isErrorResponse,
   isStateAndTabResponse,
@@ -38,15 +39,17 @@ export function PresetJsonTools({ bridge }: PresetJsonToolsProps) {
       }
 
       const json = serializePresetJson(response.state.customPresets);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = 'slowcore-presets.json';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveJsonWithFallback(json, 'slowcore-presets.json', (rawText, outName) => {
+        const blob = new Blob([rawText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = outName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
 
       setFeedback({
         kind: 'ok',

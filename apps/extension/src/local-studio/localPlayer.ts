@@ -1,4 +1,5 @@
 import { getPresetById, type AudioSettings } from '@slowcore/audio-presets';
+import { saveWavWithFallback } from '../android/androidBridge.js';
 import { AudioGraphController, computeGraphParameters } from '../audio/audioGraph.js';
 import { estimateBpmFromBuffer, extractWaveformPeaks, type BpmEstimateResult } from '../audio/bpmEstimator.js';
 import { renderAudioOffline } from '../audio/offlineRenderer.js';
@@ -326,15 +327,17 @@ export function createBrowserLocalStudioAdapter(): LocalStudioAudioAdapter {
       };
     },
     downloadWav(wavBuffer: ArrayBuffer, filename: string): void {
-      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveWavWithFallback(wavBuffer, filename, (buf, outName) => {
+        const blob = new Blob([buf], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = outName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
     },
     createPlayer(): LocalPlayerController {
       return new LocalAudioPlayer();

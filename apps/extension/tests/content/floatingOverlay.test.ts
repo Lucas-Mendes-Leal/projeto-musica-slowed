@@ -267,4 +267,28 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     fireEvent.click(trigger);
     expect(controller.isOpen()).toBe(true);
   });
+
+  it('exibe opcao Modo compatibilidade WebView apenas quando fornecida e dispara callback', () => {
+    const callbacks = createCallbacks();
+    const onCompatToggle = vi.fn();
+
+    controller = new FloatingOverlayController({
+      callbacks,
+      compatMode: { enabled: false, onToggle: onCompatToggle },
+    });
+    controller.mount();
+    controller.update(createStatus(), { visible: true });
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const manualToggle = shadow.querySelector('.sc-manual-toggle') as HTMLButtonElement;
+    fireEvent.click(manualToggle);
+
+    const compatCheckbox = shadow.querySelector('#sc-m-compat') as HTMLInputElement;
+    expect(compatCheckbox).not.toBeNull();
+    expect(compatCheckbox.checked).toBe(false);
+
+    fireEvent.click(compatCheckbox);
+    expect(onCompatToggle).toHaveBeenCalledWith(true);
+  });
 });

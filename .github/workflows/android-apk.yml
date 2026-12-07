@@ -1,0 +1,59 @@
+name: Android APK (V2 Etapa 2.4)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/android/**'
+      - 'apps/extension/**'
+      - 'packages/audio-presets/**'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependências npm
+        run: npm ci
+
+      - name: Rodar build, typecheck e testes JS/TS
+        run: npm run check
+
+      - name: Gerar assets WebView e ícones Android
+        run: npm run build:android-assets
+
+      - name: Configurar Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Compilar APK Debug
+        run: gradle -p apps/android :app:assembleDebug --no-daemon
+
+      - name: Publicar artifact do APK Debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlowCoreStudio-debug-apk
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

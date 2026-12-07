@@ -20,9 +20,10 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { getAndroidBridge } from '../android/androidBridge.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
-import { chromePopupBridge, type PopupBridge } from '../popup/api';
+import { createRuntimePopupBridge, type PopupBridge } from '../popup/api';
 import { ManualControls } from '../popup/components/ManualControls';
 import { PresetGrid } from '../popup/components/PresetGrid';
 import {
@@ -56,8 +57,12 @@ export function buildExportFilename(
 
 export function LocalStudioApp({
   audioAdapter: providedAdapter,
-  bridge = chromePopupBridge,
+  bridge: providedBridge,
 }: LocalStudioAppProps) {
+  const bridge = useMemo(
+    () => providedBridge ?? createRuntimePopupBridge(),
+    [providedBridge],
+  );
   const adapter = useMemo(
     () => providedAdapter ?? createBrowserLocalStudioAdapter(),
     [providedAdapter],
@@ -125,6 +130,19 @@ export function LocalStudioApp({
   useEffect(() => {
     playerRef.current?.applySettings(activeSettings);
   }, [activeSettings]);
+
+  useEffect(() => {
+    getAndroidBridge()?.notifyPlaybackState?.(
+      playerState.isPlaying,
+      fileName ?? 'SlowCore Studio',
+    );
+  }, [playerState.isPlaying, fileName]);
+
+  useEffect(() => {
+    return () => {
+      getAndroidBridge()?.notifyPlaybackState?.(false, '');
+    };
+  }, []);
 
   async function loadAudioFile(file: File): Promise<void> {
     setDecoding(true);

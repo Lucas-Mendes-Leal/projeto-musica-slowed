@@ -12,7 +12,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "check": "npm run build && npm run typecheck && npm run test",
-    "package:mobile": "npm run build && npm run package:mobile --workspace=@slowcore/extension"
+    "package:mobile": "npm run build && npm run package:mobile --workspace=@slowcore/extension",
+    "build:android-assets": "npm run build --workspace=@slowcore/audio-presets && npm run build:android-assets --workspace=@slowcore/extension"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

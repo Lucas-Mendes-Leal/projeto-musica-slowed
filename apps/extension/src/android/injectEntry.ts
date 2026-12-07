@@ -1,0 +1,185 @@
+import {
+  clampAudioSettings,
+  getPresetById,
+  type AudioSettings,
+  type OfficialPresetId,
+  type PresetId,
+} from '@slowcore/audio-presets';
+import { computeToggledSettings } from '../background/storage.js';
+import { FloatingOverlayController } from '../content/floatingOverlay.js';
+import { MediaController } from '../content/mediaController.js';
+import {
+  YouTubeSessionObserver,
+  type YouTubeSessionSnapshot,
+} from '../content/youtubeObserver.js';
+import type { TabMediaStatus } from '../shared/messages.js';
+import { getAndroidBridge } from './androidBridge.js';
+import { AndroidLocalStorageStore } from './androidStorage.js';
+
+interface AndroidInjectedWindow extends Window {
+  __SLOWCORE_ANDROID_INJECTED__?: boolean;
+}
+
+function bootstrapAndroidYouTubeInjector(): void {
+  const win = window as AndroidInjectedWindow;
+  if (win.__SLOWCORE_ANDROID_INJECTED__) {
+    return;
+  }
+  win.__SLOWCORE_ANDROID_INJECTED__ = true;
+
+  const store = new AndroidLocalStorageStore();
+  const initialState = store.loadState();
+
+  const mediaController = new MediaController({
+    initialSettings: initialState.activeSettings,
+  });
+  mediaController.setRateOnlyMode(initialState.rateOnlyMode);
+
+  let latestSnapshot: YouTubeSessionSnapshot = {
+    platform: null,
+    videoId: null,
+    videoKey: null,
+    trackTitle: null,
+    videoElement: null,
+    adPlaying: false,
+  };
+  let rememberedForVideo = false;
+  let lastResolvedVideoKey: string | null = null;
+  let lastActivePresetId: Exclude<PresetId, 'normal'> = initialState.lastActivePresetId;
+
+  function updateLastActivePreset(settings: AudioSettings): void {
+    if (settings.enabled && settings.presetId !== 'normal') {
+      lastActivePresetId = settings.presetId;
+    }
+  }
+
+  function buildTabStatus(): TabMediaStatus {
+    const mediaStatus = mediaController.getStatus();
+    return {
+      supported: latestSnapshot.platform !== null,
+      platform: latestSnapshot.platform,
+      videoKey: latestSnapshot.videoKey,
+      trackTitle: latestSnapshot.trackTitle,
+      hasVideoElement: mediaStatus.hasVideoElement,
+      adPlaying: mediaStatus.adPlaying,
+      audioContextState: mediaStatus.audioContextState,
+      rememberedForVideo,
+      settings: mediaStatus.settings,
+    };
+  }
+
+  function applyPreset(presetId: OfficialPresetId): void {
+    const next = getPresetById(presetId).settings;
+    updateLastActivePreset(next);
+    rememberedForVideo = false;
+    mediaController.applySettings(next);
+    void mediaController.resumeIfSuspended();
+    store.setActiveSettings(next);
+    syncOverlay();
+  }
+
+  const overlay = new FloatingOverlayController({
+    compatMode: {
+      enabled: initialState.rateOnlyMode,
+      onToggle(nextRateOnly) {
+        store.setRateOnlyMode(nextRateOnly);
+        win.location.reload();
+      },
+    },
+    callbacks: {
+      onSelectPreset: applyPreset,
+      onTogglePower() {
+        const current = mediaController.getStatus().settings;
+        const next = computeToggledSettings(current, lastActivePresetId);
+        updateLastActivePreset(next);
+        mediaController.applySettings(next);
+        void mediaController.resumeIfSuspended();
+
+        if (rememberedForVideo && latestSnapshot.videoKey) {
+          store.rememberVideoSettings(
+            latestSnapshot.videoKey,
+            next,
+            latestSnapshot.trackTitle ?? undefined,
+          );
+        } else {
+          store.setActiveSettings(next);
+        }
+        syncOverlay();
+      },
+      onManualChange(patch) {
+        const current = mediaController.getStatus().settings;
+        const next = clampAudioSettings({
+          ...current,
+          ...patch,
+          presetId: 'custom',
+          enabled: true,
+        });
+        updateLastActivePreset(next);
+        rememberedForVideo = false;
+        mediaController.applySettings(next);
+        void mediaController.resumeIfSuspended();
+        store.setActiveSettings(next);
+        syncOverlay();
+      },
+      onReset() {
+        applyPreset('normal');
+      },
+      onToggleRemember() {
+        const videoKey = latestSnapshot.videoKey;
+        if (!videoKey) return;
+
+        if (rememberedForVideo) {
+          rememberedForVideo = false;
+          store.forgetVideoSettings(videoKey);
+        } else {
+          const current = mediaController.getStatus().settings;
+          rememberedForVideo = true;
+          store.rememberVideoSettings(
+            videoKey,
+            current,
+            latestSnapshot.trackTitle ?? undefined,
+          );
+        }
+        syncOverlay();
+      },
+      onOpenLocalStudio() {
+        getAndroidBridge()?.switchTab?.('local');
+      },
+    },
+  });
+
+  function syncOverlay(): void {
+    const status = buildTabStatus();
+    if (status.supported) {
+      overlay.mount();
+      overlay.update(status, { visible: true });
+    } else {
+      overlay.update(status, { visible: false });
+    }
+  }
+
+  const observer = new YouTubeSessionObserver({
+    onStateChange(snapshot) {
+      const videoKeyChanged = snapshot.videoKey !== lastResolvedVideoKey;
+      latestSnapshot = snapshot;
+
+      mediaController.attachTarget(snapshot.videoElement);
+      mediaController.setAdPlaying(snapshot.adPlaying);
+
+      if (videoKeyChanged) {
+        lastResolvedVideoKey = snapshot.videoKey;
+        const resolved = store.resolveSettingsForVideo(snapshot.videoKey);
+        rememberedForVideo = resolved.rememberedForVideo;
+        updateLastActivePreset(resolved.settings);
+        mediaController.applySettings(resolved.settings);
+      }
+
+      syncOverlay();
+    },
+  });
+
+  observer.start();
+  syncOverlay();
+}
+
+bootstrapAndroidYouTubeInjector();

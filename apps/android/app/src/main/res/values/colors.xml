@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="studio_bg">#0E1016</color>
+    <color name="studio_card">#161A24</color>
+    <color name="studio_border">#262B3A</color>
+    <color name="studio_violet">#8B5CF6</color>
+    <color name="studio_violet_light">#A78BFA</color>
+    <color name="studio_cyan">#06B6D4</color>
+    <color name="studio_text">#F3F4F6</color>
+    <color name="studio_muted">#9CA3AF</color>
+</resources>

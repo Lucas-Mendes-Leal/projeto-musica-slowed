@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SlowCore Studio</string>
+    <string name="tab_local">Arquivo Local</string>
+    <string name="tab_youtube">YouTube</string>
+    <string name="tab_ytmusic">YT Music</string>
+    <string name="notif_channel_name">Reprodução em segundo plano</string>
+    <string name="notif_stop">Parar</string>
+</resources>

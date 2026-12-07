@@ -209,4 +209,21 @@ describe('MediaController', () => {
 
     controller.dispose();
   });
+
+  it('aplica velocidade/tom sem interceptar AudioContext quando rateOnlyMode esta ativo', () => {
+    const video = createMockVideoElement();
+    const createAudioContext = vi.fn(() => createMockMediaAudioContext('running').context);
+
+    const controller = new MediaController({ createAudioContext });
+    controller.setRateOnlyMode(true);
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+    controller.applySettings(getPresetById('slowed-reverb').settings);
+
+    expect(createAudioContext).not.toHaveBeenCalled();
+    expect(video.playbackRate).toBe(0.85);
+    expect(video.preservesPitch).toBe(false);
+    expect(controller.getStatus().audioContextState).toBe('uninitialized');
+
+    controller.dispose();
+  });
 });

@@ -63,6 +63,7 @@ export class MediaController {
   private currentVideo: HTMLMediaElement | null = null;
   private desiredSettings: AudioSettings;
   private adPlaying = false;
+  private rateOnlyMode = false;
   private isApplyingRate = false;
   private disposed = false;
 
@@ -124,6 +125,16 @@ export class MediaController {
       return;
     }
     this.adPlaying = adPlaying;
+    if (!this.disposed) {
+      this.syncCurrentVideo();
+    }
+  }
+
+  setRateOnlyMode(rateOnlyMode: boolean): void {
+    if (this.rateOnlyMode === rateOnlyMode) {
+      return;
+    }
+    this.rateOnlyMode = rateOnlyMode;
     if (!this.disposed) {
       this.syncCurrentVideo();
     }
@@ -219,6 +230,14 @@ export class MediaController {
 
     const params = this.getEffectiveParameters();
     let entry = this.mediaRegistry.get(this.currentVideo);
+
+    if (this.rateOnlyMode) {
+      if (entry) {
+        entry.graphController.applySettings(getPresetById('normal').settings);
+      }
+      this.applyPlaybackRateToCurrentVideo();
+      return;
+    }
 
     // Anexacao preguiçosa: nunca intercepta o <video> enquanto estiver em bypass inicial
     if (!entry && !params.isBypassed) {

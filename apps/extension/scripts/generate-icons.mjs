@@ -158,7 +158,7 @@ function sampleIconPixel(nx, ny, size) {
   return [rgb[0], rgb[1], rgb[2], bgAlpha * 255];
 }
 
-function renderIcon(size) {
+export function renderIcon(size) {
   const rgba = Buffer.alloc(size * size * 4);
   const sampleCount = SUPERSAMPLE * SUPERSAMPLE;
 
@@ -202,10 +202,16 @@ function renderIcon(size) {
   return encodeRgbaPng(size, size, rgba);
 }
 
-mkdirSync(outputDir, { recursive: true });
-for (const size of SIZES) {
-  const pngBuffer = renderIcon(size);
-  const filePath = resolve(outputDir, `icon-${size}.png`);
-  writeFileSync(filePath, pngBuffer);
-  console.log(`Gerado ${filePath} (${pngBuffer.length} bytes)`);
+const isDirectCli =
+  typeof process.argv[1] === 'string' &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectCli) {
+  mkdirSync(outputDir, { recursive: true });
+  for (const size of SIZES) {
+    const pngBuffer = renderIcon(size);
+    const filePath = resolve(outputDir, `icon-${size}.png`);
+    writeFileSync(filePath, pngBuffer);
+    console.log(`Gerado ${filePath} (${pngBuffer.length} bytes)`);
+  }
 }
