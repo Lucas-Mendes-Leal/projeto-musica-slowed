@@ -40,7 +40,10 @@ dist/
 build/
 .vite/
 *.crx
+*.xpi
 *.zip
+*.pem
+release/
 coverage/
 
 # Sistema / IDE

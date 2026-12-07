@@ -12,6 +12,7 @@ import type {
   ResolvedVideoSettingsResponse,
   TabMediaStatus,
 } from '../shared/messages.js';
+import { getWebExtensionApi } from '../shared/webExtensionApi.js';
 import {
   FloatingOverlayController,
   shouldShowFloatingOverlay,
@@ -45,7 +46,9 @@ function updateLastActivePreset(settings: AudioSettings): void {
 
 function sendBackgroundMessage(message: BackgroundMessage): void {
   try {
-    void chrome.runtime.sendMessage(message).catch(() => undefined);
+    void Promise.resolve(getWebExtensionApi().runtime.sendMessage(message)).catch(
+      () => undefined,
+    );
   } catch {
     // Extensao recarregada ou worker dormindo momentaneamente
   }
@@ -189,7 +192,7 @@ async function resolveAndApplyForTrack(videoKey: string | null): Promise<void> {
       type: 'RESOLVE_VIDEO_SETTINGS',
       videoKey,
     };
-    const response = (await chrome.runtime.sendMessage(
+    const response = (await getWebExtensionApi().runtime.sendMessage(
       message,
     )) as ResolvedVideoSettingsResponse | undefined;
 
@@ -223,7 +226,7 @@ const sessionObserver = new YouTubeSessionObserver({
   },
 });
 
-chrome.runtime.onMessage.addListener(
+getWebExtensionApi().runtime.onMessage.addListener(
   (message: ContentMessage, _sender, sendResponse) => {
     switch (message.type) {
       case 'GET_TAB_STATUS': {

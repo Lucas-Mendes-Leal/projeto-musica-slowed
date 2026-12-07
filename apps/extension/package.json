@@ -28,6 +28,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package:mobile": "node scripts/package-mobile.mjs"
   }
 }

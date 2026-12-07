@@ -11,7 +11,8 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
-    "check": "npm run build && npm run typecheck && npm run test"
+    "check": "npm run build && npm run typecheck && npm run test",
+    "package:mobile": "npm run build && npm run package:mobile --workspace=@slowcore/extension"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

@@ -64,6 +64,39 @@ npm run build
 
 ---
 
+## Como instalar e usar no celular (Android — V2)
+
+### 1. Gerar os pacotes mobile no PC
+Na pasta raiz do projeto, execute:
+```bash
+npm run package:mobile
+```
+O comando compila os pacotes e gera 3 arquivos prontos em **`apps/extension/release/`** (ignorado no Git):
+- `slowcore-studio-firefox-android.xpi` — adaptado para **Firefox Nightly / Android** (`gecko_android`, `background.scripts` e manifesto compatível).
+- `slowcore-studio-chromium.crx` — pacote **CRX3 assinado localmente** (usa chave local gerada em `data/keys/extension-dev.pem`).
+- `slowcore-studio-chromium.zip` — pacote compacto para navegadores Chromium que importam `.zip`.
+
+Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download` do seu Android (cabo USB, Quick Share, Google Drive pessoal, etc.).
+
+### 2. Instalar em um navegador Android compatível
+
+- **Opção A — Firefox Nightly (Android · `.xpi`):**
+  1. Instale o **Firefox Nightly** pela Play Store.
+  2. Vá em **Configurações → Sobre o Firefox Nightly** e toque **5 vezes no logo do Firefox** até liberar **Opções de desenvolvedor**.
+  3. Entre em **Opções de desenvolvedor**, habilite a execução de complementos locais/não assinados e instale o arquivo `slowcore-studio-firefox-android.xpi` (ou use depuração USB com `web-ext run`).
+
+- **Opção B — Quetta Browser ou Microsoft Edge Canary (Android · `.crx` / `.zip`):**
+  - **Quetta Browser:** abra o menu **Extensões**, habilite a importação local/modo desenvolvedor e selecione `slowcore-studio-chromium.crx` (ou `.zip`).
+  - **Edge Canary:** vá em **Configurações → Sobre o Microsoft Edge**, toque **5 vezes no ícone/versão** para ativar **Opções de desenvolvedor**, depois abra **Opções de desenvolvedor → Extension install by crx** e escolha `slowcore-studio-chromium.crx`.
+
+> **Nota sobre o Kiwi Browser:** o antigo *Kiwi Browser* foi oficialmente descontinuado e arquivado em 2025, portanto o suporte desta fase foca em **Firefox Android**, **Edge Canary** e **Quetta**.
+
+### 3. Usar no YouTube Mobile (`m.youtube.com`)
+1. Abra **`https://m.youtube.com`** ou **`https://music.youtube.com`** dentro do navegador onde você instalou a extensão.
+2. Um **botão flutuante discreto** (`OFF` / `0.85x`) aparece na borda direita da tela — você pode arrastá-lo para cima ou para baixo e tocar para deslizar a **gaveta lateral** com os **13 presets**, filtros por estilo e sliders de ajuste fino.
+
+---
+
 ## Princípios e Transparência
 
 1. **Custo zero e 100% local:** nenhum serviço pago, nenhuma assinatura obrigatória e nenhum upload das suas músicas para servidores externos.

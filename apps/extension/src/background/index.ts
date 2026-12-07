@@ -1,13 +1,18 @@
 import type { BackgroundMessage, ContentMessage } from '../shared/messages.js';
+import {
+  getWebExtensionApi,
+  registerCommandListener,
+} from '../shared/webExtensionApi.js';
 import { createBackgroundController } from './router.js';
 import { ExtensionStorageRepository } from './storage.js';
 
-const repository = new ExtensionStorageRepository(chrome.storage.local);
+const extApi = getWebExtensionApi();
+const repository = new ExtensionStorageRepository(extApi.storage.local);
 
 const controller = createBackgroundController({
   repository,
   async getActiveTab() {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tabs = await extApi.tabs.query({ active: true, currentWindow: true });
     const tab = tabs[0];
     if (!tab) {
       return null;
@@ -16,19 +21,19 @@ const controller = createBackgroundController({
   },
   async sendToTab<T>(tabId: number, message: ContentMessage): Promise<T | null> {
     try {
-      const response = (await chrome.tabs.sendMessage(tabId, message)) as T | undefined;
+      const response = (await extApi.tabs.sendMessage(tabId, message)) as T | undefined;
       return response ?? null;
     } catch {
       return null;
     }
   },
   async openLocalStudio() {
-    const url = chrome.runtime.getURL('src/local-studio/index.html');
-    await chrome.tabs.create({ url });
+    const url = extApi.runtime.getURL('src/local-studio/index.html');
+    await extApi.tabs.create({ url });
   },
 });
 
-chrome.runtime.onMessage.addListener(
+extApi.runtime.onMessage.addListener(
   (message: BackgroundMessage, sender, sendResponse) => {
     void controller
       .handleMessage(message, sender.tab?.id)
@@ -42,6 +47,6 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
-chrome.commands.onCommand.addListener((command) => {
+registerCommandListener(extApi, (command) => {
   void controller.handleCommand(command);
 });

@@ -5,6 +5,7 @@ import type {
   StateAndTabResponse,
   StateOnlyResponse,
 } from '../shared/messages';
+import { getWebExtensionApi } from '../shared/webExtensionApi';
 
 export interface PopupBridge {
   send(message: BackgroundMessage): Promise<BackgroundResponse>;
@@ -13,11 +14,12 @@ export interface PopupBridge {
 
 export const chromePopupBridge: PopupBridge = {
   async send(message: BackgroundMessage): Promise<BackgroundResponse> {
-    return (await chrome.runtime.sendMessage(message)) as BackgroundResponse;
+    return (await getWebExtensionApi().runtime.sendMessage(message)) as BackgroundResponse;
   },
   openLocalStudio(): void {
-    const url = chrome.runtime.getURL('src/local-studio/index.html');
-    void chrome.tabs.create({ url });
+    const extApi = getWebExtensionApi();
+    const url = extApi.runtime.getURL('src/local-studio/index.html');
+    void extApi.tabs.create({ url });
   },
 };
 

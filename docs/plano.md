@@ -73,9 +73,9 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Escrever testes unitários em `Vitest` cobrindo detecção em `m.youtube.com`, montagem isolada em *Shadow DOM* e aplicação de presets pelo painel lateral.
 
 ### Etapa 2.2 — Empacotamento Mobile Android (`.crx` Chromium + `.xpi` Firefox Android)
-- [ ] Adicionar compatibilidade WebExtensions para **Firefox Android / Nightly** (`browser_specific_settings.gecko`, fallback `browser` / `chrome` e suporte ao motor Gecko no `manifest.config.ts`).
-- [ ] Criar scripts reproduzíveis de empacotamento para gerar pacote Chromium (`.crx`/`.zip` para **Edge Canary / Quetta Browser**) e pacote Firefox (`.xpi` para **Firefox Nightly/Android**).
-- [ ] Atualizar `README.md` com guia claro de instalação passo a passo no Android (sem depender do descontinuado Kiwi Browser).
+- [x] Adicionar compatibilidade WebExtensions para **Firefox Android / Nightly** (`browser_specific_settings.gecko`, fallback `browser` / `chrome` e suporte ao motor Gecko no `manifest.config.ts`).
+- [x] Criar scripts reproduzíveis de empacotamento para gerar pacote Chromium (`.crx`/`.zip` para **Edge Canary / Quetta Browser**) e pacote Firefox (`.xpi` para **Firefox Nightly/Android**).
+- [x] Atualizar `README.md` com guia claro de instalação passo a passo no Android (sem depender do descontinuado Kiwi Browser).
 
 ### Etapa 2.3 — PWA Offline para Músicas do Celular (Arquivo Local Mobile)
 - [ ] Evoluir a aba **Arquivo Local** para **PWA instalável** (*Web App Manifest* + *Service Worker* para funcionamento 100% offline na tela inicial do celular).
