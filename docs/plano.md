@@ -77,11 +77,12 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Criar scripts reproduzíveis de empacotamento para gerar pacote Chromium (`.crx`/`.zip` para **Edge Canary / Quetta Browser**) e pacote Firefox (`.xpi` para **Firefox Nightly/Android**).
 - [x] Atualizar `README.md` com guia claro de instalação passo a passo no Android (sem depender do descontinuado Kiwi Browser).
 
-### Etapa 2.3 — PWA Offline para Músicas do Celular *(adiada temporariamente a pedido do usuário)*
-- [ ] Evoluir a aba **Arquivo Local** para **PWA instalável** (*Web App Manifest* + *Service Worker* para funcionamento 100% offline na tela inicial do celular).
-- [ ] Integrar *Media Session API* (título, play/pause, avanço/retrocesso na barra de notificação e tela de bloqueio) e ajustar alvos de toque para `360–430 px`.
-- [ ] Manter ponte 100% compatível com JSONs de presets criados no PC (`packages/audio-presets/`).
-- [ ] Fechar V2 Mobile com a tag `v0.2.0-mobile` (após OK do usuário e conclusão da Etapa 2.3 ou decisão final).
+### Etapa 2.3 — PWA Offline para Músicas do Celular *(opcional / dispensada no Android)*
+> Com o APK nativo da Etapa 2.4 (`apps/android/`) já entregando **Arquivo Local** 100% offline, ícone próprio na tela inicial, exportação via `MediaStore` e áudio em segundo plano via `ForegroundService`, o PWA fica dispensado no Android (útil apenas caso haja hospedagem web para iOS no futuro).
+- [ ] *(Opcional)* Evoluir a aba **Arquivo Local** para **PWA instalável** (*Web App Manifest* + *Service Worker*) para uso fora do APK Android (ex.: iOS).
+- [ ] *(Opcional)* Integrar *Media Session API* fora do wrapper nativo e ajustar alvos de toque em navegador móvel (`360–430 px`).
+- [x] Manter ponte 100% compatível com JSONs de presets criados no PC (`packages/audio-presets/`) no APK e na extensão mobile.
+- [x] Fechar V2 Mobile com a tag `v0.2.0-mobile` (Etapas 2.1, 2.2 e 2.4 concluídas; Etapa 2.3 mantida como opcional).
 
 ### Etapa 2.4 — App Android Próprio (APK em Kotlin + Assets WebView)
 - [x] Criar projeto nativo Android (`apps/android/`) em Kotlin com abas **Arquivo Local** (offline + `ForegroundService` em segundo plano + `MediaStore.Downloads`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`) com botão flutuante lateral.

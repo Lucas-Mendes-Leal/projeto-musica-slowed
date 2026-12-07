@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.1.0-mvp` (Fase 1 concluída — Extensão Desktop Chrome/Edge MV3 + 13 presets + Aba Arquivo Local; próxima frente: **Fase 2 — Mobile Android**)
+> **Status atual:** `v0.2.0-mobile` (Fases 1 e 2 concluídas — Extensão Desktop Chrome/Edge MV3 + Mobile Android em `m.youtube.com`, pacotes `.crx`/`.xpi` e APK Kotlin; iniciando **Fase 3 — Estúdio Web Local em Python + React**)
 
 ---
 
@@ -21,8 +21,8 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 - **V2 — SlowCore Studio Mobile (Android)**
   - Suporte ao YouTube Mobile (`m.youtube.com`) com **botão flutuante e gaveta lateral** (*Shadow DOM*) sensível ao toque para trocar entre os **13 presets** e ajuste fino sem abrir menus escondidos.
   - Empacotamento mobile para navegadores Android com extensões (**Edge Canary / Quetta** `.crx` e **Firefox Android / Nightly** `.xpi`) + guia passo a passo de instalação.
-  - Evolução da aba **Arquivo Local** para **PWA offline** instalável na tela inicial (com controles de notificação via *Media Session API*).
-  - *(Etapa opcional)* Wrapper em **APK Android** com reprodutor local offline e experimento controlado de `WebView`.
+  - **App Android próprio (APK em Kotlin, Etapa 2.4):** abas **Arquivo Local** (100% offline com serviço em segundo plano e salvamento na pasta `Downloads/`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`).
+  - *(Opcional)* PWA offline na web para uso futuro fora do APK Android (ex.: iOS), pois no Android o APK nativo já entrega reprodução e exportação 100% offline.
 
 - **V3 — Estúdio Web Local (`Python + FastAPI + React`) + Exportador de Vídeo MP4**
   - Motor de estúdio com `FFmpeg`, `Rubberband`, `librosa` (Auto-BPM) e `pedalboard` (reverb e normalização em `-14 LUFS`).
