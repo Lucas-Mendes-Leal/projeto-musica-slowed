@@ -1,0 +1,409 @@
+import {
+  clampAudioSettings,
+  getPresetById,
+  isPresetId,
+  parsePresetJson,
+  PresetValidationError,
+  type AudioSettings,
+  type CustomPreset,
+  type PresetId,
+} from '@slowcore/audio-presets';
+import type {
+  ExtensionStorageState,
+  RememberedVideoEntry,
+  ResolvedVideoSettingsResponse,
+} from '../shared/messages.js';
+
+export const STORAGE_KEY = 'slowcore_studio_state_v1';
+export const MAX_REMEMBERED_VIDEOS = 500;
+
+export interface StorageAreaLike {
+  get(keys?: string | string[] | null): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function createDefaultStorageState(): ExtensionStorageState {
+  return {
+    activeSettings: getPresetById('normal').settings,
+    lastActivePresetId: 'slowed-reverb',
+    perVideoSettings: {},
+    customPresets: [],
+  };
+}
+
+export function prunePerVideoSettings(
+  entries: Record<string, RememberedVideoEntry>,
+  maxEntries: number = MAX_REMEMBERED_VIDEOS,
+): Record<string, RememberedVideoEntry> {
+  if (maxEntries <= 0) {
+    return {};
+  }
+
+  const sorted = Object.entries(entries)
+    .filter(
+      ([key, entry]) =>
+        key.trim().length > 0 &&
+        entry !== null &&
+        typeof entry === 'object' &&
+        Number.isFinite(entry.updatedAt),
+    )
+    .sort(([, a], [, b]) => b.updatedAt - a.updatedAt)
+    .slice(0, maxEntries);
+
+  const result: Record<string, RememberedVideoEntry> = {};
+  for (const [key, entry] of sorted) {
+    result[key] = entry;
+  }
+  return result;
+}
+
+export function computeToggledSettings(
+  current: AudioSettings,
+  lastActivePresetId: Exclude<PresetId, 'normal'>,
+): AudioSettings {
+  const safeCurrent = clampAudioSettings(current);
+  const isCurrentlyActive = safeCurrent.enabled && safeCurrent.presetId !== 'normal';
+
+  if (isCurrentlyActive) {
+    return clampAudioSettings({
+      ...safeCurrent,
+      enabled: false,
+    });
+  }
+
+  if (safeCurrent.presetId === 'normal') {
+    return getPresetById(lastActivePresetId).settings;
+  }
+
+  return clampAudioSettings({
+    ...safeCurrent,
+    enabled: true,
+  });
+}
+
+export function computeNextQuickPreset(current: AudioSettings): AudioSettings {
+  const safeCurrent = clampAudioSettings(current);
+  if (safeCurrent.enabled && safeCurrent.presetId === 'slowed-reverb') {
+    return getPresetById('nightcore').settings;
+  }
+  return getPresetById('slowed-reverb').settings;
+}
+
+function sanitizeCustomPreset(raw: unknown): CustomPreset | null {
+  if (!isPlainObject(raw)) {
+    return null;
+  }
+  if (typeof raw.id !== 'string' || raw.id.trim().length === 0) {
+    return null;
+  }
+  if (typeof raw.name !== 'string') {
+    return null;
+  }
+  const trimmedName = raw.name.trim();
+  if (trimmedName.length < 1 || trimmedName.length > 60) {
+    return null;
+  }
+  if (!isPlainObject(raw.settings)) {
+    return null;
+  }
+
+  const createdAt =
+    typeof raw.createdAt === 'string' && !Number.isNaN(Date.parse(raw.createdAt))
+      ? new Date(raw.createdAt).toISOString()
+      : new Date().toISOString();
+
+  return {
+    id: raw.id.trim(),
+    name: trimmedName,
+    createdAt,
+    settings: clampAudioSettings(raw.settings as Partial<AudioSettings>),
+  };
+}
+
+function sanitizeState(
+  rawState: unknown,
+  maxRememberedVideos: number,
+): ExtensionStorageState {
+  const fallback = createDefaultStorageState();
+  if (!isPlainObject(rawState)) {
+    return fallback;
+  }
+
+  const activeSettings = isPlainObject(rawState.activeSettings)
+    ? clampAudioSettings(rawState.activeSettings as Partial<AudioSettings>)
+    : fallback.activeSettings;
+
+  const rawLastPreset = rawState.lastActivePresetId;
+  const lastActivePresetId: Exclude<PresetId, 'normal'> =
+    typeof rawLastPreset === 'string' &&
+    isPresetId(rawLastPreset) &&
+    rawLastPreset !== 'normal'
+      ? rawLastPreset
+      : fallback.lastActivePresetId;
+
+  const perVideoRaw: Record<string, RememberedVideoEntry> = {};
+  if (isPlainObject(rawState.perVideoSettings)) {
+    for (const [key, value] of Object.entries(rawState.perVideoSettings)) {
+      if (!isPlainObject(value) || !isPlainObject(value.settings)) {
+        continue;
+      }
+      const videoKey =
+        typeof value.videoKey === 'string' && value.videoKey.trim().length > 0
+          ? value.videoKey.trim()
+          : key.trim();
+      if (!videoKey) {
+        continue;
+      }
+      const updatedAt =
+        typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt)
+          ? value.updatedAt
+          : 0;
+      const title =
+        typeof value.title === 'string' && value.title.trim().length > 0
+          ? value.title.trim()
+          : undefined;
+
+      perVideoRaw[videoKey] = {
+        videoKey,
+        ...(title !== undefined ? { title } : {}),
+        settings: clampAudioSettings(value.settings as Partial<AudioSettings>),
+        updatedAt,
+      };
+    }
+  }
+
+  const customPresets: CustomPreset[] = [];
+  if (Array.isArray(rawState.customPresets)) {
+    for (const item of rawState.customPresets) {
+      const sanitized = sanitizeCustomPreset(item);
+      if (sanitized) {
+        customPresets.push(sanitized);
+      }
+    }
+  }
+
+  return {
+    activeSettings,
+    lastActivePresetId,
+    perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
+    customPresets,
+  };
+}
+
+export class ExtensionStorageRepository {
+  private readonly storageArea: StorageAreaLike;
+  private readonly maxRememberedVideos: number;
+
+  constructor(
+    storageArea: StorageAreaLike,
+    maxRememberedVideos: number = MAX_REMEMBERED_VIDEOS,
+  ) {
+    this.storageArea = storageArea;
+    this.maxRememberedVideos = maxRememberedVideos;
+  }
+
+  async loadState(): Promise<ExtensionStorageState> {
+    const raw = await this.storageArea.get(STORAGE_KEY);
+    return sanitizeState(raw[STORAGE_KEY], this.maxRememberedVideos);
+  }
+
+  private async saveState(state: ExtensionStorageState): Promise<ExtensionStorageState> {
+    const cleanState: ExtensionStorageState = {
+      activeSettings: clampAudioSettings(state.activeSettings),
+      lastActivePresetId: state.lastActivePresetId,
+      perVideoSettings: prunePerVideoSettings(
+        state.perVideoSettings,
+        this.maxRememberedVideos,
+      ),
+      customPresets: state.customPresets,
+    };
+    await this.storageArea.set({ [STORAGE_KEY]: cleanState });
+    return cleanState;
+  }
+
+  async setActiveSettings(
+    settings: Partial<AudioSettings>,
+  ): Promise<ExtensionStorageState> {
+    const state = await this.loadState();
+    const nextSettings = clampAudioSettings({
+      ...state.activeSettings,
+      ...settings,
+    });
+
+    const lastActivePresetId =
+      nextSettings.enabled && nextSettings.presetId !== 'normal'
+        ? nextSettings.presetId
+        : state.lastActivePresetId;
+
+    return this.saveState({
+      ...state,
+      activeSettings: nextSettings,
+      lastActivePresetId,
+    });
+  }
+
+  async rememberVideoSettings(
+    videoKey: string,
+    settings: Partial<AudioSettings>,
+    title?: string,
+    now: number = Date.now(),
+  ): Promise<ExtensionStorageState> {
+    const trimmedKey = videoKey.trim();
+    if (!trimmedKey) {
+      throw new Error('videoKey inválido para salvar preferência por música.');
+    }
+
+    const state = await this.loadState();
+    const nextSettings = clampAudioSettings({
+      ...state.activeSettings,
+      ...settings,
+    });
+    const cleanTitle =
+      typeof title === 'string' && title.trim().length > 0 ? title.trim() : undefined;
+
+    const updatedEntries: Record<string, RememberedVideoEntry> = {
+      ...state.perVideoSettings,
+      [trimmedKey]: {
+        videoKey: trimmedKey,
+        ...(cleanTitle !== undefined ? { title: cleanTitle } : {}),
+        settings: nextSettings,
+        updatedAt: now,
+      },
+    };
+
+    const lastActivePresetId =
+      nextSettings.enabled && nextSettings.presetId !== 'normal'
+        ? nextSettings.presetId
+        : state.lastActivePresetId;
+
+    return this.saveState({
+      ...state,
+      lastActivePresetId,
+      perVideoSettings: prunePerVideoSettings(updatedEntries, this.maxRememberedVideos),
+    });
+  }
+
+  async forgetVideoSettings(videoKey: string): Promise<ExtensionStorageState> {
+    const trimmedKey = videoKey.trim();
+    const state = await this.loadState();
+    if (!trimmedKey || !(trimmedKey in state.perVideoSettings)) {
+      return state;
+    }
+
+    const nextEntries = { ...state.perVideoSettings };
+    delete nextEntries[trimmedKey];
+
+    return this.saveState({
+      ...state,
+      perVideoSettings: nextEntries,
+    });
+  }
+
+  async resolveSettingsForVideo(
+    videoKey: string | null,
+  ): Promise<ResolvedVideoSettingsResponse> {
+    const state = await this.loadState();
+    if (videoKey) {
+      const entry = state.perVideoSettings[videoKey];
+      if (entry) {
+        return {
+          settings: clampAudioSettings(entry.settings),
+          rememberedForVideo: true,
+        };
+      }
+    }
+
+    return {
+      settings: clampAudioSettings(state.activeSettings),
+      rememberedForVideo: false,
+    };
+  }
+
+  async saveCustomPreset(preset: CustomPreset): Promise<ExtensionStorageState> {
+    const trimmedId = typeof preset.id === 'string' ? preset.id.trim() : '';
+    const trimmedName = typeof preset.name === 'string' ? preset.name.trim() : '';
+    if (!trimmedId) {
+      throw new PresetValidationError('O preset personalizado precisa de um id válido.');
+    }
+    if (trimmedName.length < 1 || trimmedName.length > 60) {
+      throw new PresetValidationError(
+        'O nome do preset personalizado deve ter entre 1 e 60 caracteres.',
+      );
+    }
+
+    const state = await this.loadState();
+    const createdAt =
+      typeof preset.createdAt === 'string' && !Number.isNaN(Date.parse(preset.createdAt))
+        ? new Date(preset.createdAt).toISOString()
+        : new Date().toISOString();
+
+    const normalized: CustomPreset = {
+      id: trimmedId,
+      name: trimmedName,
+      createdAt,
+      settings: clampAudioSettings({ ...preset.settings, presetId: 'custom' }),
+    };
+
+    const existingIndex = state.customPresets.findIndex((p) => p.id === normalized.id);
+    const nextCustomPresets = [...state.customPresets];
+    if (existingIndex >= 0) {
+      nextCustomPresets[existingIndex] = normalized;
+    } else {
+      nextCustomPresets.push(normalized);
+    }
+
+    return this.saveState({
+      ...state,
+      customPresets: nextCustomPresets,
+    });
+  }
+
+  async deleteCustomPreset(id: string): Promise<ExtensionStorageState> {
+    const state = await this.loadState();
+    const trimmedId = id.trim();
+    const nextCustomPresets = state.customPresets.filter((p) => p.id !== trimmedId);
+    if (nextCustomPresets.length === state.customPresets.length) {
+      return state;
+    }
+
+    return this.saveState({
+      ...state,
+      customPresets: nextCustomPresets,
+    });
+  }
+
+  async importCustomPresets(
+    rawJson: string,
+  ): Promise<{ state: ExtensionStorageState; importedCount: number }> {
+    const envelope = parsePresetJson(rawJson);
+    const state = await this.loadState();
+    const merged = [...state.customPresets];
+
+    for (const incoming of envelope.presets) {
+      const normalized: CustomPreset = {
+        ...incoming,
+        settings: clampAudioSettings({ ...incoming.settings, presetId: 'custom' }),
+      };
+      const existingIndex = merged.findIndex((p) => p.id === normalized.id);
+      if (existingIndex >= 0) {
+        merged[existingIndex] = normalized;
+      } else {
+        merged.push(normalized);
+      }
+    }
+
+    const saved = await this.saveState({
+      ...state,
+      customPresets: merged,
+    });
+
+    return {
+      state: saved,
+      importedCount: envelope.presets.length,
+    };
+  }
+}

@@ -28,10 +28,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Escrever testes unitários para cálculo de parâmetros, geração de IR, codificação de cabeçalho WAV e limites do motor.
 
 ### Etapa 1.3 — Integração ao Vivo no YouTube e YouTube Music (`content/` e `background/`)
-- [ ] Configurar `manifest.config.ts` (Manifest V3 com `storage`, `activeTab` e host permissions restritas a `youtube.com` e `music.youtube.com`).
-- [ ] Implementar `mediaController.ts` usando `WeakMap<HTMLMediaElement, AudioGraphController>` para nunca reconectar o mesmo `<video>` duas vezes.
-- [ ] Implementar `youtubeObserver.ts` lidando com troca de música sem recarregamento de página (`yt-navigate-finish` + `MutationObserver`).
-- [ ] Implementar Service Worker MV3 (`background/`) com persistência em `chrome.storage.local` (preset por vídeo/música com limite LRU e presets customizados) e atalhos de teclado (`Alt+Shift+S`, `Alt+Shift+N`).
+- [x] Configurar `manifest.config.ts` (Manifest V3 com `storage`, `activeTab` e host permissions restritas a `youtube.com` e `music.youtube.com`).
+- [x] Implementar `mediaController.ts` usando `WeakMap<HTMLMediaElement, AudioGraphController>` para nunca reconectar o mesmo `<video>` duas vezes.
+- [x] Implementar `youtubeObserver.ts` lidando com troca de música sem recarregamento de página (`yt-navigate-finish` + `MutationObserver`).
+- [x] Implementar Service Worker MV3 (`background/`) com persistência em `chrome.storage.local` (preset por vídeo/música com limite LRU e presets customizados) e atalhos de teclado (`Alt+Shift+S`, `Alt+Shift+N`).
 - [ ] Validar manualmente no Chrome com vídeos do YouTube e faixas do YouTube Music (troca de vídeo, anúncios, modo tela cheia, mudo/desmudo e atalhos).
 
 ### Etapa 1.4 — Interface do Popup (`apps/extension/src/popup`)

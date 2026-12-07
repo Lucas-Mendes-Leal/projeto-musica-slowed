@@ -3,7 +3,7 @@
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true,
-    "types": ["vitest/globals"]
+    "types": ["vitest/globals", "chrome"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["manifest.config.ts", "vite.config.ts", "src/**/*.ts", "tests/**/*.ts"]
 }

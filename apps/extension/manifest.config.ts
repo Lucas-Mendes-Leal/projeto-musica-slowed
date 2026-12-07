@@ -1,0 +1,40 @@
+import { defineManifest } from '@crxjs/vite-plugin';
+
+export default defineManifest({
+  manifest_version: 3,
+  name: 'SlowCore Studio',
+  version: '0.1.0',
+  description:
+    'Transforme músicas no YouTube e YouTube Music em Slowed + Reverb, Nightcore e Sped Up ao vivo, 100% local.',
+  permissions: ['storage', 'activeTab'],
+  host_permissions: ['https://www.youtube.com/*', 'https://music.youtube.com/*'],
+  background: {
+    service_worker: 'src/background/index.ts',
+    type: 'module',
+  },
+  content_scripts: [
+    {
+      matches: ['https://www.youtube.com/*', 'https://music.youtube.com/*'],
+      js: ['src/content/index.ts'],
+      run_at: 'document_idle',
+    },
+  ],
+  action: {
+    default_title: 'SlowCore Studio',
+    default_popup: 'src/popup/index.html',
+  },
+  commands: {
+    'toggle-effect': {
+      suggested_key: {
+        default: 'Alt+Shift+S',
+      },
+      description: 'Ligar ou desligar o efeito SlowCore Studio na aba atual',
+    },
+    'cycle-quick-preset': {
+      suggested_key: {
+        default: 'Alt+Shift+N',
+      },
+      description: 'Alternar rapidamente entre Slowed + Reverb e Nightcore',
+    },
+  },
+});

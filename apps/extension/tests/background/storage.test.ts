@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import {
+  PresetValidationError,
+  getPresetById,
+  serializePresetJson,
+  type CustomPreset,
+} from '@slowcore/audio-presets';
+import {
+  ExtensionStorageRepository,
+  STORAGE_KEY,
+  computeNextQuickPreset,
+  computeToggledSettings,
+  createDefaultStorageState,
+  prunePerVideoSettings,
+  type StorageAreaLike,
+} from '../../src/background/storage.js';
+
+function createMemoryStorage(initial: Record<string, unknown> = {}): StorageAreaLike {
+  let store: Record<string, unknown> = { ...initial };
+  return {
+    async get(keys) {
+      if (typeof keys === 'string') {
+        return keys in store ? { [keys]: store[keys] } : {};
+      }
+      return { ...store };
+    },
+    async set(items) {
+      store = { ...store, ...items };
+    },
+  };
+}
+
+describe('storage helpers', () => {
+  it('calcula toggle preservando ajustes manuais e usando lastActivePresetId quando em normal', () => {
+    const slowed = getPresetById('slowed-reverb').settings;
+    const off = computeToggledSettings(slowed, 'nightcore');
+    expect(off.enabled).toBe(false);
+    expect(off.speed).toBe(0.85);
+    expect(off.presetId).toBe('slowed-reverb');
+
+    const backOn = computeToggledSettings(off, 'nightcore');
+    expect(backOn.enabled).toBe(true);
+    expect(backOn.speed).toBe(0.85);
+    expect(backOn.presetId).toBe('slowed-reverb');
+
+    const normal = getPresetById('normal').settings;
+    const fromNormal = computeToggledSettings(normal, 'nightcore');
+    expect(fromNormal.enabled).toBe(true);
+    expect(fromNormal.presetId).toBe('nightcore');
+  });
+
+  it('alterna preset rapido entre slowed-reverb e nightcore', () => {
+    const normal = getPresetById('normal').settings;
+    const first = computeNextQuickPreset(normal);
+    expect(first.presetId).toBe('slowed-reverb');
+    expect(first.enabled).toBe(true);
+
+    const second = computeNextQuickPreset(first);
+    expect(second.presetId).toBe('nightcore');
+    expect(second.enabled).toBe(true);
+
+    const third = computeNextQuickPreset(second);
+    expect(third.presetId).toBe('slowed-reverb');
+  });
+
+  it('aplica poda LRU mantendo os mais recentes por updatedAt', () => {
+    const base = getPresetById('slowed-reverb').settings;
+    const pruned = prunePerVideoSettings(
+      {
+        'youtube:v1': { videoKey: 'youtube:v1', settings: base, updatedAt: 100 },
+        'youtube:v2': { videoKey: 'youtube:v2', settings: base, updatedAt: 300 },
+        'youtube:v3': { videoKey: 'youtube:v3', settings: base, updatedAt: 200 },
+      },
+      2,
+    );
+
+    expect(Object.keys(pruned)).toEqual(['youtube:v2', 'youtube:v3']);
+  });
+});
+
+describe('ExtensionStorageRepository', () => {
+  it('retorna estado inicial limpo e sanitiza dados corrompidos no storage', async () => {
+    const emptyRepo = new ExtensionStorageRepository(createMemoryStorage());
+    const initial = await emptyRepo.loadState();
+    expect(initial).toEqual(createDefaultStorageState());
+
+    const corruptedStorage = createMemoryStorage({
+      [STORAGE_KEY]: {
+        activeSettings: {
+          presetId: 'inexistente',
+          enabled: true,
+          speed: 9.9,
+          reverbRoom: 'hall',
+          reverbWet: 5.0,
+        },
+        lastActivePresetId: 'normal',
+        perVideoSettings: {
+          'youtube:abc': {
+            videoKey: 'youtube:abc',
+            settings: { presetId: 'nightcore', enabled: true, speed: 5 },
+            updatedAt: 123,
+          },
+          lixo: 'nao-e-objeto',
+        },
+        customPresets: [
+          { id: '', name: 'Invalido', settings: {} },
+          {
+            id: 'ok-1',
+            name: '  Meu Som  ',
+            createdAt: '2026-12-07T10:00:00.000Z',
+            settings: { presetId: 'custom', enabled: true, speed: 0.88 },
+          },
+        ],
+      },
+    });
+
+    const repo = new ExtensionStorageRepository(corruptedStorage);
+    const loaded = await repo.loadState();
+    expect(loaded.activeSettings.presetId).toBe('normal');
+    expect(loaded.activeSettings.speed).toBe(1.5);
+    expect(loaded.activeSettings.reverbWet).toBe(0.8);
+    expect(loaded.lastActivePresetId).toBe('slowed-reverb');
+    expect(loaded.perVideoSettings['youtube:abc']?.settings.speed).toBe(1.5);
+    expect(loaded.perVideoSettings['lixo']).toBeUndefined();
+    expect(loaded.customPresets).toHaveLength(1);
+    expect(loaded.customPresets[0]?.name).toBe('Meu Som');
+  });
+
+  it('lembra, resolve, esquece e aplica limite LRU em perVideoSettings', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage(), 3);
+    await repo.setActiveSettings(getPresetById('daycore').settings);
+
+    const fallback = await repo.resolveSettingsForVideo('youtube:nao-salvo');
+    expect(fallback.rememberedForVideo).toBe(false);
+    expect(fallback.settings.presetId).toBe('daycore');
+
+    await repo.rememberVideoSettings('youtube:1', getPresetById('slowed-reverb').settings, 'Som 1', 10);
+    await repo.rememberVideoSettings('youtube:2', getPresetById('nightcore').settings, 'Som 2', 20);
+    await repo.rememberVideoSettings('youtube:3', getPresetById('lofi').settings, 'Som 3', 30);
+    await repo.rememberVideoSettings('youtube:4', getPresetById('sped-up').settings, 'Som 4', 40);
+
+    const resolved1 = await repo.resolveSettingsForVideo('youtube:1');
+    expect(resolved1.rememberedForVideo).toBe(false);
+
+    const resolved2 = await repo.resolveSettingsForVideo('youtube:2');
+    expect(resolved2.rememberedForVideo).toBe(true);
+    expect(resolved2.settings.presetId).toBe('nightcore');
+
+    await repo.forgetVideoSettings('youtube:2');
+    const afterForget = await repo.resolveSettingsForVideo('youtube:2');
+    expect(afterForget.rememberedForVideo).toBe(false);
+  });
+
+  it('salva, remove e importa presets customizados validos e rejeita JSON invalido', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage());
+    const presetA: CustomPreset = {
+      id: 'p-1',
+      name: 'Vibe Noturna',
+      createdAt: '2026-12-07T15:00:00.000Z',
+      settings: {
+        ...getPresetById('slowed-reverb').settings,
+        presetId: 'custom',
+        speed: 0.82,
+      },
+    };
+
+    const saved = await repo.saveCustomPreset(presetA);
+    expect(saved.customPresets).toHaveLength(1);
+
+    const presetB: CustomPreset = {
+      id: 'p-2',
+      name: 'Nightcore Limpo',
+      createdAt: '2026-12-07T15:05:00.000Z',
+      settings: {
+        ...getPresetById('nightcore').settings,
+        presetId: 'custom',
+        speed: 1.22,
+      },
+    };
+    const json = serializePresetJson([presetA, presetB], '2026-12-07T15:10:00.000Z');
+    const imported = await repo.importCustomPresets(json);
+    expect(imported.importedCount).toBe(2);
+    expect(imported.state.customPresets).toHaveLength(2);
+
+    const afterDelete = await repo.deleteCustomPreset('p-1');
+    expect(afterDelete.customPresets).toHaveLength(1);
+    expect(afterDelete.customPresets[0]?.id).toBe('p-2');
+
+    await expect(repo.importCustomPresets('{invalido')).rejects.toThrowError(
+      PresetValidationError,
+    );
+  });
+});

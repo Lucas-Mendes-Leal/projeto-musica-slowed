@@ -1,0 +1,211 @@
+import { describe, expect, it, vi } from 'vitest';
+import { getPresetById } from '@slowcore/audio-presets';
+import {
+  MediaController,
+  type MediaAudioContextLike,
+} from '../../src/content/mediaController.js';
+
+function createMockVideoElement() {
+  const listeners = new Map<string, Set<() => void>>();
+
+  const element = {
+    playbackRate: 1,
+    preservesPitch: true,
+    webkitPreservesPitch: true,
+    addEventListener: vi.fn((type: string, cb: () => void) => {
+      let set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      set.add(cb);
+    }),
+    removeEventListener: vi.fn((type: string, cb: () => void) => {
+      listeners.get(type)?.delete(cb);
+    }),
+    emit(type: string) {
+      for (const cb of listeners.get(type) ?? []) {
+        cb();
+      }
+    },
+  };
+
+  return element;
+}
+
+function createMockMediaAudioContext(initialState: AudioContextState = 'running') {
+  let state: AudioContextState = initialState;
+  const createMediaElementSource = vi.fn(() => ({
+    connect: vi.fn((target: unknown) => target),
+    disconnect: vi.fn(),
+  }));
+
+  const createParam = (initial = 0) => {
+    const p = {
+      value: initial,
+      setValueAtTime: vi.fn((val: number) => {
+        p.value = val;
+      }),
+    };
+    return p;
+  };
+
+  const makeNode = (extra: Record<string, unknown> = {}) => ({
+    connect: vi.fn((target: unknown) => target),
+    disconnect: vi.fn(),
+    ...extra,
+  });
+
+  const resume = vi.fn(async () => {
+    state = 'running';
+  });
+
+  const close = vi.fn(async () => {
+    state = 'closed';
+  });
+
+  const context = {
+    sampleRate: 44100,
+    currentTime: 0,
+    get state() {
+      return state;
+    },
+    destination: makeNode(),
+    resume,
+    close,
+    createMediaElementSource,
+    createGain: vi.fn(() => makeNode({ gain: createParam(1) })),
+    createBiquadFilter: vi.fn(() =>
+      makeNode({
+        type: 'lowpass',
+        frequency: createParam(350),
+        Q: createParam(1),
+        gain: createParam(0),
+      }),
+    ),
+    createConvolver: vi.fn(() => makeNode({ buffer: null })),
+    createStereoPanner: vi.fn(() => makeNode({ pan: createParam(0) })),
+    createOscillator: vi.fn(() =>
+      makeNode({
+        type: 'sine',
+        frequency: createParam(0.14),
+        start: vi.fn(),
+        stop: vi.fn(),
+      }),
+    ),
+    createDynamicsCompressor: vi.fn(() =>
+      makeNode({
+        threshold: createParam(-1.5),
+        knee: createParam(3),
+        ratio: createParam(18),
+        attack: createParam(0.003),
+        release: createParam(0.15),
+      }),
+    ),
+    createBuffer: vi.fn((ch: number, len: number, sr: number) => {
+      const data = Array.from({ length: ch }, () => new Float32Array(len));
+      return {
+        numberOfChannels: ch,
+        length: len,
+        sampleRate: sr,
+        duration: len / sr,
+        getChannelData: (c: number) => data[c]!,
+      } as unknown as AudioBuffer;
+    }),
+  };
+
+  return {
+    context: context as unknown as MediaAudioContextLike,
+    createMediaElementSource,
+    resume,
+    close,
+  };
+}
+
+describe('MediaController', () => {
+  it('usa anexacao preguicosa em bypass e conecta via WeakMap no maximo 1 vez por video', () => {
+    const video = createMockVideoElement();
+    const audioMock = createMockMediaAudioContext('running');
+    const createAudioContext = vi.fn(() => audioMock.context);
+
+    const controller = new MediaController({ createAudioContext });
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+
+    // Em normal/bypass inicial, nao intercepta o <video>
+    expect(createAudioContext).not.toHaveBeenCalled();
+    expect(audioMock.createMediaElementSource).not.toHaveBeenCalled();
+    expect(controller.getStatus().audioContextState).toBe('uninitialized');
+
+    // Aplica 3 presets diferentes no mesmo <video>
+    controller.applySettings(getPresetById('slowed-reverb').settings);
+    controller.applySettings(getPresetById('nightcore').settings);
+    controller.applySettings(getPresetById('ultra-slowed').settings);
+
+    expect(createAudioContext).toHaveBeenCalledTimes(1);
+    expect(audioMock.createMediaElementSource).toHaveBeenCalledTimes(1);
+    expect(video.playbackRate).toBe(0.74);
+    expect(video.preservesPitch).toBe(false);
+
+    controller.dispose();
+    expect(video.playbackRate).toBe(1);
+    expect(video.preservesPitch).toBe(true);
+    expect(audioMock.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('reaplica taxa apos reset do player sem entrar em loop e retoma AudioContext suspenso no play', () => {
+    const video = createMockVideoElement();
+    const audioMock = createMockMediaAudioContext('suspended');
+
+    const controller = new MediaController({
+      createAudioContext: () => audioMock.context,
+    });
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+    controller.applySettings(getPresetById('slowed-reverb').settings);
+
+    expect(audioMock.resume).toHaveBeenCalled();
+
+    // Simula YouTube resetando velocidade ao trocar musica
+    video.playbackRate = 1;
+    video.preservesPitch = true;
+    video.emit('loadedmetadata');
+    expect(video.playbackRate).toBe(0.85);
+    expect(video.preservesPitch).toBe(false);
+
+    // Simula ratechange externo sem causar loop infinito
+    video.playbackRate = 1.0;
+    video.emit('ratechange');
+    expect(video.playbackRate).toBe(0.85);
+
+    video.emit('play');
+    expect(video.playbackRate).toBe(0.85);
+
+    controller.dispose();
+  });
+
+  it('ativa bypass temporario durante anuncio e restaura efeito ao terminar', () => {
+    const video = createMockVideoElement();
+    const audioMock = createMockMediaAudioContext('running');
+
+    const controller = new MediaController({
+      createAudioContext: () => audioMock.context,
+    });
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+    controller.applySettings(getPresetById('nightcore').settings);
+
+    expect(video.playbackRate).toBe(1.25);
+    expect(video.preservesPitch).toBe(false);
+
+    controller.setAdPlaying(true);
+    expect(video.playbackRate).toBe(1);
+    expect(video.preservesPitch).toBe(true);
+    expect(controller.getStatus().adPlaying).toBe(true);
+    expect(controller.getStatus().settings.presetId).toBe('nightcore');
+
+    controller.setAdPlaying(false);
+    expect(video.playbackRate).toBe(1.25);
+    expect(video.preservesPitch).toBe(false);
+    expect(controller.getStatus().adPlaying).toBe(false);
+
+    controller.dispose();
+  });
+});

@@ -6,9 +6,15 @@
   "dependencies": {
     "@slowcore/audio-presets": "*"
   },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^3.0.0",
+    "@types/chrome": "^0.3.10",
+    "vite": "^5.4.21"
+  },
   "scripts": {
-    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "build": "tsc -p tsconfig.json --noEmit"
+    "test": "vitest run"
   }
 }

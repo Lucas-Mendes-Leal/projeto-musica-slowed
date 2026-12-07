@@ -1,0 +1,271 @@
+import { getPresetById, type AudioSettings } from '@slowcore/audio-presets';
+import {
+  AudioGraphController,
+  computeGraphParameters,
+  type AudioGraphParameters,
+} from '../audio/audioGraph.js';
+
+export interface MediaAudioContextLike extends BaseAudioContext {
+  readonly state: AudioContextState;
+  resume(): Promise<void>;
+  close?(): Promise<void>;
+  createMediaElementSource(mediaElement: HTMLMediaElement): MediaElementAudioSourceNode;
+}
+
+export interface MediaControllerOptions {
+  readonly createAudioContext?: () => MediaAudioContextLike;
+  readonly initialSettings?: Partial<AudioSettings>;
+}
+
+interface AttachedMediaEntry {
+  readonly context: MediaAudioContextLike;
+  readonly sourceNode: MediaElementAudioSourceNode;
+  readonly graphController: AudioGraphController;
+}
+
+interface ExtendedMediaElement extends HTMLMediaElement {
+  webkitPreservesPitch?: boolean;
+}
+
+function setMediaPreservesPitch(
+  element: HTMLMediaElement,
+  preservePitch: boolean,
+): void {
+  const media = element as ExtendedMediaElement;
+  if ('preservesPitch' in media) {
+    media.preservesPitch = preservePitch;
+  }
+  if ('webkitPreservesPitch' in media) {
+    media.webkitPreservesPitch = preservePitch;
+  }
+}
+
+function getMediaPreservesPitch(element: HTMLMediaElement): boolean {
+  const media = element as ExtendedMediaElement;
+  if (typeof media.preservesPitch === 'boolean') {
+    return media.preservesPitch;
+  }
+  if (typeof media.webkitPreservesPitch === 'boolean') {
+    return media.webkitPreservesPitch;
+  }
+  return true;
+}
+
+function defaultCreateAudioContext(): MediaAudioContextLike {
+  return new AudioContext() as unknown as MediaAudioContextLike;
+}
+
+export class MediaController {
+  private readonly createAudioContext: () => MediaAudioContextLike;
+  private readonly mediaRegistry = new WeakMap<HTMLMediaElement, AttachedMediaEntry>();
+  private readonly activeEntries = new Set<AttachedMediaEntry>();
+
+  private currentVideo: HTMLMediaElement | null = null;
+  private desiredSettings: AudioSettings;
+  private adPlaying = false;
+  private isApplyingRate = false;
+  private disposed = false;
+
+  private readonly onPlayListener = () => {
+    if (this.disposed) return;
+    this.syncCurrentVideo();
+    this.resumeCurrentEntryIfNeeded();
+  };
+
+  private readonly onLoadedMetadataListener = () => {
+    if (this.disposed) return;
+    this.applyPlaybackRateToCurrentVideo();
+  };
+
+  private readonly onRateChangeListener = () => {
+    if (this.disposed || this.isApplyingRate || !this.currentVideo) return;
+    const params = this.getEffectiveParameters();
+    const pitchMismatch =
+      getMediaPreservesPitch(this.currentVideo) !== params.preservePitch;
+    const rateMismatch =
+      Math.abs(this.currentVideo.playbackRate - params.playbackRate) > 0.001;
+
+    if (pitchMismatch || rateMismatch) {
+      this.applyPlaybackRateToCurrentVideo();
+    }
+  };
+
+  constructor(options: MediaControllerOptions = {}) {
+    this.createAudioContext = options.createAudioContext ?? defaultCreateAudioContext;
+    this.desiredSettings = computeGraphParameters(
+      options.initialSettings ?? getPresetById('normal').settings,
+    ).settings;
+  }
+
+  attachTarget(video: HTMLMediaElement | null): void {
+    if (this.disposed || this.currentVideo === video) {
+      return;
+    }
+
+    this.detachVideoListeners(this.currentVideo);
+    this.currentVideo = video;
+
+    if (this.currentVideo) {
+      this.attachVideoListeners(this.currentVideo);
+      this.syncCurrentVideo();
+    }
+  }
+
+  applySettings(rawSettings: Partial<AudioSettings>): AudioGraphParameters {
+    this.desiredSettings = computeGraphParameters(rawSettings).settings;
+    if (!this.disposed) {
+      this.syncCurrentVideo();
+    }
+    return this.getEffectiveParameters();
+  }
+
+  setAdPlaying(adPlaying: boolean): void {
+    if (this.adPlaying === adPlaying) {
+      return;
+    }
+    this.adPlaying = adPlaying;
+    if (!this.disposed) {
+      this.syncCurrentVideo();
+    }
+  }
+
+  async resumeIfSuspended(): Promise<void> {
+    if (this.disposed || !this.currentVideo) {
+      return;
+    }
+    const entry = this.mediaRegistry.get(this.currentVideo);
+    if (entry && entry.context.state === 'suspended') {
+      await entry.context.resume().catch(() => undefined);
+    }
+  }
+
+  getStatus(): {
+    readonly hasVideoElement: boolean;
+    readonly adPlaying: boolean;
+    readonly audioContextState: AudioContextState | 'uninitialized';
+    readonly settings: AudioSettings;
+    readonly effectiveParameters: AudioGraphParameters;
+  } {
+    const entry = this.currentVideo
+      ? this.mediaRegistry.get(this.currentVideo)
+      : undefined;
+
+    return {
+      hasVideoElement: this.currentVideo !== null,
+      adPlaying: this.adPlaying,
+      audioContextState: entry ? entry.context.state : 'uninitialized',
+      settings: { ...this.desiredSettings },
+      effectiveParameters: this.getEffectiveParameters(),
+    };
+  }
+
+  dispose(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+
+    this.detachVideoListeners(this.currentVideo);
+    if (this.currentVideo) {
+      this.isApplyingRate = true;
+      try {
+        this.currentVideo.playbackRate = 1;
+        setMediaPreservesPitch(this.currentVideo, true);
+      } finally {
+        this.isApplyingRate = false;
+      }
+    }
+
+    for (const entry of this.activeEntries) {
+      entry.graphController.dispose();
+      try {
+        entry.sourceNode.disconnect();
+      } catch {
+        // Ignora caso ja desconectado
+      }
+      if (typeof entry.context.close === 'function') {
+        void entry.context.close().catch(() => undefined);
+      }
+    }
+
+    this.activeEntries.clear();
+    this.currentVideo = null;
+  }
+
+  private getEffectiveParameters(): AudioGraphParameters {
+    const effective = this.adPlaying
+      ? getPresetById('normal').settings
+      : this.desiredSettings;
+    return computeGraphParameters(effective);
+  }
+
+  private attachVideoListeners(video: HTMLMediaElement): void {
+    video.addEventListener('play', this.onPlayListener);
+    video.addEventListener('loadedmetadata', this.onLoadedMetadataListener);
+    video.addEventListener('ratechange', this.onRateChangeListener);
+  }
+
+  private detachVideoListeners(video: HTMLMediaElement | null): void {
+    if (!video) return;
+    video.removeEventListener('play', this.onPlayListener);
+    video.removeEventListener('loadedmetadata', this.onLoadedMetadataListener);
+    video.removeEventListener('ratechange', this.onRateChangeListener);
+  }
+
+  private syncCurrentVideo(): void {
+    if (!this.currentVideo) {
+      return;
+    }
+
+    const params = this.getEffectiveParameters();
+    let entry = this.mediaRegistry.get(this.currentVideo);
+
+    // Anexacao preguiçosa: nunca intercepta o <video> enquanto estiver em bypass inicial
+    if (!entry && !params.isBypassed) {
+      const context = this.createAudioContext();
+      const sourceNode = context.createMediaElementSource(this.currentVideo);
+      const graphController = new AudioGraphController(
+        context,
+        sourceNode,
+        context.destination,
+        params.settings,
+      );
+      entry = { context, sourceNode, graphController };
+      this.mediaRegistry.set(this.currentVideo, entry);
+      this.activeEntries.add(entry);
+    } else if (entry) {
+      entry.graphController.applySettings(params.settings);
+    }
+
+    if (entry && !params.isBypassed && entry.context.state === 'suspended') {
+      void entry.context.resume().catch(() => undefined);
+    }
+
+    this.applyPlaybackRateToCurrentVideo();
+  }
+
+  private resumeCurrentEntryIfNeeded(): void {
+    if (!this.currentVideo) return;
+    const params = this.getEffectiveParameters();
+    if (params.isBypassed) return;
+
+    const entry = this.mediaRegistry.get(this.currentVideo);
+    if (entry && entry.context.state === 'suspended') {
+      void entry.context.resume().catch(() => undefined);
+    }
+  }
+
+  private applyPlaybackRateToCurrentVideo(): void {
+    if (!this.currentVideo) {
+      return;
+    }
+    const params = this.getEffectiveParameters();
+    this.isApplyingRate = true;
+    try {
+      this.currentVideo.playbackRate = params.playbackRate;
+      setMediaPreservesPitch(this.currentVideo, params.preservePitch);
+    } finally {
+      this.isApplyingRate = false;
+    }
+  }
+}
