@@ -1,0 +1,99 @@
+# Plano de Execução — SlowCore Studio (`projeto-musica-slowed`)
+
+Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avançar para a próxima etapa.
+
+---
+
+## Fase 0 — Fundações, Documentação e Governança
+- [x] Definir nome oficial do projeto (**SlowCore Studio**) e formato híbrido em 3 fases.
+- [x] Criar arquivos de governança e base do repositório (`AGENTS.md`, `CLAUDE.md`, `.ai-memory.toml`, `.gitignore`, `LICENSE`, `README.md`).
+- [x] Criar documentação completa em `docs/` (`spec.md`, `arquitetura-v1.md`, `plano.md`, `processo.md`, `design.md` e ADRs `001`–`003`).
+- [x] Inicializar repositório Git local na branch `main` e registrar decisão arquitetural inicial no `ai-memory` (`workspace = "default"`, `project = "projeto-musica-slowed"`).
+- [x] Criar repositório remoto **privado** no GitHub (`Lucas-Mendes-Leal/projeto-musica-slowed`), registrar autorização de commit/push do Antigravity na ADR 003 e enviar o primeiro commit da Fase 0 para `main`.
+
+---
+
+## Fase 1 — V1: Extensão Chrome / Edge (MV3) + Aba Arquivo Local
+
+### Etapa 1.1 — Setup do Monorepo e Pacote Compartilhado (`packages/audio-presets`)
+- [ ] Inicializar `package.json` raiz com `npm workspaces` (`packages/audio-presets`, `apps/extension`).
+- [ ] Criar tipos (`PresetId`, `ReverbRoomType`, `AudioSettings`, `AutoBpmRecommendation`), catálogo dos 8 presets oficiais, `clampAudioSettings()` e `computeAutoSettings()`.
+- [ ] Criar serialização e validação de JSON (`serializePresetJson` / `parsePresetJson`) para ponte futura com a V2.
+- [ ] Escrever testes unitários completos com `Vitest` e validar `tsc --noEmit`.
+
+### Etapa 1.2 — Motor de Áudio (`apps/extension/src/audio`)
+- [ ] Implementar gerador procedural de *Impulse Response* estéreo para `room`, `hall`, `cathedral` e `dream` (sem arquivos externos protegidos).
+- [ ] Implementar grafo *Web Audio API* (`audioGraph.ts`) com EQ 3 bandas, filtro *low-pass* anti-chiado, Dry/Wet para reverb, rotação 8D opcional (`StereoPannerNode` + LFO), bypass limpo e `DynamicsCompressorNode` como limiter.
+- [ ] Implementar `wavEncoder.ts` e `offlineRenderer.ts` (`OfflineAudioContext` com normalização `-1 dBTP`).
+- [ ] Escrever testes unitários para cálculo de parâmetros, geração de IR, codificação de cabeçalho WAV e limites do motor.
+
+### Etapa 1.3 — Integração ao Vivo no YouTube e YouTube Music (`content/` e `background/`)
+- [ ] Configurar `manifest.config.ts` (Manifest V3 com `storage`, `activeTab` e host permissions restritas a `youtube.com` e `music.youtube.com`).
+- [ ] Implementar `mediaController.ts` usando `WeakMap<HTMLMediaElement, AudioGraphController>` para nunca reconectar o mesmo `<video>` duas vezes.
+- [ ] Implementar `youtubeObserver.ts` lidando com troca de música sem recarregamento de página (`yt-navigate-finish` + `MutationObserver`).
+- [ ] Implementar Service Worker MV3 (`background/`) com persistência em `chrome.storage.local` (preset por vídeo/música com limite LRU e presets customizados) e atalhos de teclado (`Alt+Shift+S`, `Alt+Shift+N`).
+- [ ] Validar manualmente no Chrome com vídeos do YouTube e faixas do YouTube Music (troca de vídeo, anúncios, modo tela cheia, mudo/desmudo e atalhos).
+
+### Etapa 1.4 — Interface do Popup (`apps/extension/src/popup`)
+- [ ] **Antes de codar:** revisar e aprovar com o usuário o rascunho visual de [`docs/design.md`](design.md).
+- [ ] Implementar Popup (~380 px) em React + Tailwind CSS com tema escuro estético:
+  - Cabeçalho com botão Liga/Desliga, indicador da aba atual e botão **Arquivo Local**.
+  - Grade de presets 1-clique com feedback claro do preset ativo.
+  - Botão **Lembrar nesta música** e salvamento de presets customizados.
+  - Painel expansível **Ajuste fino (Manual)** (velocidade, trava de tom, ambiente de reverb, intensidade do eco, grave/médio/agudo, filtro anti-chiado, 8D).
+  - Estado amigável quando a aba aberta não é YouTube / YouTube Music.
+- [ ] Conferir visualmente e testar componentes críticos no Vitest.
+
+### Etapa 1.5 — Aba Arquivo Local (`apps/extension/src/local-studio`)
+- [ ] Implementar carregador de arquivos locais (`.mp3`, `.wav`, `.flac`) via arrastar e soltar, 100% offline.
+- [ ] Implementar `bpmEstimator.ts` (detecção de BPM no browser + ajuste rápido `÷2` / `×2` / manual).
+- [ ] Implementar tela com *waveform* interativa, alternância **Modo Automático** vs. **Manual**, explicação em português simples do cálculo aplicado, botão **A/B (Original vs. Transformado)** e exportação em `.wav`.
+- [ ] Testar estimativa de BPM e renderização offline com sinais sintéticos gerados em teste (sem commitar áudios).
+
+### Etapa 1.6 — Polimento, Empacotamento e Fechamento da V1
+- [ ] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
+- [ ] Rodar suíte completa (`Vitest`, `tsc --noEmit`, `vite build`) e conferência de higiene/privacidade.
+- [ ] Atualizar `README.md` com guia rápido de instalação local da extensão ("Carregar sem compactação" no Chrome/Edge).
+- [ ] Marcar fechamento da V1 com a tag `v0.1.0-mvp` (após OK do usuário).
+
+---
+
+## Fase 2 — V2: Estúdio Web Local + Lote + Exportador de Vídeo YouTube
+
+### Etapa 2.1 — Backend Base (`apps/studio/backend`)
+- [ ] Estruturar FastAPI + SQLAlchemy 2.0 + Alembic + SQLite (`data/studio.sqlite`, ignorado no Git) para biblioteca de faixas, presets e fila de jobs.
+- [ ] Criar contrato Pydantic v2 espelhando `packages/audio-presets` com teste de paridade JSON.
+
+### Etapa 2.2 — Motor DSP Profissional em Python
+- [ ] Integrar `librosa` (detecção de BPM real e perfil de energia/brilho), `FFmpeg` + `Rubberband` (tempo/pitch de estúdio) e `pedalboard` (reverb, EQ, limiter e normalização `-14 LUFS`).
+- [ ] Testar pipeline DSP com faixas sintéticas geradas via código (`pytest`).
+
+### Etapa 2.3 — Processamento em Lote e Metadados
+- [ ] Implementar fila local assíncrona para processar múltiplas músicas de uma pasta.
+- [ ] Preservar metadados ID3/FLAC (título, artista, álbum, capa) e exportar para WAV, FLAC ou MP3 320 kbps.
+
+### Etapa 2.4 — Frontend do Estúdio (`apps/studio/frontend`) e `start_app.py`
+- [ ] Construir interface React + Tailwind (biblioteca local, *waveform* avançada, import/export de presets JSON da Extensão, monitor da fila em lote).
+- [ ] Criar script `start_app.py` para subir backend + frontend com um clique no Windows (padrão `projeto-gestao-curriculo`).
+
+### Etapa 2.5 — Exportador de Vídeo MP4 (1080p) para YouTube
+- [ ] Implementar gerador de vídeo local via `FFmpeg`: capa/imagem ou GIF em loop + fundo desfocado + título automático + onda sonora animada reagindo à música.
+- [ ] Adicionar gerador de título e texto de créditos sugeridos para descrição do YouTube.
+- [ ] Validar exportação MP4 (1080p, H.264 + AAC 320 kbps) e fechar `v0.2.0-studio`.
+
+---
+
+## Fase 3 — V3: IA Local na RTX 3060 + Expansão de Players
+
+### Etapa 3.1 — Modo Produtor com Demucs na GPU (`RTX 3060 12 GB`)
+- [ ] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
+- [ ] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
+- [ ] Registrar benchmark real de tempo e uso de VRAM na RTX 3060.
+
+### Etapa 3.2 — Expansão de Players Web na Extensão
+- [ ] Adicionar suporte opcional (permissões configuráveis por site pelo usuário) para **SoundCloud**, **Bandcamp** e players HTML5 padrão.
+- [ ] Documentar claramente os limites técnicos de serviços protegidos por DRM (como Spotify Web).
+
+### Etapa 3.3 — Polimento Final de Portfólio
+- [ ] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores.
+- [ ] Fechar release `v0.3.0-gpu`.

@@ -1,0 +1,50 @@
+# Midias pessoais e geradas (NUNCA versionar)
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.opus
+*.mp4
+*.mkv
+*.mov
+*.webm
+media/
+output/
+
+# Banco de dados local, logs e arquivos temporarios
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Variaveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Python (V2 / V3)
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+.ruff_cache/
+
+# Node / Extensao / Frontend
+node_modules/
+dist/
+build/
+.vite/
+*.crx
+*.zip
+coverage/
+
+# Sistema / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json

@@ -1,0 +1,98 @@
+# Design da Interface — SlowCore Studio
+
+> **Status:** rascunho inicial para discussão — **será revisado e aprovado pelo usuário antes da Etapa 1.4 (Popup) e antes da Etapa 1.5 (Aba Arquivo Local).**
+
+---
+
+## 1. Conceito Visual e Diretrizes
+
+O **SlowCore Studio** deve parecer um mini estúdio noturno limpo, direto e agradável de usar com pouca luz:
+
+- **Tema padrão:** escuro (*Dark Studio*), com fundo grafite profundo (`#0E1016`) e cartões em cinza-ardósia (`#161A24`) com borda sutil (`#262B3A`).
+- **Acentos por clima do efeito:**
+  - **Violeta / Índigo (`#8B5CF6`)** para a família *Slowed / Daycore / Lo-Fi* (tom mais quente e atmosférico).
+  - **Ciano / Magenta suave (`#06B6D4` / `#EC4899`)** para a família *Nightcore / Sped Up* (tom mais energético).
+- **Clareza acima de enfeite:**
+  - Todo controle mostra o valor numérico em linguagem simples (`0.85x`, `+2 dB`, `Eco: 32%`).
+  - Nunca usar apenas cor para indicar estado: mostrar texto/ícone claro (`Ativo`, `Desligado`, `Automático`, `Manual`).
+  - Rótulos em português simples (ex.: usar **"Eco (Reverb)"** e **"Proteção contra estouro"** em vez de jargão cru).
+
+---
+
+## 2. Tela 1 — Popup da Extensão (`~380 px` de largura)
+
+Pensado para ser usado em 2 segundos enquanto uma música toca no YouTube ou YouTube Music:
+
+```text
++--------------------------------------------+
+| [Logo] SlowCore Studio   [Abrir Arquivo]   |
+| ● Conectado: YouTube Music    [ Liga/Desl ]|
++--------------------------------------------+
+| PRESETS RÁPIDOS (1 clique)                 |
+| [ Normal ]     [ Slowed + Reverb ] (ativo) |
+| [ Ultra Slow ] [ Nightcore ]               |
+| [ Sped Up ]    [ Daycore ]                 |
+| [ Lo-Fi ]      [ 8D Audio ]                |
++--------------------------------------------+
+| [ ★ Lembrar nesta música ]  [ + Salvar ]   |
++--------------------------------------------+
+| ▾ Ajuste fino (Manual)                     |
+|   Velocidade   [----●------] 0.85x         |
+|   [x] Tom acompanha velocidade (Efeito fita)|
+|   Ambiente     [ Salão ▾ ]   Eco: 32%      |
+|   Graves       [------●----] +2.5 dB       |
+|   Anti-chiado  [--------●--] 14 kHz        |
+|   [ ] Rotação 8D suave                     |
++--------------------------------------------+
+| Atalho: Alt+Shift+S liga/desliga           |
++--------------------------------------------+
+```
+
+### Comportamentos previstos no Popup
+- **Aba não compatível (ex.: aba do Google ou página sem vídeo):**
+  - Em vez de controles quebrados, exibe um aviso amigável: *"Abra o YouTube ou YouTube Music para ouvir ao vivo — ou clique em **Abrir Arquivo Local** para transformar músicas do seu PC."*
+- **Troca rápida de preset:**
+  - Clicar em um preset aplica imediatamente na música que está tocando e atualiza os valores do painel **Ajuste fino** sem precisar fechar o popup.
+- **Lembrar nesta música:**
+  - Quando marcado na faixa atual, salva a preferência no navegador; ao voltar para o mesmo vídeo no futuro, o efeito é aplicado sozinho (com opção global para desligar se desejar).
+
+---
+
+## 3. Tela 2 — Aba Arquivo Local (V1 — `local-studio/`)
+
+Aberta em uma aba inteira do navegador pelo botão **Abrir Arquivo Local** no Popup:
+
+```text
++-----------------------------------------------------------------------+
+| SlowCore Studio · Arquivo Local             [ Importar/Exportar JSON ]|
++-----------------------------------------------------------------------+
+|  [ Arraste sua música (.mp3, .wav, .flac) aqui ou clique para abrir ] |
++-----------------------------------------------------------------------+
+|  Arquivo: minha-musica.mp3   |  Ritmo detectado: ~128 BPM [÷2] [×2]   |
+|  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  |
+|  [ ▶ Tocar ]  [ ⇄ Comparar A/B: COM EFEITO ]        01:14 / 03:42    |
++-----------------------------------------------------------------------+
+|  MODO:  (●) Automático (recomendado)   ( ) Manual                     |
+|  "Detectamos ~128 BPM. Para Slowed + Reverb equilibrado, ajustamos     |
+|   para 0.82x com Salão (30%) e proteção contra estouro ligada."       |
++-----------------------------------------------------------------------+
+|  Presets: [ Slowed+Reverb ] [ Nightcore ] [ Sped Up ] [ Ultra ] ...   |
+|  Ajuste fino (sliders iguais ao Popup)                                |
++-----------------------------------------------------------------------+
+|                                      [ Baixar versão pronta (.WAV) ]  |
++-----------------------------------------------------------------------+
+```
+
+### Detalhes importantes da Aba Arquivo Local
+- **100% no seu PC:** exibir um selo discreto confirmando que o arquivo não é enviado para nenhum servidor.
+- **Botão Comparar A/B:** alterna instantaneamente entre o som original e o som transformado para você julgar se ficou bom antes de exportar.
+- **Botões `÷2` e `×2` no BPM:** detectores automáticos de BPM às vezes detectam o dobro ou a metade do pulso musical (ex.: `64` em vez de `128`). Ter dois botões pequenos ao lado do BPM corrige isso com 1 clique e recalcula o modo Automático na hora.
+
+---
+
+## 4. Visão Futura (V2 — Estúdio Web Local + Exportador de Vídeo YouTube)
+
+Na Fase 2, o Estúdio Web Local ganhará três abas principais inspiradas na simplicidade do `projeto-gestao-curriculo`:
+1. **Estúdio / Lote:** fila de várias músicas, seleção de formato (`WAV`, `FLAC`, `MP3 320 kbps`) e preservação de capa/tags.
+2. **Vídeo para YouTube:** seleção do áudio processado + imagem/GIF de fundo + visualização em tempo real do player com barra de ondas reagindo à batida + geração de título e créditos prontos para copiar.
+3. **Presets e Preferências:** biblioteca completa sincronizada com os JSONs exportados da Extensão V1.

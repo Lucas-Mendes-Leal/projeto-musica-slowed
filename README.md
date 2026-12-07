@@ -1,0 +1,84 @@
+# SlowCore Studio (`projeto-musica-slowed`)
+
+Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
+
+> **Status atual:** `v0.0.0-planning` (Fase 0 — Planejamento, governança e arquitetura concluídos)
+
+---
+
+## Visão Geral
+
+Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCore Studio** combina reprodução em tempo real no navegador e processamento de áudio local de alta fidelidade com análise de ritmo (*BPM*), proteção contra distorção e evolução gradual para exportação de vídeos prontos para o YouTube.
+
+### O que o projeto entrega por fase
+
+- **V1 — Extensão Chrome / Edge (Manifest V3) + Aba Arquivo Local**
+  - Transforma áudio ao vivo no **YouTube** e **YouTube Music** com 1 clique (`Slowed + Reverb`, `Ultra Slowed`, `Nightcore`, `Sped Up`, `Daycore`, `Lo-Fi`, `8D Audio`).
+  - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves e filtro suave anti-chiado.
+  - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
+  - Memória de preset por música e atalhos de teclado.
+
+- **V2 — Estúdio Web Local (`Python + FastAPI + React`) + Exportador de Vídeo MP4**
+  - Motor de estúdio com `FFmpeg`, `Rubberband`, `librosa` (Auto-BPM) e `pedalboard` (reverb e normalização em `-14 LUFS`).
+  - Processamento em lote preservando metadados e capa.
+  - Gerador de vídeo **MP4 1080p** (capa/GIF + fundo estilizado + onda sonora animada + sugestão de título/créditos) pronto para publicar no YouTube.
+
+- **V3 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
+  - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
+  - Suporte na extensão para SoundCloud, Bandcamp e players HTML5 padrão.
+
+---
+
+## Princípios e Transparência
+
+1. **Custo zero e 100% local:** nenhum serviço pago, nenhuma assinatura obrigatória e nenhum upload das suas músicas para servidores externos.
+2. **Repositório seguro e dentro da lei:**
+   - O projeto **não** inclui burla de DRM (como *Widevine* no Spotify Web) nem ferramentas de download para extrair áudio protegido de terceiros.
+   - A extensão opera exclusivamente sobre APIs padrão do navegador em players compatíveis; o Estúdio trabalha apenas com arquivos locais fornecidos pelo usuário.
+   - **Nota sobre o Spotify:** o Spotify Web Player usa DRM (*Encrypted Media Extensions*), o que impede extensões comuns de interceptar seu áudio sem violar proteções. No app Desktop do Windows, mesmo capturando a saída de áudio, é fisicamente impossível acelerar uma faixa ao vivo (*Nightcore*) porque os pedaços futuros ainda não tocaram. Por isso, o foco inicial é YouTube, YouTube Music e arquivos locais, expandindo depois para players HTML5 abertos.
+3. **Preservação da qualidade:** toda cadeia de áudio conta com *limiter* para evitar clipping e ajustes calibrados pelo ritmo da música.
+
+---
+
+## Estrutura do Repositório
+
+```text
+projeto-musica-slowed/
+├── AGENTS.md                  # Regras únicas para agentes e contribuidores
+├── CLAUDE.md                  # Ponteiro (@AGENTS.md)
+├── .ai-memory.toml            # Escopo persistente no ai-memory
+├── LICENSE                    # Licença MIT
+├── docs/
+│   ├── spec.md                # Especificação completa (V1, V2, V3) e glossário
+│   ├── arquitetura-v1.md      # Arquitetura técnica da Extensão V1 e ponte com a V2
+│   ├── plano.md               # Checklist detalhado por micro-etapas
+│   ├── processo.md            # Processo de trabalho, testes e higiene de repositório
+│   ├── design.md              # Diretrizes visuais, layout do popup e telas
+│   └── decisoes/              # ADRs (Decisões Arquiteturais)
+├── packages/
+│   └── audio-presets/         # [Etapa 1.1] Catálogo compartilhado de presets e Auto-BPM
+├── apps/
+│   ├── extension/             # [V1] Extensão Chrome/Edge MV3 + Aba Arquivo Local
+│   └── studio/                # [V2] Estúdio Web Local (FastAPI + React)
+└── data/                      # Dados e cache locais (ignorado no Git)
+```
+
+---
+
+## Documentação
+
+- [Especificação e Glossário (`docs/spec.md`)](docs/spec.md)
+- [Arquitetura Técnica da V1 (`docs/arquitetura-v1.md`)](docs/arquitetura-v1.md)
+- [Plano de Execução (`docs/plano.md`)](docs/plano.md)
+- [Processo de Trabalho e Testes (`docs/processo.md`)](docs/processo.md)
+- [Design e Wireframes (`docs/design.md`)](docs/design.md)
+- Decisões Arquiteturais (ADRs):
+  - [ADR 001 — Arquitetura Híbrida e Limites Legais](docs/decisoes/001-arquitetura-hibrida-e-limites-legais.md)
+  - [ADR 002 — Fluxo Multi-Agente e Repositório](docs/decisoes/002-fluxo-multi-agente-e-repositorio.md)
+  - [ADR 003 — Testes, Commits e Qualidade](docs/decisoes/003-testes-commits-e-qualidade.md)
+
+---
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).
