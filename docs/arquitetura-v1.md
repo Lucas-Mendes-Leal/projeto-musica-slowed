@@ -1,6 +1,6 @@
-# Arquitetura Técnica — V1 e Ponte para V2 (`SlowCore Studio`)
+# Arquitetura Técnica — V1/V2 (Extensão & Mobile) e Ponte para V3 (`SlowCore Studio`)
 
-**Status:** Aprovada para execução da Fase 1  
+**Status:** V1 (`v0.1.0-mvp`) concluída; evolução mobile (V2) usa a mesma base em `apps/extension`  
 **Data:** 2026-12-07  
 **Caminho canônico:** `C:\projetos\projeto-musica-slowed`
 
@@ -8,17 +8,17 @@
 
 ## 1. Stack Consolidada
 
-### V1 — Pacote Compartilhado + Extensão Chrome / Edge (Manifest V3)
+### V1 / V2 — Pacote Compartilhado + Extensão Desktop & Mobile Android (MV3 / WebExtensions)
 - **Gerenciamento de Monorepo:** `npm workspaces` (`packages/*`, `apps/*`).
 - **Pacote compartilhado (`packages/audio-presets`):** TypeScript puro + schema JSON + `Vitest`.
 - **Extensão (`apps/extension`):**
-  - **Manifesto:** Chrome Extension Manifest V3 (compatível com Chrome e Microsoft Edge).
+  - **Manifesto:** Chrome Extension Manifest V3 (compatível com Chrome, Edge Desktop, Edge Canary/Quetta Android e alvo WebExtensions `.xpi` para Firefox Android na V2).
   - **Build e Hot Reload:** Vite + `@crxjs/vite-plugin` + TypeScript.
-  - **Interface (Popup + Aba Arquivo Local):** React 18 + Tailwind CSS.
-  - **Motor de Áudio:** *Web Audio API* nativa do navegador (`AudioContext`, `OfflineAudioContext`, `ConvolverNode`, `BiquadFilterNode`, `StereoPannerNode`, `DynamicsCompressorNode`, `AudioWorklet` opcional para pitch independente em tempo real).
+  - **Interface (Popup, Gaveta Lateral Mobile na V2 e Aba Arquivo Local / PWA):** React 18 + Tailwind CSS.
+  - **Motor de Áudio:** *Web Audio API* nativa do navegador (`AudioContext`, `OfflineAudioContext`, `ConvolverNode`, `BiquadFilterNode`, `WaveShaperNode`, `StereoPannerNode`, `DynamicsCompressorNode`).
   - **Testes e Checagem:** `Vitest` + `tsc --noEmit` + `vite build`.
 
-### Prévia da Stack V2 — Estúdio Web Local (`apps/studio`)
+### Prévia da Stack V3 — Estúdio Web Local (`apps/studio`)
 - **Backend:** Python 3.12 + FastAPI + SQLAlchemy 2.0 + Alembic + SQLite (`data/studio.sqlite`, compatível com outros bancos relacionais) + `FFmpeg` + `Rubberband` + `pedalboard` + `librosa` + `pytest` + `ruff`.
 - **Frontend:** React 18 + TypeScript + Vite + Tailwind CSS + Vitest.
 - **Inicialização em 1 clique:** script `start_app.py` no mesmo padrão do `projeto-gestao-curriculo`.
@@ -45,16 +45,17 @@ projeto-musica-slowed/
 │   └── decisoes/
 │       ├── 001-arquitetura-hibrida-e-limites-legais.md
 │       ├── 002-fluxo-multi-agente-e-repositorio.md
-│       └── 003-testes-commits-e-qualidade.md
+│       ├── 003-testes-commits-e-qualidade.md
+│       └── 004-v2-mobile-android-e-reordenacao-fases.md
 ├── packages/
 │   └── audio-presets/                    # [Etapa 1.1] Fonte única de verdade
 │       ├── package.json
 │       ├── tsconfig.json
 │       ├── src/
 │       │   ├── types.ts                  # PresetId, ReverbRoomType, AudioSettings, AutoBpmRecommendation
-│       │   ├── presets.ts                # Catálogo oficial de presets (8 presets base)
+│       │   ├── presets.ts                # Catálogo oficial de presets (13 presets calibrados)
 │       │   ├── autoBpm.ts                # computeAutoSettings(), clampAudioSettings(), limites seguros
-│       │   ├── validation.ts             # Validação de import/export JSON para V1/V2
+│       │   ├── validation.ts             # Validação de import/export JSON para V1/V2/V3
 │       │   └── index.ts
 │       └── tests/
 │           ├── presets.test.ts
@@ -84,7 +85,7 @@ projeto-musica-slowed/
 │   │   │       ├── App.tsx               # Aba dedicada Arquivo Local (dropzone, waveform, A/B, WAV)
 │   │   │       └── components/
 │   │   └── tests/
-│   └── studio/                           # [Fase 2] Backend Python + Frontend React
+│   └── studio/                           # [Fase 3] Backend Python + Frontend React
 └── data/                                 # Banco e artefatos locais (ignorado no Git)
 ```
 
@@ -92,7 +93,7 @@ projeto-musica-slowed/
 
 ## 3. Contrato Compartilhado (`packages/audio-presets`)
 
-Toda configuração de efeito — seja aplicada no YouTube, na Aba Arquivo Local ou no Estúdio Python V2 — obedece ao mesmo contrato tipado:
+Toda configuração de efeito — seja aplicada no YouTube Desktop/Mobile, na Aba Arquivo Local / PWA ou no Estúdio Python V3 — obedece ao mesmo contrato tipado:
 
 ### Tipos principais (`src/types.ts`)
 - **`PresetId`:** `'normal' | 'slowed-reverb' | 'super-slowed' | 'ultra-slowed' | 'daycore' | 'nightcore' | 'sped-up' | 'lofi' | 'muffled' | 'underwater' | 'vintage-radio' | 'bass-boost' | '8d-audio' | 'custom'`
@@ -124,7 +125,7 @@ Toda configuração de efeito — seja aplicada no YouTube, na Aba Arquivo Local
 - `getPresetById(id: PresetId): AudioPresetDefinition`
 - `clampAudioSettings(input: Partial<AudioSettings>): AudioSettings` (garante limites seguros para audição e estabilidade DSP)
 - `computeAutoSettings(presetId: PresetId, detectedBpm: number | null): AutoBpmRecommendation`
-- `serializePresetJson(preset)` / `parsePresetJson(raw)` (ponte direta para importar/exportar presets entre Extensão V1 e Estúdio V2).
+- `serializePresetJson(preset)` / `parsePresetJson(raw)` (ponte direta para importar/exportar presets entre Extensão V1, PWA Mobile V2 e Estúdio V3).
 
 ---
 
@@ -205,9 +206,9 @@ Fluxo dos nós de áudio para reprodução ao vivo e renderização offline:
 
 ---
 
-## 5. Ponte com a V2 (Estúdio Web Local)
+## 5. Ponte com a V2 (Mobile) e V3 (Estúdio Web Local)
 
-Para não jogar nada fora ao iniciar a Fase 2:
-1. O contrato de `packages/audio-presets` será espelhado em modelos **Pydantic v2** no backend FastAPI da V2 (com um teste automatizado garantindo paridade de schema entre TypeScript e Python).
-2. Presets customizados criados na Extensão V1 podem ser exportados como `slowcore-presets.json` e importados diretamente no Estúdio V2.
-3. Os perfis de reverb (`room`, `hall`, `cathedral`, `dream`) usam os mesmos nomes e referências acústicas na V1 (Web Audio) e na V2 (`pedalboard` / `FFmpeg`).
+Para não jogar nada fora ao avançar para Mobile e Estúdio Python:
+1. O contrato de `packages/audio-presets` e `audioGraph.ts` alimentam diretamente a gaveta lateral em *Shadow DOM* e o PWA offline na **V2**, além de serem espelhados em modelos **Pydantic v2** no backend FastAPI da **V3** (com teste automatizado garantindo paridade de schema entre TypeScript e Python).
+2. Presets customizados criados na Extensão V1 podem ser exportados como `slowcore-presets.json` e importados tanto no celular (**V2**) quanto no Estúdio Python (**V3**).
+3. Os perfis de reverb (`room`, `hall`, `cathedral`, `dream`) usam os mesmos nomes e referências acústicas na V1/V2 (Web Audio) e na V3 (`pedalboard` / `FFmpeg`).

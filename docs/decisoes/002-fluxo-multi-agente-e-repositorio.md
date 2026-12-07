@@ -15,7 +15,7 @@ Com base na experiência consolidada no `projeto-gestao-curriculo`, este projeto
 
 ### 1. Caminho Canônico Fora do OneDrive
 - **Pasta oficial:** `C:\projetos\projeto-musica-slowed`.
-- Manter fora do OneDrive evita travamentos e lentidão em `node_modules/`, builds do Vite/CRXJS, ambientes virtuais Python (`.venv/`) e arquivos `.sqlite` na Fase 2.
+- Manter fora do OneDrive evita travamentos e lentidão em `node_modules/`, builds do Vite/CRXJS, ambientes virtuais Python (`.venv/`) e arquivos `.sqlite` na Fase 3.
 
 ### 2. Fonte Única de Regras e Memória Persistente
 - **`AGENTS.md` + `CLAUDE.md` (`@AGENTS.md`):** garantem que Antigravity, GitHub Copilot CLI e Claude sigam exatamente as mesmas regras sem manter dois manuais divergentes.

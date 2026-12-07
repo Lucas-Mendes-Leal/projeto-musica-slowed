@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** V1 MVP pronta para teste local (Etapa 1.6 concluída; tag `v0.1.0-mvp` aguardando confirmação final).
+> **Status atual:** `v0.1.0-mvp` (Fase 1 concluída — Extensão Desktop Chrome/Edge MV3 + 13 presets + Aba Arquivo Local; próxima frente: **Fase 2 — Mobile Android**)
 
 ---
 
@@ -18,12 +18,18 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
   - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
   - Memória de preset por música e atalhos de teclado.
 
-- **V2 — Estúdio Web Local (`Python + FastAPI + React`) + Exportador de Vídeo MP4**
+- **V2 — SlowCore Studio Mobile (Android)**
+  - Suporte ao YouTube Mobile (`m.youtube.com`) com **botão flutuante e gaveta lateral** (*Shadow DOM*) sensível ao toque para trocar entre os **13 presets** e ajuste fino sem abrir menus escondidos.
+  - Empacotamento mobile para navegadores Android com extensões (**Edge Canary / Quetta** `.crx` e **Firefox Android / Nightly** `.xpi`) + guia passo a passo de instalação.
+  - Evolução da aba **Arquivo Local** para **PWA offline** instalável na tela inicial (com controles de notificação via *Media Session API*).
+  - *(Etapa opcional)* Wrapper em **APK Android** com reprodutor local offline e experimento controlado de `WebView`.
+
+- **V3 — Estúdio Web Local (`Python + FastAPI + React`) + Exportador de Vídeo MP4**
   - Motor de estúdio com `FFmpeg`, `Rubberband`, `librosa` (Auto-BPM) e `pedalboard` (reverb e normalização em `-14 LUFS`).
   - Processamento em lote preservando metadados e capa.
   - Gerador de vídeo **MP4 1080p** (capa/GIF + fundo estilizado + onda sonora animada + sugestão de título/créditos) pronto para publicar no YouTube.
 
-- **V3 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
+- **V4 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
   - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
   - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, acústica ou remix com modelos musicais open-source locais na RTX 3060).
   - Suporte na extensão para SoundCloud, Bandcamp e players HTML5 padrão.
@@ -78,17 +84,17 @@ projeto-musica-slowed/
 ├── .ai-memory.toml            # Escopo persistente no ai-memory
 ├── LICENSE                    # Licença MIT
 ├── docs/
-│   ├── spec.md                # Especificação completa (V1, V2, V3) e glossário
-│   ├── arquitetura-v1.md      # Arquitetura técnica da Extensão V1 e ponte com a V2
+│   ├── spec.md                # Especificação completa (V1–V4) e glossário
+│   ├── arquitetura-v1.md      # Arquitetura técnica da Extensão V1/V2 e ponte com a V3
 │   ├── plano.md               # Checklist detalhado por micro-etapas
 │   ├── processo.md            # Processo de trabalho, testes e higiene de repositório
-│   ├── design.md              # Diretrizes visuais, layout do popup e telas
+│   ├── design.md              # Diretrizes visuais, layout do popup, mobile e telas
 │   └── decisoes/              # ADRs (Decisões Arquiteturais)
 ├── packages/
 │   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
 ├── apps/
-│   ├── extension/             # [V1] Extensão Chrome/Edge MV3 + Aba Arquivo Local
-│   └── studio/                # [V2 planejada] Estúdio Web Local (FastAPI + React)
+│   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local / PWA
+│   └── studio/                # [V3 planejada] Estúdio Web Local (FastAPI + React)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```
 
@@ -105,6 +111,7 @@ projeto-musica-slowed/
   - [ADR 001 — Arquitetura Híbrida e Limites Legais](docs/decisoes/001-arquitetura-hibrida-e-limites-legais.md)
   - [ADR 002 — Fluxo Multi-Agente e Repositório](docs/decisoes/002-fluxo-multi-agente-e-repositorio.md)
   - [ADR 003 — Testes, Commits e Qualidade](docs/decisoes/003-testes-commits-e-qualidade.md)
+  - [ADR 004 — V2 Mobile Android e Reordenação de Fases](docs/decisoes/004-v2-mobile-android-e-reordenacao-fases.md)
 
 ---
 

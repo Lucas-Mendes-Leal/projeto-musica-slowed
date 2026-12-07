@@ -3,6 +3,8 @@
 **Status:** Aceita  
 **Data:** 2026-12-07
 
+> **Nota de evolução:** a partir da [ADR 004](004-v2-mobile-android-e-reordenacao-fases.md), o roadmap passou para 4 fases com a entrada da **V2 — Mobile Android**, deslocando o Estúdio Web Local para **V3** e a IA na GPU para **V4**.
+
 ---
 
 ## Contexto

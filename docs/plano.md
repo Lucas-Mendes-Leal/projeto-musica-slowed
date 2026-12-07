@@ -60,47 +60,71 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Revisar telas nas larguras previstas em [`docs/processo.md`](processo.md) e checar acessibilidade (teclado, contraste, rótulos).
 - [x] Rodar suíte completa (`Vitest`, `tsc --noEmit`, `vite build`) e conferência de higiene/privacidade.
 - [x] Atualizar `README.md` com guia rápido de instalação local da extensão ("Carregar sem compactação" no Chrome/Edge).
-- [ ] Marcar fechamento da V1 com a tag `v0.1.0-mvp` (após OK do usuário).
+- [x] Marcar fechamento da V1 com a tag `v0.1.0-mvp` (após OK do usuário).
 
 ---
 
-## Fase 2 — V2: Estúdio Web Local + Lote + Exportador de Vídeo YouTube
+## Fase 2 — V2: SlowCore Studio Mobile (Android)
 
-### Etapa 2.1 — Backend Base (`apps/studio/backend`)
+### Etapa 2.1 — Suporte a `m.youtube.com` + Botão Flutuante e Gaveta Lateral (*Shadow DOM*)
+- [ ] Adicionar suporte completo a `https://m.youtube.com/*` em `manifest.config.ts` e adaptar seletores/navegação SPA mobile em `youtubeObserver.ts`.
+- [ ] Implementar injeção isolada em *Shadow DOM* de um botão flutuante discreto na borda lateral da tela (arrastável, recolhível e amigável ao toque).
+- [ ] Abrir **gaveta lateral / pop-up compacto** direto sobre o player com os **13 presets**, filtros por categoria, botão Liga/Desliga e sliders essenciais de ajuste fino.
+- [ ] Escrever testes unitários em `Vitest` cobrindo detecção em `m.youtube.com`, montagem isolada em *Shadow DOM* e aplicação de presets pelo painel lateral.
+
+### Etapa 2.2 — Empacotamento Mobile Android (`.crx` Chromium + `.xpi` Firefox Android)
+- [ ] Adicionar compatibilidade WebExtensions para **Firefox Android / Nightly** (`browser_specific_settings.gecko`, fallback `browser` / `chrome` e suporte ao motor Gecko no `manifest.config.ts`).
+- [ ] Criar scripts reproduzíveis de empacotamento para gerar pacote Chromium (`.crx`/`.zip` para **Edge Canary / Quetta Browser**) e pacote Firefox (`.xpi` para **Firefox Nightly/Android**).
+- [ ] Atualizar `README.md` com guia claro de instalação passo a passo no Android (sem depender do descontinuado Kiwi Browser).
+
+### Etapa 2.3 — PWA Offline para Músicas do Celular (Arquivo Local Mobile)
+- [ ] Evoluir a aba **Arquivo Local** para **PWA instalável** (*Web App Manifest* + *Service Worker* para funcionamento 100% offline na tela inicial do celular).
+- [ ] Integrar *Media Session API* (título, play/pause, avanço/retrocesso na barra de notificação e tela de bloqueio) e ajustar alvos de toque para `360–430 px`.
+- [ ] Manter ponte 100% compatível com JSONs de presets criados no PC (`packages/audio-presets/`).
+- [ ] Fechar V2 Mobile com a tag `v0.2.0-mobile` (após OK do usuário).
+
+### Etapa 2.4 *(opcional)* — Wrapper Android (APK)
+- [ ] Avaliar necessidade após o uso diário da extensão mobile; se desejado, criar wrapper Android (APK) com reprodutor offline em segundo plano para arquivos do aparelho + experimento controlado de `WebView`.
+
+---
+
+## Fase 3 — V3: Estúdio Web Local + Lote + Exportador de Vídeo YouTube
+
+### Etapa 3.1 — Backend Base (`apps/studio/backend`)
 - [ ] Estruturar FastAPI + SQLAlchemy 2.0 + Alembic + SQLite (`data/studio.sqlite`, ignorado no Git) para biblioteca de faixas, presets e fila de jobs.
 - [ ] Criar contrato Pydantic v2 espelhando `packages/audio-presets` com teste de paridade JSON.
 
-### Etapa 2.2 — Motor DSP Profissional em Python
+### Etapa 3.2 — Motor DSP Profissional em Python
 - [ ] Integrar `librosa` (detecção de BPM real e perfil de energia/brilho), `FFmpeg` + `Rubberband` (tempo/pitch de estúdio) e `pedalboard` (reverb, EQ, limiter e normalização `-14 LUFS`).
 - [ ] Testar pipeline DSP com faixas sintéticas geradas via código (`pytest`).
 
-### Etapa 2.3 — Processamento em Lote e Metadados
+### Etapa 3.3 — Processamento em Lote e Metadados
 - [ ] Implementar fila local assíncrona para processar múltiplas músicas de uma pasta.
 - [ ] Preservar metadados ID3/FLAC (título, artista, álbum, capa) e exportar para WAV, FLAC ou MP3 320 kbps.
 
-### Etapa 2.4 — Frontend do Estúdio (`apps/studio/frontend`) e `start_app.py`
+### Etapa 3.4 — Frontend do Estúdio (`apps/studio/frontend`) e `start_app.py`
 - [ ] Construir interface React + Tailwind (biblioteca local, *waveform* avançada, import/export de presets JSON da Extensão, monitor da fila em lote).
 - [ ] Criar script `start_app.py` para subir backend + frontend com um clique no Windows (padrão `projeto-gestao-curriculo`).
 
-### Etapa 2.5 — Exportador de Vídeo MP4 (1080p) para YouTube
+### Etapa 3.5 — Exportador de Vídeo MP4 (1080p) para YouTube
 - [ ] Implementar gerador de vídeo local via `FFmpeg`: capa/imagem ou GIF em loop + fundo desfocado + título automático + onda sonora animada reagindo à música.
 - [ ] Adicionar gerador de título e texto de créditos sugeridos para descrição do YouTube.
-- [ ] Validar exportação MP4 (1080p, H.264 + AAC 320 kbps) e fechar `v0.2.0-studio`.
+- [ ] Validar exportação MP4 (1080p, H.264 + AAC 320 kbps) e fechar `v0.3.0-studio`.
 
 ---
 
-## Fase 3 — V3: IA Local na RTX 3060 + Expansão de Players
+## Fase 4 — V4: IA Local na RTX 3060 + Expansão de Players
 
-### Etapa 3.1 — Modo Produtor e Troca de Estilo na GPU (`RTX 3060 12 GB`)
+### Etapa 4.1 — Modo Produtor e Troca de Estilo na GPU (`RTX 3060 12 GB`)
 - [ ] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
 - [ ] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
 - [ ] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelo generativo open-source *audio-to-audio* offline para arquivos do PC).
 - [ ] Registrar benchmark real de tempo e uso de VRAM na RTX 3060.
 
-### Etapa 3.2 — Expansão de Players Web na Extensão
+### Etapa 4.2 — Expansão de Players Web na Extensão
 - [ ] Adicionar suporte opcional (permissões configuráveis por site pelo usuário) para **SoundCloud**, **Bandcamp** e players HTML5 padrão.
 - [ ] Documentar claramente os limites técnicos de serviços protegidos por DRM (como Spotify Web).
 
-### Etapa 3.3 — Polimento Final de Portfólio
+### Etapa 4.3 — Polimento Final de Portfólio
 - [ ] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores.
-- [ ] Fechar release `v0.3.0-gpu`.
+- [ ] Fechar release `v0.4.0-gpu`.

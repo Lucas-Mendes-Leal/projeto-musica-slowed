@@ -93,9 +93,19 @@ Aberta em uma aba inteira do navegador pelo botão **Abrir Arquivo Local** no Po
 
 ---
 
-## 4. Visão Futura (V2 — Estúdio Web Local + Exportador de Vídeo YouTube)
+## 4. Visão da V2 (Botão Flutuante e Gaveta Lateral Mobile no `m.youtube.com`)
 
-Na Fase 2, o Estúdio Web Local ganhará três abas principais inspiradas na simplicidade do `projeto-gestao-curriculo`:
+Na **Fase 2 (Android)**, a extensão ganha um controle lateral pensado para uso com o polegar sobre o YouTube Mobile (`m.youtube.com`) e YouTube Music sem depender do menu do navegador:
+
+- **Botão flutuante recolhível:** pílula discreta presa à borda direita ou esquerda (arrastável na vertical), mostrando ícone + status ativo (`0.85x` ou `OFF`).
+- **Gaveta lateral em *Shadow DOM*:** desliza suavemente com os **13 presets** e filtros de categoria (`Todos`, `Slowed`, `Acelerados`, `Ambiente`), botão **Ligar/Desligar** grande no topo, **Lembrar nesta música** e **Ajuste fino** adaptado ao toque (alvos de toque `>= 40 px`).
+- **PWA Arquivo Local Mobile:** a Tela 2 vira instalável na tela inicial para músicas do aparelho, com controles na barra de notificação (*Media Session API*).
+
+---
+
+## 5. Visão Futura (V3 — Estúdio Web Local + Exportador de Vídeo YouTube)
+
+Na **Fase 3**, o Estúdio Web Local ganhará três abas principais inspiradas na simplicidade do `projeto-gestao-curriculo`:
 1. **Estúdio / Lote:** fila de várias músicas, seleção de formato (`WAV`, `FLAC`, `MP3 320 kbps`) e preservação de capa/tags.
 2. **Vídeo para YouTube:** seleção do áudio processado + imagem/GIF de fundo + visualização em tempo real do player com barra de ondas reagindo à batida + geração de título e créditos prontos para copiar.
-3. **Presets e Preferências:** biblioteca completa sincronizada com os JSONs exportados da Extensão V1.
+3. **Presets e Preferências:** biblioteca completa sincronizada com os JSONs exportados da Extensão V1 e do PWA Mobile V2.

@@ -17,7 +17,7 @@ Combinado para manter qualidade, velocidade e segurança em um repositório pens
 ## 2. Quando Usar `git worktree` (Pasta Separada)
 
 - **Fase 0 e mudanças só em documentação:** podem ser feitas diretamente na pasta principal (`C:\projetos\projeto-musica-slowed`).
-- **Desenvolvimento paralelo ou versão já instalada no dia a dia:** quando o usuário já estiver usando a extensão carregada no Chrome ou o Estúdio V2 no dia a dia, ou quando o Copilot CLI trabalhar em paralelo ao Antigravity, criar uma cópia isolada via `git worktree` em `C:\projetos\wt-slowcore-<etapa>` e só mesclar na `main` após testes verdes.
+- **Desenvolvimento paralelo ou versão já instalada no dia a dia:** quando o usuário já estiver usando a extensão carregada no Chrome/Android ou o Estúdio V3 no dia a dia, ou quando o Copilot CLI trabalhar em paralelo ao Antigravity, criar uma cópia isolada via `git worktree` em `C:\projetos\wt-slowcore-<etapa>` e só mesclar na `main` após testes verdes.
 
 ---
 
@@ -27,9 +27,9 @@ Combinado para manter qualidade, velocidade e segurança em um repositório pens
 |---|---|
 | **Só documentos** | Reler links internos relativos e rodar checagem de privacidade/higiene |
 | **Mudança pequena (texto, ajuste de preset, correção isolada)** | Testes unitários ligados ao módulo + `tsc --noEmit` + conferência visual rápida se mexer em tela |
-| **Etapa grande ou funcionalidade nova** | Testes unitários por parte + suíte completa (`Vitest`, `tsc --noEmit`, `vite build`; na V2 também `pytest` e `ruff`) + conferência visual |
+| **Etapa grande ou funcionalidade nova** | Testes unitários por parte + suíte completa (`Vitest`, `tsc --noEmit`, `vite build`; na V3 também `pytest` e `ruff`) + conferência visual |
 | **Motor de áudio / exportação** | Validar com sinais sintéticos gerados em código (senoide / pulso de batida em BPM conhecido), verificando cabeçalho WAV, duração esperada, ausência de clipping (`peak <= 1.0`) e funcionamento do bypass |
-| **Banco de dados (V2)** | Ensaio em cópia do SQLite antes de migrar o banco local real, com backup salvo em `data/backups/` |
+| **Banco de dados (V3)** | Ensaio em cópia do SQLite antes de migrar o banco local real, com backup salvo em `data/backups/` |
 
 ---
 
@@ -37,7 +37,9 @@ Combinado para manter qualidade, velocidade e segurança em um repositório pens
 
 - **Popup da Extensão (`~380 px` de largura):**
   - Conferir sem barra de rolagem horizontal, botões com boa área de clique, estados de erro/aba não suportada legíveis e sliders fáceis de ajustar no mouse e teclado.
-- **Aba Arquivo Local (V1) e Estúdio Web (V2):**
+- **Gaveta Lateral Mobile (V2 em `m.youtube.com`):**
+  - Conferir em **360–430 px** que o botão flutuante não cobre botões essenciais do player nem causa rolagem horizontal, e que os alvos de toque são confortáveis.
+- **Aba Arquivo Local / PWA (V1/V2) e Estúdio Web (V3):**
   - Conferir nas larguras **1366, 1024, 768 e 390 px**, garantindo boa leitura e controles acessíveis sem sobreposição.
 - **Regra de acessibilidade:** cor nunca transmite informação sozinha — todo estado (ativo, desligado, modo automático, risco de distorção) deve ter texto ou número visível.
 
