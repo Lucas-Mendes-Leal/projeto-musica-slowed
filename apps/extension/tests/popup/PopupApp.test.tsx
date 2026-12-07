@@ -1,0 +1,352 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import {
+  OFFICIAL_PRESETS,
+  clampAudioSettings,
+  getPresetById,
+  type CustomPreset,
+} from '@slowcore/audio-presets';
+import type {
+  BackgroundMessage,
+  BackgroundResponse,
+  ExtensionStorageState,
+  TabMediaStatus,
+} from '../../src/shared/messages';
+import { App } from '../../src/popup/App';
+import type { PopupBridge } from '../../src/popup/api';
+
+function createMockBridge(options?: {
+  supported?: boolean;
+  rememberedForVideo?: boolean;
+  customPresets?: CustomPreset[];
+}) {
+  const sentMessages: BackgroundMessage[] = [];
+  const supported = options?.supported ?? true;
+
+  let state: ExtensionStorageState = {
+    activeSettings: getPresetById('normal').settings,
+    lastActivePresetId: 'slowed-reverb',
+    perVideoSettings: {},
+    customPresets: options?.customPresets ?? [],
+  };
+
+  let tabStatus: TabMediaStatus = supported
+    ? {
+        supported: true,
+        platform: 'youtube-music',
+        videoKey: 'youtube:track-123',
+        trackTitle: 'Midnight Echo',
+        hasVideoElement: true,
+        adPlaying: false,
+        audioContextState: 'running',
+        rememberedForVideo: options?.rememberedForVideo ?? false,
+        settings: getPresetById('normal').settings,
+      }
+    : {
+        supported: false,
+        platform: null,
+        videoKey: null,
+        trackTitle: null,
+        hasVideoElement: false,
+        adPlaying: false,
+        audioContextState: 'uninitialized',
+        rememberedForVideo: false,
+        settings: getPresetById('normal').settings,
+      };
+
+  const bridge: PopupBridge = {
+    async send(message: BackgroundMessage): Promise<BackgroundResponse> {
+      sentMessages.push(message);
+
+      switch (message.type) {
+        case 'GET_STATE':
+          return { state, tabStatus };
+
+        case 'SET_GLOBAL_SETTINGS': {
+          const next = clampAudioSettings({
+            ...state.activeSettings,
+            ...message.settings,
+          });
+          state = {
+            ...state,
+            activeSettings: next,
+            lastActivePresetId:
+              next.enabled && next.presetId !== 'normal'
+                ? next.presetId
+                : state.lastActivePresetId,
+          };
+          if (tabStatus.supported) {
+            tabStatus = {
+              ...tabStatus,
+              settings: next,
+              rememberedForVideo: false,
+            };
+          }
+          return { state, tabStatus };
+        }
+
+        case 'TOGGLE_ACTIVE_TAB': {
+          const current = tabStatus.supported
+            ? tabStatus.settings
+            : state.activeSettings;
+          const isOn = current.enabled && current.presetId !== 'normal';
+          const next = isOn
+            ? { ...current, enabled: false }
+            : current.presetId === 'normal'
+              ? getPresetById(state.lastActivePresetId).settings
+              : { ...current, enabled: true };
+          state = { ...state, activeSettings: next };
+          if (tabStatus.supported) {
+            tabStatus = { ...tabStatus, settings: next };
+          }
+          return { state, tabStatus };
+        }
+
+        case 'REMEMBER_FOR_VIDEO': {
+          const next = clampAudioSettings({
+            ...state.activeSettings,
+            ...message.settings,
+          });
+          if (tabStatus.supported) {
+            tabStatus = {
+              ...tabStatus,
+              settings: next,
+              rememberedForVideo: true,
+            };
+          }
+          return { state, tabStatus };
+        }
+
+        case 'FORGET_FOR_VIDEO': {
+          if (tabStatus.supported) {
+            tabStatus = {
+              ...tabStatus,
+              settings: state.activeSettings,
+              rememberedForVideo: false,
+            };
+          }
+          return { state, tabStatus };
+        }
+
+        case 'SAVE_CUSTOM_PRESET': {
+          state = {
+            ...state,
+            customPresets: [...state.customPresets, message.preset],
+          };
+          return { state };
+        }
+
+        case 'DELETE_CUSTOM_PRESET': {
+          state = {
+            ...state,
+            customPresets: state.customPresets.filter((p) => p.id !== message.id),
+          };
+          return { state };
+        }
+
+        default:
+          return { state, tabStatus };
+      }
+    },
+  };
+
+  return { bridge, sentMessages };
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+describe('Popup App', () => {
+  it('renderiza todos os 8 presets oficiais e aplica Sped Up, Ultra Slowed e 8D Audio', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    for (const preset of OFFICIAL_PRESETS) {
+      expect(
+        screen.getByRole('button', {
+          name: new RegExp(escapeRegExp(preset.shortLabel), 'i'),
+        }),
+      ).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole('button', { name: /Sped Up/i }));
+    await waitFor(() => {
+      const btn = screen.getByRole('button', { name: /Sped Up/i });
+      expect(btn).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    await user.click(screen.getByRole('button', { name: /Ultra Slowed/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Ultra Slowed/i }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    await user.click(screen.getByRole('button', { name: /8D Audio/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /8D Audio/i })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    const setCalls = sentMessages.filter((m) => m.type === 'SET_GLOBAL_SETTINGS');
+    expect(setCalls).toHaveLength(3);
+    expect(setCalls[0]).toMatchObject({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: getPresetById('sped-up').settings,
+    });
+    expect(setCalls[1]).toMatchObject({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: getPresetById('ultra-slowed').settings,
+    });
+    expect(setCalls[2]).toMatchObject({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: getPresetById('8d-audio').settings,
+    });
+  });
+
+  it('aciona botao mestre Ativo/Desligado enviando TOGGLE_ACTIVE_TAB', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    const powerBtn = await screen.findByRole('button', { name: /Desligado/i });
+    expect(powerBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(powerBtn);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Ativo$/i })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+    expect(sentMessages.some((m) => m.type === 'TOGGLE_ACTIVE_TAB')).toBe(true);
+  });
+
+  it('mostra aviso amigavel em aba fora do YouTube e permite escolher preset padrao', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge({ supported: false });
+    render(<App bridge={bridge} />);
+
+    await screen.findByText(/Aba fora do YouTube/i);
+    expect(
+      screen.getByText(/Você já pode deixar um preset escolhido abaixo/i),
+    ).toBeInTheDocument();
+
+    const rememberBtn = screen.getByRole('button', {
+      name: /Lembrar nesta música/i,
+    });
+    expect(rememberBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /Daycore/i }));
+    expect(
+      sentMessages.some(
+        (m) =>
+          m.type === 'SET_GLOBAL_SETTINGS' && m.settings.presetId === 'daycore',
+      ),
+    ).toBe(true);
+  });
+
+  it('alterna Lembrar nesta musica entre REMEMBER_FOR_VIDEO e FORGET_FOR_VIDEO', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    const rememberBtn = await screen.findByRole('button', {
+      name: /Lembrar nesta música/i,
+    });
+    await user.click(rememberBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Lembrado nesta música/i }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /Lembrado nesta música/i }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Lembrar nesta música/i }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    expect(sentMessages.some((m) => m.type === 'REMEMBER_FOR_VIDEO')).toBe(true);
+    expect(sentMessages.some((m) => m.type === 'FORGET_FOR_VIDEO')).toBe(true);
+  });
+
+  it('permite salvar e excluir presets personalizados', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    await user.click(screen.getByRole('button', { name: /\+ Salvar preset/i }));
+    const nameInput = screen.getByLabelText(/Nome do novo preset/i);
+    await user.type(nameInput, 'Super Slowed 0.68x');
+    await user.click(screen.getByRole('button', { name: /^Salvar$/i }));
+
+    await screen.findByText('Super Slowed 0.68x');
+    expect(
+      sentMessages.some(
+        (m) =>
+          m.type === 'SAVE_CUSTOM_PRESET' &&
+          m.preset.name === 'Super Slowed 0.68x',
+      ),
+    ).toBe(true);
+
+    await user.click(
+      screen.getByRole('button', { name: /Excluir preset Super Slowed 0\.68x/i }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Super Slowed 0.68x')).not.toBeInTheDocument();
+    });
+    expect(sentMessages.some((m) => m.type === 'DELETE_CUSTOM_PRESET')).toBe(true);
+  });
+
+  it('abre Ajuste fino (Manual), atualiza velocidade/ambiente/graves e envia preset custom', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    const toggleAccordion = await screen.findByRole('button', {
+      name: /Ajuste fino \(Manual\)/i,
+    });
+    await user.click(toggleAccordion);
+
+    const speedInput = screen.getByLabelText('Velocidade');
+    fireEvent.change(speedInput, { target: { value: '0.68' } });
+    expect(screen.getByText('0.68x')).toBeInTheDocument();
+
+    const roomSelect = screen.getByLabelText(/Ambiente do eco/i);
+    await user.selectOptions(roomSelect, 'cathedral');
+
+    const bassInput = screen.getByLabelText(/Graves \(Bass Boost\)/i);
+    fireEvent.change(bassInput, { target: { value: '5.5' } });
+    expect(screen.getByText('+5.5 dB')).toBeInTheDocument();
+
+    const customSetCalls = sentMessages.filter(
+      (m) => m.type === 'SET_GLOBAL_SETTINGS' && m.settings.presetId === 'custom',
+    );
+    expect(customSetCalls.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('exibe aviso honesto sobre a Etapa 1.5 ao clicar em Arquivo local', async () => {
+    const user = userEvent.setup();
+    const { bridge } = createMockBridge();
+    render(<App bridge={bridge} />);
+
+    await user.click(await screen.findByRole('button', { name: /Arquivo local/i }));
+    expect(
+      screen.getByText(/entra na próxima etapa \(1\.5\)/i),
+    ).toBeInTheDocument();
+  });
+});

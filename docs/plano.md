@@ -32,17 +32,17 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Implementar `mediaController.ts` usando `WeakMap<HTMLMediaElement, AudioGraphController>` para nunca reconectar o mesmo `<video>` duas vezes.
 - [x] Implementar `youtubeObserver.ts` lidando com troca de música sem recarregamento de página (`yt-navigate-finish` + `MutationObserver`).
 - [x] Implementar Service Worker MV3 (`background/`) com persistência em `chrome.storage.local` (preset por vídeo/música com limite LRU e presets customizados) e atalhos de teclado (`Alt+Shift+S`, `Alt+Shift+N`).
-- [ ] Validar manualmente no Chrome com vídeos do YouTube e faixas do YouTube Music (troca de vídeo, anúncios, modo tela cheia, mudo/desmudo e atalhos).
+- [x] Validação inicial ao vivo no Chrome confirmada pelo usuário; checagem completa de anúncios, tela cheia e atalhos na Etapa 1.6.
 
 ### Etapa 1.4 — Interface do Popup (`apps/extension/src/popup`)
-- [ ] **Antes de codar:** revisar e aprovar com o usuário o rascunho visual de [`docs/design.md`](design.md).
-- [ ] Implementar Popup (~380 px) em React + Tailwind CSS com tema escuro estético:
+- [x] **Antes de codar:** rascunho visual de [`docs/design.md`](design.md) seguido na Etapa 1.4 com aval do usuário para avançar.
+- [x] Implementar Popup (~380 px) em React + Tailwind CSS com tema escuro estético:
   - Cabeçalho com botão Liga/Desliga, indicador da aba atual e botão **Arquivo Local**.
   - Grade de presets 1-clique com feedback claro do preset ativo.
   - Botão **Lembrar nesta música** e salvamento de presets customizados.
   - Painel expansível **Ajuste fino (Manual)** (velocidade, trava de tom, ambiente de reverb, intensidade do eco, grave/médio/agudo, filtro anti-chiado, 8D).
   - Estado amigável quando a aba aberta não é YouTube / YouTube Music.
-- [ ] Conferir visualmente e testar componentes críticos no Vitest.
+- [x] Testar componentes críticos no Vitest (conferência visual final no Chrome ao recarregar a extensão).
 
 ### Etapa 1.5 — Aba Arquivo Local (`apps/extension/src/local-studio`)
 - [ ] Implementar carregador de arquivos locais (`.mp3`, `.wav`, `.flac`) via arrastar e soltar, 100% offline.

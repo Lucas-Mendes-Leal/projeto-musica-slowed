@@ -2,8 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
     "noEmit": true,
     "types": ["vitest/globals", "chrome"]
   },
-  "include": ["manifest.config.ts", "vite.config.ts", "src/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "manifest.config.ts",
+    "vite.config.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx"
+  ]
 }

@@ -1,6 +1,6 @@
 # Design da Interface — SlowCore Studio
 
-> **Status:** rascunho inicial para discussão — **será revisado e aprovado pelo usuário antes da Etapa 1.4 (Popup) e antes da Etapa 1.5 (Aba Arquivo Local).**
+> **Status:** Tela 1 (Popup `~380 px`) implementada na Etapa 1.4 para conferência visual do usuário; Tela 2 (**Arquivo Local**) permanece em rascunho para revisão antes da Etapa 1.5.
 
 ---
 
