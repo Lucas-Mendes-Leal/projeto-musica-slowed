@@ -1,4 +1,4 @@
-name: Android APK (V2 Etapa 2.4)
+name: Android APK (V2 Etapa 2.4 + Fase 5)
 
 on:
   workflow_dispatch:
@@ -51,8 +51,21 @@ jobs:
       - name: Rodar testes unitários Android (JUnit)
         run: gradle -p apps/android :app:testDebugUnitTest --no-daemon
 
-      - name: Compilar APK Debug
-        run: gradle -p apps/android :app:assembleDebug --no-daemon
+      - name: Rodar lint Android
+        run: gradle -p apps/android :app:lintDebug --no-daemon
+
+      - name: Compilar APK Debug e APK de testes no aparelho
+        run: gradle -p apps/android :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Publicar relatórios de testes e lint (em caso de falha)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlowCoreStudio-android-reports
+          path: |
+            apps/android/app/build/reports/
+            apps/android/app/build/test-results/
+          if-no-files-found: ignore
 
       - name: Publicar artifact do APK Debug
         uses: actions/upload-artifact@v4

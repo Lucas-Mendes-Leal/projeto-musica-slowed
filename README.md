@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** **`v0.4.0-gpu`** — Fases V1 a V4 concluídas (Extensão Desktop & Mobile/APK + Estúdio Web Local/Vídeo MP4 + **Modo Produtor Demucs & Troca de Estilo Offline `ACE-Step 1.5 Turbo` na RTX 3060** + **Players Web opcionais / DRM** + **Portfólio e Guia de Contribuição**). Veja [`CHANGELOG.md`](CHANGELOG.md).
+> **Status atual:** **`v0.6.0-android-overlay`** — Fases V1 a V4 concluídas (Extensão Desktop & Mobile/APK + Estúdio Web Local/Vídeo MP4 + **Modo Produtor Demucs & Troca de Estilo Offline `ACE-Step 1.5 Turbo` na RTX 3060** + **Players Web opcionais / DRM** + **Portfólio e Guia de Contribuição**) e **Fase 5 Android (Caminho C, sem root)** concluída: *Compartilhar → SlowCore*, aba **Web / Links**, controles na tela bloqueada, fila offline e **Bolha Flutuante** com Reverb/Graves/EQ por cima de outros apps. Veja [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -22,6 +22,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
   - Suporte ao YouTube Mobile (`m.youtube.com`) com **botão flutuante e gaveta lateral** (*Shadow DOM*) sensível ao toque para trocar entre os **13 presets** e ajuste fino sem abrir menus escondidos.
   - Empacotamento mobile para navegadores Android com extensões (**Edge Canary / Quetta** `.crx` e **Firefox Android / Nightly** `.xpi`) + guia passo a passo de instalação.
   - **App Android próprio (APK em Kotlin, Etapa 2.4):** abas **Arquivo Local** (100% offline com serviço em segundo plano e salvamento na pasta `Downloads/`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`).
+  - **Fase 5 — Caminho C (sem root):** atalho **Compartilhar → SlowCore Studio**, aba **Web / Links** (SoundCloud, Bandcamp, HTML5), Play/Pause na tela bloqueada, **fila offline** de várias músicas, **Seus salvos** na gaveta e a **Bolha Flutuante** que aplica Reverb, Graves e EQ (com *limiter*) por cima de outros apps de música que anunciam sua sessão de áudio (verificado no YouTube Music) usando só `AudioEffect` oficial do Android — sem quebrar DRM.
   - *(Opcional)* PWA offline na web para uso futuro fora do APK Android (ex.: iOS), pois no Android o APK nativo já entrega reprodução e exportação 100% offline.
 
 - **V3 — Estúdio Web Local (`Python + FastAPI + React`) + Exportador de Vídeo MP4**
@@ -118,11 +119,16 @@ Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download
   - **Quetta Browser:** abra o menu **Extensões**, habilite a importação local/modo desenvolvedor e selecione `slowcore-studio-chromium.crx` (ou `.zip`).
   - **Edge Canary:** vá em **Configurações → Sobre o Microsoft Edge**, toque **5 vezes no ícone/versão** para ativar **Opções de desenvolvedor**, depois abra **Opções de desenvolvedor → Extension install by crx** e escolha `slowcore-studio-chromium.crx`.
 
-- **Opção C — App Android próprio (APK · Etapa 2.4):**
-  - Código nativo Kotlin em **`apps/android/`** com **3 abas** (**Arquivo Local** 100% offline com serviço em segundo plano e salvamento direto na pasta `Downloads/`, **YouTube** em `m.youtube.com` e **YT Music** em `music.youtube.com` com o botão flutuante lateral dos 13 presets).
+- **Opção C — App Android próprio (APK · Etapas 2.4 e Fase 5):**
+  - Código nativo Kotlin em **`apps/android/`** com **4 abas**: **Arquivo Local** (100% offline, fila de várias músicas, serviço em segundo plano e salvamento direto na pasta `Downloads/`), **YouTube** (`m.youtube.com`), **YT Music** (`music.youtube.com`) e **Web / Links** (SoundCloud, Bandcamp e players HTML5), todas com o botão flutuante lateral dos 13 presets e o bloco **Seus salvos**.
+  - **Compartilhar → SlowCore Studio:** no app oficial do YouTube, YouTube Music, SoundCloud ou Bandcamp, toque em **Compartilhar** e escolha o SlowCore para abrir o link já com os efeitos (*Slowed + Reverb* e *Nightcore* reais). Links de serviços com DRM (Spotify, Deezer, etc.) mostram um aviso honesto.
+  - **Bolha Flutuante (sobre outros apps):** no fim da aba **Arquivo Local**, toque em **Mostrar Bolha Flutuante** e permita **"Sobrepor a outros apps"** (só pedido nessa hora). Dê play no app de música (ou troque de faixa) e toque na bolinha **SC** para escolher **Reverb Sala**, **Bass Boost**, **Lo-Fi Vinil**, **Debaixo d'Água**, **Rádio Antigo** ou **Normal** e ajustar **Eco** e **Graves**.
+    - Fora do player SlowCore o Android só permite **ambiente e equalização**: a velocidade do *Slowed/Nightcore* continua exclusiva das abas do app (o card avisa isso).
+    - Se o app de música não for detectado, abra **Opções avançadas**: dá para usar o **mix global** ou liberar a detecção avançada com `adb shell pm grant com.slowcore.studio android.permission.DUMP` (ADB ou Shizuku, opcional).
   - **Como gerar ou baixar o APK:**
-    - **Pelo GitHub Actions (sem precisar instalar Android SDK no PC):** o workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) gera automaticamente o artifact **`SlowCoreStudio-debug-apk`** (`app-debug.apk`) a cada push em código Android/Web ou disparo manual na aba *Actions* do GitHub (ou via `gh run download -n SlowCoreStudio-debug-apk`).
-    - **Localmente no PC:** execute `npm run build:android-assets` e abra `apps/android` no Android Studio (ou rode `gradle -p apps/android :app:assembleDebug` com JDK 17 + Android SDK API 35).
+    - **Pelo GitHub Actions (sem precisar instalar Android SDK no PC):** o workflow [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml) roda testes JUnit e lint e gera automaticamente o artifact **`SlowCoreStudio-debug-apk`** (`app-debug.apk`) a cada push em código Android/Web ou disparo manual na aba *Actions* do GitHub (ou via `gh run download -n SlowCoreStudio-debug-apk`).
+    - **Localmente no PC:** execute `npm run build:android-assets` e abra `apps/android` no Android Studio (ou rode `gradle -p apps/android :app:testDebugUnitTest :app:assembleDebug` com JDK 17 + Android SDK API 35).
+    - **Testes no aparelho (opcional):** com o celular na Depuração USB, `gradle -p apps/android :app:connectedDebugAndroidTest` roda o teste do motor de efeitos nativos (atenção: esse comando desinstala o app no final).
   - **Nota sobre YouTube no APK (`WebView`):** alguns vídeos específicos do YouTube podem sofrer bloqueio de CORS no *Android WebView* quando filtros completos (Reverb/EQ) são ligados. Se um vídeo ficar mudo, basta abrir **Ajuste fino (Manual)** no botão lateral e ativar **"Modo compatibilidade WebView (só Velocidade/Tom)"**.
 
 > **Nota sobre o Kiwi Browser:** o antigo *Kiwi Browser* foi oficialmente descontinuado e arquivado em 2025, portanto o suporte desta fase foca em **Firefox Android**, **Edge Canary**, **Quetta** e no **APK próprio**.
@@ -217,7 +223,7 @@ projeto-musica-slowed/
 │   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
 ├── apps/
 │   ├── extension/             # [V1/V2] Extensão MV3 + Arquivo Local + Modo Compatibilidade Desktop
-│   ├── android/               # [V2/V5] App Android APK em Kotlin (Arquivo Local + WebView Players)
+│   ├── android/               # [V2/V5] App Android APK em Kotlin (Arquivo Local + WebView Players + Bolha AudioEffect)
 │   └── studio/
 │       ├── backend/           # [V3/V4] API FastAPI + SQLite + DSP + Modo Produtor GPU (Demucs/IA)
 │       ├── frontend/          # [V3/V4] Interface React + Tailwind (Estúdio, Produtor GPU, Lote, Vídeo, Presets)

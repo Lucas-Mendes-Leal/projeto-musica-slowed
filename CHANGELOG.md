@@ -6,7 +6,35 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
-### Adicionado & Corrigido (Pós-`v0.4.0-gpu`)
+---
+
+## [v0.6.0-android-overlay] — Fase 5B: Bolha Flutuante + `AudioEffect` Nativo (Android sem root)
+
+### Adicionado
+- **Motor de efeitos nativo (`apps/android/.../audiofx/`, Etapa 5B.1):** `AudioEffectEngine` aplica EQ de 10 bandas + *limiter* em `-1 dBFS` via `DynamicsProcessing` (Android 9+), com plano B `Equalizer` normalizado (nunca acima de `0 dB`) + `BassBoost` no Android 8 e `EnvironmentalReverb` / `PresetReverb` para o eco; cada efeito isolado e sempre liberado.
+- **Fonte única de presets no Android:** `npm run build:android-assets` exporta o catálogo oficial de `packages/audio-presets` para `assets/audio-presets.json`; o `AudioEffectPresetMapper` apenas traduz os valores (velocidade, saturação e 8D são sinalizados como “não aplicados fora do player SlowCore”).
+- **Detecção de sessões em 3 camadas (`AudioSessionMonitor`):** broadcasts oficiais de equalizador (automática), mix global opcional (sessão `0`) e detecção avançada opcional via `android.permission.DUMP` concedida por ADB/Shizuku lendo `dumpsys audio`.
+- **Bolha Flutuante estilo *Auto Clicker* (`bubble/FloatingBubbleService`, Etapa 5B.2):** bolinha `52dp` arrastável com encaixe na borda (`SC` + `ON`/`OFF`) e card `288dp` com chips **Reverb Sala**, **Bass Boost**, **Lo-Fi Vinil**, **Debaixo d'Água**, **Rádio Antigo** e **Normal**, sliders **Eco** e **Graves**, aviso honesto sobre velocidade e atalho **Abrir SlowCore p/ Slowed real**. Serviço `specialUse` (Android 14/15) com notificação **Fechar bolha**.
+- **Permissão sob demanda:** “Sobrepor a outros apps” só é pedida ao tocar em **Mostrar Bolha Flutuante** (card no fim do **Arquivo Local**) ou em **Ligar Bolha (EQ)** no aviso de DRM, com explicação em português e **Opções avançadas**.
+- **Testes:** JUnit para mapeamento de presets (limites anti-*clipping* dos 13 presets), registro de sessões, leitor do `dumpsys` e estado da Bolha; teste instrumentado no aparelho para o motor; Vitest para o card web. CI passa a rodar também o lint Android e a compilar o APK de testes.
+
+### Corrigido
+- Card da Bolha medido depois de preenchido e mantido acima da barra de navegação (Android 15 posiciona sobreposições abaixo da barra de status).
+- Retorno da tela de permissão: a Bolha abre sozinha ao voltar com a permissão concedida.
+
+---
+
+## [v0.5.0-android] — Fase 5A: SlowCore Android Super-Player (Caminho C, sem root)
+
+### Adicionado
+- **Compartilhar → SlowCore Studio (`ACTION_SEND`, Etapa 5A.1):** `SharedUrlParser.kt` (JUnit) abre links do YouTube, YouTube Music, SoundCloud e Bandcamp em 1 toque, com aviso transparente para serviços com DRM.
+- **Aba Web / Links + controles de mídia (Etapa 5A.2):** SoundCloud, Bandcamp e players HTML5 com a gaveta SlowCore, e **Play / Pause / Parar** na notificação e tela bloqueada via `MediaSessionCompat`.
+- **Fila offline + Seus salvos (Etapa 5A.3):** várias músicas locais em fila com avanço automático mantendo o preset, modo **Organizar**, e bloco **Seus salvos** na gaveta mobile com lista de presets compartilhada entre as abas do APK (`SharedPresetStore.kt`).
+
+### Corrigido
+- Serviço de mídia não fecha mais o app ao trocar de faixa com a tela desligada (Android 12+ `ForegroundServiceStartNotAllowedException`).
+
+### Adicionado & Corrigido entre `v0.4.0-gpu` e a Fase 5
 - **Modo Compatibilidade (Beta — Chrome/Edge Desktop):** suporte experimental sob demanda por clique manual usando `chrome.tabCapture` + *Offscreen Document* MV3 (`apps/extension/src/offscreen/`) e gancho pontual `playbackRate` / `preservesPitch` no mundo `MAIN` (`apps/extension/src/compat/`), liberando *Slowed + Reverb* / *Nightcore* e efeitos de ambiente/EQ em sites com Widevine L3 (ex.: Spotify Web, Deezer) e players bloqueados por CORS, sem quebrar DRM. O pacote `.xpi` do Firefox Android remove `tabCapture` e `offscreen` automaticamente.
 - **Liberação do `2x` nativo:** `MediaController` não interfere em `playbackRate` quando o SlowCore está desligado, em `Normal`, em anúncios ou em presets `1.00x` com tom preservado (`Bass Boosted`, `8D Audio`, etc.), permitindo acelerar vídeos livremente no YouTube.
 - **UX de Presets Personalizados:** adição do card **`Personalizado`**, categorias para presets salvos (`Slowed`, `Acelerados`, `Ambiente`), indicador **`Ativo`** e edição direta via botão **`Alterar`** (Extensão, Arquivo Local e Estúdio Web).
