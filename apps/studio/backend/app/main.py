@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db import create_engine_for_url, create_session_factory
-from app.routers import health, jobs, presets, tracks
+from app.routers import dsp, health, jobs, presets, tracks
 
 
 def create_app(
@@ -38,6 +38,9 @@ def create_app(
     application.state.session_factory = session_factory
     application.state.presets_schema_dir = resolved_schema_dir
     application.state.app_version = settings.app_version
+    application.state.ffmpeg_path = settings.ffmpeg_path
+    application.state.ffprobe_path = settings.ffprobe_path
+    application.state.default_target_lufs = settings.default_target_lufs
 
     application.add_middleware(
         CORSMiddleware,
@@ -51,6 +54,7 @@ def create_app(
     application.include_router(presets.router)
     application.include_router(tracks.router)
     application.include_router(jobs.router)
+    application.include_router(dsp.router)
     return application
 
 

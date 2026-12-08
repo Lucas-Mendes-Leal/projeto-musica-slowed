@@ -98,8 +98,8 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Criar contrato Pydantic v2 espelhando `packages/audio-presets` com teste de paridade JSON.
 
 ### Etapa 3.2 — Motor DSP Profissional em Python
-- [ ] Integrar `librosa` (detecção de BPM real e perfil de energia/brilho), `FFmpeg` + `Rubberband` (tempo/pitch de estúdio) e `pedalboard` (reverb, EQ, limiter e normalização `-14 LUFS`).
-- [ ] Testar pipeline DSP com faixas sintéticas geradas via código (`pytest`).
+- [x] Integrar `librosa` (detecção de BPM real e perfil de energia/brilho), `FFmpeg` + `Rubberband` (tempo/pitch de estúdio) e `pedalboard` (reverb, EQ, limiter e normalização `-14 LUFS`).
+- [x] Testar pipeline DSP com faixas sintéticas geradas via código (`pytest`).
 
 ### Etapa 3.3 — Processamento em Lote e Metadados
 - [ ] Implementar fila local assíncrona para processar múltiplas músicas de uma pasta.

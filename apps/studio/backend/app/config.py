@@ -36,6 +36,9 @@ class Settings(BaseSettings):
         "http://127.0.0.1:4173",
     ]
     app_version: str = "0.3.0-dev"
+    ffmpeg_path: str | None = None
+    ffprobe_path: str | None = None
+    default_target_lufs: float = -14.0
 
 
 def get_settings() -> Settings:

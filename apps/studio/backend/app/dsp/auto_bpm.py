@@ -1,0 +1,272 @@
+import math
+from pathlib import Path
+
+from app.schemas.audio_presets import (
+    AUDIO_LIMITS,
+    PRESET_IDS,
+    REVERB_ROOM_TYPES,
+    AudioSettings,
+    OfficialPresetDefinition,
+    PresetId,
+    ReverbRoomType,
+    load_official_presets,
+)
+from app.schemas.dsp import AutoBpmRecommendationSchema
+
+ROOM_LABELS_PT: dict[ReverbRoomType, str] = {
+    "none": "sem eco",
+    "room": "Quarto",
+    "hall": "Salão",
+    "cathedral": "Catedral",
+    "dream": "Etéreo",
+}
+
+
+def _js_round(value: float) -> int:
+    """Reproduz Math.round do JavaScript (empate .5 sempre arredonda para cima)."""
+    return int(math.floor(value + 0.5))
+
+
+def _round_to(value: float, decimals: int) -> float:
+    factor = 10**decimals
+    rounded = _js_round(value * factor) / factor
+    return 0.0 if rounded == 0.0 else rounded
+
+
+def _clamp_numeric(raw: object, field_name: str, decimals: int) -> float:
+    bounds = AUDIO_LIMITS[field_name]
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and math.isfinite(raw):
+        numeric = float(raw)
+    else:
+        numeric = float(bounds["default"])
+    clamped = min(bounds["max"], max(bounds["min"], numeric))
+    return _round_to(clamped, decimals)
+
+
+def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> AudioSettings:
+    """Aplica exatamente os mesmos limites e arredondamentos de clampAudioSettings (TS)."""
+    data = (
+        raw_settings.model_dump(by_alias=True)
+        if isinstance(raw_settings, AudioSettings)
+        else raw_settings
+    )
+
+    raw_preset = data.get("presetId")
+    preset_id: PresetId = (
+        raw_preset if isinstance(raw_preset, str) and raw_preset in PRESET_IDS else "normal"
+    )
+    raw_room = data.get("reverbRoom")
+    reverb_room: ReverbRoomType = (
+        raw_room if isinstance(raw_room, str) and raw_room in REVERB_ROOM_TYPES else "none"
+    )
+    reverb_wet = (
+        0.0
+        if reverb_room == "none"
+        else _clamp_numeric(data.get("reverbWet"), "reverbWet", 2)
+    )
+
+    enabled = data.get("enabled") if isinstance(data.get("enabled"), bool) else False
+    preserve_pitch = (
+        data.get("preservePitch") if isinstance(data.get("preservePitch"), bool) else True
+    )
+    pan8d_enabled = (
+        data.get("pan8dEnabled") if isinstance(data.get("pan8dEnabled"), bool) else False
+    )
+
+    return AudioSettings(
+        presetId=preset_id,
+        enabled=enabled,
+        speed=_clamp_numeric(data.get("speed"), "speed", 2),
+        preservePitch=preserve_pitch,
+        pitchSemitones=_clamp_numeric(data.get("pitchSemitones"), "pitchSemitones", 1),
+        reverbRoom=reverb_room,
+        reverbWet=reverb_wet,
+        bassBoostDb=_clamp_numeric(data.get("bassBoostDb"), "bassBoostDb", 1),
+        midGainDb=_clamp_numeric(data.get("midGainDb"), "midGainDb", 1),
+        trebleGainDb=_clamp_numeric(data.get("trebleGainDb"), "trebleGainDb", 1),
+        highPassHz=_clamp_numeric(data.get("highPassHz"), "highPassHz", 0),
+        lowPassHz=_clamp_numeric(data.get("lowPassHz"), "lowPassHz", 0),
+        saturation=_clamp_numeric(data.get("saturation"), "saturation", 2),
+        pan8dEnabled=pan8d_enabled,
+        pan8dRateHz=_clamp_numeric(data.get("pan8dRateHz"), "pan8dRateHz", 2),
+    )
+
+
+def _normalize_detected_bpm(detected_bpm: float | None) -> int | None:
+    if (
+        detected_bpm is None
+        or isinstance(detected_bpm, bool)
+        or not math.isfinite(detected_bpm)
+    ):
+        return None
+    if detected_bpm < AUDIO_LIMITS["bpm"]["min"] or detected_bpm > AUDIO_LIMITS["bpm"]["max"]:
+        return None
+    return _js_round(detected_bpm)
+
+
+def _describe_static_preset(preset_id: PresetId) -> str:
+    descriptions: dict[str, str] = {
+        "normal": (
+            "Modo Normal mantém a música exatamente como no original, "
+            "sem alterar velocidade ou eco."
+        ),
+        "8d-audio": (
+            "O efeito 8D mantém a velocidade original da faixa e aplica "
+            "movimento espacial com eco Etéreo."
+        ),
+        "muffled": "Quarto ao Lado aplica abafamento de parede (~950 Hz) com eco curto de Quarto.",
+        "underwater": (
+            "Debaixo d'Água aplica filtro profundo (~520 Hz) e eco Etéreo longo, "
+            "preservando o clima submerso."
+        ),
+        "vintage-radio": (
+            "Rádio Antigo filtra graves e agudos (380 Hz–3 kHz) "
+            "com textura quente de rádio AM."
+        ),
+        "bass-boost": (
+            "Bass Boosted mantém a velocidade original e reforça os graves (+7.0 dB) "
+            "com limiter anti-estouro."
+        ),
+    }
+    return descriptions.get(
+        preset_id,
+        "Modo personalizado usa os ajustes manuais escolhidos por você.",
+    )
+
+
+def _get_preset_definition(
+    preset_id: PresetId,
+    schema_dir: Path | None = None,
+) -> OfficialPresetDefinition:
+    if preset_id == "custom":
+        return OfficialPresetDefinition(
+            id="custom",
+            label="Personalizado",
+            shortLabel="Personalizado",
+            description="Ajuste manual criado pelo usuário.",
+            family="neutral",
+            settings=AudioSettings(
+                presetId="custom",
+                enabled=True,
+                speed=1.0,
+                preservePitch=True,
+                pitchSemitones=0.0,
+                reverbRoom="none",
+                reverbWet=0.0,
+                bassBoostDb=0.0,
+                midGainDb=0.0,
+                trebleGainDb=0.0,
+                highPassHz=20.0,
+                lowPassHz=20000.0,
+                saturation=0.0,
+                pan8dEnabled=False,
+                pan8dRateHz=0.14,
+            ),
+            autoBpm=None,
+        )
+
+    presets = {item.id: item for item in load_official_presets(schema_dir)}
+    return presets.get(preset_id, next(iter(presets.values())))
+
+
+def compute_auto_settings(
+    preset_id: PresetId,
+    detected_bpm: float | None,
+    schema_dir: Path | None = None,
+) -> AutoBpmRecommendationSchema:
+    """Calcula a calibração automática pelo BPM, espelhando computeAutoSettings (TS)."""
+    preset = _get_preset_definition(preset_id, schema_dir)
+    valid_bpm = _normalize_detected_bpm(detected_bpm)
+    base_settings = clamp_audio_settings(preset.settings)
+
+    if preset.auto_bpm is None:
+        speed = base_settings.speed
+        target_bpm = _js_round(valid_bpm * speed) if valid_bpm is not None else 0
+        return AutoBpmRecommendationSchema(
+            detectedBpm=valid_bpm,
+            targetBpm=target_bpm,
+            recommendedSpeed=speed,
+            clamped=False,
+            explanation=_describe_static_preset(preset.id),
+            settings=base_settings,
+        )
+
+    auto = preset.auto_bpm
+    if valid_bpm is None:
+        return AutoBpmRecommendationSchema(
+            detectedBpm=None,
+            targetBpm=_js_round(auto.ideal_bpm),
+            recommendedSpeed=base_settings.speed,
+            clamped=False,
+            explanation=(
+                f"Não foi possível detectar o ritmo (BPM) com segurança; aplicamos o padrão "
+                f"equilibrado de {preset.label} ({base_settings.speed:.2f}x)."
+            ),
+            settings=base_settings,
+        )
+
+    span = auto.reference_fast_bpm - auto.reference_slow_bpm
+    raw_t = (valid_bpm - auto.reference_slow_bpm) / span if span > 0 else 0.5
+    clamped = raw_t <= 0 or raw_t >= 1
+    t_clamped = min(1.0, max(0.0, raw_t))
+
+    recommended_speed = _round_to(auto.max_speed - t_clamped * (auto.max_speed - auto.min_speed), 2)
+    target_bpm = _js_round(valid_bpm * recommended_speed)
+
+    reverb_wet = base_settings.reverb_wet
+    low_pass_hz = base_settings.low_pass_hz
+    extra_note = ""
+
+    if auto.direction == "slow":
+        if base_settings.reverb_room == "none":
+            extra_note = " Timbre limpo e grave sem eco."
+        elif valid_bpm <= auto.reference_slow_bpm:
+            reverb_wet = max(0.1, _round_to(base_settings.reverb_wet - 0.04, 2))
+            extra_note = (
+                f" Eco {ROOM_LABELS_PT[base_settings.reverb_room]} moderado "
+                f"({_js_round(reverb_wet * 100)}%) para não embolar a batida."
+            )
+        else:
+            extra_note = (
+                f" Eco {ROOM_LABELS_PT[base_settings.reverb_room]} "
+                f"({_js_round(reverb_wet * 100)}%) com proteção contra estouro ligada."
+            )
+    elif recommended_speed > 1.15:
+        progress = min(1.0, max(0.0, (recommended_speed - 1.15) / (1.35 - 1.15)))
+        progressive_cutoff = _js_round(17000 - progress * 2000)
+        low_pass_hz = float(min(base_settings.low_pass_hz, progressive_cutoff))
+        extra_note = (
+            f" Filtro anti-chiado ajustado em {(low_pass_hz / 1000.0):.1f} kHz "
+            "para evitar agudos estridentes."
+        )
+
+    updated_dict = base_settings.model_dump(by_alias=True)
+    updated_dict.update(
+        {
+            "speed": recommended_speed,
+            "reverbWet": reverb_wet,
+            "lowPassHz": low_pass_hz,
+        }
+    )
+    settings = clamp_audio_settings(updated_dict)
+
+    if valid_bpm <= auto.reference_slow_bpm:
+        pace_desc = "Música já lenta"
+    elif valid_bpm >= auto.reference_fast_bpm:
+        pace_desc = "Música agitada"
+    else:
+        pace_desc = "Ritmo médio"
+
+    explanation = (
+        f"{pace_desc} ({valid_bpm} BPM): {preset.label} calibrado para "
+        f"{settings.speed:.2f}x (~{target_bpm} BPM).{extra_note}"
+    )
+
+    return AutoBpmRecommendationSchema(
+        detectedBpm=valid_bpm,
+        targetBpm=target_bpm,
+        recommendedSpeed=settings.speed,
+        clamped=clamped,
+        explanation=explanation,
+        settings=settings,
+    )
