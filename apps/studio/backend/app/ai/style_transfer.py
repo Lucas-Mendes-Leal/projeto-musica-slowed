@@ -1,0 +1,352 @@
+from collections.abc import Callable
+from pathlib import Path
+
+import librosa
+import numpy as np
+import pedalboard
+import soundfile as sf
+
+from app.ai.gpu_runtime import VramMonitor, probe_http_endpoint, resolve_compute_device
+from app.ai.stem_mixer import mix_stems_producer
+from app.ai.stem_separator import (
+    SeparatorCallable,
+    load_separation_manifest,
+    separate_audio_to_stems,
+    unload_demucs_cache,
+)
+from app.ai.style_catalog import get_style_recipe
+from app.dsp.effects import normalize_loudness_and_limit
+from app.dsp.ffmpeg_tools import encode_audio_file
+from app.dsp.metadata import extract_metadata_and_cover
+from app.schemas.dsp import DspOutputFormat
+from app.schemas.producer import DevicePreference, StyleEngine, StyleTransferResponse
+
+GeneratorCallable = Callable[
+    [np.ndarray, int, str, float, float, str],
+    tuple[np.ndarray, int],
+]
+
+
+def _load_wav_stereo(path: Path) -> tuple[np.ndarray, int]:
+    data, sr = sf.read(str(path), dtype="float32", always_2d=True)
+    stereo = np.vstack([data[:, 0], data[:, 0]]) if data.shape[1] == 1 else data[:, :2].T
+    return np.ascontiguousarray(stereo, dtype=np.float32), int(sr)
+
+
+def _musicgen_generate_array(
+    melody_mono_32k: np.ndarray,
+    sample_rate_32k: int,
+    prompt: str,
+    duration_seconds: float,
+    guidance_scale: float,
+    device: str,
+) -> tuple[np.ndarray, int]:
+    """Gera novo acompanhamento com MusicGen Melody em FP16 (CUDA) ou FP32 (CPU)."""
+    import gc
+
+    import torch
+    from transformers import AutoProcessor, MusicgenMelodyForConditionalGeneration
+
+    model_id = "facebook/musicgen-melody"
+    dtype = torch.float16 if device.startswith("cuda") else torch.float32
+
+    processor = AutoProcessor.from_pretrained(model_id)
+    model = MusicgenMelodyForConditionalGeneration.from_pretrained(
+        model_id,
+        torch_dtype=dtype,
+    ).to(device)
+    model.eval()
+
+    try:
+        inputs = processor(
+            text=[prompt],
+            audio=melody_mono_32k,
+            sampling_rate=sample_rate_32k,
+            padding=True,
+            return_tensors="pt",
+        )
+        moved_inputs = {
+            key: (
+                val.to(device=device, dtype=dtype)
+                if torch.is_floating_point(val)
+                else val.to(device=device)
+            )
+            for key, val in inputs.items()
+        }
+        max_new_tokens = max(250, min(1500, int(round(duration_seconds * 50.0))))
+        with torch.no_grad():
+            audio_values = model.generate(
+                **moved_inputs,
+                do_sample=True,
+                guidance_scale=float(guidance_scale),
+                max_new_tokens=max_new_tokens,
+            )
+
+        out_sr = int(getattr(model.config.audio_encoder, "sampling_rate", 32000))
+        generated_np = audio_values[0].detach().float().cpu().numpy()
+        return np.ascontiguousarray(generated_np, dtype=np.float32), out_sr
+    finally:
+        del model
+        del processor
+        gc.collect()
+        if device.startswith("cuda") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+
+def _to_stereo_44100(audio: np.ndarray, orig_sr: int) -> np.ndarray:
+    arr = np.asarray(audio, dtype=np.float32)
+    if arr.ndim == 1:
+        stereo = np.vstack([arr, arr])
+    elif arr.shape[0] == 1:
+        stereo = np.vstack([arr[0], arr[0]])
+    else:
+        stereo = arr[:2]
+
+    if orig_sr == 44100:
+        return np.ascontiguousarray(stereo, dtype=np.float32)
+
+    ch0 = librosa.resample(stereo[0], orig_sr=orig_sr, target_sr=44100)
+    ch1 = librosa.resample(stereo[1], orig_sr=orig_sr, target_sr=44100)
+    return np.ascontiguousarray(np.vstack([ch0, ch1]), dtype=np.float32)
+
+
+def run_style_transfer(
+    *,
+    stems_dir: Path,
+    output_path: Path,
+    style_id: str,
+    engine: StyleEngine,
+    separation_id: str | None = None,
+    source_path: Path | None = None,
+    track_id: str | None = None,
+    title: str | None = None,
+    artist: str | None = None,
+    custom_prompt: str | None = None,
+    keep_original_vocals: bool = True,
+    vocal_blend: float = 0.85,
+    start_offset_seconds: float = 0.0,
+    max_duration_seconds: float = 15.0,
+    guidance_scale: float = 3.5,
+    output_format: DspOutputFormat = "mp3",
+    target_lufs: float = -14.0,
+    device_pref: DevicePreference = "auto",
+    preview_url: str = "",
+    download_url: str = "",
+    job_id: str | None = None,
+    acestep_api_url: str = "http://127.0.0.1:8001",
+    ffmpeg_bin: str | None = None,
+    ffprobe_bin: str | None = None,
+    separator_fn: SeparatorCallable | None = None,
+    generator_fn: GeneratorCallable | None = None,
+) -> StyleTransferResponse:
+    """Executa troca de estilo local (Stem-Remix, MusicGen Melody ou ACE-Step opcional)."""
+    recipe = get_style_recipe(style_id)
+    prompt_used = (custom_prompt or "").strip() or recipe.prompt_template
+
+    if engine == "acestep-local":
+        docs_url = f"{acestep_api_url.rstrip('/')}/docs"
+        if not probe_http_endpoint(docs_url, timeout_seconds=0.8):
+            raise RuntimeError(
+                f"Servidor opcional ACE-Step 1.5 não detectado em {acestep_api_url}. "
+                "Inicie o servidor ACE-Step 1.5 local (porta 8001) ou selecione "
+                "'stem-remix' / 'musicgen-melody' diretamente no Estúdio."
+            )
+        raise RuntimeError(
+            "Servidor ACE-Step detectado, mas o envio automático de cover via HTTP requer "
+            "a fila /release_task na versão instalada; use 'musicgen-melody' ou 'stem-remix'."
+        )
+
+    if separation_id:
+        sep_dir, manifest = load_separation_manifest(stems_dir, separation_id)
+    elif source_path is not None:
+        manifest = separate_audio_to_stems(
+            source_path=source_path,
+            stems_dir=stems_dir,
+            model_name="htdemucs",
+            device_pref=device_pref,
+            track_id=track_id,
+            title=title,
+            artist=artist,
+            ffmpeg_bin=ffmpeg_bin,
+            separator_fn=separator_fn,
+        )
+        sep_dir, manifest = load_separation_manifest(stems_dir, manifest.separation_id)
+    else:
+        raise ValueError("Informe uma separação Demucs existente ou uma faixa de origem.")
+
+    if engine == "stem-remix":
+        mix_result = mix_stems_producer(
+            stems_dir=stems_dir,
+            separation_id=manifest.separation_id,
+            output_path=output_path,
+            channels=recipe.channels,
+            output_format=output_format,
+            speed=recipe.default_speed,
+            preserve_pitch=recipe.preserve_pitch,
+            sub_bass_boost_db=recipe.sub_bass_boost_db,
+            drum_punch=recipe.drum_punch,
+            target_lufs=target_lufs,
+            preserve_metadata=True,
+            metadata_source_path=source_path,
+            ffmpeg_bin=ffmpeg_bin,
+            ffprobe_bin=ffprobe_bin,
+        )
+        return StyleTransferResponse(
+            styleId=recipe.id,
+            styleName=recipe.name,
+            engineUsed="stem-remix",
+            promptUsed=prompt_used,
+            separationId=manifest.separation_id,
+            outputPath=str(mix_result.output_path),
+            outputFilename=mix_result.output_path.name,
+            outputFormat=output_format,
+            previewUrl=preview_url,
+            downloadUrl=download_url,
+            jobId=job_id,
+            durationSeconds=mix_result.duration_seconds,
+            outputLufs=mix_result.output_lufs,
+            outputPeak=mix_result.output_peak,
+            clipped=mix_result.clipped,
+            deviceUsed=manifest.device_used,
+            elapsedSeconds=mix_result.elapsed_seconds,
+            peakVramMb=manifest.peak_vram_mb,
+        )
+
+    # Modo generativo local MusicGen Melody: libera VRAM do Demucs primeiro.
+    unload_demucs_cache()
+    resolved_device = resolve_compute_device(device_pref)
+
+    other_wav = sep_dir / "other.wav"
+    vocals_wav = sep_dir / "vocals.wav"
+    guide_wav = other_wav if other_wav.is_file() else (sep_dir / "no_vocals.wav")
+    if not guide_wav.is_file() and vocals_wav.is_file():
+        guide_wav = vocals_wav
+    if not guide_wav.is_file():
+        raise RuntimeError("Não foi encontrada faixa melódica nos stems para guiar o MusicGen.")
+
+    guide_stereo, guide_sr = _load_wav_stereo(guide_wav)
+    if vocals_wav.is_file() and float(np.sqrt(np.mean(guide_stereo**2))) < 1e-4:
+        vocals_tmp, vocals_tmp_sr = _load_wav_stereo(vocals_wav)
+        if vocals_tmp_sr == guide_sr:
+            guide_stereo = 0.5 * guide_stereo + 0.5 * vocals_tmp[:, : guide_stereo.shape[1]]
+
+    start_idx = max(0, int(round(start_offset_seconds * guide_sr)))
+    window_samples = int(round(max_duration_seconds * guide_sr))
+    if start_idx >= guide_stereo.shape[1]:
+        start_idx = 0
+    end_idx = min(guide_stereo.shape[1], start_idx + window_samples)
+    guide_slice = guide_stereo[:, start_idx:end_idx]
+    if guide_slice.shape[1] < guide_sr:
+        guide_slice = guide_stereo[:, : min(guide_stereo.shape[1], window_samples)]
+
+    guide_mono = np.mean(guide_slice, axis=0).astype(np.float32)
+    guide_32k = (
+        librosa.resample(guide_mono, orig_sr=guide_sr, target_sr=32000)
+        if guide_sr != 32000
+        else guide_mono
+    )
+    segment_duration_s = max(5.0, min(30.0, float(max_duration_seconds)))
+
+    runner = generator_fn or _musicgen_generate_array
+    with VramMonitor(resolved_device) as monitor:
+        generated_raw, gen_sr = runner(
+            guide_32k,
+            32000,
+            prompt_used,
+            segment_duration_s,
+            guidance_scale,
+            resolved_device,
+        )
+
+    generated_44k = _to_stereo_44100(generated_raw, gen_sr)
+
+    if keep_original_vocals and vocals_wav.is_file() and vocal_blend > 0.0:
+        vocals_stereo, vocals_sr = _load_wav_stereo(vocals_wav)
+        v_start = max(0, int(round(start_offset_seconds * vocals_sr)))
+        v_len = int(round((generated_44k.shape[1] / 44100.0) * vocals_sr))
+        if v_start >= vocals_stereo.shape[1]:
+            v_start = 0
+        vocals_slice = vocals_stereo[:, v_start : v_start + v_len]
+        if vocals_sr != 44100:
+            v_ch0 = librosa.resample(vocals_slice[0], orig_sr=vocals_sr, target_sr=44100)
+            v_ch1 = librosa.resample(vocals_slice[1], orig_sr=vocals_sr, target_sr=44100)
+            vocals_44k = np.ascontiguousarray(np.vstack([v_ch0, v_ch1]), dtype=np.float32)
+        else:
+            vocals_44k = vocals_slice
+
+        target_len = generated_44k.shape[1]
+        aligned_vocals = np.zeros((2, target_len), dtype=np.float32)
+        copy_len = min(target_len, vocals_44k.shape[1])
+        aligned_vocals[:, :copy_len] = vocals_44k[:, :copy_len]
+
+        pocket_board = pedalboard.Pedalboard(
+            [pedalboard.PeakFilter(cutoff_frequency_hz=2500.0, gain_db=-2.5, q=0.8)]
+        )
+        generated_44k = pocket_board(generated_44k, 44100.0)
+
+        vocal_board = pedalboard.Pedalboard(
+            [
+                pedalboard.HighpassFilter(cutoff_frequency_hz=110.0),
+                pedalboard.Reverb(
+                    room_size=0.35,
+                    damping=0.55,
+                    width=0.85,
+                    wet_level=0.18,
+                    dry_level=0.88,
+                ),
+            ]
+        )
+        aligned_vocals = vocal_board(aligned_vocals, 44100.0)
+        mixed = np.ascontiguousarray(
+            generated_44k + float(vocal_blend) * aligned_vocals,
+            dtype=np.float32,
+        )
+    else:
+        mixed = generated_44k
+
+    normalized, final_lufs, peak = normalize_loudness_and_limit(
+        mixed,
+        sample_rate=44100,
+        target_lufs=target_lufs,
+    )
+
+    metadata = None
+    cover_art = None
+    if source_path is not None and source_path.is_file():
+        metadata, cover_art = extract_metadata_and_cover(
+            source_path,
+            ffmpeg_bin=ffmpeg_bin,
+            ffprobe_bin=ffprobe_bin,
+        )
+
+    exported_path = encode_audio_file(
+        normalized,
+        sample_rate=44100,
+        output_path=output_path,
+        output_format=output_format,
+        ffmpeg_bin=ffmpeg_bin,
+        metadata=metadata,
+        cover_art=cover_art,
+    )
+
+    duration_seconds = round(normalized.shape[1] / 44100.0, 3)
+    return StyleTransferResponse(
+        styleId=recipe.id,
+        styleName=recipe.name,
+        engineUsed="musicgen-melody",
+        promptUsed=prompt_used,
+        separationId=manifest.separation_id,
+        outputPath=str(exported_path),
+        outputFilename=exported_path.name,
+        outputFormat=output_format,
+        previewUrl=preview_url,
+        downloadUrl=download_url,
+        jobId=job_id,
+        durationSeconds=duration_seconds,
+        outputLufs=final_lufs,
+        outputPeak=peak,
+        clipped=(peak > 1.0),
+        deviceUsed=resolved_device,
+        elapsedSeconds=monitor.elapsed_seconds,
+        peakVramMb=monitor.peak_vram_mb,
+    )

@@ -119,10 +119,10 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ## Fase 4 — V4: IA Local na RTX 3060 + Expansão de Players
 
 ### Etapa 4.1 — Modo Produtor e Troca de Estilo na GPU (`RTX 3060 12 GB`)
-- [ ] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
-- [ ] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
-- [ ] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelo generativo open-source *audio-to-audio* offline para arquivos do PC).
-- [ ] Registrar benchmark real de tempo e uso de VRAM na RTX 3060.
+- [x] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
+- [x] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
+- [x] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelos open-source *Stem-Aware* e `MusicGen Melody FP16` offline na GPU, com suporte opcional a servidor local `ACE-Step 1.5`).
+- [x] Registrar benchmark real de tempo e uso de VRAM na RTX 3060 ([`docs/benchmark-rtx3060.md`](benchmark-rtx3060.md) e [`docs/troca-de-estilo-gpu.md`](troca-de-estilo-gpu.md)).
 
 ### Etapa 4.2 — Expansão de Players Web na Extensão
 - [ ] Adicionar suporte opcional (permissões configuráveis por site pelo usuário) para **SoundCloud**, **Bandcamp** e players HTML5 padrão.

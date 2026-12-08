@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import create_engine_for_url, create_session_factory
-from app.routers import batch, dsp, health, jobs, presets, tracks, video
+from app.routers import batch, dsp, health, jobs, presets, producer, tracks, video
 from app.services.batch_worker import BatchJobWorker
 
 
@@ -56,6 +56,8 @@ def create_app(
     application.state.default_target_lufs = settings.default_target_lufs
     application.state.uploads_dir = settings.uploads_dir
     application.state.outputs_dir = settings.outputs_dir
+    application.state.stems_dir = settings.stems_dir
+    application.state.acestep_api_url = settings.acestep_api_url
     application.state.frontend_dist_dir = settings.frontend_dist_dir
 
     application.add_middleware(
@@ -73,6 +75,7 @@ def create_app(
     application.include_router(dsp.router)
     application.include_router(batch.router)
     application.include_router(video.router)
+    application.include_router(producer.router)
 
     frontend_index = settings.frontend_dist_dir / "index.html"
     if frontend_index.is_file():

@@ -147,3 +147,23 @@ def test_start_app_helpers_backup_and_check_only(tmp_path: Path) -> None:
 
     assert (REPO_ROOT / "start_app.py").is_file()
     assert start_app.main(["--check-only"]) == 0
+
+
+def test_start_app_reuse_running_opens_browser_without_restarting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    start_app = _load_start_app()
+    args = start_app.parse_args(["--reuse-running"])
+    assert args.reuse_running is True
+
+    opened_urls: list[str] = []
+    monkeypatch.setattr(start_app, "is_studio_healthy", lambda url, timeout_seconds=0.8: True)
+    monkeypatch.setattr(start_app.webbrowser, "open", lambda url: opened_urls.append(url) or True)
+
+    def _unexpected_call(*_args, **_kwargs):
+        raise AssertionError("Não deve rodar migração nem uvicorn ao reutilizar instância ativa.")
+
+    monkeypatch.setattr(start_app, "run_migrations", _unexpected_call)
+    exit_code = start_app.main(["--reuse-running", "--backend-port", "8765"])
+    assert exit_code == 0
+    assert opened_urls == ["http://127.0.0.1:8765"]

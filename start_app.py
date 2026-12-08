@@ -93,16 +93,22 @@ def run_migrations(venv_python: Path, backend_dir: Path, db_url: str) -> None:
     )
 
 
+def is_studio_healthy(url: str, timeout_seconds: float = 0.8) -> bool:
+    """Verifica rapidamente se uma instância anterior do SlowCore Studio já está respondendo."""
+    try:
+        with urlopen(url, timeout=timeout_seconds) as response:
+            return response.status == 200
+    except (URLError, OSError, ValueError):
+        return False
+
+
 def wait_for_health(url: str, timeout_seconds: float = 20.0) -> bool:
     """Aguarda a rota /api/health responder 200 antes de abrir o navegador."""
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
-        try:
-            with urlopen(url, timeout=1.5) as response:
-                if response.status == 200:
-                    return True
-        except (URLError, OSError, ValueError):
-            time.sleep(0.25)
+        if is_studio_healthy(url, timeout_seconds=1.5):
+            return True
+        time.sleep(0.25)
     return False
 
 
@@ -123,6 +129,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--no-browser",
         action="store_true",
         help="Não abre o navegador automaticamente.",
+    )
+    parser.add_argument(
+        "--reuse-running",
+        action="store_true",
+        help="Reutiliza instância já ativa na porta preferida e apenas abre o navegador.",
     )
     parser.add_argument(
         "--check-only",
@@ -166,6 +177,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     launch_mode = resolve_launch_mode(args.mode, frontend_dist_dir)
+
+    if args.reuse_running and not args.check_only:
+        running_url = f"http://127.0.0.1:{args.backend_port}"
+        if is_studio_healthy(f"{running_url}/api/health"):
+            print(f"[Atalho] SlowCore Studio já está aberto em: {running_url}")
+            if not args.no_browser:
+                webbrowser.open(running_url)
+            return 0
+
     backend_port = find_free_port(args.backend_port)
 
     if args.check_only:

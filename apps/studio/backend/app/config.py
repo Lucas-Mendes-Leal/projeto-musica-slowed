@@ -7,6 +7,7 @@ DEFAULT_DATABASE_PATH = REPO_ROOT / "data" / "studio.sqlite"
 DEFAULT_PRESETS_SCHEMA_DIR = REPO_ROOT / "packages" / "audio-presets" / "schema"
 DEFAULT_UPLOADS_DIR = REPO_ROOT / "data" / "uploads"
 DEFAULT_OUTPUTS_DIR = REPO_ROOT / "data" / "outputs"
+DEFAULT_STEMS_DIR = REPO_ROOT / "data" / "stems"
 DEFAULT_FRONTEND_DIST_DIR = REPO_ROOT / "apps" / "studio" / "frontend" / "dist"
 
 
@@ -34,6 +35,7 @@ class Settings(BaseSettings):
     presets_schema_dir: Path = DEFAULT_PRESETS_SCHEMA_DIR
     uploads_dir: Path = DEFAULT_UPLOADS_DIR
     outputs_dir: Path = DEFAULT_OUTPUTS_DIR
+    stems_dir: Path = DEFAULT_STEMS_DIR
     frontend_dist_dir: Path = DEFAULT_FRONTEND_DIST_DIR
     cors_origins: list[str] = [
         "http://localhost:5173",
@@ -43,10 +45,11 @@ class Settings(BaseSettings):
         "http://localhost:8765",
         "http://127.0.0.1:8765",
     ]
-    app_version: str = "0.3.0-dev"
+    app_version: str = "0.4.0-dev"
     ffmpeg_path: str | None = None
     ffprobe_path: str | None = None
     default_target_lufs: float = -14.0
+    acestep_api_url: str = "http://127.0.0.1:8001"
 
 
 def get_settings() -> Settings:

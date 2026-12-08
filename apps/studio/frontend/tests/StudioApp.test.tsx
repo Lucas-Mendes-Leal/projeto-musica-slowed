@@ -56,7 +56,7 @@ describe('SlowCore Studio Frontend (V3)', () => {
       if (url === '/api/health') {
         return jsonResponse({
           status: 'ok',
-          version: '0.3.0-dev',
+          version: '0.4.0-dev',
           databaseReady: true,
           officialPresetsCount: 13,
         });
@@ -326,6 +326,141 @@ describe('SlowCore Studio Frontend (V3)', () => {
           },
         });
       }
+      if (url.startsWith('/api/producer/capabilities')) {
+        return jsonResponse({
+          torchAvailable: true,
+          cudaAvailable: true,
+          cudaVersion: '12.8',
+          deviceName: 'NVIDIA GeForce RTX 3060',
+          vramTotalMb: 12288,
+          vramFreeMb: 10500,
+          demucsAvailable: true,
+          musicgenAvailable: true,
+          acestepAvailable: false,
+          recommendedDevice: 'cuda',
+          supportedModels: ['htdemucs', 'htdemucs_ft', 'htdemucs_6s'],
+        });
+      }
+      if (url === '/api/producer/styles' && method === 'GET') {
+        return jsonResponse([
+          {
+            id: 'slowed-producer',
+            name: 'Slowed + Reverb Produtor',
+            category: 'produtor',
+            subtitle: 'Voz espaçosa com bateria limpa',
+            description: 'Eco separado na voz',
+            instrumentsSummary: 'Stems originais tratados',
+            recommendedEngine: 'stem-remix',
+            defaultSpeed: 0.85,
+            promptTemplate: 'atmospheric slowed and reverb',
+            suggestedBpmHint: '70 - 95 BPM',
+          },
+          {
+            id: 'jazz-lounge',
+            name: 'Jazz Lounge / Clube Noturno',
+            category: 'acustico',
+            subtitle: 'Contrabaixo acústico quente e piano',
+            description: 'Releitura em jazz noturno',
+            instrumentsSummary: 'Piano de cauda e contrabaixo',
+            recommendedEngine: 'musicgen-melody',
+            defaultSpeed: 0.94,
+            promptTemplate: 'warm late night jazz lounge, upright bass, brushed drums',
+            suggestedBpmHint: '82 - 110 BPM',
+          },
+        ]);
+      }
+      if (url === '/api/producer/separations' && method === 'GET') {
+        return jsonResponse([]);
+      }
+      if (url === '/api/producer/separate' && method === 'POST') {
+        return jsonResponse(
+          {
+            separationId: 'midnight-drive_abc123',
+            trackId: 'track-1',
+            title: 'Midnight Drive',
+            artist: 'SlowCore Lab',
+            modelName: 'htdemucs',
+            sampleRate: 44100,
+            durationSeconds: 185,
+            deviceUsed: 'cuda',
+            elapsedSeconds: 3.2,
+            peakVramMb: 2150.4,
+            stems: [
+              {
+                stemName: 'vocals',
+                label: 'Voz',
+                filename: 'vocals.wav',
+                filePath: 'data/stems/midnight-drive_abc123/vocals.wav',
+                downloadUrl: '/api/producer/stems/midnight-drive_abc123/vocals.wav?download=1',
+                previewUrl: '/api/producer/stems/midnight-drive_abc123/vocals.wav',
+              },
+              {
+                stemName: 'drums',
+                label: 'Bateria',
+                filename: 'drums.wav',
+                filePath: 'data/stems/midnight-drive_abc123/drums.wav',
+                downloadUrl: '/api/producer/stems/midnight-drive_abc123/drums.wav?download=1',
+                previewUrl: '/api/producer/stems/midnight-drive_abc123/drums.wav',
+              },
+              {
+                stemName: 'bass',
+                label: 'Baixo',
+                filename: 'bass.wav',
+                filePath: 'data/stems/midnight-drive_abc123/bass.wav',
+                downloadUrl: '/api/producer/stems/midnight-drive_abc123/bass.wav?download=1',
+                previewUrl: '/api/producer/stems/midnight-drive_abc123/bass.wav',
+              },
+              {
+                stemName: 'other',
+                label: 'Harmonia & Outros',
+                filename: 'other.wav',
+                filePath: 'data/stems/midnight-drive_abc123/other.wav',
+                downloadUrl: '/api/producer/stems/midnight-drive_abc123/other.wav?download=1',
+                previewUrl: '/api/producer/stems/midnight-drive_abc123/other.wav',
+              },
+            ],
+            createdAt: '2026-12-07T22:00:00Z',
+          },
+          201,
+        );
+      }
+      if (url === '/api/producer/mix' && method === 'POST') {
+        return jsonResponse({
+          outputPath: 'data/outputs/midnight-drive__produtor.mp3',
+          outputFilename: 'midnight-drive__produtor.mp3',
+          outputFormat: 'mp3',
+          previewUrl: '/api/producer/exports/midnight-drive__produtor.mp3',
+          downloadUrl: '/api/producer/exports/midnight-drive__produtor.mp3?download=1',
+          jobId: 'job-prod-1',
+          durationSeconds: 185,
+          outputLufs: -14.0,
+          outputPeak: 0.89,
+          clipped: false,
+          elapsedSeconds: 1.4,
+        });
+      }
+      if (url === '/api/producer/style-transfer' && method === 'POST') {
+        return jsonResponse({
+          styleId: 'jazz-lounge',
+          styleName: 'Jazz Lounge / Clube Noturno',
+          engineUsed: 'stem-remix',
+          promptUsed: 'warm late night jazz lounge',
+          separationId: 'midnight-drive_abc123',
+          outputPath: 'data/outputs/midnight-drive__jazz-lounge.mp3',
+          outputFilename: 'midnight-drive__jazz-lounge.mp3',
+          outputFormat: 'mp3',
+          previewUrl: '/api/producer/exports/midnight-drive__jazz-lounge.mp3',
+          downloadUrl: '/api/producer/exports/midnight-drive__jazz-lounge.mp3?download=1',
+          jobId: 'job-style-1',
+          durationSeconds: 185,
+          outputLufs: -14.0,
+          outputPeak: 0.89,
+          clipped: false,
+          deviceUsed: 'cuda',
+          elapsedSeconds: 1.8,
+          peakVramMb: 2150.4,
+        });
+      }
       return jsonResponse({ detail: `Rota não mapeada no mock: ${url}` }, 404);
     });
 
@@ -454,6 +589,32 @@ describe('SlowCore Studio Frontend (V3)', () => {
     await waitFor(() => {
       expect(screen.getByText(/1920×1080 · 30 fps/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Baixar vídeo MP4 \(1080p\)/i })).toBeInTheDocument();
+    });
+  });
+
+  it('exibe GPU RTX 3060, separa stems, mixa no Modo Produtor e aplica Jazz Lounge', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/RTX 3060 pronta/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /Modo Produtor \(GPU\)/i }));
+    expect(screen.getByText(/GPU CUDA: NVIDIA GeForce RTX 3060/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Separar Voz e Instrumentos/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Pico VRAM: 2150.4 MB/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Voz').length).toBeGreaterThan(0);
+    });
+
+    await user.click(screen.getByRole('button', { name: /Renderizar Mixagem Produtor/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Baixar Mixagem Produtor/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Jazz Lounge \/ Clube Noturno/i }));
+    await user.click(screen.getByRole('button', { name: /Criar Nova Versão/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Baixar Versão Estilizada/i })).toBeInTheDocument();
     });
   });
 });

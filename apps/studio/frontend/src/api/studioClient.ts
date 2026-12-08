@@ -9,12 +9,20 @@ import type {
   BatchCreateResponse,
   BatchScanResponse,
   BatchStatusResponse,
+  DemucsModelName,
   DspCapabilities,
+  GpuCapabilities,
   HealthResponse,
   JobItem,
   JobMode,
   OutputFormat,
   PresetImportResponse,
+  ProducerRenderResponse,
+  StemChannelSettings,
+  StemSeparation,
+  StyleEngine,
+  StylePresetInfo,
+  StyleTransferResponse,
   TrackItem,
   TrackWaveform,
   VideoCopyResponse,
@@ -207,6 +215,64 @@ export const studioClient = {
     fps: 24 | 30 | 60;
   }) =>
     requestJson<VideoExportResponse>('/api/video/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  getProducerCapabilities: (probeAcestep = false) =>
+    requestJson<GpuCapabilities>(
+      probeAcestep ? '/api/producer/capabilities?probeAcestep=true' : '/api/producer/capabilities',
+    ),
+
+  listProducerStyles: () => requestJson<StylePresetInfo[]>('/api/producer/styles'),
+
+  listSeparations: () => requestJson<StemSeparation[]>('/api/producer/separations'),
+
+  separateTrackStems: (payload: {
+    trackId: string;
+    modelName: DemucsModelName;
+    device?: 'auto' | 'cuda' | 'cpu';
+    shifts?: number;
+  }) =>
+    requestJson<StemSeparation>('/api/producer/separate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  mixProducerStems: (payload: {
+    separationId: string;
+    trackId?: string | null;
+    outputFormat: OutputFormat;
+    speed: number;
+    preservePitch: boolean;
+    pitchSemitones?: number;
+    subBassBoostDb: number;
+    drumPunch: number;
+    channels: Record<string, StemChannelSettings>;
+  }) =>
+    requestJson<ProducerRenderResponse>('/api/producer/mix', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  runStyleTransfer: (payload: {
+    trackId?: string | null;
+    separationId?: string | null;
+    styleId: string;
+    engine: StyleEngine;
+    customPrompt?: string | null;
+    keepOriginalVocals: boolean;
+    vocalBlend: number;
+    startOffsetSeconds: number;
+    maxDurationSeconds: number;
+    guidanceScale: number;
+    outputFormat: OutputFormat;
+    device?: 'auto' | 'cuda' | 'cpu';
+  }) =>
+    requestJson<StyleTransferResponse>('/api/producer/style-transfer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

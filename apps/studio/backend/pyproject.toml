@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slowcore-studio-backend"
-version = "0.3.0.dev0"
+version = "0.4.0.dev0"
 description = "Backend local do SlowCore Studio (V3) em FastAPI, SQLAlchemy 2.0 e SQLite."
 requires-python = ">=3.12"
 dependencies = [
@@ -29,6 +29,12 @@ dev = [
   "httpx>=0.28,<1.0",
   "ruff>=0.8,<1.0",
   "jsonschema[format]>=4.23,<5.0",
+]
+gpu = [
+  "demucs>=4.0.1,<5.0",
+  "transformers>=4.46,<5.0",
+  "accelerate>=1.0,<2.0",
+  "einops>=0.7,<1.0",
 ]
 
 [tool.setuptools.packages.find]

@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.3.0-studio` (Fases 1, 2 e 3 concluídas — Extensão Desktop Chrome/Edge MV3, Mobile Android + APK Kotlin e Estúdio Web Local Python+React com motor DSP, lote/metadados e exportador MP4 1080p para YouTube; próxima frente: **Fase 4 — IA Local na RTX 3060 + Novos Players Web**)
+> **Status atual:** `v0.3.0-studio` + **Etapa 4.1 concluída** (Fases 1, 2 e 3 concluídas + Atalho/Executável Desktop no Windows + **Modo Produtor Demucs & Troca de Estilo Offline na GPU RTX 3060**; próxima frente: **Etapa 4.2 — Expansão de Players Web: SoundCloud, Bandcamp e HTML5**)
 
 ---
 
@@ -124,6 +124,21 @@ py start_app.py
 O script cria backup automático do banco SQLite em `data/backups/`, aplica migrações pendentes, sobe a API FastAPI servindo a interface React compilada (`http://127.0.0.1:8765`) e abre o navegador.
 - Para desenvolvimento com recarga automática (*hot reload*) no Vite, use `py start_app.py --mode dev`.
 
+### Criar executável e atalho na Área de Trabalho (Windows)
+Para abrir o **SlowCore Studio** por um ícone direto na Área de Trabalho (`SlowCore Studio.lnk` apontando para o lançador local `SlowCoreStudio.exe`, ignorado no Git):
+```powershell
+powershell -ExecutionPolicy Bypass -File apps\studio\launcher\build_and_install_shortcut.ps1
+```
+Ao clicar duas vezes no atalho, se o Estúdio já estiver rodando na porta `8765`, ele reaproveita a sessão ativa e apenas abre uma aba no navegador (`--reuse-running`).
+
+### Modo Produtor (GPU RTX 3060) & Troca de Estilo Offline *(Etapa 4.1)*
+Para habilitar a aba **Modo Produtor (GPU)** com separação de voz/instrumentos via `Demucs` e os **10 estilos oficiais de Remix / Troca de Estilo offline** (`MusicGen Melody FP16` + *Stem-Aware DSP* + suporte opcional a servidor local `ACE-Step 1.5`), instale as dependências de GPU CUDA na `.venv`:
+```powershell
+apps\studio\backend\.venv\Scripts\pip.exe install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+apps\studio\backend\.venv\Scripts\pip.exe install -e "apps/studio/backend[dev,gpu]"
+```
+Consulte o guia completo dos estilos em [`docs/troca-de-estilo-gpu.md`](docs/troca-de-estilo-gpu.md) e as medições reais na placa **NVIDIA RTX 3060 (12 GB)** em [`docs/benchmark-rtx3060.md`](docs/benchmark-rtx3060.md).
+
 ---
 
 ## Princípios e Transparência
@@ -158,8 +173,9 @@ projeto-musica-slowed/
 │   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local
 │   ├── android/               # [V2] App Android APK em Kotlin (Arquivo Local + WebView YouTube)
 │   └── studio/
-│       ├── backend/           # [V3] API FastAPI + SQLite/Alembic + Motor DSP Python
-│       └── frontend/          # [V3] Interface React + Tailwind (Estúdio, Lote e Presets JSON)
+│       ├── backend/           # [V3/V4] API FastAPI + SQLite + DSP + Modo Produtor GPU (Demucs/IA)
+│       ├── frontend/          # [V3/V4] Interface React + Tailwind (Estúdio, Produtor GPU, Lote, Vídeo, Presets)
+│       └── launcher/          # Lançador C#, gerador .ico e script de atalho na Área de Trabalho
 ├── start_app.py               # [V3] Lançador local (backup SQLite + migrações + servidor)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```
@@ -173,6 +189,8 @@ projeto-musica-slowed/
 - [Plano de Execução (`docs/plano.md`)](docs/plano.md)
 - [Processo de Trabalho e Testes (`docs/processo.md`)](docs/processo.md)
 - [Design e Wireframes (`docs/design.md`)](docs/design.md)
+- [Pesquisa e Guia de Troca de Estilo na GPU (`docs/troca-de-estilo-gpu.md`)](docs/troca-de-estilo-gpu.md)
+- [Benchmark Real na RTX 3060 (`docs/benchmark-rtx3060.md`)](docs/benchmark-rtx3060.md)
 - Decisões Arquiteturais (ADRs):
   - [ADR 001 — Arquitetura Híbrida e Limites Legais](docs/decisoes/001-arquitetura-hibrida-e-limites-legais.md)
   - [ADR 002 — Fluxo Multi-Agente e Repositório](docs/decisoes/002-fluxo-multi-agente-e-repositorio.md)

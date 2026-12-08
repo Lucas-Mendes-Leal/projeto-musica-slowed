@@ -1,11 +1,17 @@
-import { Disc3, Film, FolderKanban, Layers, ShieldCheck, Sliders } from 'lucide-react';
-import type { DspCapabilities, HealthResponse, StudioTabId } from '../types/studio.js';
+import { Disc3, Film, FolderKanban, Layers, ShieldCheck, Sliders, Sparkles } from 'lucide-react';
+import type {
+  DspCapabilities,
+  GpuCapabilities,
+  HealthResponse,
+  StudioTabId,
+} from '../types/studio.js';
 
 interface HeaderBarProps {
   activeTab: StudioTabId;
   onSelectTab: (tab: StudioTabId) => void;
   health: HealthResponse | null;
   capabilities: DspCapabilities | null;
+  gpuCapabilities?: GpuCapabilities | null;
   connectionError: string | null;
   activeJobsCount: number;
   customPresetsCount: number;
@@ -16,12 +22,14 @@ export function HeaderBar({
   onSelectTab,
   health,
   capabilities,
+  gpuCapabilities,
   connectionError,
   activeJobsCount,
   customPresetsCount,
 }: HeaderBarProps) {
   const tabs: Array<{ id: StudioTabId; label: string; badge?: number; icon: typeof Disc3 }> = [
     { id: 'studio', label: 'Estúdio & Biblioteca', icon: Disc3 },
+    { id: 'producer', label: 'Modo Produtor (GPU)', icon: Sparkles },
     { id: 'batch', label: 'Fila em Lote', badge: activeJobsCount, icon: FolderKanban },
     { id: 'video', label: 'Vídeo YouTube', icon: Film },
     { id: 'presets', label: 'Presets (JSON)', badge: customPresetsCount, icon: Sliders },
@@ -73,6 +81,9 @@ export function HeaderBar({
                   : capabilities?.ffmpegAvailable
                     ? 'FFmpeg pronto'
                     : 'Modo básico'}
+                {gpuCapabilities?.cudaAvailable && gpuCapabilities.deviceName
+                  ? ` · ${gpuCapabilities.deviceName.replace(/^NVIDIA\s+GeForce\s+/i, '')} pronta`
+                  : ''}
               </span>
             ) : (
               <span>Conectando ao servidor local...</span>

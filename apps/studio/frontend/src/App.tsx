@@ -13,17 +13,21 @@ import { studioClient } from './api/studioClient.js';
 import { BatchQueuePanel } from './components/BatchQueuePanel.js';
 import { HeaderBar } from './components/HeaderBar.js';
 import { PresetsManagerPanel } from './components/PresetsManagerPanel.js';
+import { ProducerModePanel } from './components/ProducerModePanel.js';
 import { StudioWorkspace } from './components/StudioWorkspace.js';
 import { VideoExporterPanel } from './components/VideoExporterPanel.js';
 import type {
   BatchScanResponse,
   BatchStatusResponse,
   DspCapabilities,
+  GpuCapabilities,
   HealthResponse,
   JobItem,
   JobMode,
   OutputFormat,
+  StemSeparation,
   StudioTabId,
+  StylePresetInfo,
   TrackItem,
   TrackWaveform,
 } from './types/studio.js';
@@ -59,6 +63,10 @@ export function App() {
   const [startingBatch, setStartingBatch] = useState(false);
   const [activeBatch, setActiveBatch] = useState<BatchStatusResponse | null>(null);
 
+  const [gpuCapabilities, setGpuCapabilities] = useState<GpuCapabilities | null>(null);
+  const [producerStyles, setProducerStyles] = useState<StylePresetInfo[]>([]);
+  const [separations, setSeparations] = useState<StemSeparation[]>([]);
+
   const selectedTrack = tracks.find((t) => t.id === selectedTrackId) ?? null;
   const activeBpm = selectedTrack
     ? bpmByTrack[selectedTrack.id] ?? selectedTrack.detectedBpm
@@ -80,16 +88,33 @@ export function App() {
     setCustomPresets(list);
   }, []);
 
+  const refreshProducerCapabilities = useCallback(async (probeAcestep = false) => {
+    const caps = await studioClient.getProducerCapabilities(probeAcestep);
+    setGpuCapabilities(caps);
+  }, []);
+
   useEffect(() => {
     let active = true;
     async function bootstrap() {
       try {
-        const [healthData, capsData, trackList, presetList, jobList] = await Promise.all([
+        const [
+          healthData,
+          capsData,
+          trackList,
+          presetList,
+          jobList,
+          gpuCaps,
+          styleList,
+          sepList,
+        ] = await Promise.all([
           studioClient.getHealth(),
           studioClient.getCapabilities(),
           studioClient.listTracks(),
           studioClient.listCustomPresets(),
           studioClient.listJobs(),
+          studioClient.getProducerCapabilities().catch(() => null),
+          studioClient.listProducerStyles().catch(() => [] as StylePresetInfo[]),
+          studioClient.listSeparations().catch(() => [] as StemSeparation[]),
         ]);
         if (!active) return;
         setHealth(healthData);
@@ -98,6 +123,9 @@ export function App() {
         setSelectedTrackId(trackList[0]?.id ?? null);
         setCustomPresets(presetList);
         setJobs(jobList);
+        setGpuCapabilities(gpuCaps);
+        setProducerStyles(styleList);
+        setSeparations(sepList);
         setConnectionError(null);
       } catch (err) {
         if (!active) return;
@@ -357,6 +385,7 @@ export function App() {
         onSelectTab={setActiveTab}
         health={health}
         capabilities={capabilities}
+        gpuCapabilities={gpuCapabilities}
         connectionError={connectionError}
         activeJobsCount={activeJobsCount}
         customPresetsCount={customPresets.length}
@@ -404,6 +433,24 @@ export function App() {
             latestTrackJob={latestTrackJob}
             getTrackAudioUrl={(id) => studioClient.getTrackAudioUrl(id)}
             getJobAudioUrl={(id, download) => studioClient.getJobAudioUrl(id, download)}
+          />
+        )}
+
+        {activeTab === 'producer' && (
+          <ProducerModePanel
+            tracks={tracks}
+            selectedTrackId={selectedTrackId}
+            gpuCapabilities={gpuCapabilities}
+            styles={producerStyles}
+            separations={separations}
+            onRefreshCapabilities={refreshProducerCapabilities}
+            onSeparated={(created) =>
+              setSeparations((prev) => [
+                created,
+                ...prev.filter((item) => item.separationId !== created.separationId),
+              ])
+            }
+            onRefreshJobs={refreshJobs}
           />
         )}
 

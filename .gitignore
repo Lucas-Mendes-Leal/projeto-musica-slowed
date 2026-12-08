@@ -49,6 +49,7 @@ build/
 *.jks
 release/
 coverage/
+*.exe
 
 # Android APK e assets gerados no build
 apps/android/.gradle/

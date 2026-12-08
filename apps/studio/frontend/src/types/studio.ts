@@ -5,14 +5,18 @@ import type {
   CustomPreset,
   PresetExportEnvelope,
   PresetId,
+  ReverbRoomType,
 } from '@slowcore/audio-presets';
 
-export type StudioTabId = 'studio' | 'batch' | 'video' | 'presets';
+export type StudioTabId = 'studio' | 'producer' | 'batch' | 'video' | 'presets';
 export type JobMode = 'auto' | 'manual';
 export type OutputFormat = 'wav' | 'flac' | 'mp3';
 export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
 export type WaveStyle = 'cline' | 'line' | 'p2p' | 'point';
 export type CoverSourceKind = 'uploaded' | 'embedded' | 'fallback';
+export type DemucsModelName = 'htdemucs' | 'htdemucs_ft' | 'htdemucs_6s';
+export type StyleCategory = 'produtor' | 'acustico' | 'eletronico' | 'urbano' | 'atmosferico';
+export type StyleEngine = 'stem-remix' | 'musicgen-melody' | 'acestep-local';
 
 export interface HealthResponse {
   status: 'ok';
@@ -154,6 +158,104 @@ export interface VideoExportResponse {
   fileSizeBytes: number;
   usedCoverSource: CoverSourceKind;
   youtubeCopy: VideoCopyResponse;
+}
+
+export interface GpuCapabilities {
+  torchAvailable: boolean;
+  cudaAvailable: boolean;
+  cudaVersion: string | null;
+  deviceName: string | null;
+  vramTotalMb: number | null;
+  vramFreeMb: number | null;
+  demucsAvailable: boolean;
+  musicgenAvailable: boolean;
+  acestepAvailable: boolean;
+  recommendedDevice: 'cuda' | 'cpu';
+  supportedModels: DemucsModelName[];
+}
+
+export interface StylePresetInfo {
+  id: string;
+  name: string;
+  category: StyleCategory;
+  subtitle: string;
+  description: string;
+  instrumentsSummary: string;
+  recommendedEngine: StyleEngine;
+  defaultSpeed: number;
+  promptTemplate: string;
+  suggestedBpmHint: string;
+}
+
+export interface StemFileInfo {
+  stemName: string;
+  label: string;
+  filename: string;
+  filePath: string;
+  downloadUrl: string;
+  previewUrl: string;
+}
+
+export interface StemSeparation {
+  separationId: string;
+  trackId: string | null;
+  title: string;
+  artist: string | null;
+  modelName: DemucsModelName;
+  sampleRate: number;
+  durationSeconds: number;
+  deviceUsed: string;
+  elapsedSeconds: number;
+  peakVramMb: number | null;
+  stems: StemFileInfo[];
+  createdAt: string;
+}
+
+export interface StemChannelSettings {
+  gainDb: number;
+  mute: boolean;
+  solo: boolean;
+  reverbRoom: ReverbRoomType;
+  reverbWet: number;
+  lowPassHz: number;
+  highPassHz: number;
+  saturation: number;
+  stereoWidth: number;
+}
+
+export interface ProducerRenderResponse {
+  outputPath: string;
+  outputFilename: string;
+  outputFormat: OutputFormat;
+  previewUrl: string;
+  downloadUrl: string;
+  jobId: string | null;
+  durationSeconds: number;
+  outputLufs: number | null;
+  outputPeak: number;
+  clipped: boolean;
+  elapsedSeconds: number;
+}
+
+export interface StyleTransferResponse {
+  styleId: string;
+  styleName: string;
+  engineUsed: StyleEngine;
+  promptUsed: string;
+  separationId: string;
+  outputPath: string;
+  outputFilename: string;
+  outputFormat: OutputFormat;
+  previewUrl: string;
+  downloadUrl: string;
+  jobId: string | null;
+  durationSeconds: number;
+  outputLufs: number | null;
+  outputPeak: number;
+  clipped: boolean;
+  deviceUsed: string;
+  elapsedSeconds: number;
+  peakVramMb: number | null;
 }
 
 export type OfficialPresetItem = AudioPresetDefinition;
