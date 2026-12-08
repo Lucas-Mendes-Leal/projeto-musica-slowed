@@ -4,6 +4,16 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [Unreleased]
+
+### Adicionado & Corrigido (Pós-`v0.4.0-gpu`)
+- **Modo Compatibilidade (Beta — Chrome/Edge Desktop):** suporte experimental sob demanda por clique manual usando `chrome.tabCapture` + *Offscreen Document* MV3 (`apps/extension/src/offscreen/`) e gancho pontual `playbackRate` / `preservesPitch` no mundo `MAIN` (`apps/extension/src/compat/`), liberando *Slowed + Reverb* / *Nightcore* e efeitos de ambiente/EQ em sites com Widevine L3 (ex.: Spotify Web, Deezer) e players bloqueados por CORS, sem quebrar DRM. O pacote `.xpi` do Firefox Android remove `tabCapture` e `offscreen` automaticamente.
+- **Liberação do `2x` nativo:** `MediaController` não interfere em `playbackRate` quando o SlowCore está desligado, em `Normal`, em anúncios ou em presets `1.00x` com tom preservado (`Bass Boosted`, `8D Audio`, etc.), permitindo acelerar vídeos livremente no YouTube.
+- **UX de Presets Personalizados:** adição do card **`Personalizado`**, categorias para presets salvos (`Slowed`, `Acelerados`, `Ambiente`), indicador **`Ativo`** e edição direta via botão **`Alterar`** (Extensão, Arquivo Local e Estúdio Web).
+- **Documentação do Caminho C Android (Fase 5):** plano técnico completo sem root detalhando *Compartilhar → SlowCore*, expansão de players/controles de tela bloqueada e *Bolha Flutuante* estilo Auto Clicker com `AudioEffect` nativo em [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md).
+
+---
+
 ## [v0.4.0-gpu] — Fase 4: IA Local na RTX 3060, Players Web & Polimento de Portfólio
 
 ### Adicionado

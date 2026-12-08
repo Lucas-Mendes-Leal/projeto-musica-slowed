@@ -131,3 +131,24 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ### Etapa 4.3 — Polimento Final de Portfólio
 - [x] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores ([`CONTRIBUTING.md`](../CONTRIBUTING.md) e [`CHANGELOG.md`](../CHANGELOG.md)).
 - [x] Fechar release `v0.4.0-gpu`.
+
+---
+
+## Entregas Pós-v0.4.0 — Qualidade, UX e Compatibilidade Desktop
+- [x] Liberar velocidade nativa (`2x`) em `Normal` / desligado e presets `1.00x` com tom preservado; adicionar card `Personalizado`, categorias (`Slowed` / `Acelerados` / `Ambiente`), selo `Ativo` e edição in-place (`Alterar`) em Extensão e Estúdio Local (`99b5a83`).
+- [x] Adicionar **Modo Compatibilidade (Beta — Chrome/Edge Desktop)** sob demanda por clique manual combinando `chrome.tabCapture` + *Offscreen Document* MV3 (`src/offscreen/`) + gancho pontual de `playbackRate`/`preservesPitch` no mundo `MAIN` (`src/compat/`), com remoção automática das permissões no pacote `.xpi` do Firefox Android (`e3971d7`).
+
+---
+
+## Fase 5 — Evolução Android (Caminho C, 100% Sem Root)
+> Especificação e contrato detalhado por micro-etapa em [`docs/plano-android-v2-5.md`](plano-android-v2-5.md).
+
+### Etapa 5A — SlowCore Android Super-Player (*Slowed + Reverb* e *Nightcore* reais)
+- [ ] **Etapa 5A.1:** Atalho **Compartilhar → SlowCore Studio** (`ACTION_SEND`) com `SharedUrlParser.kt` + testes unitários JUnit, abrindo YouTube Mobile, YouTube Music, SoundCloud e Bandcamp em 1 toque (e aviso transparente para domínios DRM).
+- [ ] **Etapa 5A.2:** Expandir players no APK (SoundCloud, Bandcamp e URL HTML5 aberta em `slowcore-inject.js` + `MainActivity`) e adicionar controles **Play / Pause / Parar** na notificação e tela bloqueada via `MediaSessionCompat`.
+- [ ] **Etapa 5A.3:** Fila/playlist contínua de múltiplos arquivos locais offline em `LocalStudioApp.tsx` e acesso a presets salvos personalizados na gaveta lateral mobile (`floatingOverlay.ts`).
+
+### Etapa 5B — Bolha Flutuante estilo *Auto Clicker* + `AudioEffect` Nativo Global
+- [ ] **Etapa 5B.1:** Motor `AudioEffect` nativo (`AudioEffectEngine.kt` com `DynamicsProcessing` / fallback `Equalizer` + `BassBoost` + `EnvironmentalReverb`/`PresetReverb`), mapeamento de presets testado em JUnit e monitor de sessões sem root em 3 camadas (`AudioSessionMonitor.kt`).
+- [ ] **Etapa 5B.2:** Serviço da Bolha Flutuante (`FloatingBubbleService.kt`) sob demanda via `SYSTEM_ALERT_WINDOW` com `foregroundServiceType` compatível com Android 14/15 (`targetSdk = 35`) e aviso claro sobre limites de velocidade em apps externos.
+- [ ] **Etapa 5B.3:** Ativar `:app:testDebugUnitTest` no CI `.github/workflows/android-apk.yml`, atualizar `README.md` / `CHANGELOG.md`, salvar ADR no `ai-memory` e avaliar tags `v0.5.0-android` / `v0.6.0-android-overlay`.

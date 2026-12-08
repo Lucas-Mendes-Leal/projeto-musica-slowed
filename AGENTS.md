@@ -10,8 +10,8 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 ---
 
 ## Retomada de contexto em nova sessão
-1. Ler [`docs/processo.md`](docs/processo.md), [`docs/spec.md`](docs/spec.md), [`docs/arquitetura-v1.md`](docs/arquitetura-v1.md) e [`docs/plano.md`](docs/plano.md).
-2. Consultar o `ai-memory` passando **sempre** `workspace = "default"` e `project = "projeto-musica-slowed"` (nunca depender de projeto implícito).
+1. Ler [`docs/processo.md`](docs/processo.md), [`docs/spec.md`](docs/spec.md), [`docs/arquitetura-v1.md`](docs/arquitetura-v1.md), [`docs/plano.md`](docs/plano.md), [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) e (para trabalho no app móvel) [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md).
+2. Consultar o `ai-memory` passando **sempre** `workspace = "default"` e `project = "projeto-musica-slowed"` (nunca depender de projeto implícito), checando se há handoff pendente (`memory_handoff_list` / `memory_handoff_accept`) e decisões recentes (`memory_recent`).
 3. Não criar `memoria.md` nem `handoff.md`; persistir histórico, decisões e passagem de bastão no `ai-memory` e no Git.
 
 ---
@@ -25,7 +25,7 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 - **Qualidade de áudio e proteção auditiva:** toda cadeia de áudio deve incluir proteção contra distorção e estouro de volume (*limiter* / normalização); no modo Automático, respeitar limites seguros de velocidade e tom conforme o ritmo (*BPM*) e aplicar filtro suave anti-chiado no *Nightcore*.
 - **Fonte única de presets:** o catálogo de presets e as fórmulas do modo Automático ficam centralizados em `packages/audio-presets/` e são compartilhados entre a Extensão Desktop (V1), o pacote Mobile/PWA (V2) e o Estúdio Local (V3).
 - **Português simples:** responder ao usuário e redigir rótulos de interface em português claro; quando um termo técnico de áudio for necessário, explicar brevemente.
-- **Privacidade e higiene de repositório público:** nunca commitar arquivos de áudio ou vídeo pessoais (`*.mp3`, `*.wav`, `*.flac`, `*.mp4`, etc.), bancos SQLite locais (`data/`), `.env`, contatos pessoais (e-mail, telefone) ou caminhos absolutos contendo nome de usuário do Windows (usar `%LOCALAPPDATA%` ou caminhos relativos).
+- **Privacidade e higiene de repositório público:** nunca commitar arquivos de áudio ou vídeo pessoais (`*.mp3`, `*.wav`, `*.flac`, `*.mp4`, etc.), bancos SQLite locais (`data/`), `.env`, contatos pessoais (e-mail, telefone), scripts locais de auditoria com nomes de faixas comerciais (ex.: `apps/studio/backend/scripts/audio_qa_audit.py`, mantido intencionalmente não rastreado) ou caminhos absolutos contendo nome de usuário do Windows (usar `%LOCALAPPDATA%` ou caminhos relativos).
 
 ---
 
@@ -41,17 +41,18 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 ---
 
 ## Estrutura de pastas
-- `docs/`: especificação ([`spec.md`](docs/spec.md)), arquitetura técnica ([`arquitetura-v1.md`](docs/arquitetura-v1.md)), plano por micro-etapas ([`plano.md`](docs/plano.md)), processo de trabalho e testes ([`processo.md`](docs/processo.md)), diretrizes visuais ([`design.md`](docs/design.md)) e ADRs em [`docs/decisoes/`](docs/decisoes/).
-- `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (a partir da Etapa 1.1).
-- `apps/extension/`: código-fonte da Extensão Desktop/Mobile MV3 + aba Arquivo Local / PWA (a partir da Etapa 1.1).
-- `apps/studio/`: código-fonte do Estúdio Web Local — backend Python e frontend React (a partir da Fase 3).
+- `docs/`: especificação ([`spec.md`](docs/spec.md)), arquitetura técnica ([`arquitetura-v1.md`](docs/arquitetura-v1.md)), plano por micro-etapas ([`plano.md`](docs/plano.md)), plano Android Caminho C ([`plano-android-v2-5.md`](docs/plano-android-v2-5.md)), players web/DRM ([`players-web-e-drm.md`](docs/players-web-e-drm.md)), processo de trabalho e testes ([`processo.md`](docs/processo.md)), diretrizes visuais ([`design.md`](docs/design.md)) e ADRs em [`docs/decisoes/`](docs/decisoes/).
+- `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (fonte única entre Extensão, Mobile e Estúdio).
+- `apps/extension/`: código-fonte da Extensão Desktop/Mobile MV3 + aba Arquivo Local + Modo Compatibilidade `tabCapture`/Offscreen (`src/offscreen/`, `src/compat/`) + empacotamento `.crx`/`.xpi` + ponte WebView (`src/android/`).
+- `apps/android/`: aplicativo Android nativo em Kotlin (`MainActivity`, `MediaPlaybackService`, `LocalWavSaver`), compilado localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml).
+- `apps/studio/`: código-fonte do Estúdio Web Local — backend Python e frontend React (V3/V4).
 - `data/`: banco SQLite local, logs e cache temporário (100% ignorado no Git).
 
 ---
 
 ## Fluxo de trabalho
-- Avançar uma micro-etapa por vez conforme `docs/plano.md` e `docs/processo.md`.
-- Rodar os testes automatizados (`Vitest` + `tsc` na V1/V2; `pytest` + `ruff` na V3) e a checagem de privacidade/higiene antes de concluir qualquer entrega.
+- Avançar uma micro-etapa por vez conforme `docs/plano.md`, `docs/plano-android-v2-5.md` e `docs/processo.md`.
+- Rodar os testes automatizados (`npm run check`, `npm run package:mobile` e `npm run build:android-assets` na raiz; `pytest` + `ruff` em `apps/studio/backend`) e a checagem de privacidade/higiene antes de concluir qualquer entrega.
 - Usar **Conventional Commits** (`feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `style`, `perf`).
 - **Política de commit e push:** o **Antigravity** (coordenador) tem autorização do usuário para executar `git commit` e `git push origin main` ao concluir cada micro-etapa com testes verdes e privacidade/higiene conferida; o **GitHub Copilot CLI** permanece bloqueado para `git push` e o **Claude** só faz commit/push se autorizado na conversa atual (ver [`docs/decisoes/003-testes-commits-e-qualidade.md`](docs/decisoes/003-testes-commits-e-qualidade.md)).
 - Caminho canônico fora do OneDrive: `C:\projetos\projeto-musica-slowed`.

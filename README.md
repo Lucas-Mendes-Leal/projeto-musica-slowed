@@ -86,7 +86,7 @@ npm run build
 4. Selecione a pasta **`apps/extension/dist`** dentro do repositório.
 
 ### 3. Como usar no dia a dia
-- **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **13 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**) — veja detalhes e limites de DRM em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
+- **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **13 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**). Em sites com Widevine por software no Chrome/Edge para PC (ou sites com bloqueio CORS), há ainda o botão opcional **Ativar Modo Compatibilidade (Beta)** sob demanda — veja detalhes e limitações em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
   - **Atalhos padrão:** `Alt+Shift+S` liga/desliga o efeito; `Alt+Shift+N` alterna rápido entre *Slowed + Reverb* e *Nightcore* (você pode personalizar em `chrome://extensions/shortcuts`).
 - **Aba Arquivo Local (offline):** clique em **Arquivo local** no popup, arraste um áudio `.mp3`, `.wav` ou `.flac` do seu computador, ajuste o BPM (ou use `÷2`/`×2`), compare **A/B (Original vs. Com efeito)** e clique em **Baixar versão pronta (.WAV)**.
 - **Atualizar após editar o código:** execute `npm run build` novamente e clique no ícone **Recarregar (`↻`)** no card da extensão em `chrome://extensions`.
@@ -176,7 +176,7 @@ Consulte o guia completo dos estilos em [`docs/troca-de-estilo-gpu.md`](docs/tro
 2. **Repositório seguro e dentro da lei:**
    - O projeto **não** inclui burla de DRM (como *Widevine* no Spotify Web) nem ferramentas de download para extrair áudio protegido de terceiros.
    - A extensão opera exclusivamente sobre APIs padrão do navegador em players compatíveis; o Estúdio trabalha apenas com arquivos locais fornecidos pelo usuário.
-   - **Nota sobre o Spotify e outros serviços com DRM:** serviços protegidos por DRM (*Encrypted Media Extensions*, como Spotify Web, Apple Music, TIDAL e Deezer) impedem extensões comuns de interceptar áudio sem violar proteções. No app Desktop do Windows, mesmo capturando a saída de áudio, é fisicamente impossível acelerar uma faixa ao vivo (*Nightcore*) porque os pedaços futuros ainda não tocaram. Por isso, a extensão detecta e respeita esses domínios sem tentar contornar DRM (detalhes completos em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md)).
+   - **Nota sobre o Spotify e outros serviços com DRM:** serviços protegidos por DRM (*Encrypted Media Extensions*, como Spotify Web, Apple Music, TIDAL e Deezer) impedem leitura direta via `Web Audio API`. A extensão nunca quebra nem descriptografa DRM; no Chrome e Edge para computador, oferece opcionalmente o **Modo Compatibilidade (Beta)** ativado por clique manual (`chrome.tabCapture` + alteração padrão de `playbackRate` quando o player permite), cujos limites no PC e no Android estão documentados em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) e [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md).
 3. **Preservação da qualidade:** toda cadeia de áudio conta com *limiter* para evitar clipping e ajustes calibrados pelo ritmo da música.
 
 ---
@@ -206,17 +206,18 @@ projeto-musica-slowed/
 │   ├── spec.md                # Especificação completa (V1–V4) e glossário
 │   ├── arquitetura-v1.md      # Arquitetura técnica da Extensão V1/V2 e ponte com a V3
 │   ├── plano.md               # Checklist detalhado por micro-etapas
+│   ├── plano-android-v2-5.md  # Plano Fase 5 Android (Caminho C sem root: Compartilhar + Bolha)
 │   ├── processo.md            # Processo de trabalho, testes e higiene de repositório
 │   ├── design.md              # Diretrizes visuais, layout do popup, mobile e telas
-│   ├── players-web-e-drm.md   # Suporte a SoundCloud/Bandcamp/HTML5 e limites técnicos de DRM
+│   ├── players-web-e-drm.md   # Suporte a SoundCloud/Bandcamp/HTML5, tabCapture Beta e DRM
 │   ├── troca-de-estilo-gpu.md # Pesquisa e guia de estilos offline com Demucs e ACE-Step 1.5
 │   ├── benchmark-rtx3060.md   # Medições reais de tempo, VRAM e qualidade na RTX 3060
 │   └── decisoes/              # ADRs (Decisões Arquiteturais)
 ├── packages/
 │   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
 ├── apps/
-│   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local
-│   ├── android/               # [V2] App Android APK em Kotlin (Arquivo Local + WebView YouTube)
+│   ├── extension/             # [V1/V2] Extensão MV3 + Arquivo Local + Modo Compatibilidade Desktop
+│   ├── android/               # [V2/V5] App Android APK em Kotlin (Arquivo Local + WebView Players)
 │   └── studio/
 │       ├── backend/           # [V3/V4] API FastAPI + SQLite + DSP + Modo Produtor GPU (Demucs/IA)
 │       ├── frontend/          # [V3/V4] Interface React + Tailwind (Estúdio, Produtor GPU, Lote, Vídeo, Presets)
@@ -234,6 +235,7 @@ projeto-musica-slowed/
 - [Especificação e Glossário (`docs/spec.md`)](docs/spec.md)
 - [Arquitetura Técnica da V1 (`docs/arquitetura-v1.md`)](docs/arquitetura-v1.md)
 - [Plano de Execução (`docs/plano.md`)](docs/plano.md)
+- [Plano Android — Caminho C Sem Root (`docs/plano-android-v2-5.md`)](docs/plano-android-v2-5.md)
 - [Processo de Trabalho e Testes (`docs/processo.md`)](docs/processo.md)
 - [Design e Wireframes (`docs/design.md`)](docs/design.md)
 - [Players Web Opcionais e Limites de DRM (`docs/players-web-e-drm.md`)](docs/players-web-e-drm.md)
