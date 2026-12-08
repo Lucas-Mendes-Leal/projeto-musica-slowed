@@ -1,5 +1,10 @@
 import type { AudioSettings } from '@slowcore/audio-presets';
-import { detectSupportedPlatform } from '../content/youtubeObserver.js';
+import {
+  detectBuiltInPlatform,
+  detectDrmRestrictedSite,
+  getSitePermissionRequest,
+  type DrmRestrictedInfo,
+} from '../shared/siteSupport.js';
 import {
   COMMAND_CYCLE_QUICK_PRESET,
   COMMAND_TOGGLE_EFFECT,
@@ -7,6 +12,7 @@ import {
   type BackgroundResponse,
   type ContentMessage,
   type ExtensionStorageState,
+  type OptionalSiteStatus,
   type TabMediaStatus,
 } from '../shared/messages.js';
 import {
@@ -25,9 +31,21 @@ export interface BackgroundControllerDeps {
   getActiveTab(): Promise<ActiveTabInfo | null>;
   sendToTab<T>(tabId: number, message: ContentMessage): Promise<T | null>;
   openLocalStudio?(): Promise<void> | void;
+  hasOriginPermission?(origins: readonly string[]): Promise<boolean>;
+  ensureContentScriptInjected?(tabId: number): Promise<boolean>;
+  syncOptionalSiteScripts?(): Promise<void>;
 }
 
-function createUnsupportedTabStatus(settings: AudioSettings): TabMediaStatus {
+interface UnsupportedStatusExtras {
+  readonly tabUrl?: string | null;
+  readonly drmRestricted?: DrmRestrictedInfo | null;
+  readonly optionalSite?: OptionalSiteStatus | null;
+}
+
+function createUnsupportedTabStatus(
+  settings: AudioSettings,
+  extras: UnsupportedStatusExtras = {},
+): TabMediaStatus {
   return {
     supported: false,
     platform: null,
@@ -38,6 +56,9 @@ function createUnsupportedTabStatus(settings: AudioSettings): TabMediaStatus {
     audioContextState: 'uninitialized',
     rememberedForVideo: false,
     settings,
+    tabUrl: extras.tabUrl ?? null,
+    drmRestricted: extras.drmRestricted ?? null,
+    optionalSite: extras.optionalSite ?? null,
   };
 }
 
@@ -54,11 +75,78 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
       };
     }
 
-    if (activeTab.url !== undefined && detectSupportedPlatform(activeTab.url) === null) {
-      return {
-        tabId: null,
-        tabStatus: createUnsupportedTabStatus(state.activeSettings),
-      };
+    const tabUrl = activeTab.url;
+    if (tabUrl !== undefined) {
+      const drmRestricted = detectDrmRestrictedSite(tabUrl);
+      if (drmRestricted !== null) {
+        return {
+          tabId: null,
+          tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+            tabUrl,
+            drmRestricted,
+          }),
+        };
+      }
+
+      const builtinPlatform = detectBuiltInPlatform(tabUrl);
+      if (builtinPlatform === null) {
+        const permissionReq = getSitePermissionRequest(tabUrl);
+        if (permissionReq === null) {
+          return {
+            tabId: null,
+            tabStatus: createUnsupportedTabStatus(state.activeSettings, { tabUrl }),
+          };
+        }
+
+        const granted = deps.hasOriginPermission
+          ? await deps.hasOriginPermission(permissionReq.origins)
+          : false;
+        const optionalSite: OptionalSiteStatus = {
+          ...permissionReq,
+          granted,
+        };
+
+        if (!granted) {
+          return {
+            tabId: null,
+            tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+              tabUrl,
+              optionalSite,
+            }),
+          };
+        }
+
+        let status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
+          type: 'GET_TAB_STATUS',
+        });
+        if (!status && deps.ensureContentScriptInjected) {
+          const injected = await deps.ensureContentScriptInjected(activeTab.id);
+          if (injected) {
+            status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
+              type: 'GET_TAB_STATUS',
+            });
+          }
+        }
+
+        if (!status || !status.supported) {
+          return {
+            tabId: null,
+            tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+              tabUrl,
+              optionalSite,
+            }),
+          };
+        }
+
+        return {
+          tabId: activeTab.id,
+          tabStatus: {
+            ...status,
+            tabUrl,
+            optionalSite,
+          },
+        };
+      }
     }
 
     const status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
@@ -68,13 +156,18 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
     if (!status || !status.supported) {
       return {
         tabId: null,
-        tabStatus: createUnsupportedTabStatus(state.activeSettings),
+        tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+          tabUrl: tabUrl ?? null,
+        }),
       };
     }
 
     return {
       tabId: activeTab.id,
-      tabStatus: status,
+      tabStatus: {
+        ...status,
+        tabUrl: tabUrl ?? null,
+      },
     };
   }
 
@@ -262,6 +355,24 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
 
         case 'RESOLVE_VIDEO_SETTINGS': {
           return await deps.repository.resolveSettingsForVideo(message.videoKey);
+        }
+
+        case 'ACTIVATE_OPTIONAL_SITE': {
+          await deps.syncOptionalSiteScripts?.();
+          const activeTab = await deps.getActiveTab();
+          if (activeTab?.id !== undefined && deps.ensureContentScriptInjected) {
+            await deps.ensureContentScriptInjected(activeTab.id);
+          }
+          const state = await deps.repository.loadState();
+          const { tabStatus } = await inspectSupportedActiveTab(state);
+          return { state, tabStatus };
+        }
+
+        case 'SYNC_OPTIONAL_SITES': {
+          await deps.syncOptionalSiteScripts?.();
+          const state = await deps.repository.loadState();
+          const { tabStatus } = await inspectSupportedActiveTab(state);
+          return { state, tabStatus };
         }
 
         case 'OPEN_LOCAL_STUDIO': {

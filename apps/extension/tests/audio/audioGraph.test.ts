@@ -290,8 +290,21 @@ describe('AudioGraphController', () => {
 
     const biquads = mock.createdNodes.filter((n) => n.kind === 'biquad');
     const highPass = biquads.find((n) => n.type === 'highpass')!;
+    const reverbHighPasses = biquads.filter(
+      (n) =>
+        n.type === 'highpass' &&
+        n.frequency?.value === EQ_FREQUENCIES.reverbHighPassHz,
+    );
+    const wetGain = mock.createdNodes.find(
+      (n) => n.kind === 'gain' && n.connections.some((c) => reverbHighPasses.includes(c as typeof n)),
+    );
+    const convolver = mock.createdNodes.find((n) => n.kind === 'convolver')!;
     const lowPass = biquads.find((n) => n.type === 'lowpass')!;
     expect(highPass.frequency?.value).toBe(120);
+    expect(reverbHighPasses).toHaveLength(2);
+    expect(wetGain).toBeDefined();
+    expect(reverbHighPasses[0]?.connections).toContain(reverbHighPasses[1]);
+    expect(reverbHighPasses[1]?.connections).toContain(convolver);
     expect(lowPass.Q?.value).toBe(EQ_FREQUENCIES.lowPassQ);
 
     controller.applySettings(getPresetById('underwater').settings);

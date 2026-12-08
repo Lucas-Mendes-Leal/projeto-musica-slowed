@@ -11,6 +11,36 @@ export interface MessageSenderInfo {
   };
 }
 
+export interface WebExtensionPermissionsApi {
+  contains(permissions: { readonly origins?: readonly string[] }): Promise<boolean>;
+  request(permissions: { readonly origins: readonly string[] }): Promise<boolean>;
+  remove(permissions: { readonly origins: readonly string[] }): Promise<boolean>;
+  getAll(): Promise<{
+    readonly origins?: string[];
+    readonly permissions?: string[];
+  }>;
+}
+
+export interface WebExtensionScriptingApi {
+  executeScript(injection: {
+    readonly target: { readonly tabId: number };
+    readonly files: readonly string[];
+  }): Promise<unknown>;
+  registerContentScripts?(
+    scripts: ReadonlyArray<{
+      readonly id: string;
+      readonly matches: readonly string[];
+      readonly js: readonly string[];
+      readonly runAt?: 'document_start' | 'document_end' | 'document_idle';
+      readonly persistAcrossSessions?: boolean;
+    }>,
+  ): Promise<void>;
+  unregisterContentScripts?(filter?: { readonly ids?: readonly string[] }): Promise<void>;
+  getRegisteredContentScripts?(
+    filter?: { readonly ids?: readonly string[] },
+  ): Promise<ReadonlyArray<{ readonly id: string }>>;
+}
+
 export interface WebExtensionApiLike {
   readonly storage: {
     readonly local: StorageAreaLike;
@@ -25,6 +55,11 @@ export interface WebExtensionApiLike {
   };
   readonly runtime: {
     getURL(path: string): string;
+    getManifest?(): {
+      readonly content_scripts?: ReadonlyArray<{
+        readonly js?: readonly string[];
+      }>;
+    };
     sendMessage<T = unknown>(message: unknown): Promise<T>;
     readonly onMessage: {
       addListener<M = unknown>(
@@ -36,6 +71,8 @@ export interface WebExtensionApiLike {
       ): void;
     };
   };
+  readonly permissions?: WebExtensionPermissionsApi;
+  readonly scripting?: WebExtensionScriptingApi;
   readonly commands?: {
     readonly onCommand?: {
       addListener(callback: (command: string) => void): void;

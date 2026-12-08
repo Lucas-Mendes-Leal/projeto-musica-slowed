@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { getPresetById, type AudioSettings } from '@slowcore/audio-presets';
+import {
+  getPresetById,
+  type AudioSettings,
+  type SpectralProfile,
+} from '@slowcore/audio-presets';
 import type { PopupBridge } from '../../src/popup/api';
 import type {
   LocalPlayerController,
@@ -90,7 +94,11 @@ function createMockPlayer() {
   };
 }
 
-function createMockAdapter(options?: { failDecode?: boolean; detectedBpm?: number | null }) {
+function createMockAdapter(options?: {
+  failDecode?: boolean;
+  detectedBpm?: number | null;
+  spectralProfile?: SpectralProfile | null;
+}) {
   const fakeBuffer = createFakeAudioBuffer(180);
   const mockPlayer = createMockPlayer();
   const exportWav = vi.fn(async (_buffer: AudioBuffer, _settings: AudioSettings) => ({
@@ -112,6 +120,7 @@ function createMockAdapter(options?: { failDecode?: boolean; detectedBpm?: numbe
       bpm: options?.detectedBpm === undefined ? 128 : options.detectedBpm,
       confidence: 0.9,
     })),
+    analyzeSpectral: vi.fn(() => options?.spectralProfile ?? null),
     extractWaveform: vi.fn(() => new Array<number>(100).fill(0.6)),
     exportWav,
     downloadWav,
@@ -297,5 +306,26 @@ describe('LocalStudioApp', () => {
     expect(mockPlayer.seek).toHaveBeenNthCalledWith(1, 5);
     expect(mockPlayer.seek).toHaveBeenNthCalledWith(2, 180);
     expect(mockPlayer.seek).toHaveBeenNthCalledWith(3, 0);
+  });
+
+  it('adapta recomendacao automatica com analise espectral do arquivo local', async () => {
+    const { adapter } = createMockAdapter({
+      detectedBpm: 110,
+      spectralProfile: {
+        subBassPct: 64,
+        muddinessPct: 14,
+        sibilancePct: 0.3,
+        brightnessHz: 1700,
+      },
+    });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    const fileInput = screen.getByLabelText(/Selecionar arquivo de áudio local/i);
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['dummy'], 'phonk-pesado.mp3', { type: 'audio/mpeg' })] },
+    });
+
+    await screen.findByText('phonk-pesado.mp3');
+    expect(screen.getByText(/Subgrave intenso contido para evitar saturação/i)).toBeInTheDocument();
   });
 });

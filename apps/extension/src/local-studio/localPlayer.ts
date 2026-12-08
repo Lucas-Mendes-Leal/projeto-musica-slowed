@@ -1,7 +1,16 @@
-import { getPresetById, type AudioSettings } from '@slowcore/audio-presets';
+import {
+  getPresetById,
+  type AudioSettings,
+  type SpectralProfile,
+} from '@slowcore/audio-presets';
 import { saveWavWithFallback } from '../android/androidBridge.js';
 import { AudioGraphController, computeGraphParameters } from '../audio/audioGraph.js';
-import { estimateBpmFromBuffer, extractWaveformPeaks, type BpmEstimateResult } from '../audio/bpmEstimator.js';
+import {
+  analyzeSpectralProfileFromBuffer,
+  estimateBpmFromBuffer,
+  extractWaveformPeaks,
+  type BpmEstimateResult,
+} from '../audio/bpmEstimator.js';
 import { renderAudioOffline } from '../audio/offlineRenderer.js';
 import type { AudioBufferLike } from '../audio/wavEncoder.js';
 
@@ -35,6 +44,7 @@ export interface LocalExportResult {
 export interface LocalStudioAudioAdapter {
   decodeAudioFile(file: File): Promise<AudioBuffer>;
   estimateBpm(buffer: AudioBufferLike): BpmEstimateResult;
+  analyzeSpectral?(buffer: AudioBufferLike): SpectralProfile | null;
   extractWaveform(buffer: AudioBufferLike, buckets?: number): number[];
   exportWav(buffer: AudioBuffer, settings: AudioSettings): Promise<LocalExportResult>;
   downloadWav(wavBuffer: ArrayBuffer, filename: string): void;
@@ -310,6 +320,9 @@ export function createBrowserLocalStudioAdapter(): LocalStudioAudioAdapter {
     },
     estimateBpm(buffer: AudioBufferLike): BpmEstimateResult {
       return estimateBpmFromBuffer(buffer);
+    },
+    analyzeSpectral(buffer: AudioBufferLike): SpectralProfile | null {
+      return analyzeSpectralProfileFromBuffer(buffer);
     },
     extractWaveform(buffer: AudioBufferLike, buckets = 120): number[] {
       return extractWaveformPeaks(buffer, buckets);

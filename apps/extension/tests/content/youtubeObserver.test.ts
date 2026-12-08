@@ -5,12 +5,13 @@ import {
   cleanTrackTitle,
   detectSupportedPlatform,
   extractYouTubeVideoId,
+  findPrimaryMediaElement,
   findPrimaryVideoElement,
   isYouTubeAdPlaying,
 } from '../../src/content/youtubeObserver.js';
 
 describe('youtubeObserver helpers', () => {
-  it('detecta plataforma suportada (incluindo m.youtube.com) e rejeita outros sites', () => {
+  it('detecta plataforma suportada (YouTube, SoundCloud, Bandcamp) e rejeita DRM/outros sites', () => {
     expect(detectSupportedPlatform('https://www.youtube.com/watch?v=abc')).toBe(
       'youtube',
     );
@@ -20,6 +21,12 @@ describe('youtubeObserver helpers', () => {
     );
     expect(detectSupportedPlatform('https://music.youtube.com/watch?v=123')).toBe(
       'youtube-music',
+    );
+    expect(detectSupportedPlatform('https://soundcloud.com/artista/faixa')).toBe(
+      'soundcloud',
+    );
+    expect(detectSupportedPlatform('https://artista.bandcamp.com/track/demo')).toBe(
+      'bandcamp',
     );
     expect(detectSupportedPlatform('https://open.spotify.com/track/123')).toBeNull();
     expect(detectSupportedPlatform('https://www.google.com/')).toBeNull();
@@ -125,7 +132,7 @@ describe('YouTubeSessionObserver', () => {
       ),
     } as unknown as Document;
 
-    const videos: Array<HTMLVideoElement | null> = [];
+    const videos: Array<HTMLMediaElement | null> = [];
     const observer = new YouTubeSessionObserver({
       doc: fakeDoc,
       win: fakeWin,
@@ -319,5 +326,113 @@ describe('YouTubeSessionObserver', () => {
 
     observer.stop();
     expect(winListeners.get('state-navigateend')?.size ?? 0).toBe(0);
+  });
+
+  it('detecta <audio> em SoundCloud, Bandcamp e player HTML5 generico via evento play', async () => {
+    const audioPaused = {
+      tagName: 'AUDIO',
+      paused: true,
+      ended: false,
+      src: 'https://cdn.exemplo.org/a.mp3',
+      readyState: 2,
+    } as unknown as HTMLAudioElement;
+    const audioPlaying = {
+      tagName: 'AUDIO',
+      paused: false,
+      ended: false,
+      src: 'https://cdn.exemplo.org/b.mp3',
+      readyState: 4,
+    } as unknown as HTMLAudioElement;
+
+    const fakeBandcampDoc = {
+      title: 'Album X | Bandcamp',
+      querySelectorAll: vi.fn(() => [audioPaused, audioPlaying]),
+      querySelector: vi.fn((selector: string) =>
+        selector.includes('.trackTitle') ? { textContent: 'Faixa Indie' } : null,
+      ),
+    } as unknown as Document;
+
+    expect(findPrimaryMediaElement(fakeBandcampDoc, 'bandcamp')).toBe(audioPlaying);
+
+    const docListeners = new Map<string, Set<() => void>>();
+    let currentHref = 'https://soundcloud.com/artista/som-lofi';
+    let hasAudioOnPage = true;
+
+    const fakeWin = {
+      get location() {
+        return { href: currentHref };
+      },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as Window;
+
+    const fakeDoc = {
+      title: 'Som Lo-Fi | SoundCloud',
+      documentElement: null,
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = docListeners.get(type);
+        if (!set) {
+          set = new Set();
+          docListeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        docListeners.get(type)?.delete(cb);
+      }),
+      querySelectorAll: vi.fn(() => (hasAudioOnPage ? [audioPlaying] : [])),
+      querySelector: vi.fn((selector: string) =>
+        selector.includes('playbackSoundTitle') ? { textContent: 'Som Lo-Fi' } : null,
+      ),
+    } as unknown as Document;
+
+    const events: Array<{
+      platform: string | null;
+      videoKey: string | null;
+      trackTitle: string | null;
+      adPlaying: boolean;
+    }> = [];
+
+    const observer = new YouTubeSessionObserver({
+      doc: fakeDoc,
+      win: fakeWin,
+      onStateChange(snapshot) {
+        events.push({
+          platform: snapshot.platform,
+          videoKey: snapshot.videoKey,
+          trackTitle: snapshot.trackTitle,
+          adPlaying: snapshot.adPlaying,
+        });
+      },
+    });
+
+    observer.start();
+    expect(events[0]).toEqual({
+      platform: 'soundcloud',
+      videoKey: 'soundcloud:soundcloud.com/artista/som-lofi',
+      trackTitle: 'Som Lo-Fi',
+      adPlaying: false,
+    });
+
+    // Site generico com player HTML5 passa a ser detectado quando <audio> aparece/toca
+    currentHref = 'https://radio.exemplo.org/live';
+    (fakeDoc as { title: string }).title = 'Radio Web';
+    hasAudioOnPage = false;
+    observer.refresh();
+    expect(events[1]?.platform).toBeNull();
+
+    hasAudioOnPage = true;
+    for (const cb of docListeners.get('play') ?? []) {
+      cb();
+    }
+    await Promise.resolve();
+    expect(events[2]).toEqual({
+      platform: 'html5',
+      videoKey: 'html5:radio.exemplo.org/live',
+      trackTitle: 'Radio Web',
+      adPlaying: false,
+    });
+
+    observer.stop();
   });
 });

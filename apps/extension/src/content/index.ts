@@ -226,47 +226,53 @@ const sessionObserver = new YouTubeSessionObserver({
   },
 });
 
-getWebExtensionApi().runtime.onMessage.addListener(
-  (message: ContentMessage, _sender, sendResponse) => {
-    switch (message.type) {
-      case 'GET_TAB_STATUS': {
-        sessionObserver.refresh();
-        syncOverlay();
-        sendResponse(buildTabStatus());
-        return false;
-      }
+const contentWin = window as Window & { __SLOWCORE_CONTENT_MOUNTED__?: boolean };
 
-      case 'APPLY_SETTINGS': {
-        if (typeof message.rememberedForVideo === 'boolean') {
-          rememberedForVideo = message.rememberedForVideo;
-        }
-        updateLastActivePreset(message.settings);
-        mediaController.applySettings(message.settings);
-        if (mediaController.getStatus().audioContextState === 'suspended') {
-          registerGestureResume();
-        }
-        syncOverlay();
-        sendResponse(buildTabStatus());
-        return false;
-      }
+if (!contentWin.__SLOWCORE_CONTENT_MOUNTED__) {
+  contentWin.__SLOWCORE_CONTENT_MOUNTED__ = true;
 
-      case 'TOGGLE_EFFECT': {
-        const current = mediaController.getStatus().settings;
-        const next = computeToggledSettings(current, lastActivePresetId);
-        updateLastActivePreset(next);
-        mediaController.applySettings(next);
-        if (mediaController.getStatus().audioContextState === 'suspended') {
-          registerGestureResume();
+  getWebExtensionApi().runtime.onMessage.addListener(
+    (message: ContentMessage, _sender, sendResponse) => {
+      switch (message.type) {
+        case 'GET_TAB_STATUS': {
+          sessionObserver.refresh();
+          syncOverlay();
+          sendResponse(buildTabStatus());
+          return false;
         }
-        syncOverlay();
-        sendResponse(buildTabStatus());
-        return false;
-      }
-    }
-  },
-);
 
-window.addEventListener('resize', syncOverlay, { passive: true });
-sessionObserver.start();
-syncOverlay();
-void resolveAndApplyForTrack(latestSnapshot.videoKey);
+        case 'APPLY_SETTINGS': {
+          if (typeof message.rememberedForVideo === 'boolean') {
+            rememberedForVideo = message.rememberedForVideo;
+          }
+          updateLastActivePreset(message.settings);
+          mediaController.applySettings(message.settings);
+          if (mediaController.getStatus().audioContextState === 'suspended') {
+            registerGestureResume();
+          }
+          syncOverlay();
+          sendResponse(buildTabStatus());
+          return false;
+        }
+
+        case 'TOGGLE_EFFECT': {
+          const current = mediaController.getStatus().settings;
+          const next = computeToggledSettings(current, lastActivePresetId);
+          updateLastActivePreset(next);
+          mediaController.applySettings(next);
+          if (mediaController.getStatus().audioContextState === 'suspended') {
+            registerGestureResume();
+          }
+          syncOverlay();
+          sendResponse(buildTabStatus());
+          return false;
+        }
+      }
+    },
+  );
+
+  window.addEventListener('resize', syncOverlay, { passive: true });
+  sessionObserver.start();
+  syncOverlay();
+  void resolveAndApplyForTrack(latestSnapshot.videoKey);
+}

@@ -8,6 +8,7 @@ import {
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
 import type { SupportedPlatform, TabMediaStatus } from '../shared/messages.js';
+import { formatPlatformDisplayName } from '../shared/siteSupport.js';
 import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
 
 export const FLOATING_OVERLAY_HOST_ID = 'slowcore-studio-floating-host';
@@ -129,13 +130,7 @@ function formatFrequency(hz: number): string {
 }
 
 function formatPlatformLabel(platform: SupportedPlatform | null): string {
-  if (platform === 'youtube-music') {
-    return 'YouTube Music';
-  }
-  if (platform === 'youtube-mobile') {
-    return 'YouTube Mobile';
-  }
-  return 'YouTube';
+  return formatPlatformDisplayName(platform);
 }
 
 function createWaveIconSvg(doc: Document, className: string): SVGElement {

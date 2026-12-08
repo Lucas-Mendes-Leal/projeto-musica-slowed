@@ -6,6 +6,8 @@ import {
 
 export const EQ_FREQUENCIES = {
   highPassQ: 0.707,
+  reverbHighPassHz: 190,
+  reverbHighPassQ: 0.707,
   lowShelfHz: 110,
   midPeakingHz: 1000,
   midQ: 1.0,
@@ -130,6 +132,8 @@ export class AudioGraphController {
   private readonly waveShaperNode: WaveShaperNode;
   private readonly dryGainNode: GainNode;
   private readonly wetGainNode: GainNode;
+  private readonly reverbHighPassFilter1: BiquadFilterNode;
+  private readonly reverbHighPassFilter2: BiquadFilterNode;
   private readonly convolverNode: ConvolverNode;
   private readonly stereoPannerNode: StereoPannerNode;
   private readonly lfoOscillator: OscillatorNode;
@@ -182,6 +186,24 @@ export class AudioGraphController {
 
     this.dryGainNode = context.createGain();
     this.wetGainNode = context.createGain();
+    this.reverbHighPassFilter1 = context.createBiquadFilter();
+    this.reverbHighPassFilter1.type = 'highpass';
+    setAudioParam(
+      this.reverbHighPassFilter1.frequency,
+      EQ_FREQUENCIES.reverbHighPassHz,
+      now,
+    );
+    setAudioParam(this.reverbHighPassFilter1.Q, EQ_FREQUENCIES.reverbHighPassQ, now);
+
+    this.reverbHighPassFilter2 = context.createBiquadFilter();
+    this.reverbHighPassFilter2.type = 'highpass';
+    setAudioParam(
+      this.reverbHighPassFilter2.frequency,
+      EQ_FREQUENCIES.reverbHighPassHz,
+      now,
+    );
+    setAudioParam(this.reverbHighPassFilter2.Q, EQ_FREQUENCIES.reverbHighPassQ, now);
+
     this.convolverNode = context.createConvolver();
 
     this.stereoPannerNode = context.createStereoPanner();
@@ -211,8 +233,11 @@ export class AudioGraphController {
     this.waveShaperNode.connect(this.dryGainNode);
     this.dryGainNode.connect(this.stereoPannerNode);
 
+    // Filtra subgraves antes do reverb para manter o bumbo limpo e definido
     this.waveShaperNode.connect(this.wetGainNode);
-    this.wetGainNode.connect(this.convolverNode);
+    this.wetGainNode.connect(this.reverbHighPassFilter1);
+    this.reverbHighPassFilter1.connect(this.reverbHighPassFilter2);
+    this.reverbHighPassFilter2.connect(this.convolverNode);
     this.convolverNode.connect(this.stereoPannerNode);
 
     this.lfoOscillator.connect(this.lfoDepthGain);
@@ -308,6 +333,8 @@ export class AudioGraphController {
       this.waveShaperNode,
       this.dryGainNode,
       this.wetGainNode,
+      this.reverbHighPassFilter1,
+      this.reverbHighPassFilter2,
       this.convolverNode,
       this.lfoOscillator,
       this.lfoDepthGain,

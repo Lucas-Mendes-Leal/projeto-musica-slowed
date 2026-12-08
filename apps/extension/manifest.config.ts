@@ -5,18 +5,32 @@ export default defineManifest({
   name: 'SlowCore Studio',
   version: '0.1.0',
   description:
-    'Transforme músicas no YouTube, YouTube Music e arquivos locais em Slowed + Reverb, Nightcore, Sped Up e Lo-Fi, 100% local.',
+    'Transforme músicas no YouTube, YouTube Music, SoundCloud, Bandcamp, players HTML5 e arquivos locais em Slowed + Reverb, Nightcore, Sped Up e Lo-Fi, 100% local.',
   icons: {
     16: 'icons/icon-16.png',
     32: 'icons/icon-32.png',
     48: 'icons/icon-48.png',
     128: 'icons/icon-128.png',
   },
-  permissions: ['storage', 'activeTab'],
+  permissions: ['storage', 'activeTab', 'scripting'],
   host_permissions: [
     'https://www.youtube.com/*',
     'https://m.youtube.com/*',
     'https://music.youtube.com/*',
+  ],
+  optional_host_permissions: [
+    'https://soundcloud.com/*',
+    'https://*.soundcloud.com/*',
+    'https://bandcamp.com/*',
+    'https://*.bandcamp.com/*',
+    'https://*/*',
+    'http://*/*',
+  ],
+  web_accessible_resources: [
+    {
+      resources: ['assets/*'],
+      matches: ['https://*/*', 'http://*/*'],
+    },
   ],
   background: {
     service_worker: 'src/background/index.ts',

@@ -7,6 +7,7 @@ import {
   type AudioSettings,
   type OfficialPresetId,
   type PresetId,
+  type SpectralProfile,
 } from '@slowcore/audio-presets';
 import {
   ArrowLeftRight,
@@ -75,6 +76,7 @@ export function LocalStudioApp({
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
   const [detectedBpm, setDetectedBpm] = useState<number | null>(null);
   const [effectiveBpm, setEffectiveBpm] = useState<number | null>(null);
+  const [spectralProfile, setSpectralProfile] = useState<SpectralProfile | null>(null);
   const [bpmInput, setBpmInput] = useState<string>('');
 
   const [mode, setMode] = useState<ProcessingMode>('auto');
@@ -98,8 +100,8 @@ export function LocalStudioApp({
   const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const autoRecommendation = useMemo(
-    () => computeAutoSettings(selectedAutoPreset, effectiveBpm),
-    [selectedAutoPreset, effectiveBpm],
+    () => computeAutoSettings(selectedAutoPreset, effectiveBpm, spectralProfile),
+    [selectedAutoPreset, effectiveBpm, spectralProfile],
   );
 
   const activeSettings: AudioSettings =
@@ -151,6 +153,7 @@ export function LocalStudioApp({
     try {
       const decoded = await adapter.decodeAudioFile(file);
       const bpmResult = adapter.estimateBpm(decoded);
+      const spectral = adapter.analyzeSpectral?.(decoded) ?? null;
       const peaks = adapter.extractWaveform(decoded, 100);
 
       setFileName(file.name);
@@ -158,6 +161,7 @@ export function LocalStudioApp({
       setWaveformPeaks(peaks);
       setDetectedBpm(bpmResult.bpm);
       setEffectiveBpm(bpmResult.bpm);
+      setSpectralProfile(spectral);
       setBpmInput(bpmResult.bpm !== null ? String(bpmResult.bpm) : '');
 
       const player = playerRef.current;

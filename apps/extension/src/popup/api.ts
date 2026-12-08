@@ -6,6 +6,7 @@ import type {
   StateAndTabResponse,
   StateOnlyResponse,
 } from '../shared/messages';
+import { filterOptionalGrantedOrigins } from '../shared/siteSupport';
 import {
   getWebExtensionApi,
   type WebExtensionGlobalScope,
@@ -14,6 +15,9 @@ import {
 export interface PopupBridge {
   send(message: BackgroundMessage): Promise<BackgroundResponse>;
   openLocalStudio?(): void;
+  requestSitePermission?(origins: readonly string[]): Promise<boolean>;
+  removeSitePermission?(origins: readonly string[]): Promise<boolean>;
+  getGrantedOptionalOrigins?(): Promise<string[]>;
 }
 
 export function hasWebExtensionRuntime(
@@ -33,6 +37,28 @@ export const chromePopupBridge: PopupBridge = {
     const extApi = getWebExtensionApi();
     const url = extApi.runtime.getURL('src/local-studio/index.html');
     void extApi.tabs.create({ url });
+  },
+  async requestSitePermission(origins: readonly string[]): Promise<boolean> {
+    const extApi = getWebExtensionApi();
+    if (!extApi.permissions?.request) {
+      return false;
+    }
+    return extApi.permissions.request({ origins });
+  },
+  async removeSitePermission(origins: readonly string[]): Promise<boolean> {
+    const extApi = getWebExtensionApi();
+    if (!extApi.permissions?.remove) {
+      return false;
+    }
+    return extApi.permissions.remove({ origins });
+  },
+  async getGrantedOptionalOrigins(): Promise<string[]> {
+    const extApi = getWebExtensionApi();
+    if (!extApi.permissions?.getAll) {
+      return [];
+    }
+    const all = await extApi.permissions.getAll();
+    return filterOptionalGrantedOrigins(all.origins);
   },
 };
 

@@ -210,4 +210,81 @@ describe('background router', () => {
     expect(openRes).toEqual({ ok: true });
     expect(openLocalStudio).toHaveBeenCalledTimes(1);
   });
+
+  it('bloqueia sites com DRM, informa site opcional pendente e injeta script apos autorizacao', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    let currentUrl = 'https://open.spotify.com/track/xyz';
+    let permissionGranted = false;
+    let injected = false;
+
+    const sendToTabSpy = vi.fn(
+      async (_tabId: number, message: ContentMessage): Promise<TabMediaStatus | null> => {
+        if (!injected) {
+          return null;
+        }
+        if (message.type === 'GET_TAB_STATUS') {
+          return {
+            supported: true,
+            platform: 'soundcloud',
+            videoKey: 'soundcloud:artista/track',
+            trackTitle: 'Track SC',
+            hasVideoElement: true,
+            adPlaying: false,
+            audioContextState: 'running',
+            rememberedForVideo: false,
+            settings: getPresetById('normal').settings,
+          };
+        }
+        return null;
+      },
+    );
+    const ensureContentScriptInjected = vi.fn(async () => {
+      injected = true;
+      return true;
+    });
+    const syncOptionalSiteScripts = vi.fn(async () => undefined);
+
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({ id: 55, url: currentUrl }),
+      sendToTab: <T>(tabId: number, message: ContentMessage) =>
+        sendToTabSpy(tabId, message) as Promise<T | null>,
+      hasOriginPermission: async () => permissionGranted,
+      ensureContentScriptInjected,
+      syncOptionalSiteScripts,
+    });
+
+    // 1. Site com DRM nunca sofre injecao nem recebimento de mensagem
+    const spotifyState = (await controller.handleMessage({
+      type: 'GET_STATE',
+    })) as StateAndTabResponse;
+    expect(spotifyState.tabStatus.supported).toBe(false);
+    expect(spotifyState.tabStatus.drmRestricted?.serviceName).toBe('Spotify Web');
+    expect(sendToTabSpy).not.toHaveBeenCalled();
+
+    // 2. SoundCloud sem permissao pede autorizacao sem injetar
+    currentUrl = 'https://soundcloud.com/artista/track';
+    const scPending = (await controller.handleMessage({
+      type: 'GET_STATE',
+    })) as StateAndTabResponse;
+    expect(scPending.tabStatus.supported).toBe(false);
+    expect(scPending.tabStatus.optionalSite).toMatchObject({
+      label: 'SoundCloud',
+      platformHint: 'soundcloud',
+      granted: false,
+    });
+    expect(ensureContentScriptInjected).not.toHaveBeenCalled();
+
+    // 3. Usuario autoriza -> ACTIVATE_OPTIONAL_SITE sincroniza, injeta e conecta
+    permissionGranted = true;
+    const scActive = (await controller.handleMessage({
+      type: 'ACTIVATE_OPTIONAL_SITE',
+      origins: ['https://soundcloud.com/*', 'https://*.soundcloud.com/*'],
+    })) as StateAndTabResponse;
+    expect(syncOptionalSiteScripts).toHaveBeenCalledTimes(1);
+    expect(ensureContentScriptInjected).toHaveBeenCalledWith(55);
+    expect(scActive.tabStatus.supported).toBe(true);
+    expect(scActive.tabStatus.platform).toBe('soundcloud');
+    expect(scActive.tabStatus.optionalSite?.granted).toBe(true);
+  });
 });

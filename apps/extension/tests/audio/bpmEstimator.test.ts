@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adjustBpmHalfDouble,
+  analyzeSpectralProfileFromChannels,
   estimateBpmFromBuffer,
   estimateBpmFromChannels,
   extractWaveformPeaks,
@@ -98,5 +99,68 @@ describe('bpmEstimator', () => {
       getChannelData: () => new Float32Array(1000),
     };
     expect(extractWaveformPeaks(silentBuffer, 20)).toEqual(new Array(20).fill(0));
+  });
+
+  it('evita dobrar balada lenta (72 BPM com colcheias fracas) mantendo 145 BPM uniforme', () => {
+    const sampleRate = 44100;
+    const duration = 12;
+    const length = sampleRate * duration;
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+
+    // Pulso forte em 72 BPM + subdivisao fraca no meio do tempo (144 BPM aparente)
+    const halfIntervalSamples = (60 / 144) * sampleRate;
+    const hitSamples = Math.round(0.08 * sampleRate);
+    for (let hitIdx = 0; ; hitIdx++) {
+      const start = Math.round(hitIdx * halfIntervalSamples);
+      if (start >= length) break;
+      const amp = hitIdx % 2 === 0 ? 0.9 : 0.22;
+      for (let j = 0; j < hitSamples && start + j < length; j++) {
+        const t = j / sampleRate;
+        const sample =
+          amp *
+          (0.75 * Math.sin(2 * Math.PI * 65 * t) * Math.exp(-t / 0.035) +
+            0.25 * Math.sin(2 * Math.PI * 320 * t) * Math.exp(-t / 0.008));
+        left[start + j] = sample;
+        right[start + j] = sample;
+      }
+    }
+
+    const ballad = estimateBpmFromChannels([left, right], sampleRate);
+    expect(ballad.bpm).not.toBeNull();
+    expect(Math.abs((ballad.bpm ?? 0) - 72)).toBeLessThanOrEqual(3);
+
+    const fastUniform = estimateBpmFromChannels(
+      createSyntheticBeatChannels(145, 12, sampleRate),
+      sampleRate,
+    );
+    expect(fastUniform.bpm).not.toBeNull();
+    expect(Math.abs((fastUniform.bpm ?? 0) - 145)).toBeLessThanOrEqual(3);
+  });
+
+  it('mede perfil espectral diferenciando faixa subgrave pesada de faixa aguda sibilante', () => {
+    const sr = 44100;
+    const n = sr * 3;
+    const subL = new Float32Array(n);
+    const brightL = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      subL[i] = 0.55 * Math.sin(2 * Math.PI * 55 * t) + 0.08 * Math.sin(2 * Math.PI * 440 * t);
+      brightL[i] = 0.35 * Math.sin(2 * Math.PI * 6200 * t) + 0.25 * Math.sin(2 * Math.PI * 1000 * t);
+    }
+
+    const subProfile = analyzeSpectralProfileFromChannels([subL, subL], sr);
+    expect(subProfile).not.toBeNull();
+    expect(subProfile!.subBassPct).toBeGreaterThan(70);
+    expect(subProfile!.sibilancePct).toBeLessThan(2);
+
+    const brightProfile = analyzeSpectralProfileFromChannels([brightL, brightL], sr);
+    expect(brightProfile).not.toBeNull();
+    expect(brightProfile!.sibilancePct).toBeGreaterThan(40);
+    expect(brightProfile!.brightnessHz).toBeGreaterThan(3000);
+
+    expect(
+      analyzeSpectralProfileFromChannels([new Float32Array(512), new Float32Array(512)], sr),
+    ).toBeNull();
   });
 });

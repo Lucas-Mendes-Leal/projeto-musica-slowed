@@ -21,6 +21,7 @@ import {
 } from './api';
 import { CustomPresetsSection } from './components/CustomPresetsSection';
 import { ManualControls } from './components/ManualControls';
+import { OptionalSitesSection } from './components/OptionalSitesSection';
 import { PopupHeader } from './components/PopupHeader';
 import { PresetGrid } from './components/PresetGrid';
 
@@ -43,14 +44,21 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [grantedOrigins, setGrantedOrigins] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadInitial() {
       try {
-        const res = await bridge.send({ type: 'GET_STATE' });
+        const [res, origins] = await Promise.all([
+          bridge.send({ type: 'GET_STATE' }),
+          bridge.getGrantedOptionalOrigins
+            ? bridge.getGrantedOptionalOrigins().catch(() => [])
+            : Promise.resolve([]),
+        ]);
         if (cancelled) return;
+        setGrantedOrigins(origins);
         if (isErrorResponse(res)) {
           setErrorMessage(res.error);
         } else if (isStateAndTabResponse(res)) {
@@ -212,6 +220,59 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     void dispatchAction({ type: 'DELETE_CUSTOM_PRESET', id });
   }
 
+  async function refreshGrantedOrigins(): Promise<void> {
+    if (!bridge.getGrantedOptionalOrigins) {
+      return;
+    }
+    const next = await bridge.getGrantedOptionalOrigins().catch(() => []);
+    setGrantedOrigins(next);
+  }
+
+  async function handleEnableOptionalSite(
+    origins: readonly string[],
+    label: string,
+  ): Promise<void> {
+    if (!bridge.requestSitePermission) {
+      setErrorMessage(`Solicitação de permissão indisponível para ${label}.`);
+      return;
+    }
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      const granted = await bridge.requestSitePermission(origins);
+      if (!granted) {
+        setErrorMessage(`Permissão para ${label} não concedida no navegador.`);
+        return;
+      }
+      await dispatchAction({ type: 'ACTIVATE_OPTIONAL_SITE', origins });
+      await refreshGrantedOrigins();
+    } catch {
+      setErrorMessage(`Não foi possível ativar o suporte em ${label}.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDisableOptionalSite(
+    origins: readonly string[],
+    label: string,
+  ): Promise<void> {
+    if (!bridge.removeSitePermission) {
+      return;
+    }
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      await bridge.removeSitePermission(origins);
+      await dispatchAction({ type: 'SYNC_OPTIONAL_SITES' });
+      await refreshGrantedOrigins();
+    } catch {
+      setErrorMessage(`Não foi possível remover a permissão de ${label}.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="w-[380px] bg-studio-bg text-gray-100">
       <PopupHeader
@@ -236,11 +297,50 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
         )}
 
         {!tabStatus.supported && (
-          <div className="rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">
-            Abra o <strong>YouTube</strong> ou <strong>YouTube Music</strong>{' '}
-            para ouvir ao vivo. Você já pode deixar um preset escolhido abaixo
-            para a próxima música.
-          </div>
+          tabStatus.drmRestricted ? (
+            <div className="space-y-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
+              <div className="font-semibold text-amber-200">
+                {tabStatus.drmRestricted.serviceName} protegido por DRM
+              </div>
+              <p className="text-[11px] leading-relaxed text-amber-100/90">
+                {tabStatus.drmRestricted.reason} Para preservar a segurança e evitar
+                quebra de DRM, use a aba <strong>Arquivo local</strong> para seus arquivos
+                ou players suportados (YouTube, SoundCloud e Bandcamp).
+              </p>
+            </div>
+          ) : tabStatus.optionalSite && !tabStatus.optionalSite.granted ? (
+            <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2.5 text-xs text-cyan-100">
+              <p className="text-[11px] leading-relaxed">
+                O acesso a <strong>{tabStatus.optionalSite.label}</strong> é opcional e só
+                é ligado se você autorizar este site.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const target = tabStatus.optionalSite;
+                  if (target) {
+                    void handleEnableOptionalSite(target.origins, target.label);
+                  }
+                }}
+                className="w-full rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-cyan-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-50"
+              >
+                Ativar SlowCore em {tabStatus.optionalSite.label}
+              </button>
+            </div>
+          ) : tabStatus.optionalSite && tabStatus.optionalSite.granted ? (
+            <div className="rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">
+              Permissão ativa em <strong>{tabStatus.optionalSite.label}</strong>. Inicie o
+              play em um áudio ou vídeo HTML5 na página para aplicar o efeito ao vivo.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">
+              Abra o <strong>YouTube</strong>, <strong>YouTube Music</strong>,{' '}
+              <strong>SoundCloud</strong>, <strong>Bandcamp</strong> ou um player HTML5
+              para ouvir ao vivo. Você já pode deixar um preset escolhido abaixo para a
+              próxima música.
+            </div>
+          )
         )}
 
         <PresetGrid
@@ -256,6 +356,13 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           onSaveCustomPreset={handleSaveCustomPreset}
           onApplyCustomPreset={handleApplyCustomPreset}
           onDeleteCustomPreset={handleDeleteCustomPreset}
+        />
+
+        <OptionalSitesSection
+          grantedOrigins={grantedOrigins}
+          busy={busy}
+          onEnableSite={handleEnableOptionalSite}
+          onDisableSite={handleDisableOptionalSite}
         />
 
         <ManualControls

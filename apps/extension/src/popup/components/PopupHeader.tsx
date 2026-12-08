@@ -1,6 +1,7 @@
 import type { AudioSettings } from '@slowcore/audio-presets';
-import { AudioLines, FolderOpen, Power, Radio, TriangleAlert } from 'lucide-react';
+import { AudioLines, FolderOpen, Power, Radio, ShieldAlert, TriangleAlert } from 'lucide-react';
 import type { TabMediaStatus } from '../../shared/messages';
+import { formatPlatformDisplayName } from '../../shared/siteSupport';
 
 interface PopupHeaderProps {
   readonly tabStatus: TabMediaStatus;
@@ -18,13 +19,7 @@ export function PopupHeader({
   onOpenLocalFile,
 }: PopupHeaderProps) {
   const isEffectOn = settings.enabled && settings.presetId !== 'normal';
-
-  const platformLabel =
-    tabStatus.platform === 'youtube-music'
-      ? 'Conectado: YouTube Music'
-      : tabStatus.platform === 'youtube-mobile'
-        ? 'Conectado: YouTube Mobile'
-        : 'Conectado: YouTube';
+  const platformLabel = `Conectado: ${formatPlatformDisplayName(tabStatus.platform)}`;
 
   return (
     <header className="border-b border-studio-border bg-studio-card/90 px-4 py-3">
@@ -74,10 +69,29 @@ export function PopupHeader({
 
       <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
         {!tabStatus.supported ? (
-          <div className="flex min-w-0 items-center gap-1.5 text-gray-400">
-            <Radio className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />
-            <span className="truncate">Aba fora do YouTube</span>
-          </div>
+          tabStatus.drmRestricted ? (
+            <div className="flex min-w-0 items-center gap-1.5 text-amber-300">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                Protegido por DRM ({tabStatus.drmRestricted.serviceName})
+              </span>
+            </div>
+          ) : tabStatus.optionalSite ? (
+            <div className="flex min-w-0 items-center gap-1.5 text-cyan-200">
+              <Radio className="h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
+              <span className="truncate">
+                {tabStatus.optionalSite.label} ·{' '}
+                {tabStatus.optionalSite.granted
+                  ? 'Aguardando player na página'
+                  : 'Permissão opcional'}
+              </span>
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-center gap-1.5 text-gray-400">
+              <Radio className="h-3.5 w-3.5 shrink-0 text-gray-500" aria-hidden="true" />
+              <span className="truncate">Aba fora do YouTube / players ativos</span>
+            </div>
+          )
         ) : tabStatus.adPlaying ? (
           <div className="flex min-w-0 items-center gap-1.5 text-amber-300">
             <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

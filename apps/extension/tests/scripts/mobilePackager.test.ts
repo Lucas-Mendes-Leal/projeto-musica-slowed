@@ -81,6 +81,8 @@ describe('mobilePackager', () => {
       manifest_version: 3,
       name: 'SlowCore Studio',
       version: '0.1.0',
+      permissions: ['storage', 'activeTab', 'scripting'],
+      optional_host_permissions: ['https://soundcloud.com/*', 'https://*.bandcamp.com/*'],
       background: {
         service_worker: 'service-worker-loader.js',
         type: 'module',
@@ -95,6 +97,8 @@ describe('mobilePackager', () => {
     };
 
     const firefoxManifest = transformManifestForFirefox(chromiumManifest) as {
+      permissions?: string[];
+      optional_host_permissions?: string[];
       background: { service_worker?: string; scripts?: string[]; type?: string };
       browser_specific_settings: {
         gecko: { id: string; strict_min_version: string };
@@ -122,6 +126,11 @@ describe('mobilePackager', () => {
     expect(firefoxManifest.web_accessible_resources[0]).not.toHaveProperty(
       'use_dynamic_url',
     );
+    expect(firefoxManifest.permissions).toEqual(['storage', 'activeTab', 'scripting']);
+    expect(firefoxManifest.optional_host_permissions).toEqual([
+      'https://soundcloud.com/*',
+      'https://*.bandcamp.com/*',
+    ]);
   });
 
   it('gera ZIP PKZIP valido preservando bytes, subpastas normalizadas e arquivos vazios', () => {

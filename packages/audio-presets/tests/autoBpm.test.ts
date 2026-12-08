@@ -152,4 +152,38 @@ describe('computeAutoSettings', () => {
     expect(computeAutoSettings('vintage-radio', 120).explanation).toContain('Rádio Antigo');
     expect(computeAutoSettings('bass-boost', 120).explanation).toContain('Bass Boosted');
   });
+
+  it('adapta calibracao para subgrave intenso, lama em 150-350 Hz e sibilancia em nightcore', () => {
+    const baseSlowed = computeAutoSettings('slowed-reverb', 100);
+    const heavySub = computeAutoSettings('slowed-reverb', 100, {
+      subBassPct: 68,
+      muddinessPct: 12,
+      sibilancePct: 0.3,
+      brightnessHz: 1800,
+    });
+    expect(heavySub.settings.bassBoostDb).toBeLessThan(baseSlowed.settings.bassBoostDb);
+    expect(heavySub.settings.highPassHz).toBeGreaterThanOrEqual(30);
+    expect(heavySub.explanation).toContain('Subgrave intenso');
+
+    const muddy = computeAutoSettings('ultra-slowed', 105, {
+      subBassPct: 28,
+      muddinessPct: 30,
+      sibilancePct: 0.4,
+      brightnessHz: 1700,
+    });
+    expect(muddy.settings.reverbWet).toBeLessThan(
+      computeAutoSettings('ultra-slowed', 105).settings.reverbWet,
+    );
+    expect(muddy.settings.midGainDb).toBeLessThan(0);
+    expect(muddy.explanation).toContain('médios-graves suavizados');
+
+    const brightNightcore = computeAutoSettings('nightcore', 100, {
+      subBassPct: 20,
+      muddinessPct: 10,
+      sibilancePct: 1.8,
+      brightnessHz: 3400,
+    });
+    expect(brightNightcore.settings.lowPassHz).toBeLessThanOrEqual(15500);
+    expect(brightNightcore.explanation).toContain('sibilância');
+  });
 });

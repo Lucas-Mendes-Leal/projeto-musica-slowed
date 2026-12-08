@@ -448,6 +448,11 @@ export function createLocalStoragePopupBridge(
           case 'RESOLVE_VIDEO_SETTINGS': {
             return store.resolveSettingsForVideo(message.videoKey);
           }
+          case 'ACTIVATE_OPTIONAL_SITE':
+          case 'SYNC_OPTIONAL_SITES': {
+            const state = store.loadState();
+            return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
+          }
           case 'OPEN_LOCAL_STUDIO': {
             return { ok: true };
           }

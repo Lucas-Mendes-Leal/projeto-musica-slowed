@@ -10,6 +10,7 @@ import {
   type AutoBpmRecommendation,
   type PresetId,
   type ReverbRoomType,
+  type SpectralProfile,
 } from './types.js';
 
 function roundTo(value: number, decimals: number): number {
@@ -104,39 +105,129 @@ function describeStaticPreset(presetId: PresetId): string {
   }
 }
 
+export function adaptAutoRecommendationToSpectral(
+  recommendation: AutoBpmRecommendation,
+  spectral: SpectralProfile,
+): AutoBpmRecommendation {
+  const base = recommendation.settings;
+  if (!base.enabled) {
+    return recommendation;
+  }
+
+  let { bassBoostDb, midGainDb, trebleGainDb, highPassHz, lowPassHz, reverbWet } = base;
+  const notes: string[] = [];
+
+  if (spectral.subBassPct > 45 && (base.speed <= 0.96 || base.bassBoostDb > 0)) {
+    const subExcess = Math.min(1, (spectral.subBassPct - 45) / 30);
+    if (base.presetId === 'bass-boost') {
+      bassBoostDb = roundTo(Math.max(1.5, bassBoostDb * (1 - 0.55 * subExcess)), 1);
+    } else {
+      const extraTrim = spectral.subBassPct >= 58 ? 1 * subExcess : 0;
+      if (bassBoostDb > 0) {
+        bassBoostDb = roundTo(bassBoostDb * (1 - 0.85 * subExcess) - extraTrim, 1);
+      } else if (base.speed < 0.95) {
+        bassBoostDb = roundTo(bassBoostDb - 1.2 * subExcess, 1);
+      }
+    }
+    highPassHz = Math.max(highPassHz, Math.round(24 + 14 * subExcess));
+    if (base.reverbRoom !== 'none' && reverbWet > 0.1) {
+      reverbWet = Math.max(0.08, roundTo(reverbWet - 0.04 * subExcess, 2));
+    }
+    notes.push(' Subgrave intenso contido para evitar saturação.');
+  }
+
+  if (spectral.muddinessPct > 22) {
+    const mudExcess = Math.min(1, (spectral.muddinessPct - 22) / 14);
+    if (base.reverbRoom !== 'none' && reverbWet > 0.08) {
+      reverbWet = Math.max(0.08, roundTo(reverbWet - (0.04 + 0.06 * mudExcess), 2));
+    }
+    midGainDb = roundTo(midGainDb - (0.8 + 0.8 * mudExcess), 1);
+    if (bassBoostDb > 0.5) {
+      bassBoostDb = roundTo(bassBoostDb - 0.8 * mudExcess, 1);
+    }
+    notes.push(' Eco e médios-graves suavizados para manter clareza.');
+  } else if (base.speed <= 0.86 && spectral.muddinessPct > 13 && base.reverbRoom !== 'none') {
+    midGainDb = roundTo(midGainDb - 0.5, 1);
+    reverbWet = Math.min(reverbWet, 0.3);
+  }
+
+  if (base.speed >= 1.12 && (spectral.brightnessHz > 2400 || spectral.sibilancePct >= 0.65)) {
+    const brightRatio = Math.max(0, (spectral.brightnessHz - 2400) / 1600);
+    const sibRatio = Math.max(0, (spectral.sibilancePct - 0.6) / 2.4);
+    const sibFactor = Math.min(1, Math.max(0.25, Math.max(brightRatio, sibRatio)));
+    const safeLpf = Math.round(15500 - 2500 * sibFactor);
+    lowPassHz = Math.min(lowPassHz, Math.max(11500, safeLpf));
+    if (trebleGainDb > 0) {
+      trebleGainDb = roundTo(Math.max(-1, trebleGainDb - 2 * sibFactor), 1);
+    }
+    notes.push(' Filtro suave ativo para conter sibilância.');
+  }
+
+  const adaptedSettings = clampAudioSettings({
+    ...base,
+    bassBoostDb,
+    midGainDb,
+    trebleGainDb,
+    highPassHz,
+    lowPassHz,
+    reverbWet,
+  });
+
+  if (
+    notes.length === 0 &&
+    adaptedSettings.bassBoostDb === base.bassBoostDb &&
+    adaptedSettings.midGainDb === base.midGainDb &&
+    adaptedSettings.trebleGainDb === base.trebleGainDb &&
+    adaptedSettings.highPassHz === base.highPassHz &&
+    adaptedSettings.lowPassHz === base.lowPassHz &&
+    adaptedSettings.reverbWet === base.reverbWet
+  ) {
+    return recommendation;
+  }
+
+  return {
+    ...recommendation,
+    explanation: `${recommendation.explanation}${notes.join('')}`,
+    settings: adaptedSettings,
+  };
+}
+
 export function computeAutoSettings(
   presetId: PresetId,
   detectedBpm: number | null,
+  spectral?: SpectralProfile | null,
 ): AutoBpmRecommendation {
   const preset = getPresetById(presetId);
   const validBpm = normalizeDetectedBpm(detectedBpm);
   const baseSettings = clampAudioSettings(preset.settings);
+  const finish = (rec: AutoBpmRecommendation): AutoBpmRecommendation =>
+    spectral ? adaptAutoRecommendationToSpectral(rec, spectral) : rec;
 
   if (!preset.autoBpm) {
     const speed = baseSettings.speed;
     const targetBpm = validBpm !== null ? Math.round(validBpm * speed) : 0;
 
-    return {
+    return finish({
       detectedBpm: validBpm,
       targetBpm,
       recommendedSpeed: speed,
       clamped: false,
       explanation: describeStaticPreset(preset.id),
       settings: baseSettings,
-    };
+    });
   }
 
   const auto = preset.autoBpm;
 
   if (validBpm === null) {
-    return {
+    return finish({
       detectedBpm: null,
       targetBpm: auto.idealBpm,
       recommendedSpeed: baseSettings.speed,
       clamped: false,
       explanation: `Não foi possível detectar o ritmo (BPM) com segurança; aplicamos o padrão equilibrado de ${preset.label} (${baseSettings.speed.toFixed(2)}x).`,
       settings: baseSettings,
-    };
+    });
   }
 
   const span = auto.referenceFastBpm - auto.referenceSlowBpm;
@@ -186,12 +277,12 @@ export function computeAutoSettings(
 
   const explanation = `${paceDesc} (${validBpm} BPM): ${preset.label} calibrado para ${settings.speed.toFixed(2)}x (~${targetBpm} BPM).${extraNote}`;
 
-  return {
+  return finish({
     detectedBpm: validBpm,
     targetBpm,
     recommendedSpeed: settings.speed,
     clamped,
     explanation,
     settings,
-  };
+  });
 }

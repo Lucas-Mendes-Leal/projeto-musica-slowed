@@ -112,6 +112,13 @@ export interface PresetExportEnvelope {
   presets: CustomPreset[];
 }
 
+export interface SpectralProfile {
+  readonly subBassPct: number;
+  readonly muddinessPct: number;
+  readonly sibilancePct: number;
+  readonly brightnessHz: number;
+}
+
 export interface AutoBpmRecommendation {
   detectedBpm: number | null;
   targetBpm: number;

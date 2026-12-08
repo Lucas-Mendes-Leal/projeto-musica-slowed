@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.3.0-studio` + **Etapa 4.1 concluída** (Fases 1, 2 e 3 concluídas + Atalho/Executável Desktop no Windows + **Modo Produtor Demucs & Troca de Estilo Offline na GPU RTX 3060**; próxima frente: **Etapa 4.2 — Expansão de Players Web: SoundCloud, Bandcamp e HTML5**)
+> **Status atual:** `v0.3.0-studio` + **Etapas 4.1 e 4.2 concluídas** (Fases 1, 2 e 3 concluídas + **Modo Produtor Demucs & Troca de Estilo Offline na GPU RTX 3060 (Versão B)** + **Extensão/Mobile sincronizados com reverb limpo 190 Hz, anti-2x de BPM e suporte opcional a SoundCloud, Bandcamp e HTML5**; próxima frente: **Etapa 4.3 — Polimento Final e `v0.4.0-gpu`**)
 
 ---
 
@@ -13,7 +13,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 ### O que o projeto entrega por fase
 
 - **V1 — Extensão Chrome / Edge (Manifest V3) + Aba Arquivo Local**
-  - Transforma áudio ao vivo no **YouTube** e **YouTube Music** com 1 clique com **13 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio` e `Normal`).
+  - Transforma áudio ao vivo no **YouTube**, **YouTube Music** e — mediante permissão opcional por site — **SoundCloud**, **Bandcamp** e players HTML5 com **13 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio` e `Normal`), incluindo reverb limpo sem embolar graves (`190 Hz` na cauda) e calibração espectral automática na aba **Arquivo Local**.
   - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves, corte de graves, abafamento/anti-chiado e calor analógico de vinil.
   - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
   - Memória de preset por música e atalhos de teclado.
@@ -32,7 +32,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 - **V4 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
   - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
   - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, acústica ou remix com modelos musicais open-source locais na RTX 3060).
-  - Suporte na extensão para SoundCloud, Bandcamp e players HTML5 padrão.
+  - Suporte opcional por site na extensão para **SoundCloud**, **Bandcamp** e players HTML5 padrão, com documentação dos limites de DRM em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
 
 ---
 
@@ -57,7 +57,7 @@ npm run build
 4. Selecione a pasta **`apps/extension/dist`** dentro do repositório.
 
 ### 3. Como usar no dia a dia
-- **Ao vivo no YouTube e YouTube Music:** abra uma faixa, clique no ícone do **SlowCore Studio** na barra do navegador e escolha um dos **13 presets** ou ajuste manualmente os controles.
+- **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **13 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**) — veja detalhes e limites de DRM em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
   - **Atalhos padrão:** `Alt+Shift+S` liga/desliga o efeito; `Alt+Shift+N` alterna rápido entre *Slowed + Reverb* e *Nightcore* (você pode personalizar em `chrome://extensions/shortcuts`).
 - **Aba Arquivo Local (offline):** clique em **Arquivo local** no popup, arraste um áudio `.mp3`, `.wav` ou `.flac` do seu computador, ajuste o BPM (ou use `÷2`/`×2`), compare **A/B (Original vs. Com efeito)** e clique em **Baixar versão pronta (.WAV)**.
 - **Atualizar após editar o código:** execute `npm run build` novamente e clique no ícone **Recarregar (`↻`)** no card da extensão em `chrome://extensions`.
@@ -147,7 +147,7 @@ Consulte o guia completo dos estilos em [`docs/troca-de-estilo-gpu.md`](docs/tro
 2. **Repositório seguro e dentro da lei:**
    - O projeto **não** inclui burla de DRM (como *Widevine* no Spotify Web) nem ferramentas de download para extrair áudio protegido de terceiros.
    - A extensão opera exclusivamente sobre APIs padrão do navegador em players compatíveis; o Estúdio trabalha apenas com arquivos locais fornecidos pelo usuário.
-   - **Nota sobre o Spotify:** o Spotify Web Player usa DRM (*Encrypted Media Extensions*), o que impede extensões comuns de interceptar seu áudio sem violar proteções. No app Desktop do Windows, mesmo capturando a saída de áudio, é fisicamente impossível acelerar uma faixa ao vivo (*Nightcore*) porque os pedaços futuros ainda não tocaram. Por isso, o foco inicial é YouTube, YouTube Music e arquivos locais, expandindo depois para players HTML5 abertos.
+   - **Nota sobre o Spotify e outros serviços com DRM:** serviços protegidos por DRM (*Encrypted Media Extensions*, como Spotify Web, Apple Music, TIDAL e Deezer) impedem extensões comuns de interceptar áudio sem violar proteções. No app Desktop do Windows, mesmo capturando a saída de áudio, é fisicamente impossível acelerar uma faixa ao vivo (*Nightcore*) porque os pedaços futuros ainda não tocaram. Por isso, a extensão detecta e respeita esses domínios sem tentar contornar DRM (detalhes completos em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md)).
 3. **Preservação da qualidade:** toda cadeia de áudio conta com *limiter* para evitar clipping e ajustes calibrados pelo ritmo da música.
 
 ---

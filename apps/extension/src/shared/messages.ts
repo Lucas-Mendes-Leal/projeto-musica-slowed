@@ -1,9 +1,20 @@
 import type { AudioSettings, CustomPreset, PresetId } from '@slowcore/audio-presets';
+import type { DrmRestrictedInfo, SitePermissionRequest } from './siteSupport.js';
 
-export type SupportedPlatform = 'youtube' | 'youtube-mobile' | 'youtube-music';
+export type SupportedPlatform =
+  | 'youtube'
+  | 'youtube-mobile'
+  | 'youtube-music'
+  | 'soundcloud'
+  | 'bandcamp'
+  | 'html5';
 
 export const COMMAND_TOGGLE_EFFECT = 'toggle-effect';
 export const COMMAND_CYCLE_QUICK_PRESET = 'cycle-quick-preset';
+
+export interface OptionalSiteStatus extends SitePermissionRequest {
+  readonly granted: boolean;
+}
 
 export interface TabMediaStatus {
   readonly supported: boolean;
@@ -15,6 +26,9 @@ export interface TabMediaStatus {
   readonly audioContextState: AudioContextState | 'uninitialized';
   readonly rememberedForVideo: boolean;
   readonly settings: AudioSettings;
+  readonly tabUrl?: string | null;
+  readonly drmRestricted?: DrmRestrictedInfo | null;
+  readonly optionalSite?: OptionalSiteStatus | null;
 }
 
 export interface RememberedVideoEntry {
@@ -74,6 +88,11 @@ export type BackgroundMessage =
       readonly type: 'RESOLVE_VIDEO_SETTINGS';
       readonly videoKey: string | null;
     }
+  | {
+      readonly type: 'ACTIVATE_OPTIONAL_SITE';
+      readonly origins: readonly string[];
+    }
+  | { readonly type: 'SYNC_OPTIONAL_SITES' }
   | { readonly type: 'OPEN_LOCAL_STUDIO' };
 
 export interface ActionOkResponse {

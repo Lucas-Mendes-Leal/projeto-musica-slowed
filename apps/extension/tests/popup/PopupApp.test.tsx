@@ -13,6 +13,7 @@ import type {
   ExtensionStorageState,
   TabMediaStatus,
 } from '../../src/shared/messages';
+import { BANDCAMP_ORIGINS, SOUNDCLOUD_ORIGINS } from '../../src/shared/siteSupport';
 import { App } from '../../src/popup/App';
 import type { PopupBridge } from '../../src/popup/api';
 
@@ -20,9 +21,28 @@ function createMockBridge(options?: {
   supported?: boolean;
   rememberedForVideo?: boolean;
   customPresets?: CustomPreset[];
+  tabStatusOverride?: Partial<TabMediaStatus>;
+  grantedOrigins?: string[];
+  nextActiveTabStatus?: TabMediaStatus;
 }) {
   const sentMessages: BackgroundMessage[] = [];
   const openLocalStudio = vi.fn();
+  const requestSitePermission = vi.fn(async (origins: readonly string[]) => {
+    for (const o of origins) {
+      if (!grantedOrigins.includes(o)) {
+        grantedOrigins.push(o);
+      }
+    }
+    return true;
+  });
+  const removeSitePermission = vi.fn(async (origins: readonly string[]) => {
+    for (const o of origins) {
+      const idx = grantedOrigins.indexOf(o);
+      if (idx >= 0) grantedOrigins.splice(idx, 1);
+    }
+    return true;
+  });
+  const grantedOrigins = [...(options?.grantedOrigins ?? [])];
   const supported = options?.supported ?? true;
 
   let state: ExtensionStorageState = {
@@ -32,29 +52,32 @@ function createMockBridge(options?: {
     customPresets: options?.customPresets ?? [],
   };
 
-  let tabStatus: TabMediaStatus = supported
-    ? {
-        supported: true,
-        platform: 'youtube-music',
-        videoKey: 'youtube:track-123',
-        trackTitle: 'Midnight Echo',
-        hasVideoElement: true,
-        adPlaying: false,
-        audioContextState: 'running',
-        rememberedForVideo: options?.rememberedForVideo ?? false,
-        settings: getPresetById('normal').settings,
-      }
-    : {
-        supported: false,
-        platform: null,
-        videoKey: null,
-        trackTitle: null,
-        hasVideoElement: false,
-        adPlaying: false,
-        audioContextState: 'uninitialized',
-        rememberedForVideo: false,
-        settings: getPresetById('normal').settings,
-      };
+  let tabStatus: TabMediaStatus = {
+    ...(supported
+      ? {
+          supported: true,
+          platform: 'youtube-music',
+          videoKey: 'youtube:track-123',
+          trackTitle: 'Midnight Echo',
+          hasVideoElement: true,
+          adPlaying: false,
+          audioContextState: 'running',
+          rememberedForVideo: options?.rememberedForVideo ?? false,
+          settings: getPresetById('normal').settings,
+        }
+      : {
+          supported: false,
+          platform: null,
+          videoKey: null,
+          trackTitle: null,
+          hasVideoElement: false,
+          adPlaying: false,
+          audioContextState: 'uninitialized',
+          rememberedForVideo: false,
+          settings: getPresetById('normal').settings,
+        }),
+    ...options?.tabStatusOverride,
+  };
 
   const bridge: PopupBridge = {
     async send(message: BackgroundMessage): Promise<BackgroundResponse> {
@@ -146,14 +169,39 @@ function createMockBridge(options?: {
           return { state };
         }
 
+        case 'ACTIVATE_OPTIONAL_SITE': {
+          if (options?.nextActiveTabStatus) {
+            tabStatus = options.nextActiveTabStatus;
+          } else if (tabStatus.optionalSite) {
+            tabStatus = {
+              ...tabStatus,
+              optionalSite: { ...tabStatus.optionalSite, granted: true },
+            };
+          }
+          return { state, tabStatus };
+        }
+
+        case 'SYNC_OPTIONAL_SITES': {
+          return { state, tabStatus };
+        }
+
         default:
           return { state, tabStatus };
       }
     },
     openLocalStudio,
+    requestSitePermission,
+    removeSitePermission,
+    getGrantedOptionalOrigins: async () => [...grantedOrigins],
   };
 
-  return { bridge, sentMessages, openLocalStudio };
+  return {
+    bridge,
+    sentMessages,
+    openLocalStudio,
+    requestSitePermission,
+    removeSitePermission,
+  };
 }
 
 function escapeRegExp(value: string): string {
@@ -375,5 +423,72 @@ describe('Popup App', () => {
 
     await user.click(await screen.findByRole('button', { name: /Arquivo local/i }));
     expect(openLocalStudio).toHaveBeenCalledTimes(1);
+  });
+
+  it('exibe explicacao transparente de DRM no Spotify Web', async () => {
+    const { bridge } = createMockBridge({
+      supported: false,
+      tabStatusOverride: {
+        drmRestricted: {
+          domain: 'spotify.com',
+          serviceName: 'Spotify Web',
+          reason:
+            'O Spotify Web protege o áudio com DRM (Widevine/EME), bloqueando leitura pela Web Audio API.',
+        },
+      },
+    });
+    render(<App bridge={bridge} />);
+
+    await screen.findByText(/Spotify Web protegido por DRM/i);
+    expect(screen.getByText(/Widevine\/EME/i)).toBeInTheDocument();
+  });
+
+  it('permite autorizar SoundCloud em 1 clique e gerenciar Bandcamp na secao Sites extras', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages, requestSitePermission } = createMockBridge({
+      supported: false,
+      tabStatusOverride: {
+        optionalSite: {
+          label: 'SoundCloud',
+          origins: SOUNDCLOUD_ORIGINS,
+          platformHint: 'soundcloud',
+          granted: false,
+        },
+      },
+      nextActiveTabStatus: {
+        supported: true,
+        platform: 'soundcloud',
+        videoKey: 'soundcloud:artista/faixa',
+        trackTitle: 'Faixa SC',
+        hasVideoElement: true,
+        adPlaying: false,
+        audioContextState: 'running',
+        rememberedForVideo: false,
+        settings: getPresetById('normal').settings,
+        optionalSite: {
+          label: 'SoundCloud',
+          origins: SOUNDCLOUD_ORIGINS,
+          platformHint: 'soundcloud',
+          granted: true,
+        },
+      },
+    });
+    render(<App bridge={bridge} />);
+
+    const enableScBtn = await screen.findByRole('button', {
+      name: /Ativar SlowCore em SoundCloud/i,
+    });
+    await user.click(enableScBtn);
+
+    expect(requestSitePermission).toHaveBeenCalledWith(SOUNDCLOUD_ORIGINS);
+    await screen.findByText(/Conectado: SoundCloud/i);
+    expect(sentMessages.some((m) => m.type === 'ACTIVATE_OPTIONAL_SITE')).toBe(true);
+
+    // Abre acordeao Sites extras e ativa Bandcamp
+    await user.click(
+      screen.getByRole('button', { name: /Sites extras \(SoundCloud, Bandcamp e HTML5\)/i }),
+    );
+    await user.click(screen.getByRole('button', { name: /Ativar Bandcamp/i }));
+    expect(requestSitePermission).toHaveBeenCalledWith(BANDCAMP_ORIGINS);
   });
 });

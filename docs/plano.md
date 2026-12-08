@@ -125,8 +125,8 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Registrar benchmark real de tempo e uso de VRAM na RTX 3060 ([`docs/benchmark-rtx3060.md`](benchmark-rtx3060.md) e [`docs/troca-de-estilo-gpu.md`](troca-de-estilo-gpu.md)).
 
 ### Etapa 4.2 — Expansão de Players Web na Extensão
-- [ ] Adicionar suporte opcional (permissões configuráveis por site pelo usuário) para **SoundCloud**, **Bandcamp** e players HTML5 padrão.
-- [ ] Documentar claramente os limites técnicos de serviços protegidos por DRM (como Spotify Web).
+- [x] Adicionar suporte opcional (permissões configuráveis por site pelo usuário) para **SoundCloud**, **Bandcamp** e players HTML5 padrão.
+- [x] Documentar claramente os limites técnicos de serviços protegidos por DRM (como Spotify Web) em [`docs/players-web-e-drm.md`](players-web-e-drm.md).
 
 ### Etapa 4.3 — Polimento Final de Portfólio
 - [ ] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores.

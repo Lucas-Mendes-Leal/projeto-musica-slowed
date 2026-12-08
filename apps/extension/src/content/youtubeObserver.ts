@@ -1,11 +1,17 @@
 import type { SupportedPlatform } from '../shared/messages.js';
+import {
+  detectDrmRestrictedSite,
+  detectSupportedPlatform,
+} from '../shared/siteSupport.js';
+
+export { detectSupportedPlatform };
 
 export interface YouTubeSessionSnapshot {
   readonly platform: SupportedPlatform | null;
   readonly videoId: string | null;
   readonly videoKey: string | null;
   readonly trackTitle: string | null;
-  readonly videoElement: HTMLVideoElement | null;
+  readonly videoElement: HTMLMediaElement | null;
   readonly adPlaying: boolean;
 }
 
@@ -13,24 +19,6 @@ export interface YouTubeSessionObserverOptions {
   readonly doc?: Document;
   readonly win?: Window;
   readonly onStateChange: (snapshot: YouTubeSessionSnapshot) => void;
-}
-
-export function detectSupportedPlatform(urlString: string): SupportedPlatform | null {
-  try {
-    const parsed = new URL(urlString);
-    if (parsed.hostname === 'music.youtube.com') {
-      return 'youtube-music';
-    }
-    if (parsed.hostname === 'm.youtube.com') {
-      return 'youtube-mobile';
-    }
-    if (parsed.hostname === 'www.youtube.com' || parsed.hostname === 'youtube.com') {
-      return 'youtube';
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 function extractVideoIdFromUrl(rawUrl: string): string | null {
@@ -68,17 +56,32 @@ export function extractYouTubeVideoId(
   return null;
 }
 
-export function buildVideoKey(videoId: string | null): string | null {
+export function buildVideoKey(
+  videoId: string | null,
+  platform: SupportedPlatform | null = 'youtube',
+): string | null {
   if (!videoId || videoId.trim().length === 0) {
     return null;
   }
-  return `youtube:${videoId.trim()}`;
+  const prefix =
+    platform === 'soundcloud'
+      ? 'soundcloud'
+      : platform === 'bandcamp'
+        ? 'bandcamp'
+        : platform === 'html5'
+          ? 'html5'
+          : 'youtube';
+  return `${prefix}:${videoId.trim()}`;
 }
 
 export function cleanTrackTitle(rawTitle: string): string | null {
   const cleaned = rawTitle
     .replace(/\s*-\s*YouTube Music\s*$/i, '')
     .replace(/\s*-\s*YouTube\s*$/i, '')
+    .replace(/\s*\|\s*Listen online for free on SoundCloud\s*$/i, '')
+    .replace(/\s*\|\s*SoundCloud\s*$/i, '')
+    .replace(/^Stream\s+(.+?)\s+on SoundCloud$/i, '$1')
+    .replace(/\s*\|\s*Bandcamp\s*$/i, '')
     .trim();
 
   return cleaned.length > 0 ? cleaned : null;
@@ -92,7 +95,7 @@ export function isYouTubeAdPlaying(doc: Document): boolean {
   );
 }
 
-export function findPrimaryVideoElement(doc: Document): HTMLVideoElement | null {
+export function findPrimaryVideoElement(doc: Document): HTMLMediaElement | null {
   return (
     doc.querySelector<HTMLVideoElement>('#movie_player video.html5-main-video') ??
     doc.querySelector<HTMLVideoElement>('ytm-player video.html5-main-video') ??
@@ -100,6 +103,66 @@ export function findPrimaryVideoElement(doc: Document): HTMLVideoElement | null 
     doc.querySelector<HTMLVideoElement>('video.video-stream') ??
     doc.querySelector<HTMLVideoElement>('video')
   );
+}
+
+export function findPrimaryMediaElement(
+  doc: Document,
+  platform?: SupportedPlatform | null,
+): HTMLMediaElement | null {
+  if (
+    platform === 'youtube' ||
+    platform === 'youtube-mobile' ||
+    platform === 'youtube-music'
+  ) {
+    return findPrimaryVideoElement(doc) ?? doc.querySelector<HTMLAudioElement>('audio');
+  }
+
+  if (typeof doc.querySelectorAll === 'function') {
+    const candidates = Array.from(
+      doc.querySelectorAll<HTMLMediaElement>('audio, video'),
+    );
+    if (candidates.length > 0) {
+      const playing = candidates.find((el) => !el.paused && !el.ended);
+      if (playing) {
+        return playing;
+      }
+      const ready = candidates.find((el) =>
+        Boolean(el.currentSrc || el.src || (el.readyState ?? 0) > 0),
+      );
+      return ready ?? candidates[0] ?? null;
+    }
+  }
+
+  return doc.querySelector<HTMLMediaElement>('audio') ?? findPrimaryVideoElement(doc);
+}
+
+function findSoundCloudTrackTitle(doc: Document): string | null {
+  const el = doc.querySelector<HTMLElement>(
+    '.playbackSoundTitle__title span:last-child, .playbackSoundTitle__title, h1.soundTitle__title span',
+  );
+  const raw = el?.textContent?.trim() ?? '';
+  return raw.length > 0 ? cleanTrackTitle(raw) : null;
+}
+
+function findBandcampTrackTitle(doc: Document): string | null {
+  const el = doc.querySelector<HTMLElement>(
+    '.trackTitle, h2.trackTitle, .track_info .title',
+  );
+  const raw = el?.textContent?.trim() ?? '';
+  return raw.length > 0 ? cleanTrackTitle(raw) : null;
+}
+
+function extractGenericMediaTrackId(urlString: string): string | null {
+  try {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    const path = parsed.pathname.replace(/\/+$/, '') || '/';
+    return `${parsed.hostname.toLowerCase()}${path}`;
+  } catch {
+    return null;
+  }
 }
 
 function findMobileTrackTitle(doc: Document): string | null {
@@ -163,6 +226,8 @@ export class YouTubeSessionObserver {
     this.win.addEventListener('popstate', this.handleNavigation);
     if (typeof this.doc.addEventListener === 'function') {
       this.doc.addEventListener('fullscreenchange', this.handleNavigation);
+      this.doc.addEventListener('play', this.handleNavigation, true);
+      this.doc.addEventListener('loadedmetadata', this.handleNavigation, true);
     }
 
     if (typeof MutationObserver === 'function' && this.doc.documentElement) {
@@ -182,17 +247,41 @@ export class YouTubeSessionObserver {
 
   refresh(): YouTubeSessionSnapshot {
     const href = this.win.location?.href ?? '';
-    const platform = detectSupportedPlatform(href);
+    let platform = detectSupportedPlatform(href);
+    const isYouTube =
+      platform === 'youtube' ||
+      platform === 'youtube-mobile' ||
+      platform === 'youtube-music';
+
+    let videoElement = findPrimaryMediaElement(this.doc, platform);
+    if (platform === null && detectDrmRestrictedSite(href) === null) {
+      const html5Media = findPrimaryMediaElement(this.doc, 'html5');
+      if (html5Media !== null && /^https?:/i.test(href)) {
+        platform = 'html5';
+        videoElement = html5Media;
+      }
+    }
+
     const fallbackHref =
       platform === 'youtube-music' ? findFallbackTrackHref(this.doc) : null;
-    const videoId = extractYouTubeVideoId(href, fallbackHref);
-    const videoKey = buildVideoKey(videoId);
+    const videoId = isYouTube
+      ? extractYouTubeVideoId(href, fallbackHref)
+      : platform !== null
+        ? extractGenericMediaTrackId(href)
+        : null;
+    const videoKey = buildVideoKey(videoId, platform);
+
+    const domTitle =
+      platform === 'soundcloud'
+        ? findSoundCloudTrackTitle(this.doc)
+        : platform === 'bandcamp'
+          ? findBandcampTrackTitle(this.doc)
+          : platform === 'youtube-mobile'
+            ? findMobileTrackTitle(this.doc)
+            : null;
     const rawTitle = cleanTrackTitle(this.doc.title ?? '');
-    const trackTitle =
-      rawTitle ??
-      (platform === 'youtube-mobile' ? findMobileTrackTitle(this.doc) : null);
-    const videoElement = findPrimaryVideoElement(this.doc);
-    const adPlaying = isYouTubeAdPlaying(this.doc);
+    const trackTitle = domTitle ?? rawTitle;
+    const adPlaying = isYouTube ? isYouTubeAdPlaying(this.doc) : false;
 
     const nextSnapshot: YouTubeSessionSnapshot = {
       platform,
@@ -221,6 +310,8 @@ export class YouTubeSessionObserver {
     this.win.removeEventListener('popstate', this.handleNavigation);
     if (typeof this.doc.removeEventListener === 'function') {
       this.doc.removeEventListener('fullscreenchange', this.handleNavigation);
+      this.doc.removeEventListener('play', this.handleNavigation, true);
+      this.doc.removeEventListener('loadedmetadata', this.handleNavigation, true);
     }
 
     if (this.mutationObserver) {
