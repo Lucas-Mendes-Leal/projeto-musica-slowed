@@ -109,3 +109,98 @@ Na **Fase 3**, o Estúdio Web Local ganhará três abas principais inspiradas na
 1. **Estúdio / Lote:** fila de várias músicas, seleção de formato (`WAV`, `FLAC`, `MP3 320 kbps`) e preservação de capa/tags.
 2. **Vídeo para YouTube:** seleção do áudio processado + imagem/GIF de fundo + visualização em tempo real do player com barra de ondas reagindo à batida + geração de título e créditos prontos para copiar.
 3. **Presets e Preferências:** biblioteca completa sincronizada com os JSONs exportados da Extensão V1 e do PWA Mobile V2.
+
+---
+
+## 6. Design Detalhado — Fase 5: SlowCore Studio Android (Caminho C)
+
+Especificação visual para as etapas **5A** e **5B** definidas em [`docs/plano-android-v2-5.md`](plano-android-v2-5.md), preservando a identidade **Dark Studio** já implementada em [`apps/android/app/src/main/res/values/colors.xml`](../apps/android/app/src/main/res/values/colors.xml) e [`themes.xml`](../apps/android/app/src/main/res/values/themes.xml) (`Theme.Material3.Dark.NoActionBar`).
+
+### Tokens visuais oficiais no Android
+| Token (`colors.xml` / conceito) | Cor | Uso |
+| :--- | :---: | :--- |
+| `studio_bg` | `#0E1016` | Fundo principal da janela, WebViews e corpo recolhido da Bolha (~92% opacidade na bolha). |
+| `studio_card` | `#161A24` | Barra inferior (`BottomNavigationView`), cartões flutuantes, cabeçalhos e card expandido da Bolha. |
+| `studio_border` | `#262B3A` | Bordas de `1dp` em cards, separadores e estado desligado da Bolha (`2dp` quando inativa). |
+| `studio_violet` | `#8B5CF6` | Destaque principal, preset *Slowed* ativo, slider principal e borda ativa da Bolha. |
+| `studio_violet_light` | `#A78BFA` | Textos de destaque suave, rótulo `Ativo` e faixa atual na fila. |
+| `studio_cyan` | `#06B6D4` | Presets acelerados (*Nightcore* / *Sped Up*) e ações secundárias Web. |
+| `studio_text` | `#F3F4F6` | Títulos e valores numéricos legíveis no escuro. |
+| `studio_muted` | `#9CA3AF` | Rótulos auxiliares e itens inativos da barra inferior. |
+| `studio_amber` *(semântico)* | `#F59E0B` | Avisos transparentes de DRM e aviso de limite de velocidade no modo Bolha. |
+| `studio_emerald` *(semântico)* | `#10B981` | Estado conectado / player detectado com sucesso / proteção auditiva ativa. |
+
+### Regras obrigatórias de ergonomia mobile
+- **Alvos de toque:** mínimo **`48dp × 48dp`** em todos os botões, chips e interruptores nativos Kotlin (e mínimo **`44px`** nas interfaces WebView em `local-studio/` e `floatingOverlay.ts`).
+- **Largura estreita (`360–430dp`):** zero rolagem horizontal; textos e badges devem quebrar linha ou truncar com `ellipsize` preservando os botões principais visíveis.
+- **Estado nunca depende apenas de cor:** sempre exibir rótulo ou número visível (`Ativo`, `Desligado`, `0.85x`, `+4 dB`).
+- **Cantos arredondados padrão:** `12dp` em chips/botões e `16dp` em cartões flutuantes.
+
+### 6.1 Navegação Principal (4 Abas), Aba `Web / Links` e *Compartilhar → SlowCore* (Etapas 5A.1–5A.2)
+O `BottomNavigationView` passa a acomodar **4 abas** confortáveis (`labelVisibilityMode="labeled"`): **`Arquivo Local`**, **`YouTube`**, **`YT Music`** e **`Web / Links`**.
+
+```text
++--------------------------------------+
+| 🔗 Abrir Link / Player Web           |
+| [ https://cole-um-link... ] [ Abrir ]|
+| Atalhos: [SoundCloud]   [Bandcamp]   |
+|--------------------------------------|
+| (WebView com SoundCloud / Bandcamp / |
+|  player HTML5 + gaveta lateral SC)   |
++--------------------------------------+
+| [Local] [YouTube] [YT Music] [Web]   |
++--------------------------------------+
+```
+
+**Aviso ao compartilhar link de serviço com DRM (ex.: Spotify / Deezer / Apple Music via `ACTION_SEND`):**
+```text
++--------------------------------------+
+| ⚠ Spotify Web protegido por DRM      |
+| Apps com DRM bloqueiam controle de   |
+| velocidade por fora sem quebrar DRM. |
+| • Use Arquivo Local para Slowed real |
+| • Ou ligue a Bolha para Reverb + EQ  |
+| [ Ligar Bolha (EQ) ] [ Arquivo Local]|
++--------------------------------------+
+```
+
+### 6.2 Fila Offline no `Arquivo Local` + Gaveta Mobile com Salvos (Etapa 5A.3)
+Na aba **Arquivo Local** (`local-studio/`), abaixo da *waveform*, o player ganha fila local contínua sem perder os cards existentes (`Personalizado`, `CustomPresetsSection`):
+```text
++--------------------------------------+
+| Fila (3 faixas)      [ + Adicionar ] |
+| [⏮ Anterior] [▶/⏸ Tocar] [⏭ Próxima] |
+| ▶ 1. faixa-sintetica-1.wav  [0.85x]  |
+|   2. faixa-sintetica-2.mp3           |
++--------------------------------------+
+```
+Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compacto **`Seus salvos`** acima de `Ajuste fino`, com pills `Todas`, `Slowed`, `Acelerados`, `Ambiente` e badge **`Ativo`** visível sem causar rolagem lateral em `360px`.
+
+### 6.3 Bolha Flutuante estilo *Auto Clicker* (`FloatingBubbleService`, Etapa 5B.2)
+- **Estado recolhido (bolha no canto da tela):** círculo **`52dp`** (`TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`), fundo `#0E1016` (~92% opacidade), borda `2dp` (`#8B5CF6` quando efeito ligado; `#262B3A` quando desligado), exibindo `SC` em negrito + sub-rótulo `ON`/`OFF` em `9sp`. Arrastável com encaixe magnético suave na borda esquerda ou direita.
+- **Estado expandido (mini-card flutuante `288dp` largura, `cornerRadius = 16dp`):**
+
+```text
++------------------------------------+
+| SlowCore · Outros apps   [ Ativo ] |
+| ● Detectado: YouTube / Mix global  |
++------------------------------------+
+| [ Reverb Sala ]   [ Bass Boost ]   |
+| [ Lo-Fi Vinil ]   [ Debaixo d'Água]|
+| [ Rádio Antigo ]  [ Normal ]       |
++------------------------------------+
+| Eco (Reverb)  [------●---]  45%    |
+| Graves        [--------●-] +6 dB   |
++------------------------------------+
+| ℹ Em outros apps: aplica Reverb e  |
+| EQ (sem velocidade Slowed/Nightcore) |
+| [ Abrir SlowCore p/ Slowed real ]  |
++------------------------------------+
+| [ Minimizar ]     [ Fechar Bolha ] |
++------------------------------------+
+```
+
+### 6.4 Card da Bolha no App (`SYSTEM_ALERT_WINDOW`) + Notificação (`MediaSessionCompat`)
+- Antes de abrir `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`, exibir card didático no app: *"Exibir sobre outros apps permite abrir a bolinha de Reverb e Graves por cima do YouTube ou Spotify sem sair da música."*
+- Seção avançada recolhível (**Detecção avançada opcional via ADB / Shizuku**) para usuários que quiserem habilitar `DUMP` em aparelhos onde o player não anuncia sessão de áudio automaticamente.
+- Notificação contínua do serviço de mídia / bolha: título curto (**SlowCore Studio** + faixa/efeito ativo), ação rápida **Play/Pause** (no player interno `MediaSessionCompat`) e **Parar / Fechar Bolha**.

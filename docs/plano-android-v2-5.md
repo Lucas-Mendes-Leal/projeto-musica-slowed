@@ -1,6 +1,6 @@
 # Plano Técnico — Fase 5: SlowCore Studio Android (Caminho C, 100% Sem Root)
 
-Documento de referência executável para evoluir o aplicativo Android nativo (`apps/android/`) e sua ponte WebView (`apps/extension/src/android/`) pelo **Caminho C** decidido em sessão:
+Documento de referência executável para evoluir o aplicativo Android nativo (`apps/android/`) e sua ponte WebView (`apps/extension/src/android/`) pelo **Caminho C** decidido em sessão, seguindo integralmente os tokens e wireframes de interface da **Seção 6** de [`docs/design.md`](design.md):
 - **Etapa 5A — SlowCore Android Super-Player (*Slowed + Reverb* e *Nightcore* completos):** atalho **Compartilhar → SlowCore Studio** (`ACTION_SEND`) a partir dos apps oficiais do YouTube, YouTube Music, SoundCloud e Bandcamp, suporte expandido de players web abertos no APK, controles de tela bloqueada (`MediaSessionCompat`) e fila/playlist offline na aba **Arquivo Local**.
 - **Etapa 5B — Bolha Flutuante estilo *Auto Clicker* (`SYSTEM_ALERT_WINDOW`) + `AudioEffect` Nativo:** botão flutuante sobre outros aplicativos (YouTube oficial, Spotify, Deezer, etc.) aplicando **Reverb, Graves, EQ, Lo-Fi e Limiter** usando as APIs oficiais de áudio do Android, **sem root e sem quebrar DRM**.
 
@@ -85,7 +85,7 @@ Estado conferido em `main` após o commit `e3971d7`:
    - Garantir que `maybeInjectYouTubeOverlay` em `MainActivity.kt` e `injectEntry.ts` reconheçam também `soundcloud.com`, `*.soundcloud.com`, `bandcamp.com`, `*.bandcamp.com` e URLs carregadas na aba **Web / Links** do app (`html5`), aplicando o grafo DSP e a gaveta lateral em *Shadow DOM* + opção de **Modo compatibilidade WebView (só Velocidade/Tom)** caso algum player externo bloqueie por CORS.
    - Em `MainActivity.kt` (`shouldOverrideUrlLoading`): impedir que páginas como SoundCloud mobile redirecionem o usuário para links `intent://` ou abram app externo automaticamente contra a vontade dele dentro do WebView.
 2. **Aba / Seletor Web na interface Android (`bottom_nav_menu.xml` / `MainActivity.kt`):**
-   - Manter a navegação simples (ex.: substituir ou expandir para **Arquivo Local**, **YouTube**, **YT Music** e **Web / Links** — até 4 itens no `BottomNavigationView`, padrão Material confortável em telas pequenas) com cartões 1-toque para **SoundCloud** e **Bandcamp** e campo discreto para colar URL HTML5 aberta.
+   - Manter a navegação simples (ex.: expandir para **Arquivo Local**, **YouTube**, **YT Music** e **Web / Links** — 4 itens no `BottomNavigationView`, seguindo o wireframe e alvos `>= 48dp` de [`docs/design.md`](design.md#L115-L165)) com cartões 1-toque para **SoundCloud** e **Bandcamp** e campo discreto para colar URL HTML5 aberta.
 3. **Controles na Notificação / Tela Bloqueada (`MediaPlaybackService.kt`):**
    - Adicionar `androidx.media:media` (ou `MediaSessionCompat`) no `build.gradle.kts` para expor título da faixa e botões **Play / Pause / Parar** na notificação de mídia e na tela bloqueada.
    - Quando o usuário pausar pela notificação, disparar evento para o WebView ativo (`localWebView` ou `webPlayer`) pausar a reprodução limpamente.
@@ -101,7 +101,7 @@ Estado conferido em `main` após o commit `e3971d7`:
    - Permitir selecionar **vários arquivos de áudio** (`multiple` no input de arquivo e *drag-and-drop*) criando uma fila local ordenável (somente em memória na sessão, zero upload).
    - Controles simples de **Anterior**, **Próxima**, avanço automático ao fim da faixa preservando o preset ativo (inclusive funcionando com a tela desligada dentro do `ForegroundService` do Android).
 2. **Paridade mobile de presets personalizados na gaveta lateral (`floatingOverlay.ts` + `injectEntry.ts`):**
-   - Hoje o `LocalStudioApp.tsx` já possui card `Personalizado`, categorias (`Slowed`/`Acelerados`/`Ambiente`), selo `Ativo` e botão `Alterar`; na gaveta lateral *Shadow DOM* (`floatingOverlay.ts`), exibir também os presets salvos pelo usuário para acesso rápido dentro do YouTube/SoundCloud/Bandcamp no celular.
+   - Hoje o `LocalStudioApp.tsx` já possui card `Personalizado`, categorias (`Slowed`/`Acelerados`/`Ambiente`), selo `Ativo` e botão `Alterar`; na gaveta lateral *Shadow DOM* (`floatingOverlay.ts`), exibir também o bloco compacto **`Seus salvos`** conforme [`docs/design.md`](design.md) para acesso rápido dentro do YouTube/SoundCloud/Bandcamp no celular.
 3. **Testes obrigatórios:**
    - `LocalStudioApp.test.tsx` (carregar múltiplos arquivos, avançar faixa mantendo preset ativo) e `floatingOverlay.test.ts` (aplicar preset personalizado na gaveta mobile).
 
@@ -136,9 +136,9 @@ Estado conferido em `main` após o commit `e3971d7`:
    - Nunca pedir na abertura do app: só abrir a tela oficial do sistema (`Settings.ACTION_MANAGE_OVERLAY_PERMISSION`) com explicação em português quando o usuário ativar **"Mostrar Bolha Flutuante"** dentro do app.
 2. **Requisito crítico de Android 14 / 15 (`targetSdk = 35`):**
    - Declarar `android:foregroundServiceType="specialUse"` (ou `"mediaPlayback"` quando acompanhado de sessão) no `FloatingBubbleService` com `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="floating_audio_controls" />` no manifesto e notificação persistente clara com botão **Fechar bolha** — sem isso o Android 14+ lança `MissingForegroundServiceTypeException` ao iniciar o serviço.
-3. **Comportamento visual estilo *Auto Clicker* (`WindowManager` + tema *Dark Studio* `#0D0F17` / `#8B5CF6`):**
-   - **Estado recolhido:** botão circular discreto (`48dp–56dp`) arrastável verticalmente/livremente com encaixe suave na borda da tela, `FLAG_NOT_FOCUSABLE` para não roubar teclado/toques do app abaixo, exibindo `SC` / status (`ON` ou `OFF`).
-   - **Estado expandido (ao tocar na bolha):** mini-card flutuante compacto (`~280dp`) com:
+3. **Comportamento visual estilo *Auto Clicker* (`WindowManager` + tokens de `colors.xml` e `docs/design.md`):**
+   - **Estado recolhido:** botão circular discreto (`52dp`) em `#0E1016` (~92% opacidade) e borda `2dp` (`#8B5CF6` ativa / `#262B3A` inativa), arrastável com encaixe suave na borda da tela e `FLAG_NOT_FOCUSABLE` para não roubar teclado/toques do app abaixo, exibindo `SC` + `ON`/`OFF`.
+   - **Estado expandido (ao tocar na bolha):** mini-card flutuante compacto (`288dp` largura, `cornerRadius = 16dp`) seguindo exatamente o layout e alvos `>= 48dp` especificados em [`docs/design.md`](design.md):
      - Cabeçalho: **SlowCore · Sobre outros apps**, botão **Liga/Desliga** e nome do app detectado (ou aviso para dar play / conceder permissão avançada opcional);
      - Chips rápidos de efeito (**Reverb Sala**, **Bass Boost**, **Lo-Fi Vinil**, **Debaixo d'Água**, **Rádio Antigo**, **Normal**);
      - 2 sliders diretos (**Intensidade do Eco** e **Graves**);
