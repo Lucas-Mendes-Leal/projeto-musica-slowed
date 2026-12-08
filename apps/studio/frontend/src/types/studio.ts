@@ -7,10 +7,12 @@ import type {
   PresetId,
 } from '@slowcore/audio-presets';
 
-export type StudioTabId = 'studio' | 'batch' | 'presets';
+export type StudioTabId = 'studio' | 'batch' | 'video' | 'presets';
 export type JobMode = 'auto' | 'manual';
 export type OutputFormat = 'wav' | 'flac' | 'mp3';
 export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+export type WaveStyle = 'cline' | 'line' | 'p2p' | 'point';
+export type CoverSourceKind = 'uploaded' | 'embedded' | 'fallback';
 
 export interface HealthResponse {
   status: 'ok';
@@ -120,6 +122,38 @@ export interface PresetImportResponse {
   createdCount: number;
   updatedCount: number;
   presets: CustomPreset[];
+}
+
+export interface VideoCopyResponse {
+  suggestedTitle: string;
+  suggestedDescription: string;
+  suggestedTags: string[];
+}
+
+export interface VisualUploadResponse {
+  filename: string;
+  visualPath: string;
+  isGif: boolean;
+  previewUrl: string;
+}
+
+export interface VideoExportResponse {
+  outputPath: string;
+  outputFilename: string;
+  downloadUrl: string;
+  previewUrl: string;
+  videoJobId: string | null;
+  width: number;
+  height: number;
+  fps: number;
+  videoCodec: string;
+  pixelFormat: string;
+  audioCodec: string;
+  audioBitrateKbps: number | null;
+  durationSeconds: number;
+  fileSizeBytes: number;
+  usedCoverSource: CoverSourceKind;
+  youtubeCopy: VideoCopyResponse;
 }
 
 export type OfficialPresetItem = AudioPresetDefinition;

@@ -1,4 +1,4 @@
-import { Disc3, FolderKanban, Layers, ShieldCheck, Sliders } from 'lucide-react';
+import { Disc3, Film, FolderKanban, Layers, ShieldCheck, Sliders } from 'lucide-react';
 import type { DspCapabilities, HealthResponse, StudioTabId } from '../types/studio.js';
 
 interface HeaderBarProps {
@@ -23,6 +23,7 @@ export function HeaderBar({
   const tabs: Array<{ id: StudioTabId; label: string; badge?: number; icon: typeof Disc3 }> = [
     { id: 'studio', label: 'Estúdio & Biblioteca', icon: Disc3 },
     { id: 'batch', label: 'Fila em Lote', badge: activeJobsCount, icon: FolderKanban },
+    { id: 'video', label: 'Vídeo YouTube', icon: Film },
     { id: 'presets', label: 'Presets (JSON)', badge: customPresetsCount, icon: Sliders },
   ];
 

@@ -17,6 +17,10 @@ import type {
   PresetImportResponse,
   TrackItem,
   TrackWaveform,
+  VideoCopyResponse,
+  VideoExportResponse,
+  VisualUploadResponse,
+  WaveStyle,
 } from '../types/studio.js';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -163,5 +167,48 @@ export const studioClient = {
   cancelBatch: (batchId: string) =>
     requestJson<BatchStatusResponse>(`/api/batch/${encodeURIComponent(batchId)}/cancel`, {
       method: 'POST',
+    }),
+
+  generateVideoCopy: (payload: {
+    title: string;
+    artist?: string | null;
+    presetId: PresetId;
+    speed?: number | null;
+    includeHashtags?: boolean;
+    extraNote?: string | null;
+  }) =>
+    requestJson<VideoCopyResponse>('/api/video/metadata-copy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  uploadVideoVisual: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return requestJson<VisualUploadResponse>('/api/video/upload-visual', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  exportYoutubeVideo: (payload: {
+    jobId?: string | null;
+    trackId?: string | null;
+    visualPath?: string | null;
+    title?: string | null;
+    artist?: string | null;
+    presetId: PresetId;
+    speed?: number | null;
+    waveStyle: WaveStyle;
+    waveColor: string;
+    blurSigma: number;
+    showWaveform: boolean;
+    fps: 24 | 30 | 60;
+  }) =>
+    requestJson<VideoExportResponse>('/api/video/export', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     }),
 };

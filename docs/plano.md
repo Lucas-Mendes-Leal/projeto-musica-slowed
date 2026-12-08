@@ -110,9 +110,9 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Criar script `start_app.py` para subir backend + frontend com um clique no Windows (padrão `projeto-gestao-curriculo`).
 
 ### Etapa 3.5 — Exportador de Vídeo MP4 (1080p) para YouTube
-- [ ] Implementar gerador de vídeo local via `FFmpeg`: capa/imagem ou GIF em loop + fundo desfocado + título automático + onda sonora animada reagindo à música.
-- [ ] Adicionar gerador de título e texto de créditos sugeridos para descrição do YouTube.
-- [ ] Validar exportação MP4 (1080p, H.264 + AAC 320 kbps) e fechar `v0.3.0-studio`.
+- [x] Implementar gerador de vídeo local via `FFmpeg`: capa/imagem ou GIF em loop + fundo desfocado + título automático + onda sonora animada reagindo à música.
+- [x] Adicionar gerador de título e texto de créditos sugeridos para descrição do YouTube.
+- [x] Validar exportação MP4 (1080p, H.264 + AAC 320 kbps) e fechar `v0.3.0-studio`.
 
 ---
 

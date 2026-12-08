@@ -14,6 +14,7 @@ import { BatchQueuePanel } from './components/BatchQueuePanel.js';
 import { HeaderBar } from './components/HeaderBar.js';
 import { PresetsManagerPanel } from './components/PresetsManagerPanel.js';
 import { StudioWorkspace } from './components/StudioWorkspace.js';
+import { VideoExporterPanel } from './components/VideoExporterPanel.js';
 import type {
   BatchScanResponse,
   BatchStatusResponse,
@@ -420,6 +421,16 @@ export function App() {
             onCancelSingleJob={handleCancelSingleJob}
             onRefreshJobs={refreshJobs}
             getJobAudioUrl={(id, download) => studioClient.getJobAudioUrl(id, download)}
+          />
+        )}
+
+        {activeTab === 'video' && (
+          <VideoExporterPanel
+            tracks={tracks}
+            jobs={jobs}
+            selectedTrackId={selectedTrackId}
+            currentSettings={settings}
+            onRefreshJobs={refreshJobs}
           />
         )}
 

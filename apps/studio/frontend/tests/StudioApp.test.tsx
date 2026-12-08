@@ -283,6 +283,49 @@ describe('SlowCore Studio Frontend (V3)', () => {
           jobs: [],
         });
       }
+      if (url === '/api/video/metadata-copy' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { title: string; artist: string | null };
+        return jsonResponse({
+          suggestedTitle: `${body.artist ? `${body.artist} - ` : ''}${body.title} (Slowed + Reverb)`,
+          suggestedDescription: `Créditos da obra original:\n- Artista: ${body.artist ?? 'Original'}`,
+          suggestedTags: ['slowed', 'slowcore studio'],
+        });
+      }
+      if (url === '/api/video/upload-visual' && method === 'POST') {
+        return jsonResponse(
+          {
+            filename: 'capa.gif',
+            visualPath: 'data/uploads/visuals/capa.gif',
+            isGif: true,
+            previewUrl: '/api/video/visuals/capa.gif',
+          },
+          201,
+        );
+      }
+      if (url === '/api/video/export' && method === 'POST') {
+        return jsonResponse({
+          outputPath: 'data/outputs/midnight_1080p.mp4',
+          outputFilename: 'midnight_1080p.mp4',
+          downloadUrl: '/api/video/exports/midnight_1080p.mp4?download=1',
+          previewUrl: '/api/video/exports/midnight_1080p.mp4',
+          videoJobId: 'video-job-1',
+          width: 1920,
+          height: 1080,
+          fps: 30,
+          videoCodec: 'h264',
+          pixelFormat: 'yuv420p',
+          audioCodec: 'aac',
+          audioBitrateKbps: 320,
+          durationSeconds: 185,
+          fileSizeBytes: 2400000,
+          usedCoverSource: 'embedded',
+          youtubeCopy: {
+            suggestedTitle: 'SlowCore Lab - Midnight Drive (Slowed + Reverb)',
+            suggestedDescription: 'Créditos da obra original:\n- Artista original: SlowCore Lab',
+            suggestedTags: ['slowed', 'slowcore studio'],
+          },
+        });
+      }
       return jsonResponse({ detail: `Rota não mapeada no mock: ${url}` }, 404);
     });
 
@@ -389,6 +432,28 @@ describe('SlowCore Studio Frontend (V3)', () => {
     await waitFor(() => {
       expect(clickSpy).toHaveBeenCalled();
       expect(screen.getByText(/Exportado slowcore-presets\.json/i)).toBeInTheDocument();
+    });
+  });
+
+  it('gera título/créditos e exporta vídeo MP4 1080p na aba Vídeo YouTube', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/API conectada/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /Vídeo YouTube/i }));
+    expect(screen.getByText(/Exportador de Vídeo MP4 \(1080p\)/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Gerar sugestão/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Título sugerido/i)).toHaveValue(
+        'SlowCore Lab - Midnight Drive (Slowed + Reverb)',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Exportar Vídeo MP4 \(1080p\)/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/1920×1080 · 30 fps/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Baixar vídeo MP4 \(1080p\)/i })).toBeInTheDocument();
     });
   });
 });

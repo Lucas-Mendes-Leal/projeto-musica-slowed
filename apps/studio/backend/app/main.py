@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import create_engine_for_url, create_session_factory
-from app.routers import batch, dsp, health, jobs, presets, tracks
+from app.routers import batch, dsp, health, jobs, presets, tracks, video
 from app.services.batch_worker import BatchJobWorker
 
 
@@ -72,6 +72,7 @@ def create_app(
     application.include_router(jobs.router)
     application.include_router(dsp.router)
     application.include_router(batch.router)
+    application.include_router(video.router)
 
     frontend_index = settings.frontend_dist_dir / "index.html"
     if frontend_index.is_file():

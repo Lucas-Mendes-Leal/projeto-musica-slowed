@@ -47,6 +47,7 @@ _AUDIO_MEDIA_TYPES = {
     ".m4a": "audio/mp4",
     ".aac": "audio/aac",
     ".opus": "audio/opus",
+    ".mp4": "video/mp4",
 }
 
 

@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.2.0-mobile` (Fases 1 e 2 concluídas — Extensão Desktop Chrome/Edge MV3 + Mobile Android em `m.youtube.com`, pacotes `.crx`/`.xpi` e APK Kotlin; iniciando **Fase 3 — Estúdio Web Local em Python + React**)
+> **Status atual:** `v0.3.0-studio` (Fases 1, 2 e 3 concluídas — Extensão Desktop Chrome/Edge MV3, Mobile Android + APK Kotlin e Estúdio Web Local Python+React com motor DSP, lote/metadados e exportador MP4 1080p para YouTube; próxima frente: **Fase 4 — IA Local na RTX 3060 + Novos Players Web**)
 
 ---
 
