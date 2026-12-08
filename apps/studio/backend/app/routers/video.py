@@ -254,6 +254,7 @@ def export_video_mp4(
             blur_sigma=payload.blur_sigma,
             show_waveform=payload.show_waveform,
             fps=payload.fps,
+            normalize_audio=payload.normalize_audio,
             preview_url=preview_url,
             download_url=download_url,
             video_job_id=video_job_id,

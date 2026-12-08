@@ -75,6 +75,7 @@ class VideoExportRequest(UtcFormattedModel):
     blur_sigma: float = Field(default=28.0, alias="blurSigma", ge=0.0, le=60.0)
     show_waveform: bool = Field(default=True, alias="showWaveform")
     fps: Literal[24, 30, 60] = 30
+    normalize_audio: bool = Field(default=True, alias="normalizeAudio")
 
     @field_validator("title", "artist", "audio_path", "visual_path", "output_path", mode="before")
     @classmethod

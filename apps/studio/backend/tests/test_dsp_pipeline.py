@@ -9,10 +9,12 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 
 from app.dsp.analyzer import analyze_audio
-from app.dsp.auto_bpm import compute_auto_settings
+from app.dsp.auto_bpm import adapt_auto_recommendation_to_analysis, compute_auto_settings
+from app.dsp.effects import process_audio_array
 from app.dsp.ffmpeg_tools import decode_audio_stereo, has_rubberband_filter, probe_audio_file
 from app.dsp.pipeline import process_audio_file
 from app.schemas.audio_presets import AudioSettings, PresetId, load_official_presets
+from app.schemas.dsp import AudioAnalysisResult
 from tests.conftest import REPO_ROOT
 
 
@@ -338,3 +340,146 @@ def test_dsp_rest_endpoints_happy_path_and_404(client: TestClient, tmp_path: Pat
     assert rendered["outputFormat"] == "wav"
     assert rendered["clipped"] is False
     assert render_out.is_file()
+
+
+def test_analyze_spectral_bands_and_anti_2x_ballad_bpm(tmp_path: Path) -> None:
+    sr = 44100
+    t_sub = np.arange(sr * 2, dtype=np.float32) / float(sr)
+    sub_stereo = np.vstack(
+        [0.4 * np.sin(2.0 * math.pi * 55.0 * t_sub), 0.4 * np.sin(2.0 * math.pi * 55.0 * t_sub)]
+    )
+    sub_res = analyze_audio(sub_stereo, sr)
+    assert sub_res.sub_bass_pct > 75.0
+    assert sub_res.muddiness_pct < 5.0
+
+    mud_stereo = np.vstack(
+        [0.4 * np.sin(2.0 * math.pi * 220.0 * t_sub), 0.4 * np.sin(2.0 * math.pi * 220.0 * t_sub)]
+    )
+    mud_res = analyze_audio(mud_stereo, sr)
+    assert mud_res.muddiness_pct > 75.0
+
+    sib_stereo = np.vstack(
+        [0.4 * np.sin(2.0 * math.pi * 6800.0 * t_sub), 0.4 * np.sin(2.0 * math.pi * 6800.0 * t_sub)]
+    )
+    sib_res = analyze_audio(sib_stereo, sr)
+    assert sib_res.sibilance_pct > 75.0
+
+    # Balada ~72 BPM com colcheia (~144 BPM) e cama harmônica -> anti-2x retorna ~72 BPM.
+    rng = np.random.default_rng(7)
+    n_samples = int(12.0 * sr)
+    t_long = np.arange(n_samples, dtype=np.float32) / float(sr)
+    ballad = (
+        0.068 * rng.standard_normal(n_samples)
+        + 0.16 * np.sin(2.0 * math.pi * 220.0 * t_long)
+        + 0.14
+        * (0.5 + 0.5 * np.sin(2.0 * math.pi * 0.25 * t_long))
+        * np.sin(2.0 * math.pi * 330.0 * t_long)
+    ).astype(np.float32)
+    eighth_interval = (60.0 / 72.0) / 2.0
+    beat_t = 0.2
+    step = 0
+    while beat_t < 11.5:
+        idx = int(beat_t * sr)
+        width = int(0.08 * sr)
+        env = np.exp(-np.arange(width, dtype=np.float32) / (0.018 * sr))
+        amp = 0.90 if step % 2 == 0 else 0.62
+        freq = 95.0 if step % 2 == 0 else 440.0
+        pulse = amp * env * (
+            np.sin(2.0 * math.pi * freq * np.arange(width) / sr)
+            + 0.35 * np.sin(2.0 * math.pi * freq * 2.5 * np.arange(width) / sr)
+        )
+        end = min(n_samples, idx + width)
+        ballad[idx:end] += pulse[: end - idx]
+        step += 1
+        beat_t += eighth_interval
+
+    ballad_stereo = np.vstack([ballad, ballad]).astype(np.float32)
+    ballad_res = analyze_audio(ballad_stereo, sr)
+    assert ballad_res.detected_bpm is not None
+    assert 66.0 <= ballad_res.detected_bpm <= 78.0
+
+    # Batida rápida real (~148 BPM) com transientes secos iguais deve permanecer rápida.
+    fast_wav = _make_beat_track_wav(tmp_path / "fast-148.wav", bpm=148.0, duration=8.0)
+    fast_audio, fast_sr = decode_audio_stereo(fast_wav)
+    fast_res = analyze_audio(fast_audio, fast_sr)
+    assert fast_res.detected_bpm is not None
+    assert 138.0 <= fast_res.detected_bpm <= 156.0
+
+
+def test_spectral_adaptation_tames_subbass_mud_and_sibilance() -> None:
+    slow_rec = compute_auto_settings("slowed-reverb", 120.0)
+    sub_heavy = AudioAnalysisResult(
+        durationSeconds=180.0,
+        sampleRate=44100,
+        channels=2,
+        detectedBpm=120.0,
+        energyRms=0.22,
+        brightnessHz=900.0,
+        energyLabel="intensa",
+        brightnessLabel="escura",
+        integratedLufs=-8.0,
+        subBassPct=70.0,
+        muddinessPct=10.0,
+        sibilancePct=0.2,
+    )
+    adapted_sub, deess_sub = adapt_auto_recommendation_to_analysis(slow_rec, sub_heavy)
+    assert deess_sub == 0.0
+    assert adapted_sub.settings.bass_boost_db < slow_rec.settings.bass_boost_db
+    assert adapted_sub.settings.high_pass_hz >= 30.0
+
+    mud_heavy = sub_heavy.model_copy(
+        update={"sub_bass_pct": 18.0, "muddiness_pct": 31.0}
+    )
+    adapted_mud, _ = adapt_auto_recommendation_to_analysis(slow_rec, mud_heavy)
+    assert adapted_mud.settings.reverb_wet < slow_rec.settings.reverb_wet
+    assert adapted_mud.settings.mid_gain_db < slow_rec.settings.mid_gain_db
+
+    night_rec = compute_auto_settings("nightcore", 122.0)
+    bright_sib = sub_heavy.model_copy(
+        update={
+            "brightness_hz": 3600.0,
+            "brightness_label": "brilhante",
+            "sub_bass_pct": 12.0,
+            "muddiness_pct": 8.0,
+            "sibilance_pct": 2.4,
+        }
+    )
+    adapted_night, deess_night = adapt_auto_recommendation_to_analysis(night_rec, bright_sib)
+    assert deess_night >= 2.5
+    assert adapted_night.settings.low_pass_hz <= night_rec.settings.low_pass_hz
+
+
+def test_clean_reverb_isolates_low_end_from_tail() -> None:
+    sr = 44100
+    t = np.arange(int(0.8 * sr), dtype=np.float32) / float(sr)
+    settings = _preset_settings(
+        "slowed-reverb",
+        speed=1.0,
+        reverbRoom="cathedral",
+        reverbWet=0.50,
+        bassBoostDb=0.0,
+        highPassHz=20.0,
+        lowPassHz=20000.0,
+    )
+
+    mix = 0.25 * np.sin(2.0 * math.pi * 75.0 * t) + 0.25 * np.sin(2.0 * math.pi * 1200.0 * t)
+    proc = process_audio_array(np.vstack([mix, mix]), sr, settings)
+    tail = proc.audio[0, int(1.05 * sr) : int(2.1 * sr)]
+    spec = np.abs(np.fft.rfft(tail * np.hanning(tail.size)))
+    freqs = np.fft.rfftfreq(tail.size, d=1.0 / sr)
+    energy_low = float(np.sum(spec[(freqs >= 50.0) & (freqs <= 100.0)] ** 2))
+    energy_mid = float(np.sum(spec[(freqs >= 1100.0) & (freqs <= 1300.0)] ** 2))
+
+    assert energy_mid > 0.0
+    assert energy_low < energy_mid * 0.10
+
+
+def test_mp3_export_respects_safe_ceiling_on_hot_master(tmp_path: Path) -> None:
+    hot_in = _make_sine_wav(tmp_path / "hot-master.wav", freq=180.0, duration=2.5, amplitude=0.92)
+    mp3_out = tmp_path / "hot-out.mp3"
+    settings = _preset_settings("bass-boost", bassBoostDb=8.0, reverbRoom="none", reverbWet=0.0)
+
+    result = process_audio_file(hot_in, mp3_out, settings, output_format="mp3", mode="manual")
+    assert result.clipped is False
+    decoded, _ = decode_audio_stereo(mp3_out)
+    assert float(np.max(np.abs(decoded))) <= 1.0

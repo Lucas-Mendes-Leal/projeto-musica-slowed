@@ -11,7 +11,7 @@ from app.schemas.audio_presets import (
     ReverbRoomType,
     load_official_presets,
 )
-from app.schemas.dsp import AutoBpmRecommendationSchema
+from app.schemas.dsp import AudioAnalysisResult, AutoBpmRecommendationSchema
 
 ROOM_LABELS_PT: dict[ReverbRoomType, str] = {
     "none": "sem eco",
@@ -270,3 +270,93 @@ def compute_auto_settings(
         explanation=explanation,
         settings=settings,
     )
+
+
+def adapt_auto_recommendation_to_analysis(
+    recommendation: AutoBpmRecommendationSchema,
+    analysis: AudioAnalysisResult,
+) -> tuple[AutoBpmRecommendationSchema, float]:
+    """Refina a calibração automática pelo perfil espectral (subgrave, lama e sibilância)."""
+    base = recommendation.settings
+    if not base.enabled:
+        return recommendation, 0.0
+
+    updated = base.model_dump(by_alias=True)
+    notes: list[str] = []
+    deess_db = 0.0
+
+    # 1. Subgrave já saturado (20-90 Hz > 45%): contém reforço excessivo e corta sub-rumble.
+    if analysis.sub_bass_pct > 45.0 and (base.speed <= 0.96 or base.bass_boost_db > 0.0):
+        sub_excess = min(1.0, (analysis.sub_bass_pct - 45.0) / 30.0)
+        if base.preset_id == "bass-boost":
+            updated["bassBoostDb"] = _round_to(
+                max(1.5, float(updated["bassBoostDb"]) * (1.0 - 0.55 * sub_excess)),
+                1,
+            )
+        else:
+            extra_trim = 1.0 * sub_excess if analysis.sub_bass_pct >= 58.0 else 0.0
+            if float(updated["bassBoostDb"]) > 0.0:
+                updated["bassBoostDb"] = _round_to(
+                    float(updated["bassBoostDb"]) * (1.0 - 0.85 * sub_excess) - extra_trim,
+                    1,
+                )
+            elif base.speed < 0.95:
+                updated["bassBoostDb"] = _round_to(
+                    float(updated["bassBoostDb"]) - 1.2 * sub_excess,
+                    1,
+                )
+        updated["highPassHz"] = max(
+            float(updated["highPassHz"]),
+            float(_js_round(24.0 + 14.0 * sub_excess)),
+        )
+        if base.reverb_room != "none" and float(updated["reverbWet"]) > 0.1:
+            updated["reverbWet"] = max(
+                0.08,
+                _round_to(float(updated["reverbWet"]) - 0.04 * sub_excess, 2),
+            )
+        notes.append(" Subgrave intenso contido para evitar saturação.")
+
+    # 2. Lama grave-média (150-350 Hz): suaviza médios-graves e eco em faixas carregadas.
+    if analysis.muddiness_pct > 22.0:
+        mud_excess = min(1.0, (analysis.muddiness_pct - 22.0) / 14.0)
+        if base.reverb_room != "none" and float(updated["reverbWet"]) > 0.08:
+            updated["reverbWet"] = max(
+                0.08,
+                _round_to(float(updated["reverbWet"]) - (0.04 + 0.06 * mud_excess), 2),
+            )
+        updated["midGainDb"] = _round_to(float(updated["midGainDb"]) - (0.8 + 0.8 * mud_excess), 1)
+        if float(updated["bassBoostDb"]) > 0.5:
+            updated["bassBoostDb"] = _round_to(float(updated["bassBoostDb"]) - 0.8 * mud_excess, 1)
+        notes.append(" Eco e médios-graves suavizados para manter clareza.")
+    elif base.speed <= 0.86 and analysis.muddiness_pct > 13.0 and base.reverb_room != "none":
+        updated["midGainDb"] = _round_to(float(updated["midGainDb"]) - 0.5, 1)
+        updated["reverbWet"] = min(float(updated["reverbWet"]), 0.30)
+
+    # 3. Brilho ou sibilância elevada ao acelerar: aplica de-esser e corte suave.
+    if base.speed >= 1.12 and (analysis.brightness_hz > 2400.0 or analysis.sibilance_pct >= 0.65):
+        bright_ratio = max(0.0, (analysis.brightness_hz - 2400.0) / 1600.0)
+        sib_ratio = max(0.0, (analysis.sibilance_pct - 0.6) / 2.4)
+        sib_factor = min(1.0, max(0.25, max(bright_ratio, sib_ratio)))
+        deess_db = round(2.5 + 3.5 * sib_factor, 2)
+        safe_lpf = float(_js_round(15500.0 - 2500.0 * sib_factor))
+        updated["lowPassHz"] = min(float(updated["lowPassHz"]), max(11500.0, safe_lpf))
+        if float(updated["trebleGainDb"]) > 0.0:
+            updated["trebleGainDb"] = _round_to(
+                max(-1.0, float(updated["trebleGainDb"]) - 2.0 * sib_factor),
+                1,
+            )
+        notes.append(" De-esser e filtro suave ativos para conter sibilância.")
+
+    if not notes and deess_db == 0.0 and updated == base.model_dump(by_alias=True):
+        return recommendation, 0.0
+
+    adapted_settings = clamp_audio_settings(updated)
+    adapted_rec = AutoBpmRecommendationSchema(
+        detectedBpm=recommendation.detected_bpm,
+        targetBpm=recommendation.target_bpm,
+        recommendedSpeed=recommendation.recommended_speed,
+        clamped=recommendation.clamped,
+        explanation=f"{recommendation.explanation}{''.join(notes)}",
+        settings=adapted_settings,
+    )
+    return adapted_rec, deess_db

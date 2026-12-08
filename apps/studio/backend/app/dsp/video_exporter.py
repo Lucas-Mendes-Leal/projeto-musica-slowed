@@ -6,8 +6,13 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
+import soundfile as sf
+
+from app.dsp.effects import normalize_loudness_and_limit
 from app.dsp.ffmpeg_tools import (
     FFmpegExecutionError,
+    _summarize_ffmpeg_stderr,
+    decode_audio_stereo,
     probe_audio_file,
     resolve_binary,
 )
@@ -198,6 +203,7 @@ def export_youtube_video(
     blur_sigma: float = 28.0,
     show_waveform: bool = True,
     fps: Literal[24, 30, 60] = 30,
+    normalize_audio: bool = True,
     preview_url: str = "",
     download_url: str = "",
     video_job_id: str | None = None,
@@ -237,6 +243,25 @@ def export_youtube_video(
 
     with tempfile.TemporaryDirectory(prefix="slowcore-video-") as tmp_dir_str:
         tmp_dir = Path(tmp_dir_str)
+        effective_audio_path = audio_path
+        if normalize_audio:
+            raw_audio, audio_sr = decode_audio_stereo(audio_path, ffmpeg_bin=ffmpeg_bin)
+            safe_audio, _, _ = normalize_loudness_and_limit(
+                raw_audio,
+                sample_rate=audio_sr,
+                target_lufs=-14.0,
+                ceiling_db=-1.5,
+            )
+            safe_audio_wav = tmp_dir / "safe_audio.wav"
+            sf.write(
+                str(safe_audio_wav),
+                safe_audio.T,
+                audio_sr,
+                subtype="PCM_24",
+                format="WAV",
+            )
+            effective_audio_path = safe_audio_wav
+
         visual_source_kind: CoverSourceKind = "fallback"
         visual_input_args: list[str]
         has_visual = False
@@ -328,10 +353,13 @@ def export_youtube_video(
 
         cmd = [
             ffmpeg_exe,
+            "-hide_banner",
+            "-loglevel",
+            "error",
             "-y",
             *visual_input_args,
             "-i",
-            str(audio_path),
+            str(effective_audio_path),
             "-filter_complex",
             ";".join(filters),
             "-map",
@@ -369,10 +397,9 @@ def export_youtube_video(
             check=False,
         )
         if proc.returncode != 0:
-            stderr = (proc.stderr or "").strip()
+            summary = _summarize_ffmpeg_stderr(proc.stderr or "")
             raise FFmpegExecutionError(
-                f"Falha ao renderizar vídeo MP4 1080p (código {proc.returncode}): "
-                f"{stderr[-600:] if stderr else 'sem detalhes'}"
+                f"Falha ao renderizar vídeo MP4 1080p (código {proc.returncode}): {summary}"
             )
 
     if not output_path.is_file() or output_path.stat().st_size == 0:

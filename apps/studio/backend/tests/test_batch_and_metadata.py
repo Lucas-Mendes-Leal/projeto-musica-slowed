@@ -337,6 +337,9 @@ def test_batch_failure_isolation_cancel_and_single_job_run(
     assert mixed_done["failed"] == 1
     failed_job = next(j for j in mixed_done["jobs"] if j["status"] == "failed")
     assert failed_job["errorMessage"]
+    assert "ffmpeg version" not in failed_job["errorMessage"].lower()
+    assert "built with" not in failed_job["errorMessage"].lower()
+    assert len(failed_job["errorMessage"]) < 360
 
     # Testa fila pausada (startImmediately=False), disparo individual e cancelamento em lote
     queued_dir = tmp_path / "pendente"

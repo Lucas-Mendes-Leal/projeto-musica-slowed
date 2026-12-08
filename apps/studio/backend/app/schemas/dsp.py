@@ -35,6 +35,9 @@ class AudioAnalysisResult(UtcFormattedModel):
     energy_label: EnergyLabel = Field(alias="energyLabel")
     brightness_label: BrightnessLabel = Field(alias="brightnessLabel")
     integrated_lufs: float | None = Field(alias="integratedLufs")
+    sub_bass_pct: float = Field(default=0.0, alias="subBassPct", ge=0.0, le=100.0)
+    muddiness_pct: float = Field(default=0.0, alias="muddinessPct", ge=0.0, le=100.0)
+    sibilance_pct: float = Field(default=0.0, alias="sibilancePct", ge=0.0, le=100.0)
 
 
 class AutoBpmRecommendationSchema(UtcFormattedModel):

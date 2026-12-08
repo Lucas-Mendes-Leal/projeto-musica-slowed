@@ -1,10 +1,11 @@
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app.dsp.ffmpeg_tools import resolve_binary
+from app.dsp.ffmpeg_tools import decode_audio_stereo, resolve_binary
 from app.dsp.video_exporter import export_youtube_video, generate_youtube_copy, probe_video_file
 from app.main import create_app
 from tests.conftest import run_alembic
@@ -254,3 +255,23 @@ def test_video_rest_endpoints_upload_copy_export_and_errors(
 
         jobs = client.get(f"/api/jobs?track_id={track_id}").json()
         assert any(j["outputFormat"] == "mp4" and j["status"] == "completed" for j in jobs)
+
+
+def test_video_exporter_normalizes_hot_audio_to_prevent_aac_clipping(tmp_path: Path) -> None:
+    hot_audio = _make_sine_wav(tmp_path / "hot-video.wav", freq=440.0, duration=1.5, amplitude=0.98)
+    mp4_out = tmp_path / "safe-video.mp4"
+
+    res = export_youtube_video(
+        audio_path=hot_audio,
+        output_path=mp4_out,
+        title="Hot Track",
+        artist="Tester",
+        preset_id="normal",
+        normalize_audio=True,
+        show_waveform=False,
+        fps=24,
+    )
+    assert mp4_out.is_file()
+    assert res.audio_codec == "aac"
+    decoded, _ = decode_audio_stereo(mp4_out)
+    assert float(np.max(np.abs(decoded))) <= 0.96

@@ -2,7 +2,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 from app.dsp.analyzer import analyze_audio
-from app.dsp.auto_bpm import clamp_audio_settings, compute_auto_settings
+from app.dsp.auto_bpm import (
+    adapt_auto_recommendation_to_analysis,
+    clamp_audio_settings,
+    compute_auto_settings,
+)
 from app.dsp.effects import process_audio_array
 from app.dsp.ffmpeg_tools import decode_audio_stereo, encode_audio_file
 from app.dsp.metadata import extract_metadata_and_cover
@@ -55,11 +59,16 @@ def process_audio_file(
 
     auto_recommendation: AutoBpmRecommendationSchema | None = None
     effective_settings = clamp_audio_settings(settings)
+    deess_db = 0.0
     if mode == "auto":
-        auto_recommendation = compute_auto_settings(
+        raw_recommendation = compute_auto_settings(
             effective_settings.preset_id,
             analysis.detected_bpm,
             schema_dir=schema_dir,
+        )
+        auto_recommendation, deess_db = adapt_auto_recommendation_to_analysis(
+            raw_recommendation,
+            analysis,
         )
         effective_settings = auto_recommendation.settings
 
@@ -75,12 +84,15 @@ def process_audio_file(
     _report_progress(progress_callback, 45)
 
     _ensure_not_cancelled(cancel_check)
+    limiter_ceiling_db = -1.5 if output_format == "mp3" else -1.0
     processed = process_audio_array(
         audio,
         sample_rate=sample_rate,
         settings=effective_settings,
         target_lufs=target_lufs,
         ffmpeg_bin=ffmpeg_bin,
+        deess_db=deess_db,
+        limiter_ceiling_db=limiter_ceiling_db,
     )
     _report_progress(progress_callback, 75)
 

@@ -3,6 +3,7 @@ import math
 import librosa
 import numpy as np
 import pyloudnorm as pyln
+from scipy.stats import lognorm
 
 from app.schemas.audio_presets import AUDIO_LIMITS
 from app.schemas.dsp import AudioAnalysisResult, BrightnessLabel, EnergyLabel
@@ -58,6 +59,27 @@ def _normalize_bpm_octave(raw_bpm: float) -> float | None:
     return None
 
 
+def _compute_spectral_bands(mono: np.ndarray, sample_rate: int) -> tuple[float, float, float]:
+    """Calcula energia percentual em subgrave (20-90 Hz), lama (150-350 Hz) e sibilância."""
+    if mono.size < 1024:
+        return 0.0, 0.0, 0.0
+
+    stft_power = np.abs(librosa.stft(mono, n_fft=4096, hop_length=1024)) ** 2
+    freqs = librosa.fft_frequencies(sr=sample_rate, n_fft=4096)
+    total = float(np.sum(stft_power)) + 1e-12
+
+    def band_pct(low_hz: float, high_hz: float) -> float:
+        mask = (freqs >= low_hz) & (freqs <= high_hz)
+        energy = float(np.sum(stft_power[mask, :])) if np.any(mask) else 0.0
+        return round(min(100.0, max(0.0, (energy / total) * 100.0)), 2)
+
+    return (
+        band_pct(20.0, 90.0),
+        band_pct(150.0, 350.0),
+        band_pct(5000.0, 8500.0),
+    )
+
+
 def _estimate_bpm_from_mono(mono: np.ndarray, sample_rate: int) -> float | None:
     duration = mono.shape[0] / sample_rate
     if duration < 1.5:
@@ -67,7 +89,7 @@ def _estimate_bpm_from_mono(mono: np.ndarray, sample_rate: int) -> float | None:
     if onset_env.size < 8 or float(np.max(onset_env)) <= 0.5:
         return None
 
-    # Exclui o ataque inicial (~100 ms) para não confundir senoide contínua com batida rítmica.
+    # Exclui o ataque inicial (~120 ms) para não confundir senoide contínua com batida rítmica.
     skip_frames = max(1, int((0.12 * sample_rate) / 512))
     steady_onset = onset_env[skip_frames:]
     if steady_onset.size < 8:
@@ -90,11 +112,48 @@ def _estimate_bpm_from_mono(mono: np.ndarray, sample_rate: int) -> float | None:
     tempo_values = librosa.feature.tempo(onset_envelope=onset_env, sr=sample_rate)
     if tempo_values.size == 0:
         return None
-    return _normalize_bpm_octave(float(np.atleast_1d(tempo_values)[0]))
+    raw_bpm = _normalize_bpm_octave(float(np.atleast_1d(tempo_values)[0]))
+    if raw_bpm is None:
+        return None
+
+    # Anti-2x: baladas lentas (70-75 BPM) com colcheias geram pico em 140-150 BPM,
+    # porém com autocorrelação moderada (< 0.70) e pulso forte na metade (lag_half).
+    if raw_bpm >= 135.0:
+        centered = onset_env - float(np.mean(onset_env))
+        energy = float(np.dot(centered, centered))
+        if energy > 1e-8:
+            fps = sample_rate / 512.0
+            lag_raw = max(1, int(round((60.0 / raw_bpm) * fps)))
+            lag_half = max(1, int(round((60.0 / (raw_bpm / 2.0)) * fps)))
+            ac_raw = (
+                float(np.dot(centered[:-lag_raw], centered[lag_raw:])) / energy
+                if lag_raw < centered.size
+                else 0.0
+            )
+            ac_half = (
+                float(np.dot(centered[:-lag_half], centered[lag_half:])) / energy
+                if lag_half < centered.size
+                else 0.0
+            )
+            if 0.0 < ac_raw < 0.70 and ac_half >= 0.80 * ac_raw:
+                tempo_low_values = librosa.feature.tempo(
+                    onset_envelope=onset_env,
+                    sr=sample_rate,
+                    prior=lognorm(s=0.6, scale=95.0),
+                )
+                if tempo_low_values.size > 0:
+                    low_bpm = _normalize_bpm_octave(float(np.atleast_1d(tempo_low_values)[0]))
+                    if (
+                        low_bpm is not None
+                        and abs(low_bpm - (raw_bpm / 2.0)) / (raw_bpm / 2.0) <= 0.08
+                    ):
+                        return low_bpm
+
+    return raw_bpm
 
 
 def analyze_audio(audio: np.ndarray, sample_rate: int) -> AudioAnalysisResult:
-    """Analisa duração, BPM real, energia RMS, brilho espectral e loudness (LUFS)."""
+    """Analisa duração, BPM real, energia RMS, brilho espectral, bandas e loudness (LUFS)."""
     mono = (
         np.mean(audio, axis=0).astype(np.float32)
         if audio.ndim == 2
@@ -115,11 +174,15 @@ def analyze_audio(audio: np.ndarray, sample_rate: int) -> AudioAnalysisResult:
             energyLabel="calma",
             brightnessLabel="escura",
             integratedLufs=None,
+            subBassPct=0.0,
+            muddinessPct=0.0,
+            sibilancePct=0.0,
         )
 
     centroid = librosa.feature.spectral_centroid(y=mono, sr=sample_rate)
     brightness_hz = round(float(np.mean(centroid)), 1) if centroid.size else 0.0
     detected_bpm = _estimate_bpm_from_mono(mono, sample_rate)
+    sub_bass_pct, muddiness_pct, sibilance_pct = _compute_spectral_bands(mono, sample_rate)
     integrated_lufs = measure_integrated_lufs(
         audio if audio.ndim == 2 else np.vstack([mono, mono]),
         sample_rate,
@@ -135,4 +198,7 @@ def analyze_audio(audio: np.ndarray, sample_rate: int) -> AudioAnalysisResult:
         energyLabel=_classify_energy(energy_rms),
         brightnessLabel=_classify_brightness(brightness_hz),
         integratedLufs=integrated_lufs,
+        subBassPct=sub_bass_pct,
+        muddinessPct=muddiness_pct,
+        sibilancePct=sibilance_pct,
     )

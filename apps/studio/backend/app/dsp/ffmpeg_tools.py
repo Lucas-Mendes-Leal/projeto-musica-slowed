@@ -94,13 +94,37 @@ def has_rubberband_filter(ffmpeg_bin: str | None = None) -> bool:
     return available
 
 
+_FFMPEG_BANNER_PREFIXES = (
+    "ffmpeg version",
+    "ffprobe version",
+    "built with",
+    "configuration:",
+    "libav",
+    "libsw",
+    "libpostproc",
+)
+
+
+def _summarize_ffmpeg_stderr(stderr: str) -> str:
+    """Remove o banner de compilação do FFmpeg e retorna apenas as linhas úteis do erro."""
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    useful = [
+        line
+        for line in lines
+        if not line.lower().startswith(_FFMPEG_BANNER_PREFIXES)
+    ]
+    selected = useful[-3:] if useful else lines[-3:]
+    summary = " | ".join(selected)
+    if len(summary) > 280:
+        return f"...{summary[-277:]}"
+    return summary or "sem detalhes"
+
+
 def _run_subprocess(cmd: list[str], error_context: str) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        stderr = (result.stderr or "").strip()
-        raise FFmpegExecutionError(
-            f"{error_context} (código {result.returncode}): {stderr or 'sem detalhes'}"
-        )
+        summary = _summarize_ffmpeg_stderr(result.stderr or "")
+        raise FFmpegExecutionError(f"{error_context} (código {result.returncode}): {summary}")
     return result
 
 
@@ -197,6 +221,9 @@ def decode_audio_stereo(
         _run_subprocess(
             [
                 exe,
+                "-hide_banner",
+                "-loglevel",
+                "error",
                 "-y",
                 "-i",
                 str(source_path),
@@ -241,6 +268,9 @@ def apply_time_pitch(
             _run_subprocess(
                 [
                     exe,
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
                     "-y",
                     "-i",
                     str(tmp_in),
@@ -275,6 +305,9 @@ def apply_time_pitch(
             _run_subprocess(
                 [
                     exe,
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
                     "-y",
                     "-i",
                     str(tmp_in),
@@ -349,7 +382,7 @@ def encode_audio_file(
         tmp_wav = Path(tmp_dir) / "master.wav"
         sf.write(str(tmp_wav), interleaved, sample_rate, subtype="FLOAT", format="WAV")
 
-        cmd: list[str] = [exe, "-y", "-i", str(tmp_wav)]
+        cmd: list[str] = [exe, "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp_wav)]
         if embed_cover is not None:
             cover_file = Path(tmp_dir) / f"cover{embed_cover.extension}"
             cover_file.write_bytes(embed_cover.data)
