@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -100,6 +101,12 @@ class MainActivity : AppCompatActivity() {
         btnShortcutBandcamp = findViewById(R.id.btnShortcutBandcamp)
 
         MediaControlBridge.register(mediaCommandListener)
+
+        // Só no APK de teste (debug): permite inspecionar os WebViews pelo
+        // chrome://inspect com o celular no cabo. O APK de release fica fechado.
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
 
         setupLocalWebView()
         setupYouTubeWebView()

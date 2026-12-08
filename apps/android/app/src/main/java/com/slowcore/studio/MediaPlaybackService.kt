@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
@@ -22,11 +23,13 @@ class MediaPlaybackService : Service() {
     private var mediaSession: MediaSessionCompat? = null
     private var currentTitle: String = "SlowCore Studio"
     private var currentIsPlaying: Boolean = true
+    private var isInForeground: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         ensureNotificationChannel()
         val session = MediaSessionCompat(this, "SlowCoreMediaSession").apply {
             setCallback(object : MediaSessionCompat.Callback() {
@@ -70,20 +73,32 @@ class MediaPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             else -> {
-                val rawTitle = intent?.getStringExtra(EXTRA_TITLE)?.trim().orEmpty()
-                if (rawTitle.isNotEmpty()) {
-                    currentTitle = rawTitle
-                } else if (currentTitle.isBlank()) {
-                    currentTitle = getString(R.string.app_name)
-                }
-                currentIsPlaying = intent?.getBooleanExtra(EXTRA_IS_PLAYING, true) ?: true
-                refreshSessionAndNotification()
+                applyUpdate(
+                    intent?.getStringExtra(EXTRA_TITLE).orEmpty(),
+                    intent?.getBooleanExtra(EXTRA_IS_PLAYING, true) ?: true,
+                )
                 return START_NOT_STICKY
             }
         }
     }
 
+    /** Atualiza título/estado e a notificação do serviço já em execução. */
+    private fun applyUpdate(title: String, isPlaying: Boolean) {
+        val rawTitle = title.trim()
+        if (rawTitle.isNotEmpty()) {
+            currentTitle = rawTitle
+        } else if (currentTitle.isBlank()) {
+            currentTitle = getString(R.string.app_name)
+        }
+        currentIsPlaying = isPlaying
+        refreshSessionAndNotification()
+    }
+
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        isInForeground = false
         mediaSession?.isActive = false
         mediaSession?.release()
         mediaSession = null
@@ -94,12 +109,21 @@ class MediaPlaybackService : Service() {
         MediaControlBridge.dispatch(MediaControlBridge.COMMAND_STOP)
         mediaSession?.isActive = false
         stopForeground(STOP_FOREGROUND_REMOVE)
+        isInForeground = false
         stopSelf()
     }
 
     private fun refreshSessionAndNotification() {
         updateMediaSessionState()
         val notification = buildNotification(currentTitle, currentIsPlaying)
+
+        // Já em primeiro plano: só troca a notificação. Chamar startForeground de novo
+        // com o app em segundo plano (tela desligada) é bloqueado no Android 12+.
+        if (isInForeground) {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+            return
+        }
+        isInForeground = true
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -222,13 +246,37 @@ class MediaPlaybackService : Service() {
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_IS_PLAYING = "extra_is_playing"
 
-        fun startOrUpdate(context: Context, title: String, isPlaying: Boolean = true) {
+        private const val TAG = "SlowCoreMedia"
+
+        /** Serviço em execução (acessado só na thread principal). */
+        private var activeInstance: MediaPlaybackService? = null
+
+        /**
+         * Inicia o serviço de mídia ou atualiza o que já está rodando.
+         * Com o serviço ativo (ex.: troca de faixa da fila com a tela desligada),
+         * atualiza direto, sem novo startForegroundService — que o Android 12+
+         * proíbe em segundo plano e derrubava o app.
+         * Retorna false quando o sistema não permitiu iniciar (o áudio segue tocando).
+         */
+        fun startOrUpdate(context: Context, title: String, isPlaying: Boolean = true): Boolean {
+            activeInstance?.let { service ->
+                service.applyUpdate(title, isPlaying)
+                return true
+            }
             val intent = Intent(context, MediaPlaybackService::class.java).apply {
                 action = ACTION_START_OR_UPDATE
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_IS_PLAYING, isPlaying)
             }
-            ContextCompat.startForegroundService(context, intent)
+            return try {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            } catch (error: IllegalStateException) {
+                // Android 8+ bloqueia iniciar serviço em segundo plano
+                // (no 12+ vem como ForegroundServiceStartNotAllowedException).
+                Log.w(TAG, "Android bloqueou o serviço de mídia em segundo plano", error)
+                false
+            }
         }
 
         fun stop(context: Context) {
