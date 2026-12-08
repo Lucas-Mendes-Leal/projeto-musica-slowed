@@ -301,6 +301,62 @@ export const FLOATING_OVERLAY_CSS = `
   color: #ede9fe;
 }
 
+.sc-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-saved-count {
+  min-width: 22px;
+  border-radius: 9999px;
+  border: 1px solid #262b3a;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  color: #a78bfa;
+}
+
+.sc-saved-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sc-saved-pill {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid #262b3a;
+  background: #161a24;
+  color: #9ca3af;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sc-saved-pill--active {
+  border-color: rgba(139, 92, 246, 0.72);
+  background: rgba(139, 92, 246, 0.2);
+  color: #ede9fe;
+}
+
+.sc-saved-pill:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+.sc-saved-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sc-preset-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

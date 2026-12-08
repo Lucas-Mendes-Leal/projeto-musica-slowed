@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -39,6 +39,7 @@ function createMockPlayer() {
     compareOriginal: false,
   };
   const listeners = new Set<(next: LocalPlayerState) => void>();
+  const endedListeners = new Set<() => void>();
 
   const emit = () => {
     for (const cb of listeners) cb(state);
@@ -80,7 +81,18 @@ function createMockPlayer() {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    onEnded: (listener) => {
+      endedListeners.add(listener);
+      return () => endedListeners.delete(listener);
+    },
     dispose,
+  };
+
+  /** Simula a faixa chegando ao fim naturalmente. */
+  const finishTrack = () => {
+    state = { ...state, isPlaying: false, currentTime: 0 };
+    emit();
+    for (const cb of endedListeners) cb();
   };
 
   return {
@@ -91,6 +103,7 @@ function createMockPlayer() {
     play,
     pause,
     seek,
+    finishTrack,
   };
 }
 
@@ -327,5 +340,109 @@ describe('LocalStudioApp', () => {
 
     await screen.findByText('phonk-pesado.mp3');
     expect(screen.getByText(/Subgrave intenso contido para evitar saturação/i)).toBeInTheDocument();
+  });
+  it('carrega varias musicas em fila, mostra a faixa atual e troca mantendo o preset ativo', async () => {
+    const user = userEvent.setup();
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    const fileInput = screen.getByLabelText(/Selecionar arquivo de áudio local/i);
+    expect(fileInput).toHaveAttribute('multiple');
+    fireEvent.change(fileInput, {
+      target: {
+        files: [
+          new File(['a'], 'faixa-sintetica-1.wav', { type: 'audio/wav' }),
+          new File(['b'], 'faixa-sintetica-2.mp3', { type: 'audio/mpeg' }),
+          new File(['c'], 'anotacoes.txt', { type: 'text/plain' }),
+          new File(['d'], 'faixa-sintetica-3.flac', { type: 'audio/flac' }),
+        ],
+      },
+    });
+
+    await screen.findByRole('heading', { name: 'faixa-sintetica-1.wav' });
+    expect(screen.getByText('Fila (3 faixas)')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: /Faixas na fila/i });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    const current = within(list).getByRole('button', { current: true });
+    expect(current).toHaveTextContent('1. faixa-sintetica-1.wav');
+    expect(current).toHaveTextContent(/Faixa atual · 0\.\d{2}x/);
+    expect(screen.getByRole('button', { name: /Anterior/i })).toBeDisabled();
+
+    // Escolhe Nightcore antes de trocar de faixa
+    await user.click(screen.getByRole('button', { name: /Nightcore/i }));
+    expect(screen.getByText(/Nightcore calibrado/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Próxima/i }));
+    await screen.findByRole('heading', { name: 'faixa-sintetica-2.mp3' });
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Nightcore calibrado/i)).toBeInTheDocument();
+    const lastSettings = mockPlayer.applySettings.mock.calls.at(-1)?.[0] as AudioSettings;
+    expect(lastSettings.presetId).toBe('nightcore');
+    expect(
+      within(list).getByRole('button', { current: true }),
+    ).toHaveTextContent('2. faixa-sintetica-2.mp3');
+  });
+
+  it('avanca sozinho para a proxima faixa ao terminar e para no fim da fila', async () => {
+    const user = userEvent.setup();
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: {
+        files: [
+          new File(['a'], 'primeira.wav', { type: 'audio/wav' }),
+          new File(['b'], 'segunda.wav', { type: 'audio/wav' }),
+        ],
+      },
+    });
+    await screen.findByRole('heading', { name: 'primeira.wav' });
+
+    await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+
+    act(() => mockPlayer.finishTrack());
+    await screen.findByRole('heading', { name: 'segunda.wav' });
+    await waitFor(() => expect(mockPlayer.play).toHaveBeenCalledTimes(2));
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(2);
+
+    // Ultima faixa: termina sem recarregar nada
+    act(() => mockPlayer.finishTrack());
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: /Próxima/i })).toBeDisabled();
+  });
+
+  it('adiciona musicas ao fim da fila sem interromper a faixa atual e permite reorganizar', async () => {
+    const user = userEvent.setup();
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: { files: [new File(['a'], 'atual.mp3', { type: 'audio/mpeg' })] },
+    });
+    await screen.findByRole('heading', { name: 'atual.mp3' });
+    expect(screen.getByText('Fila (1 faixa)')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Adicionar músicas à fila/i), {
+      target: {
+        files: [
+          new File(['b'], 'extra-1.mp3', { type: 'audio/mpeg' }),
+          new File(['c'], 'extra-2.mp3', { type: 'audio/mpeg' }),
+        ],
+      },
+    });
+    expect(await screen.findByText('Fila (3 faixas)')).toBeInTheDocument();
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Organizar' }));
+    await user.click(screen.getByRole('button', { name: 'Descer faixa 2' }));
+    const list = screen.getByRole('list', { name: /Faixas na fila/i });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows[1]).toHaveTextContent('2. extra-2.mp3');
+    expect(rows[2]).toHaveTextContent('3. extra-1.mp3');
+
+    expect(screen.getByRole('button', { name: 'Remover faixa 1 da fila' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Remover faixa 3 da fila' }));
+    expect(screen.getByText('Fila (2 faixas)')).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import {
   clampAudioSettings,
   getPresetById,
   type AudioSettings,
+  type CustomPreset,
   type OfficialPresetId,
   type PresetId,
 } from '@slowcore/audio-presets';
@@ -15,7 +16,7 @@ import {
 import type { TabMediaStatus } from '../shared/messages.js';
 import { getAndroidBridge } from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
-import { AndroidLocalStorageStore } from './androidStorage.js';
+import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
 
 interface AndroidInjectedWindow extends Window {
   __SLOWCORE_ANDROID_INJECTED__?: boolean;
@@ -90,6 +91,22 @@ function bootstrapAndroidYouTubeInjector(): void {
     },
     callbacks: {
       onSelectPreset: applyPreset,
+      onApplyCustomPreset(preset: CustomPreset) {
+        const next = clampAudioSettings({
+          ...preset.settings,
+          presetId: 'custom',
+          enabled: true,
+        });
+        updateLastActivePreset(next);
+        rememberedForVideo = false;
+        mediaController.applySettings(next);
+        void mediaController.resumeIfSuspended();
+        syncSavedPresets(store.setActiveSettings(next, preset.id));
+        syncOverlay();
+      },
+      onRequestCustomPresets() {
+        syncSavedPresets(store.loadState());
+      },
       onTogglePower() {
         const current = mediaController.getStatus().settings;
         const next = computeToggledSettings(current, lastActivePresetId);
@@ -149,6 +166,12 @@ function bootstrapAndroidYouTubeInjector(): void {
       },
     },
   });
+
+  function syncSavedPresets(state: AndroidStorageState): void {
+    overlay.setCustomPresets(state.customPresets, state.activeCustomPresetId ?? null);
+  }
+
+  syncSavedPresets(initialState);
 
   function syncOverlay(): void {
     const status = buildTabStatus();

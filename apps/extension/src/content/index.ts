@@ -2,6 +2,7 @@ import {
   clampAudioSettings,
   getPresetById,
   type AudioSettings,
+  type CustomPreset,
   type OfficialPresetId,
   type PresetId,
 } from '@slowcore/audio-presets';
@@ -9,6 +10,7 @@ import { computeToggledSettings } from '../background/storage.js';
 import type {
   BackgroundMessage,
   ContentMessage,
+  ExtensionStorageState,
   ResolvedVideoSettingsResponse,
   TabMediaStatus,
 } from '../shared/messages.js';
@@ -105,9 +107,58 @@ function applyPresetFromOverlay(presetId: OfficialPresetId): void {
   sendBackgroundMessage({ type: 'SET_GLOBAL_SETTINGS', settings: next });
 }
 
+function readStateFromResponse(response: unknown): ExtensionStorageState | null {
+  if (
+    typeof response === 'object' &&
+    response !== null &&
+    'state' in response &&
+    typeof (response as { state?: unknown }).state === 'object' &&
+    (response as { state?: unknown }).state !== null
+  ) {
+    return (response as { state: ExtensionStorageState }).state;
+  }
+  return null;
+}
+
+function syncSavedPresetsFromState(state: ExtensionStorageState | null): void {
+  if (!state || !Array.isArray(state.customPresets)) return;
+  floatingOverlay.setCustomPresets(state.customPresets, state.activeCustomPresetId ?? null);
+}
+
+async function requestBackgroundState(message: BackgroundMessage): Promise<void> {
+  try {
+    const response: unknown = await getWebExtensionApi().runtime.sendMessage(message);
+    syncSavedPresetsFromState(readStateFromResponse(response));
+  } catch {
+    // Extensao recarregada ou worker dormindo momentaneamente
+  }
+}
+
+function applyCustomPresetFromOverlay(preset: CustomPreset): void {
+  const next = clampAudioSettings({
+    ...preset.settings,
+    presetId: 'custom',
+    enabled: true,
+  });
+  updateLastActivePreset(next);
+  rememberedForVideo = false;
+  mediaController.applySettings(next);
+  void mediaController.resumeIfSuspended();
+  syncOverlay();
+  void requestBackgroundState({
+    type: 'SET_GLOBAL_SETTINGS',
+    settings: next,
+    activeCustomPresetId: preset.id,
+  });
+}
+
 const floatingOverlay = new FloatingOverlayController({
   callbacks: {
     onSelectPreset: applyPresetFromOverlay,
+    onApplyCustomPreset: applyCustomPresetFromOverlay,
+    onRequestCustomPresets() {
+      void requestBackgroundState({ type: 'GET_STATE' });
+    },
     onTogglePower() {
       const current = mediaController.getStatus().settings;
       const next = computeToggledSettings(current, lastActivePresetId);

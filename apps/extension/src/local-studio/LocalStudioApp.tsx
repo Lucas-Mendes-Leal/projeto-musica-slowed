@@ -46,8 +46,21 @@ import {
   type LocalPlayerState,
   type LocalStudioAudioAdapter,
 } from './localPlayer';
+import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
 import { PresetJsonTools } from './components/PresetJsonTools';
 import { WaveformView } from './components/WaveformView';
+import {
+  EMPTY_QUEUE,
+  appendToQueue,
+  createQueueItems,
+  getCurrentItem,
+  hasNext,
+  moveItem,
+  removeItem,
+  replaceQueue,
+  selectIndex,
+  type PlaylistQueueState,
+} from './playlistQueue';
 
 interface LocalStudioAppProps {
   readonly audioAdapter?: LocalStudioAudioAdapter;
@@ -83,6 +96,11 @@ export function LocalStudioApp({
   );
   const playerRef = useRef<LocalPlayerController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const addFilesInputRef = useRef<HTMLInputElement | null>(null);
+  const loadTokenRef = useRef(0);
+  const queueRef = useRef<PlaylistQueueState>(EMPTY_QUEUE);
+  const advanceOnEndRef = useRef<() => void>(() => undefined);
+  const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
@@ -139,8 +157,12 @@ export function LocalStudioApp({
     const unsubscribe = player.onStateChange((next) => {
       setPlayerState(next);
     });
+    const unsubscribeEnded = player.onEnded?.(() => {
+      advanceOnEndRef.current();
+    });
     return () => {
       unsubscribe();
+      unsubscribeEnded?.();
       player.dispose();
       playerRef.current = null;
     };
@@ -231,12 +253,19 @@ export function LocalStudioApp({
       ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
       : null;
 
-  async function loadAudioFile(file: File): Promise<void> {
+  function setQueue(next: PlaylistQueueState): void {
+    queueRef.current = next;
+    setQueueState(next);
+  }
+
+  async function loadAudioFile(file: File, autoPlay = false): Promise<void> {
+    const token = ++loadTokenRef.current;
     setDecoding(true);
     setLoadError(null);
     setExportStatus(null);
     try {
       const decoded = await adapter.decodeAudioFile(file);
+      if (token !== loadTokenRef.current) return;
       const bpmResult = adapter.estimateBpm(decoded);
       const spectral = adapter.analyzeSpectral?.(decoded) ?? null;
       const peaks = adapter.extractWaveform(decoded, 100);
@@ -253,30 +282,114 @@ export function LocalStudioApp({
       if (player) {
         player.loadBuffer(decoded);
         player.setCompareOriginal(false);
+        if (autoPlay) {
+          await player.play().catch(() => undefined);
+        }
       }
     } catch {
+      if (token !== loadTokenRef.current) return;
       setLoadError(
         'Não foi possível abrir este arquivo de áudio. Verifique se é um MP3, WAV ou FLAC válido.',
       );
     } finally {
-      setDecoding(false);
+      if (token === loadTokenRef.current) {
+        setDecoding(false);
+      }
     }
   }
 
+  /** Substitui a fila pelas faixas escolhidas e carrega a primeira. */
+  function startQueue(files: FileList | readonly File[]): void {
+    const items = createQueueItems(files);
+    if (items.length === 0) {
+      setLoadError(
+        'Nenhum arquivo de áudio reconhecido. Use MP3, WAV, FLAC, OGG ou M4A.',
+      );
+      return;
+    }
+    const next = replaceQueue(items);
+    setQueue(next);
+    void loadAudioFile(items[0]!.file);
+  }
+
+  /** Acrescenta faixas no fim da fila sem interromper a faixa atual. */
+  function addToQueue(files: FileList | readonly File[]): void {
+    if (queueRef.current.items.length === 0) {
+      startQueue(files);
+      return;
+    }
+    const items = createQueueItems(files);
+    if (items.length === 0) {
+      setLoadError(
+        'Nenhum arquivo de áudio reconhecido. Use MP3, WAV, FLAC, OGG ou M4A.',
+      );
+      return;
+    }
+    setQueue(appendToQueue(queueRef.current, items));
+  }
+
+  /** Carrega a faixa da posicao indicada mantendo o preset ativo. */
+  function playQueueIndex(index: number, autoPlay: boolean): void {
+    const next = selectIndex(queueRef.current, index);
+    const item = getCurrentItem(next);
+    if (!item || next === queueRef.current) return;
+    setQueue(next);
+    void loadAudioFile(item.file, autoPlay);
+  }
+
+  advanceOnEndRef.current = () => {
+    const current = queueRef.current;
+    if (hasNext(current)) {
+      playQueueIndex(current.currentIndex + 1, true);
+    }
+  };
+
+  function handleQueueNext(): void {
+    playQueueIndex(queueRef.current.currentIndex + 1, playerState.isPlaying);
+  }
+
+  function handleQueuePrevious(): void {
+    playQueueIndex(queueRef.current.currentIndex - 1, playerState.isPlaying);
+  }
+
+  function handleQueueSelect(index: number): void {
+    if (index === queueRef.current.currentIndex) {
+      handleTogglePlay();
+      return;
+    }
+    playQueueIndex(index, true);
+  }
+
+  function handleQueueMove(index: number, direction: -1 | 1): void {
+    setQueue(moveItem(queueRef.current, index, direction));
+  }
+
+  function handleQueueRemove(index: number): void {
+    if (index === queueRef.current.currentIndex) return;
+    setQueue(removeItem(queueRef.current, index));
+  }
+
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = '';
-    if (file) {
-      void loadAudioFile(file);
+    if (files.length > 0) {
+      startQueue(files);
+    }
+  }
+
+  function handleAddFilesChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    if (files.length > 0) {
+      addToQueue(files);
     }
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragActive(false);
-    const file = event.dataTransfer.files[0];
-    if (file) {
-      void loadAudioFile(file);
+    if (event.dataTransfer.files.length > 0) {
+      startQueue(event.dataTransfer.files);
     }
   }
 
@@ -558,6 +671,9 @@ export function LocalStudioApp({
               Detectamos o ritmo (BPM) e aplicamos Slowed + Reverb, Nightcore ou
               Sped Up localmente.
             </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Pode escolher várias músicas de uma vez para montar uma fila.
+            </p>
             <button
               type="button"
               disabled={decoding}
@@ -711,16 +827,43 @@ export function LocalStudioApp({
                 <span>{exportStatus}</span>
               </div>
             )}
+
+            {queue.items.length > 0 && (
+              <PlaylistQueuePanel
+                queue={queue}
+                isPlaying={playerState.isPlaying}
+                speedLabel={`${(activeSettings.enabled ? activeSettings.speed : 1).toFixed(2)}x`}
+                busy={decoding}
+                onTogglePlay={handleTogglePlay}
+                onPrevious={handleQueuePrevious}
+                onNext={handleQueueNext}
+                onSelect={handleQueueSelect}
+                onMove={handleQueueMove}
+                onRemove={handleQueueRemove}
+                onAddClick={() => addFilesInputRef.current?.click()}
+                onDropFiles={addToQueue}
+              />
+            )}
           </section>
         )}
 
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
           onChange={handleFileChange}
           className="hidden"
           aria-label="Selecionar arquivo de áudio local"
+        />
+        <input
+          ref={addFilesInputRef}
+          type="file"
+          multiple
+          accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
+          onChange={handleAddFilesChange}
+          className="hidden"
+          aria-label="Adicionar músicas à fila"
         />
 
         {/* Modo Automatico vs Manual + Presets */}

@@ -155,6 +155,10 @@ class MainActivity : AppCompatActivity() {
                             Intent.EXTRA_MIME_TYPES,
                             arrayOf("audio/*", "application/json", "text/plain"),
                         )
+                        // Fila do Arquivo Local: permite escolher várias músicas de uma vez
+                        val allowMultiple =
+                            fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, allowMultiple)
                     }
                     fileChooserLauncher.launch(Intent.createChooser(intent, "Selecionar áudio"))
                     true
@@ -523,6 +527,18 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun loadCustomPresetsJson(): String {
+            return SharedPresetStore.load(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun saveCustomPresetsJson(json: String): Boolean {
+            // Apenas o Arquivo Local cria/edita presets; páginas web só leem a lista.
+            if (source != SOURCE_LOCAL) return false
+            return SharedPresetStore.save(this@MainActivity, json)
         }
 
         @JavascriptInterface

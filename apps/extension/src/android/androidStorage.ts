@@ -17,6 +17,7 @@ import {
   sanitizeCustomPresetRecord,
 } from '../background/storage.js';
 import type { PopupBridge } from '../popup/api.js';
+import { getAndroidBridge, type SlowCoreAndroidBridge } from './androidBridge.js';
 import type {
   BackgroundMessage,
   BackgroundResponse,
@@ -30,6 +31,61 @@ export const ANDROID_STORAGE_KEY = 'slowcore_studio_android_state_v1';
 
 export interface AndroidStorageState extends ExtensionStorageState {
   readonly rateOnlyMode: boolean;
+}
+
+/**
+ * Sincronia da lista de presets salvos entre WebViews do app Android.
+ * Cada aba (Arquivo Local, YouTube, Web) roda em uma origem diferente e tem
+ * seu proprio localStorage; a lista compartilhada fica no app nativo.
+ */
+export interface SharedCustomPresetSync {
+  /** JSON de array de presets, ou null quando o app ainda nao guardou nada. */
+  load(): string | null;
+  save(json: string): boolean;
+}
+
+export function createBridgeCustomPresetSync(
+  bridge: SlowCoreAndroidBridge | null = getAndroidBridge(),
+): SharedCustomPresetSync | null {
+  if (
+    !bridge ||
+    typeof bridge.loadCustomPresetsJson !== 'function' ||
+    typeof bridge.saveCustomPresetsJson !== 'function'
+  ) {
+    return null;
+  }
+  return {
+    load() {
+      try {
+        const raw = bridge.loadCustomPresetsJson!();
+        return typeof raw === 'string' && raw.trim().length > 0 ? raw : null;
+      } catch {
+        return null;
+      }
+    },
+    save(json) {
+      try {
+        return bridge.saveCustomPresetsJson!(json) === true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+function parseSharedCustomPresets(raw: string): CustomPreset[] | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const presets: CustomPreset[] = [];
+    for (const item of parsed) {
+      const sanitized = sanitizeCustomPresetRecord(item);
+      if (sanitized) presets.push(sanitized);
+    }
+    return presets;
+  } catch {
+    return null;
+  }
 }
 
 export interface KeyValueStorageLike {
@@ -150,16 +206,25 @@ function getDefaultStorage(): KeyValueStorageLike {
 export class AndroidLocalStorageStore {
   private readonly storage: KeyValueStorageLike;
   private readonly maxRememberedVideos: number;
+  private readonly sharedPresets: SharedCustomPresetSync | null;
+  private lastSharedPresetsJson: string | null = null;
 
   constructor(
     storage: KeyValueStorageLike = getDefaultStorage(),
     maxRememberedVideos: number = MAX_REMEMBERED_VIDEOS,
+    sharedPresets: SharedCustomPresetSync | null = createBridgeCustomPresetSync(),
   ) {
     this.storage = storage;
     this.maxRememberedVideos = maxRememberedVideos;
+    this.sharedPresets = sharedPresets;
   }
 
   loadState(): AndroidStorageState {
+    const localState = this.loadLocalState();
+    return this.mergeSharedCustomPresets(localState);
+  }
+
+  private loadLocalState(): AndroidStorageState {
     try {
       const raw = this.storage.getItem(ANDROID_STORAGE_KEY);
       if (!raw) {
@@ -168,6 +233,47 @@ export class AndroidLocalStorageStore {
       return sanitizeAndroidState(JSON.parse(raw), this.maxRememberedVideos);
     } catch {
       return createDefaultAndroidState();
+    }
+  }
+
+  /**
+   * Usa a lista compartilhada do app quando existir; se o app ainda nao tiver
+   * nenhuma (primeira execucao apos atualizar), envia a lista local para la.
+   */
+  private mergeSharedCustomPresets(state: AndroidStorageState): AndroidStorageState {
+    if (!this.sharedPresets) {
+      return state;
+    }
+    const raw = this.sharedPresets.load();
+    if (raw === null) {
+      if (state.customPresets.length > 0) {
+        this.pushSharedCustomPresets(state.customPresets);
+      }
+      return state;
+    }
+    const shared = parseSharedCustomPresets(raw);
+    if (shared === null) {
+      return state;
+    }
+    this.lastSharedPresetsJson = JSON.stringify(shared);
+    return {
+      ...state,
+      customPresets: shared,
+      activeCustomPresetId: resolveNextActiveCustomPresetId(
+        state.activeSettings,
+        shared,
+        state.activeCustomPresetId ?? null,
+        null,
+      ),
+    };
+  }
+
+  private pushSharedCustomPresets(presets: readonly CustomPreset[]): void {
+    if (!this.sharedPresets) return;
+    const json = JSON.stringify(presets);
+    if (json === this.lastSharedPresetsJson) return;
+    if (this.sharedPresets.save(json)) {
+      this.lastSharedPresetsJson = json;
     }
   }
 
@@ -190,6 +296,7 @@ export class AndroidLocalStorageStore {
       rateOnlyMode: Boolean(state.rateOnlyMode),
     };
     this.storage.setItem(ANDROID_STORAGE_KEY, JSON.stringify(cleanState));
+    this.pushSharedCustomPresets(cleanState.customPresets);
     return cleanState;
   }
 

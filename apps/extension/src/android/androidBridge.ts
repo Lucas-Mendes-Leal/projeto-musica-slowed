@@ -12,6 +12,10 @@ export interface SlowCoreAndroidBridge {
   saveJsonFile?(jsonText: string, filename: string): boolean;
   notifyPlaybackState?(isPlaying: boolean, title: string): void;
   switchTab?(tab: AndroidTabName): void;
+  /** Lista de presets salvos compartilhada entre as abas do app (JSON de array ou ""). */
+  loadCustomPresetsJson?(): string;
+  /** Grava a lista compartilhada. O app so aceita gravacao vinda do Arquivo Local. */
+  saveCustomPresetsJson?(json: string): boolean;
 }
 
 export interface AndroidBridgeGlobalScope {

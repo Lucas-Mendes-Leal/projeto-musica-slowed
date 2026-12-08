@@ -31,6 +31,8 @@ export interface LocalPlayerController {
   getCurrentTime(): number;
   getState(): LocalPlayerState;
   onStateChange(listener: (state: LocalPlayerState) => void): () => void;
+  /** Avisa quando a faixa chega ao fim naturalmente (nao dispara em pausa/troca manual). */
+  onEnded?(listener: () => void): () => void;
   dispose(): void;
 }
 
@@ -65,6 +67,7 @@ function defaultCreateContext(): LocalAudioContextLike {
 export class LocalAudioPlayer implements LocalPlayerController {
   private readonly createAudioContext: () => LocalAudioContextLike;
   private readonly listeners = new Set<(state: LocalPlayerState) => void>();
+  private readonly endedListeners = new Set<() => void>();
 
   private context: LocalAudioContextLike | null = null;
   private buffer: AudioBuffer | null = null;
@@ -176,6 +179,9 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.anchorBufferOffset = 0;
       this.isPlaying = false;
       this.emitState();
+      for (const listener of this.endedListeners) {
+        listener();
+      }
     };
 
     source.start(0, this.anchorBufferOffset);
@@ -238,6 +244,13 @@ export class LocalAudioPlayer implements LocalPlayerController {
     };
   }
 
+  onEnded(listener: () => void): () => void {
+    this.endedListeners.add(listener);
+    return () => {
+      this.endedListeners.delete(listener);
+    };
+  }
+
   dispose(): void {
     if (this.disposed) {
       return;
@@ -251,6 +264,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.context = null;
     this.buffer = null;
     this.listeners.clear();
+    this.endedListeners.clear();
   }
 
   private getEffectiveParams() {

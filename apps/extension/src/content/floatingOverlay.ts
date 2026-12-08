@@ -4,6 +4,7 @@ import {
   REVERB_ROOM_TYPES,
   type AudioPresetDefinition,
   type AudioSettings,
+  type CustomPreset,
   type OfficialPresetId,
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
@@ -27,6 +28,10 @@ export interface FloatingOverlayCallbacks {
   onReset(): void;
   onToggleRemember(): void;
   onOpenLocalStudio(): void;
+  /** Aplica um preset salvo pelo usuario (bloco "Seus salvos"). Sem ele, o bloco nao aparece. */
+  onApplyCustomPreset?(preset: CustomPreset): void;
+  /** Pede ao host a lista atualizada de presets salvos (chamado ao abrir a gaveta). */
+  onRequestCustomPresets?(): void;
 }
 
 export interface FloatingOverlayCompatModeOption {
@@ -46,6 +51,13 @@ type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
 
 const CATEGORY_TABS: readonly { readonly id: CategoryFilter; readonly label: string }[] = [
   { id: 'all', label: 'Todos' },
+  { id: 'slowed', label: 'Slowed' },
+  { id: 'nightcore', label: 'Acelerados' },
+  { id: 'atmospheric', label: 'Ambiente' },
+];
+
+const SAVED_FILTER_TABS: readonly { readonly id: CategoryFilter; readonly label: string }[] = [
+  { id: 'all', label: 'Todas' },
   { id: 'slowed', label: 'Slowed' },
   { id: 'nightcore', label: 'Acelerados' },
   { id: 'atmospheric', label: 'Ambiente' },
@@ -191,6 +203,16 @@ export class FloatingOverlayController {
   private customCardBadgeEl!: HTMLSpanElement;
   private customCardSummaryEl!: HTMLSpanElement;
 
+  private savedSectionEl: HTMLElement | null = null;
+  private savedListEl!: HTMLDivElement;
+  private savedEmptyEl!: HTMLParagraphElement;
+  private savedCountEl!: HTMLSpanElement;
+  private savedFilterTabs = new Map<CategoryFilter, HTMLButtonElement>();
+  private savedFilter: CategoryFilter = 'all';
+  private customPresets: readonly CustomPreset[] = [];
+  private activeCustomPresetId: string | null = null;
+  private lastSavedRenderKey: string | null = null;
+
   private manualToggleBtn!: HTMLButtonElement;
   private manualMetaEl!: HTMLSpanElement;
   private manualPanelEl!: HTMLDivElement;
@@ -316,6 +338,7 @@ export class FloatingOverlayController {
     }
 
     this.mounted = true;
+    this.renderSavedPresets();
     if (this.currentStatus) {
       this.update(this.currentStatus, { visible: this.visible });
     }
@@ -337,6 +360,33 @@ export class FloatingOverlayController {
     if (this.disposed || !this.mounted || !this.visible) return;
     this.openState = true;
     this.syncOpenState();
+    this.callbacks.onRequestCustomPresets?.();
+  }
+
+  /**
+   * Atualiza a lista do bloco "Seus salvos". O id ativo so e exibido enquanto
+   * o efeito atual for um ajuste personalizado (presetId 'custom').
+   */
+  setCustomPresets(
+    presets: readonly CustomPreset[],
+    activeCustomPresetId?: string | null,
+  ): void {
+    if (this.disposed) return;
+    this.customPresets = [...presets];
+    if (activeCustomPresetId !== undefined) {
+      this.activeCustomPresetId = activeCustomPresetId;
+    }
+    if (
+      this.activeCustomPresetId !== null &&
+      !this.customPresets.some((p) => p.id === this.activeCustomPresetId)
+    ) {
+      this.activeCustomPresetId = null;
+    }
+    this.renderSavedPresets();
+  }
+
+  getCustomPresets(): readonly CustomPreset[] {
+    return this.customPresets;
   }
 
   close(): void {
@@ -429,6 +479,10 @@ export class FloatingOverlayController {
       }
 
       const isCustomActive = settings.enabled && settings.presetId === 'custom';
+      if (!isCustomActive) {
+        this.activeCustomPresetId = null;
+      }
+      this.renderSavedPresets();
       this.customCardBtn.setAttribute('aria-pressed', String(isCustomActive));
       this.customCardBtn.classList.toggle('sc-preset-card--active-custom', isCustomActive);
       this.customCardBadgeEl.hidden = !isCustomActive;
@@ -503,6 +557,9 @@ export class FloatingOverlayController {
     this.rootEl = null;
     this.categoryTabs.clear();
     this.presetButtons.clear();
+    this.savedFilterTabs.clear();
+    this.savedSectionEl = null;
+    this.lastSavedRenderKey = null;
   }
 
   private syncOpenState(): void {
@@ -535,6 +592,149 @@ export class FloatingOverlayController {
         this.currentStatus.settings.presetId === 'custom',
     );
     this.customCardBtn.hidden = category !== 'all' && !isCustomActive;
+  }
+
+  private applySavedFilter(filter: CategoryFilter): void {
+    this.savedFilter = filter;
+    for (const [tabId, tabBtn] of this.savedFilterTabs) {
+      const isSelected = tabId === filter;
+      tabBtn.setAttribute('aria-pressed', String(isSelected));
+      tabBtn.classList.toggle('sc-saved-pill--active', isSelected);
+    }
+    this.renderSavedPresets();
+  }
+
+  private renderSavedPresets(): void {
+    if (!this.mounted || !this.savedSectionEl) return;
+
+    const settings = this.currentStatus?.settings;
+    const isCustomActive = Boolean(
+      settings && settings.enabled && settings.presetId === 'custom',
+    );
+    const activeId = isCustomActive ? this.activeCustomPresetId : null;
+
+    const renderKey = JSON.stringify([
+      this.savedFilter,
+      activeId,
+      this.customPresets.map((p) => [
+        p.id,
+        p.name,
+        p.family ?? null,
+        p.settings.speed,
+        p.settings.reverbRoom,
+      ]),
+    ]);
+    if (renderKey === this.lastSavedRenderKey) return;
+    this.lastSavedRenderKey = renderKey;
+
+    this.savedCountEl.textContent = String(this.customPresets.length);
+
+    const visible = this.customPresets.filter(
+      (preset) => this.savedFilter === 'all' || preset.family === this.savedFilter,
+    );
+
+    this.savedListEl.replaceChildren();
+    for (const preset of visible) {
+      const isActive = preset.id === activeId;
+      const cardBtn = this.doc.createElement('button');
+      cardBtn.type = 'button';
+      cardBtn.className = isActive
+        ? 'sc-preset-card sc-preset-card--active-custom'
+        : 'sc-preset-card';
+      cardBtn.dataset.savedPresetId = preset.id;
+      cardBtn.setAttribute('aria-pressed', String(isActive));
+
+      const topRow = this.doc.createElement('div');
+      topRow.className = 'sc-preset-top';
+
+      const nameEl = this.doc.createElement('span');
+      nameEl.className = 'sc-preset-name sc-saved-name';
+      nameEl.textContent = preset.name;
+
+      const badge = this.doc.createElement('span');
+      badge.className = 'sc-preset-badge';
+      badge.dataset.badge = 'active';
+      badge.hidden = !isActive;
+      badge.textContent = 'Ativo';
+
+      topRow.appendChild(nameEl);
+      topRow.appendChild(badge);
+
+      const summaryEl = this.doc.createElement('span');
+      summaryEl.className = 'sc-preset-summary';
+      summaryEl.textContent = `${preset.settings.speed.toFixed(2)}x · ${
+        ROOM_SHORT_LABELS[preset.settings.reverbRoom]
+      }`;
+
+      cardBtn.appendChild(topRow);
+      cardBtn.appendChild(summaryEl);
+      cardBtn.addEventListener('click', () => {
+        this.activeCustomPresetId = preset.id;
+        this.callbacks.onApplyCustomPreset?.(preset);
+        this.renderSavedPresets();
+      });
+      this.savedListEl.appendChild(cardBtn);
+    }
+
+    if (this.customPresets.length === 0) {
+      this.savedEmptyEl.textContent =
+        'Nenhum preset salvo ainda. Crie no Arquivo local e salve com um nome.';
+      this.savedEmptyEl.hidden = false;
+    } else if (visible.length === 0) {
+      this.savedEmptyEl.textContent = 'Nenhum preset salvo nesta categoria.';
+      this.savedEmptyEl.hidden = false;
+    } else {
+      this.savedEmptyEl.hidden = true;
+    }
+  }
+
+  private buildSavedPresetsSection(body: HTMLElement): void {
+    const section = this.doc.createElement('section');
+    section.className = 'sc-saved';
+    section.setAttribute('aria-label', 'Seus presets salvos');
+
+    const head = this.doc.createElement('div');
+    head.className = 'sc-section-head';
+
+    const title = this.doc.createElement('h3');
+    title.className = 'sc-section-title';
+    title.textContent = 'Seus salvos';
+
+    this.savedCountEl = this.doc.createElement('span');
+    this.savedCountEl.className = 'sc-saved-count';
+    this.savedCountEl.textContent = '0';
+
+    head.appendChild(title);
+    head.appendChild(this.savedCountEl);
+    section.appendChild(head);
+
+    const pills = this.doc.createElement('div');
+    pills.className = 'sc-saved-pills';
+    pills.setAttribute('role', 'group');
+    pills.setAttribute('aria-label', 'Filtrar presets salvos por estilo');
+    for (const tab of SAVED_FILTER_TABS) {
+      const pill = this.doc.createElement('button');
+      pill.type = 'button';
+      pill.className =
+        tab.id === 'all' ? 'sc-saved-pill sc-saved-pill--active' : 'sc-saved-pill';
+      pill.textContent = tab.label;
+      pill.setAttribute('aria-pressed', String(tab.id === 'all'));
+      pill.addEventListener('click', () => this.applySavedFilter(tab.id));
+      this.savedFilterTabs.set(tab.id, pill);
+      pills.appendChild(pill);
+    }
+    section.appendChild(pills);
+
+    this.savedListEl = this.doc.createElement('div');
+    this.savedListEl.className = 'sc-preset-grid sc-saved-grid';
+    section.appendChild(this.savedListEl);
+
+    this.savedEmptyEl = this.doc.createElement('p');
+    this.savedEmptyEl.className = 'sc-field-hint';
+    section.appendChild(this.savedEmptyEl);
+
+    this.savedSectionEl = section;
+    body.appendChild(section);
   }
 
   private emitManualChange(patch: Partial<AudioSettings>): void {
@@ -790,6 +990,11 @@ export class FloatingOverlayController {
     this.presetGridEl.appendChild(this.customCardBtn);
 
     body.appendChild(this.presetGridEl);
+
+    // Bloco "Seus salvos" (presets personalizados) logo acima do Ajuste fino
+    if (this.callbacks.onApplyCustomPreset) {
+      this.buildSavedPresetsSection(body);
+    }
 
     // Painel expansivel Ajuste fino (Manual)
     const manualBox = this.doc.createElement('section');

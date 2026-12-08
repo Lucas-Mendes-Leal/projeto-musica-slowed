@@ -2,8 +2,10 @@ import { getPresetById, serializePresetJson } from '@slowcore/audio-presets';
 import { describe, expect, it } from 'vitest';
 import {
   AndroidLocalStorageStore,
+  createBridgeCustomPresetSync,
   createLocalStoragePopupBridge,
   type KeyValueStorageLike,
+  type SharedCustomPresetSync,
 } from '../../src/android/androidStorage.js';
 import type { StateAndTabResponse } from '../../src/shared/messages.js';
 
@@ -73,5 +75,95 @@ describe('AndroidLocalStorageStore & bridge', () => {
     expect(imported).toMatchObject({ importedCount: 1 });
     expect(store.loadState().customPresets[0]?.name).toBe('Meu Slowed Celular');
     expect(await bridge.send({ type: 'OPEN_LOCAL_STUDIO' })).toEqual({ ok: true });
+  });
+  it('compartilha presets salvos entre abas pela lista nativa do app', () => {
+    let nativeJson: string | null = null;
+    let acceptWrites = true;
+    const sharedSync: SharedCustomPresetSync = {
+      load: () => nativeJson,
+      save: (json) => {
+        if (!acceptWrites) return false;
+        nativeJson = json;
+        return true;
+      },
+    };
+
+    // Aba Arquivo Local salva um preset -> vai para a lista nativa
+    const localTab = new AndroidLocalStorageStore(
+      createMemoryKeyValueStorage(),
+      undefined,
+      sharedSync,
+    );
+    localTab.saveCustomPreset({
+      id: 'custom-a',
+      name: 'Meu Slowed',
+      family: 'slowed',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      settings: getPresetById('slowed-reverb').settings,
+    });
+    expect(JSON.parse(nativeJson ?? '[]')).toHaveLength(1);
+
+    // Aba YouTube (outra origem, localStorage vazio) enxerga a mesma lista
+    acceptWrites = false;
+    const youtubeTab = new AndroidLocalStorageStore(
+      createMemoryKeyValueStorage(),
+      undefined,
+      sharedSync,
+    );
+    const ytState = youtubeTab.setActiveSettings(
+      { ...getPresetById('slowed-reverb').settings, presetId: 'custom', enabled: true },
+      'custom-a',
+    );
+    expect(ytState.customPresets.map((p) => p.name)).toEqual(['Meu Slowed']);
+    expect(ytState.activeCustomPresetId).toBe('custom-a');
+
+    // Lista nativa corrompida nao derruba a aba: usa a ultima copia local valida
+    nativeJson = '{"nao":"e lista"}';
+    expect(youtubeTab.loadState().customPresets.map((p) => p.id)).toEqual(['custom-a']);
+  });
+
+  it('migra presets locais antigos para a lista nativa quando ela ainda esta vazia', () => {
+    const storage = createMemoryKeyValueStorage();
+    const legacy = new AndroidLocalStorageStore(storage, undefined, null);
+    legacy.saveCustomPreset({
+      id: 'custom-antigo',
+      name: 'Preset antigo',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      settings: getPresetById('lofi').settings,
+    });
+
+    let nativeJson: string | null = null;
+    const upgraded = new AndroidLocalStorageStore(storage, undefined, {
+      load: () => nativeJson,
+      save: (json) => {
+        nativeJson = json;
+        return true;
+      },
+    });
+    expect(upgraded.loadState().customPresets).toHaveLength(1);
+    expect(JSON.parse(nativeJson ?? '[]')[0].id).toBe('custom-antigo');
+  });
+
+  it('cria a sincronia apenas quando a ponte Android expoe os dois metodos', () => {
+    expect(createBridgeCustomPresetSync(null)).toBeNull();
+    expect(createBridgeCustomPresetSync({ switchTab: () => undefined })).toBeNull();
+
+    const sync = createBridgeCustomPresetSync({
+      loadCustomPresetsJson: () => '',
+      saveCustomPresetsJson: () => true,
+    });
+    expect(sync?.load()).toBeNull();
+    expect(sync?.save('[]')).toBe(true);
+
+    const throwing = createBridgeCustomPresetSync({
+      loadCustomPresetsJson: () => {
+        throw new Error('ponte indisponivel');
+      },
+      saveCustomPresetsJson: () => {
+        throw new Error('ponte indisponivel');
+      },
+    });
+    expect(throwing?.load()).toBeNull();
+    expect(throwing?.save('[]')).toBe(false);
   });
 });

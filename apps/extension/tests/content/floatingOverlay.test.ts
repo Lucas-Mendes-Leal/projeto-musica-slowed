@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent } from '@testing-library/react';
-import { OFFICIAL_PRESETS, getPresetById } from '@slowcore/audio-presets';
+import {
+  OFFICIAL_PRESETS,
+  getPresetById,
+  type CustomPreset,
+} from '@slowcore/audio-presets';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FLOATING_OVERLAY_HOST_ID,
@@ -323,5 +327,104 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
 
     expect(customCard.getAttribute('aria-pressed')).toBe('true');
     expect(customCard.classList.contains('sc-preset-card--active-custom')).toBe(true);
+  });
+  it('exibe bloco Seus salvos acima do Ajuste fino, filtra por estilo e aplica preset salvo com selo Ativo', () => {
+    const savedSlowed: CustomPreset = {
+      id: 'custom-slowed-noite',
+      name: 'Slowed da madrugada com nome bem comprido para testar corte',
+      family: 'slowed',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      settings: { ...getPresetById('slowed-reverb').settings, speed: 0.8, presetId: 'custom' },
+    };
+    const savedFast: CustomPreset = {
+      id: 'custom-rapido',
+      name: 'Rápido limpo',
+      family: 'nightcore',
+      createdAt: '2026-01-02T00:00:00.000Z',
+      settings: { ...getPresetById('sped-up').settings, presetId: 'custom' },
+    };
+
+    const callbacks: FloatingOverlayCallbacks = {
+      ...createCallbacks(),
+      onApplyCustomPreset: vi.fn(),
+      onRequestCustomPresets: vi.fn(),
+    };
+    controller = new FloatingOverlayController({ callbacks });
+    controller.setCustomPresets([savedSlowed, savedFast], null);
+    controller.mount();
+    controller.update(createStatus(), { visible: true });
+    controller.open();
+    expect(callbacks.onRequestCustomPresets).toHaveBeenCalledTimes(1);
+
+    const shadow = controller.getShadowRoot()!;
+    const savedSection = shadow.querySelector('.sc-saved') as HTMLElement;
+    expect(savedSection).not.toBeNull();
+    expect(savedSection.querySelector('.sc-section-title')?.textContent).toBe('Seus salvos');
+
+    // Posicionado logo antes do Ajuste fino
+    const manualBox = shadow.querySelector('.sc-manual-box') as HTMLElement;
+    expect(savedSection.nextElementSibling).toBe(manualBox);
+
+    const pills = Array.from(
+      savedSection.querySelectorAll('.sc-saved-pill'),
+    ) as HTMLButtonElement[];
+    expect(pills.map((p) => p.textContent)).toEqual([
+      'Todas',
+      'Slowed',
+      'Acelerados',
+      'Ambiente',
+    ]);
+
+    const savedCards = () =>
+      Array.from(savedSection.querySelectorAll('[data-saved-preset-id]')) as HTMLButtonElement[];
+    expect(savedCards()).toHaveLength(2);
+    expect(savedCards()[0]?.querySelector('.sc-preset-summary')?.textContent).toBe(
+      '0.80x · Salão',
+    );
+
+    fireEvent.click(pills.find((p) => p.textContent === 'Acelerados')!);
+    expect(savedCards().map((c) => c.dataset.savedPresetId)).toEqual(['custom-rapido']);
+    fireEvent.click(pills.find((p) => p.textContent === 'Ambiente')!);
+    expect(savedCards()).toHaveLength(0);
+    expect(savedSection.querySelector('.sc-field-hint')?.textContent).toBe(
+      'Nenhum preset salvo nesta categoria.',
+    );
+    fireEvent.click(pills.find((p) => p.textContent === 'Todas')!);
+
+    // Aplica o preset salvo e o host confirma ajuste personalizado ativo
+    fireEvent.click(savedCards()[0]!);
+    expect(callbacks.onApplyCustomPreset).toHaveBeenCalledWith(savedSlowed);
+    controller.update(
+      createStatus({ settings: { ...savedSlowed.settings, enabled: true } }),
+    );
+    const activeCard = savedCards().find(
+      (c) => c.dataset.savedPresetId === 'custom-slowed-noite',
+    )!;
+    expect(activeCard.getAttribute('aria-pressed')).toBe('true');
+    const badge = activeCard.querySelector('[data-badge="active"]') as HTMLSpanElement;
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe('Ativo');
+
+    // Trocar para preset oficial apaga o selo do salvo
+    controller.update(createStatus({ settings: getPresetById('nightcore').settings }));
+    expect(
+      savedCards().every((c) => c.getAttribute('aria-pressed') === 'false'),
+    ).toBe(true);
+  });
+
+  it('mostra dica quando nao ha salvos e omite o bloco quando o host nao oferece salvos', () => {
+    const withSaved: FloatingOverlayCallbacks = {
+      ...createCallbacks(),
+      onApplyCustomPreset: vi.fn(),
+    };
+    controller = new FloatingOverlayController({ callbacks: withSaved });
+    controller.mount();
+    const hint = controller.getShadowRoot()!.querySelector('.sc-saved .sc-field-hint');
+    expect(hint?.textContent).toMatch(/Nenhum preset salvo ainda/);
+    controller.dispose();
+
+    controller = new FloatingOverlayController({ callbacks: createCallbacks() });
+    controller.mount();
+    expect(controller.getShadowRoot()!.querySelector('.sc-saved')).toBeNull();
   });
 });
