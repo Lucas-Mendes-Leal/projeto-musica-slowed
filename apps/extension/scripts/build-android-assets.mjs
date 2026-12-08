@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OFFICIAL_PRESETS, SCHEMA_VERSION } from '@slowcore/audio-presets';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
 import { renderIcon } from './generate-icons.mjs';
@@ -18,6 +19,23 @@ const ANDROID_LAUNCHER_ICONS = [
   { density: 'mipmap-xxhdpi', size: 144 },
   { density: 'mipmap-xxxhdpi', size: 192 },
 ];
+
+/**
+ * Exporta os presets oficiais de packages/audio-presets para o app Android.
+ * O Kotlin so traduz estes ajustes para efeitos nativos; nunca redefine valores.
+ */
+export function buildNativePresetCatalog() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    source: '@slowcore/audio-presets',
+    presets: OFFICIAL_PRESETS.map((preset) => ({
+      id: preset.id,
+      label: preset.label,
+      family: preset.family,
+      settings: preset.settings,
+    })),
+  };
+}
 
 async function buildAndroidAssets() {
   process.chdir(extensionDir);
@@ -64,7 +82,13 @@ async function buildAndroidAssets() {
     },
   });
 
-  // 3. Icones Dark Studio para todas as densidades Android
+  // 3. Catalogo oficial de presets (fonte unica) para o motor AudioEffect nativo (Etapa 5B)
+  writeFileSync(
+    resolve(androidAssetsDir, 'audio-presets.json'),
+    `${JSON.stringify(buildNativePresetCatalog(), null, 2)}\n`,
+  );
+
+  // 4. Icones Dark Studio para todas as densidades Android
   for (const { density, size } of ANDROID_LAUNCHER_ICONS) {
     const targetDir = resolve(androidResDir, density);
     mkdirSync(targetDir, { recursive: true });
