@@ -23,7 +23,11 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import { getAndroidBridge } from '../android/androidBridge.js';
+import {
+  getAndroidBridge,
+  registerAndroidMediaControl,
+  unregisterAndroidMediaControl,
+} from '../android/androidBridge.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
 import {
@@ -149,9 +153,48 @@ export function LocalStudioApp({
   useEffect(() => {
     getAndroidBridge()?.notifyPlaybackState?.(
       playerState.isPlaying,
-      fileName ?? 'SlowCore Studio',
+      fileName ?? '',
     );
   }, [playerState.isPlaying, fileName]);
+
+  useEffect(() => {
+    const control = {
+      play: () => {
+        const player = playerRef.current;
+        if (!player) return false;
+        void player.play().catch(() => undefined);
+        return true;
+      },
+      pause: () => {
+        const player = playerRef.current;
+        if (!player) return false;
+        player.pause();
+        return true;
+      },
+      toggle: () => {
+        const player = playerRef.current;
+        if (!player) return false;
+        if (player.getState().isPlaying) {
+          player.pause();
+        } else {
+          void player.play().catch(() => undefined);
+        }
+        return true;
+      },
+      stop: () => {
+        const player = playerRef.current;
+        if (!player) return false;
+        player.pause();
+        player.seek(0);
+        getAndroidBridge()?.notifyPlaybackState?.(false, '');
+        return true;
+      },
+    };
+    registerAndroidMediaControl(control);
+    return () => {
+      unregisterAndroidMediaControl(control);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {

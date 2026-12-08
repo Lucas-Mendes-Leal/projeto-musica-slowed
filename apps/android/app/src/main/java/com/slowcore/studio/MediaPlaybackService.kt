@@ -10,28 +10,96 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.media.app.NotificationCompat.MediaStyle
 
 class MediaPlaybackService : Service() {
+
+    private var mediaSession: MediaSessionCompat? = null
+    private var currentTitle: String = "SlowCore Studio"
+    private var currentIsPlaying: Boolean = true
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
+        val session = MediaSessionCompat(this, "SlowCoreMediaSession").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
+                override fun onPlay() {
+                    currentIsPlaying = true
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
+                    refreshSessionAndNotification()
+                }
+
+                override fun onPause() {
+                    currentIsPlaying = false
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
+                    refreshSessionAndNotification()
+                }
+
+                override fun onStop() {
+                    handleStopRequested()
+                }
+            })
+            isActive = true
+        }
+        mediaSession = session
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                handleStopRequested()
+                return START_NOT_STICKY
+            }
+            ACTION_PLAY -> {
+                currentIsPlaying = true
+                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
+                refreshSessionAndNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_PAUSE -> {
+                currentIsPlaying = false
+                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
+                refreshSessionAndNotification()
+                return START_NOT_STICKY
+            }
+            else -> {
+                val rawTitle = intent?.getStringExtra(EXTRA_TITLE)?.trim().orEmpty()
+                if (rawTitle.isNotEmpty()) {
+                    currentTitle = rawTitle
+                } else if (currentTitle.isBlank()) {
+                    currentTitle = getString(R.string.app_name)
+                }
+                currentIsPlaying = intent?.getBooleanExtra(EXTRA_IS_PLAYING, true) ?: true
+                refreshSessionAndNotification()
+                return START_NOT_STICKY
+            }
         }
+    }
 
-        val rawTitle = intent?.getStringExtra(EXTRA_TITLE)?.trim().orEmpty()
-        val displayTitle = if (rawTitle.isNotEmpty()) rawTitle else "SlowCore Studio"
-        val notification = buildNotification(displayTitle)
+    override fun onDestroy() {
+        mediaSession?.isActive = false
+        mediaSession?.release()
+        mediaSession = null
+        super.onDestroy()
+    }
+
+    private fun handleStopRequested() {
+        MediaControlBridge.dispatch(MediaControlBridge.COMMAND_STOP)
+        mediaSession?.isActive = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun refreshSessionAndNotification() {
+        updateMediaSessionState()
+        val notification = buildNotification(currentTitle, currentIsPlaying)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -42,8 +110,34 @@ class MediaPlaybackService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+    }
 
-        return START_NOT_STICKY
+    private fun updateMediaSessionState() {
+        val session = mediaSession ?: return
+        session.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, getString(R.string.app_name))
+                .build(),
+        )
+
+        val state = if (currentIsPlaying) {
+            PlaybackStateCompat.STATE_PLAYING
+        } else {
+            PlaybackStateCompat.STATE_PAUSED
+        }
+        val actions =
+            PlaybackStateCompat.ACTION_PLAY or
+                PlaybackStateCompat.ACTION_PAUSE or
+                PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                PlaybackStateCompat.ACTION_STOP
+
+        session.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(actions)
+                .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                .build(),
+        )
     }
 
     private fun ensureNotificationChannel() {
@@ -60,7 +154,19 @@ class MediaPlaybackService : Service() {
         }
     }
 
-    private fun buildNotification(trackTitle: String): Notification {
+    private fun buildServicePendingIntent(requestCode: Int, action: String): PendingIntent {
+        val intent = Intent(this, MediaPlaybackService::class.java).apply {
+            this.action = action
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, requestCode, intent, flags)
+        } else {
+            PendingIntent.getService(this, requestCode, intent, flags)
+        }
+    }
+
+    private fun buildNotification(trackTitle: String, isPlaying: Boolean): Notification {
         val openIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -71,24 +177,38 @@ class MediaPlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val stopIntent = Intent(this, MediaPlaybackService::class.java).apply {
-            action = ACTION_STOP
+        val toggleAction = if (isPlaying) ACTION_PAUSE else ACTION_PLAY
+        val toggleIcon = if (isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
+        val toggleLabel = if (isPlaying) {
+            getString(R.string.notif_pause)
+        } else {
+            getString(R.string.notif_play)
         }
-        val stopPending = PendingIntent.getService(
-            this,
-            1,
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val togglePending = buildServicePendingIntent(1, toggleAction)
+        val stopPending = buildServicePendingIntent(2, ACTION_STOP)
+
+        val statusText = if (isPlaying) {
+            getString(R.string.notif_playing_prefix, trackTitle)
+        } else {
+            getString(R.string.notif_paused_prefix, trackTitle)
+        }
+
+        val style = MediaStyle().setShowActionsInCompactView(0, 1)
+        mediaSession?.sessionToken?.let { token ->
+            style.setMediaSession(token)
+        }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_nav_local)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText("Tocando: $trackTitle")
-            .setOngoing(true)
+            .setContentTitle(trackTitle)
+            .setContentText(statusText)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(isPlaying)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPending)
-            .addAction(0, getString(R.string.notif_stop), stopPending)
+            .addAction(toggleIcon, toggleLabel, togglePending)
+            .addAction(R.drawable.ic_media_stop, getString(R.string.notif_stop), stopPending)
+            .setStyle(style)
             .build()
     }
 
@@ -96,13 +216,17 @@ class MediaPlaybackService : Service() {
         private const val CHANNEL_ID = "slowcore_playback"
         private const val NOTIFICATION_ID = 1001
         private const val ACTION_START_OR_UPDATE = "com.slowcore.studio.action.START_OR_UPDATE"
+        private const val ACTION_PLAY = "com.slowcore.studio.action.PLAY"
+        private const val ACTION_PAUSE = "com.slowcore.studio.action.PAUSE"
         private const val ACTION_STOP = "com.slowcore.studio.action.STOP"
         private const val EXTRA_TITLE = "extra_title"
+        private const val EXTRA_IS_PLAYING = "extra_is_playing"
 
-        fun startOrUpdate(context: Context, title: String) {
+        fun startOrUpdate(context: Context, title: String, isPlaying: Boolean = true) {
             val intent = Intent(context, MediaPlaybackService::class.java).apply {
                 action = ACTION_START_OR_UPDATE
                 putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_IS_PLAYING, isPlaying)
             }
             ContextCompat.startForegroundService(context, intent)
         }

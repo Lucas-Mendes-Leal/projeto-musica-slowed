@@ -12,4 +12,8 @@
         android:id="@+id/nav_ytmusic"
         android:icon="@drawable/ic_nav_ytmusic"
         android:title="@string/tab_ytmusic" />
+    <item
+        android:id="@+id/nav_web"
+        android:icon="@drawable/ic_nav_web"
+        android:title="@string/tab_web" />
 </menu>

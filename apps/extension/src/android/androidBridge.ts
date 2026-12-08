@@ -1,4 +1,11 @@
-export type AndroidTabName = 'local' | 'youtube' | 'youtube-music';
+export type AndroidTabName = 'local' | 'youtube' | 'youtube-music' | 'web';
+
+export interface SlowCoreAndroidMediaControl {
+  play(): boolean;
+  pause(): boolean;
+  toggle(): boolean;
+  stop(): boolean;
+}
 
 export interface SlowCoreAndroidBridge {
   saveWavFile?(base64Data: string, filename: string): boolean;
@@ -9,6 +16,7 @@ export interface SlowCoreAndroidBridge {
 
 export interface AndroidBridgeGlobalScope {
   readonly SlowCoreAndroid?: SlowCoreAndroidBridge;
+  __SLOWCORE_ANDROID_CONTROL__?: SlowCoreAndroidMediaControl;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -31,6 +39,22 @@ export function getAndroidBridge(
   scope: AndroidBridgeGlobalScope = globalThis as unknown as AndroidBridgeGlobalScope,
 ): SlowCoreAndroidBridge | null {
   return scope.SlowCoreAndroid ?? null;
+}
+
+export function registerAndroidMediaControl(
+  control: SlowCoreAndroidMediaControl,
+  scope: AndroidBridgeGlobalScope = globalThis as unknown as AndroidBridgeGlobalScope,
+): void {
+  scope.__SLOWCORE_ANDROID_CONTROL__ = control;
+}
+
+export function unregisterAndroidMediaControl(
+  control?: SlowCoreAndroidMediaControl,
+  scope: AndroidBridgeGlobalScope = globalThis as unknown as AndroidBridgeGlobalScope,
+): void {
+  if (!control || scope.__SLOWCORE_ANDROID_CONTROL__ === control) {
+    delete scope.__SLOWCORE_ANDROID_CONTROL__;
+  }
 }
 
 export function saveWavWithFallback(

@@ -2,10 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   arrayBufferToBase64,
   getAndroidBridge,
+  registerAndroidMediaControl,
   saveJsonWithFallback,
   saveWavWithFallback,
+  unregisterAndroidMediaControl,
+  type AndroidBridgeGlobalScope,
   type SlowCoreAndroidBridge,
 } from '../../src/android/androidBridge.js';
+import { createAndroidPlaybackSync } from '../../src/android/androidPlaybackControl.js';
 
 describe('androidBridge', () => {
   it('converte ArrayBuffer vazio, curto e grande (>64 kB) para Base64 sem estourar pilha', () => {
@@ -60,5 +64,75 @@ describe('androidBridge', () => {
       saveJsonWithFallback('{"ok":true}', 'presets.json', browserJsonFallback, null),
     ).toBe('browser');
     expect(browserJsonFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('sincroniza estado de reproducao com SlowCoreAndroid e responde a comandos MediaSession', () => {
+    const notifyPlaybackState = vi.fn();
+    const switchTab = vi.fn();
+    const scope: AndroidBridgeGlobalScope = {
+      SlowCoreAndroid: { notifyPlaybackState, switchTab },
+    };
+
+    const customControl = {
+      play: vi.fn(() => true),
+      pause: vi.fn(() => true),
+      toggle: vi.fn(() => true),
+      stop: vi.fn(() => true),
+    };
+    registerAndroidMediaControl(customControl, scope);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__).toBe(customControl);
+    unregisterAndroidMediaControl(customControl, scope);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__).toBeUndefined();
+
+    const listeners = new Map<string, Set<() => void>>();
+    const media = {
+      paused: true,
+      ended: false,
+      currentTime: 25,
+      play: vi.fn(() => {
+        media.paused = false;
+        for (const cb of listeners.get('play') ?? []) cb();
+        return Promise.resolve();
+      }),
+      pause: vi.fn(() => {
+        media.paused = true;
+        for (const cb of listeners.get('pause') ?? []) cb();
+      }),
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = listeners.get(type);
+        if (!set) {
+          set = new Set();
+          listeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        listeners.get(type)?.delete(cb);
+      }),
+    };
+
+    const sync = createAndroidPlaybackSync(scope);
+    sync.updateMedia(media as unknown as HTMLMediaElement, 'Som Lo-Fi', false);
+    expect(notifyPlaybackState).not.toHaveBeenCalled();
+
+    // MediaSession envia comando play -> play() dispara evento play -> notifica Android
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.play()).toBe(true);
+    expect(notifyPlaybackState).toHaveBeenCalledWith(true, 'Som Lo-Fi');
+
+    // Toggle pausa preservando o titulo para Retomar na tela bloqueada
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggle()).toBe(true);
+    expect(notifyPlaybackState).toHaveBeenCalledWith(false, 'Som Lo-Fi');
+
+    // Stop zera tempo e limpa notificacao
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.stop()).toBe(true);
+    expect(media.currentTime).toBe(0);
+    expect(notifyPlaybackState).toHaveBeenLastCalledWith(false, '');
+
+    // Troca de aba via bridge aceita 'web'
+    getAndroidBridge(scope)?.switchTab?.('web');
+    expect(switchTab).toHaveBeenCalledWith('web');
+
+    sync.dispose();
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__).toBeUndefined();
   });
 });

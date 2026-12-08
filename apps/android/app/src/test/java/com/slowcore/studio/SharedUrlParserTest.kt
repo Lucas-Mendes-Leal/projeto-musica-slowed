@@ -106,4 +106,26 @@ class SharedUrlParserTest {
         assertEquals(SharedTarget.Invalid, SharedUrlParser.parse("javascript:alert(1)"))
         assertEquals(SharedTarget.Invalid, SharedUrlParser.parse("file:///sdcard/music.mp3"))
     }
+
+    @Test
+    fun parsesTypedUserInputWithOrWithoutHttpsScheme() {
+        val bareSoundCloud = SharedUrlParser.parseUserInput("soundcloud.com/artista/faixa")
+        assertEquals(
+            SharedTarget.WebPlayer("https://soundcloud.com/artista/faixa", "soundcloud"),
+            bareSoundCloud,
+        )
+
+        val bareYouTube = SharedUrlParser.parseUserInput("youtu.be/abc123?si=xyz")
+        assertEquals(
+            SharedTarget.YouTubeMobile("https://m.youtube.com/watch?v=abc123"),
+            bareYouTube,
+        )
+
+        val bareSpotify = SharedUrlParser.parseUserInput("open.spotify.com/track/123")
+        assertTrue(bareSpotify is SharedTarget.DrmRestricted)
+        assertEquals("Spotify Web", (bareSpotify as SharedTarget.DrmRestricted).serviceName)
+
+        assertEquals(SharedTarget.Invalid, SharedUrlParser.parseUserInput("apenas busca solta"))
+        assertEquals(SharedTarget.Invalid, SharedUrlParser.parseUserInput("   "))
+    }
 }

@@ -14,6 +14,7 @@ import {
 } from '../content/youtubeObserver.js';
 import type { TabMediaStatus } from '../shared/messages.js';
 import { getAndroidBridge } from './androidBridge.js';
+import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
 import { AndroidLocalStorageStore } from './androidStorage.js';
 
 interface AndroidInjectedWindow extends Window {
@@ -34,6 +35,7 @@ function bootstrapAndroidYouTubeInjector(): void {
     initialSettings: initialState.activeSettings,
   });
   mediaController.setRateOnlyMode(initialState.rateOnlyMode);
+  const playbackSync = createAndroidPlaybackSync();
 
   let latestSnapshot: YouTubeSessionSnapshot = {
     platform: null,
@@ -165,6 +167,11 @@ function bootstrapAndroidYouTubeInjector(): void {
 
       mediaController.attachTarget(snapshot.videoElement);
       mediaController.setAdPlaying(snapshot.adPlaying);
+      playbackSync.updateMedia(
+        snapshot.videoElement,
+        snapshot.trackTitle,
+        snapshot.adPlaying,
+      );
 
       if (videoKeyChanged) {
         lastResolvedVideoKey = snapshot.videoKey;

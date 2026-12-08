@@ -16,6 +16,7 @@ sealed class SharedTarget {
 object SharedUrlParser {
 
     private val URL_REGEX = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
+    private val BARE_DOMAIN_REGEX = Regex("^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+([/?#].*)?$")
     private val TRAILING_PUNCTUATION = setOf(
         '.', ',', ';', ':', '!', '?', ')', ']', '}', '>', '"', '\'',
     )
@@ -34,6 +35,20 @@ object SharedUrlParser {
         "primevideo.com" to "Prime Video",
         "disneyplus.com" to "Disney+",
     )
+
+    fun parseUserInput(rawInput: String?): SharedTarget {
+        val trimmed = rawInput?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            return SharedTarget.Invalid
+        }
+        if (trimmed.contains("://") || trimmed.any { it.isWhitespace() }) {
+            return parse(trimmed)
+        }
+        if (BARE_DOMAIN_REGEX.matches(trimmed)) {
+            return parse("https://$trimmed")
+        }
+        return SharedTarget.Invalid
+    }
 
     fun parse(rawText: String?): SharedTarget {
         val candidateUrl = extractFirstHttpUrl(rawText) ?: return SharedTarget.Invalid

@@ -145,7 +145,7 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 
 ### Etapa 5A — SlowCore Android Super-Player (*Slowed + Reverb* e *Nightcore* reais)
 - [x] **Etapa 5A.1:** Atalho **Compartilhar → SlowCore Studio** (`ACTION_SEND`) com `SharedUrlParser.kt` + testes unitários JUnit, abrindo YouTube Mobile, YouTube Music, SoundCloud e Bandcamp em 1 toque (e aviso transparente para domínios DRM).
-- [ ] **Etapa 5A.2:** Expandir players no APK (SoundCloud, Bandcamp e URL HTML5 aberta em `slowcore-inject.js` + `MainActivity`) e adicionar controles **Play / Pause / Parar** na notificação e tela bloqueada via `MediaSessionCompat`.
+- [x] **Etapa 5A.2:** Expandir players no APK (SoundCloud, Bandcamp e URL HTML5 aberta em `slowcore-inject.js` + `MainActivity`) e adicionar controles **Play / Pause / Parar** na notificação e tela bloqueada via `MediaSessionCompat`.
 - [ ] **Etapa 5A.3:** Fila/playlist contínua de múltiplos arquivos locais offline em `LocalStudioApp.tsx` e acesso a presets salvos personalizados na gaveta lateral mobile (`floatingOverlay.ts`).
 
 ### Etapa 5B — Bolha Flutuante estilo *Auto Clicker* + `AudioEffect` Nativo Global
