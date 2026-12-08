@@ -3,12 +3,17 @@ import schema from '../schema/audio-settings.schema.json';
 import {
   APP_IDENTIFIER,
   AUDIO_LIMITS,
+  CUSTOM_PRESET_FAMILIES,
   PRESET_IDS,
   PresetValidationError,
   REVERB_ROOM_TYPES,
   SCHEMA_VERSION,
+  areAudioSettingsEqual,
   getPresetById,
+  inferCustomPresetFamily,
+  isCustomPresetFamily,
   parsePresetJson,
+  resolveCustomPresetFamily,
   serializePresetJson,
   type CustomPreset,
 } from '../src/index.js';
@@ -164,5 +169,54 @@ describe('serializePresetJson e parsePresetJson', () => {
     expect(props.saturation.maximum).toBe(AUDIO_LIMITS.saturation.max);
     expect(props.pan8dRateHz.minimum).toBe(AUDIO_LIMITS.pan8dRateHz.min);
     expect(props.pan8dRateHz.maximum).toBe(AUDIO_LIMITS.pan8dRateHz.max);
+    expect(defs.CustomPresetFamily.enum).toEqual([...CUSTOM_PRESET_FAMILIES]);
+  });
+
+  it('valida, infere e preserva categoria opcional (family) e compara settings com seguranca', () => {
+    const presetWithFamily: CustomPreset = {
+      id: 'custom-nightcore-clean',
+      name: 'Nightcore Suave',
+      family: 'nightcore',
+      createdAt: '2026-12-08T12:00:00.000Z',
+      settings: {
+        ...getPresetById('nightcore').settings,
+        presetId: 'custom',
+        speed: 1.18,
+      },
+    };
+
+    const json = serializePresetJson(presetWithFamily, '2026-12-08T12:05:00.000Z');
+    const parsed = parsePresetJson(json);
+    expect(parsed.presets[0]).toEqual(presetWithFamily);
+    expect(resolveCustomPresetFamily(parsed.presets[0]!)).toBe('nightcore');
+
+    expect(isCustomPresetFamily('slowed')).toBe(true);
+    expect(isCustomPresetFamily('invalido')).toBe(false);
+    expect(inferCustomPresetFamily({ speed: 0.85 })).toBe('slowed');
+    expect(inferCustomPresetFamily({ speed: 1.22 })).toBe('nightcore');
+    expect(inferCustomPresetFamily({ speed: 1.0 })).toBe('atmospheric');
+
+    expect(
+      resolveCustomPresetFamily({
+        settings: { ...getPresetById('lofi').settings, speed: 0.95 },
+      }),
+    ).toBe('slowed');
+
+    expect(() =>
+      parsePresetJson(
+        JSON.stringify({
+          schemaVersion: 1,
+          app: 'slowcore-studio',
+          exportedAt: '2026-12-08T12:00:00.000Z',
+          presets: [{ ...samplePreset, family: 'invalida' }],
+        }),
+      ),
+    ).toThrowError(PresetValidationError);
+
+    const a = { ...getPresetById('slowed-reverb').settings, presetId: 'custom' as const };
+    const b = { ...a, speed: 0.85001 };
+    const c = { ...a, speed: 0.9 };
+    expect(areAudioSettingsEqual(a, b)).toBe(true);
+    expect(areAudioSettingsEqual(a, c)).toBe(false);
   });
 });

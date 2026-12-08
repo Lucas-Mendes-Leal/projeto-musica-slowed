@@ -1,5 +1,21 @@
-import type { PresetFamily, ReverbRoomType } from '@slowcore/audio-presets';
+import type {
+  CustomPresetFamily,
+  PresetFamily,
+  ReverbRoomType,
+} from '@slowcore/audio-presets';
 import type { JobStatus } from '../types/studio.js';
+
+export const CUSTOM_FAMILY_LABELS: Record<CustomPresetFamily, string> = {
+  slowed: 'Slowed',
+  nightcore: 'Acelerados',
+  atmospheric: 'Ambiente',
+};
+
+export const CUSTOM_FAMILY_BADGE_STYLES: Record<CustomPresetFamily, string> = {
+  slowed: 'border-violet-400/40 bg-violet-500/15 text-violet-200',
+  nightcore: 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200',
+  atmospheric: 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200',
+};
 
 export const REVERB_LABELS_PT: Record<ReverbRoomType, string> = {
   none: 'Sem eco (seco)',

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
+  areAudioSettingsEqual,
   clampAudioSettings,
   getPresetById,
   type AudioSettings,
   type CustomPreset,
+  type CustomPresetFamily,
   type OfficialPresetId,
 } from '@slowcore/audio-presets';
 import { ShieldCheck } from 'lucide-react';
@@ -45,6 +47,8 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [grantedOrigins, setGrantedOrigins] = useState<string[]>([]);
+  const [manualExpanded, setManualExpanded] = useState(false);
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,9 +141,42 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     ? tabStatus.settings
     : storageState.activeSettings;
 
-  function applyOptimisticSettings(nextSettings: AudioSettings): void {
+  const editingPreset =
+    editingPresetId !== null
+      ? storageState.customPresets.find((p) => p.id === editingPresetId) ?? null
+      : null;
+
+  const activeCustomPreset = (() => {
+    if (!currentSettings.enabled || currentSettings.presetId !== 'custom') {
+      return null;
+    }
+    const preferredId = editingPresetId ?? storageState.activeCustomPresetId;
+    if (typeof preferredId === 'string' && preferredId.length > 0) {
+      return storageState.customPresets.find((p) => p.id === preferredId) ?? null;
+    }
+    if (storageState.activeCustomPresetId === undefined && editingPresetId === null) {
+      return (
+        storageState.customPresets.find((p) =>
+          areAudioSettingsEqual(p.settings, currentSettings),
+        ) ?? null
+      );
+    }
+    return null;
+  })();
+
+  function applyOptimisticSettings(
+    nextSettings: AudioSettings,
+    nextActiveCustomPresetId: string | null = null,
+  ): void {
     setStorageState((prev) =>
-      prev ? { ...prev, activeSettings: nextSettings } : prev,
+      prev
+        ? {
+            ...prev,
+            activeSettings: nextSettings,
+            activeCustomPresetId:
+              nextSettings.presetId === 'custom' ? nextActiveCustomPresetId : null,
+          }
+        : prev,
     );
     setTabStatus((prev) =>
       prev && prev.supported
@@ -149,9 +186,30 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
   }
 
   function handleSelectPreset(presetId: OfficialPresetId): void {
+    setEditingPresetId(null);
     const nextSettings = getPresetById(presetId).settings;
-    applyOptimisticSettings(nextSettings);
-    void dispatchAction({ type: 'SET_GLOBAL_SETTINGS', settings: nextSettings });
+    applyOptimisticSettings(nextSettings, null);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: null,
+    });
+  }
+
+  function handleSelectCustom(): void {
+    setEditingPresetId(null);
+    setManualExpanded(true);
+    const nextSettings = clampAudioSettings({
+      ...currentSettings,
+      presetId: 'custom',
+      enabled: true,
+    });
+    applyOptimisticSettings(nextSettings, null);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: null,
+    });
   }
 
   function handleTogglePower(): void {
@@ -165,8 +223,13 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
       presetId: 'custom',
       enabled: true,
     });
-    applyOptimisticSettings(nextSettings);
-    void dispatchAction({ type: 'SET_GLOBAL_SETTINGS', settings: nextSettings });
+    const nextCustomId = editingPresetId ?? null;
+    applyOptimisticSettings(nextSettings, nextCustomId);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: nextCustomId,
+    });
   }
 
   function handleReset(): void {
@@ -192,31 +255,74 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     }
   }
 
-  async function handleSaveCustomPreset(name: string): Promise<boolean> {
+  async function handleSaveCustomPreset(
+    name: string,
+    family: CustomPresetFamily,
+    existingId?: string,
+  ): Promise<boolean> {
+    const existing = existingId
+      ? storageState?.customPresets.find((p) => p.id === existingId)
+      : undefined;
+    const savedSettings = clampAudioSettings({
+      ...currentSettings,
+      presetId: 'custom',
+      enabled: true,
+    });
     const preset: CustomPreset = {
-      id: createPresetId(),
+      id: existing?.id ?? createPresetId(),
       name,
-      createdAt: new Date().toISOString(),
-      settings: clampAudioSettings({
-        ...currentSettings,
-        presetId: 'custom',
-        enabled: true,
-      }),
+      family,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      settings: savedSettings,
     };
-    return dispatchAction({ type: 'SAVE_CUSTOM_PRESET', preset });
+    const ok = await dispatchAction({ type: 'SAVE_CUSTOM_PRESET', preset });
+    if (ok) {
+      setEditingPresetId(null);
+      applyOptimisticSettings(savedSettings, preset.id);
+      await dispatchAction({
+        type: 'SET_GLOBAL_SETTINGS',
+        settings: savedSettings,
+        activeCustomPresetId: preset.id,
+      });
+    }
+    return ok;
   }
 
   function handleApplyCustomPreset(preset: CustomPreset): void {
+    setEditingPresetId(null);
     const nextSettings = clampAudioSettings({
       ...preset.settings,
       presetId: 'custom',
       enabled: true,
     });
-    applyOptimisticSettings(nextSettings);
-    void dispatchAction({ type: 'SET_GLOBAL_SETTINGS', settings: nextSettings });
+    applyOptimisticSettings(nextSettings, preset.id);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: preset.id,
+    });
+  }
+
+  function handleStartEditCustomPreset(preset: CustomPreset): void {
+    setEditingPresetId(preset.id);
+    setManualExpanded(true);
+    const nextSettings = clampAudioSettings({
+      ...preset.settings,
+      presetId: 'custom',
+      enabled: true,
+    });
+    applyOptimisticSettings(nextSettings, preset.id);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: preset.id,
+    });
   }
 
   function handleDeleteCustomPreset(id: string): void {
+    if (editingPresetId === id) {
+      setEditingPresetId(null);
+    }
     void dispatchAction({ type: 'DELETE_CUSTOM_PRESET', id });
   }
 
@@ -346,15 +452,22 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
         <PresetGrid
           activeSettings={currentSettings}
           onSelectPreset={handleSelectPreset}
+          onSelectCustom={handleSelectCustom}
+          isCustomPresetActive={Boolean(activeCustomPreset)}
+          activeCustomPresetName={activeCustomPreset?.name ?? null}
         />
 
         <CustomPresetsSection
           tabStatus={tabStatus}
           customPresets={storageState.customPresets}
           currentSettings={currentSettings}
+          activeCustomPresetId={activeCustomPreset?.id ?? null}
+          editingPreset={editingPreset}
           onToggleRemember={handleToggleRemember}
           onSaveCustomPreset={handleSaveCustomPreset}
           onApplyCustomPreset={handleApplyCustomPreset}
+          onStartEditCustomPreset={handleStartEditCustomPreset}
+          onCancelEditCustomPreset={() => setEditingPresetId(null)}
           onDeleteCustomPreset={handleDeleteCustomPreset}
         />
 
@@ -369,6 +482,8 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           settings={currentSettings}
           onChange={handleManualChange}
           onReset={handleReset}
+          expanded={manualExpanded}
+          onExpandedChange={setManualExpanded}
         />
       </main>
 

@@ -2,6 +2,7 @@ import type {
   AudioSettings,
   AutoBpmRecommendation,
   CustomPreset,
+  CustomPresetFamily,
   PresetExportEnvelope,
   PresetId,
 } from '@slowcore/audio-presets';
@@ -124,9 +125,28 @@ export const studioClient = {
 
   listCustomPresets: () => requestJson<CustomPreset[]>('/api/presets/custom'),
 
-  createCustomPreset: (payload: { name: string; settings: AudioSettings; id?: string }) =>
+  createCustomPreset: (payload: {
+    name: string;
+    family?: CustomPresetFamily;
+    settings: AudioSettings;
+    id?: string;
+  }) =>
     requestJson<CustomPreset>('/api/presets/custom', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  updateCustomPreset: (
+    presetId: string,
+    payload: {
+      name: string;
+      family?: CustomPresetFamily;
+      settings: AudioSettings;
+    },
+  ) =>
+    requestJson<CustomPreset>(`/api/presets/custom/${encodeURIComponent(presetId)}`, {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     }),

@@ -12,6 +12,8 @@ interface ManualControlsProps {
   readonly onChange: (patch: Partial<AudioSettings>) => void;
   readonly onReset: () => void;
   readonly defaultExpanded?: boolean;
+  readonly expanded?: boolean;
+  readonly onExpandedChange?: (expanded: boolean) => void;
 }
 
 const ROOM_LABELS: Record<ReverbRoomType, string> = {
@@ -39,8 +41,20 @@ export function ManualControls({
   onChange,
   onReset,
   defaultExpanded = false,
+  expanded: controlledExpanded,
+  onExpandedChange,
 }: ManualControlsProps) {
-  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [internalExpanded, setInternalExpanded] = useState(defaultExpanded);
+  const expanded = controlledExpanded ?? internalExpanded;
+
+  function toggleExpanded(): void {
+    const next = !expanded;
+    if (onExpandedChange) {
+      onExpandedChange(next);
+    } else {
+      setInternalExpanded(next);
+    }
+  }
 
   const reverbPercent = Math.round(settings.reverbWet * 100);
   const saturationPercent = Math.round(settings.saturation * 100);
@@ -59,7 +73,7 @@ export function ManualControls({
     <section className="overflow-hidden rounded-xl border border-studio-border bg-studio-card">
       <button
         type="button"
-        onClick={() => setExpanded((prev) => !prev)}
+        onClick={toggleExpanded}
         aria-expanded={expanded}
         aria-controls="manual-controls-panel"
         className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:bg-[#1C212E] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"

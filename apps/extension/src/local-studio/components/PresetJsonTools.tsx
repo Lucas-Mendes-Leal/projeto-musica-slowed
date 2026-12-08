@@ -1,5 +1,9 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { PresetValidationError, serializePresetJson } from '@slowcore/audio-presets';
+import {
+  PresetValidationError,
+  serializePresetJson,
+  type CustomPreset,
+} from '@slowcore/audio-presets';
 import { Download, Upload } from 'lucide-react';
 import { saveJsonWithFallback } from '../../android/androidBridge';
 import {
@@ -10,9 +14,13 @@ import {
 
 interface PresetJsonToolsProps {
   readonly bridge: PopupBridge;
+  readonly onCustomPresetsChange?: (presets: CustomPreset[]) => void;
 }
 
-export function PresetJsonTools({ bridge }: PresetJsonToolsProps) {
+export function PresetJsonTools({
+  bridge,
+  onCustomPresetsChange,
+}: PresetJsonToolsProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{
     readonly kind: 'ok' | 'error';
@@ -81,6 +89,7 @@ export function PresetJsonTools({ bridge }: PresetJsonToolsProps) {
         return;
       }
       if ('importedCount' in response) {
+        onCustomPresetsChange?.(response.state.customPresets);
         setFeedback({
           kind: 'ok',
           text: `${response.importedCount} preset(s) importado(s) para sua biblioteca.`,

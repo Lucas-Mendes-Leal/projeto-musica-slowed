@@ -190,4 +190,37 @@ describe('ExtensionStorageRepository', () => {
       PresetValidationError,
     );
   });
+
+  it('persiste family e activeCustomPresetId e limpa quando troca para preset oficial ou exclui', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage());
+    const preset: CustomPreset = {
+      id: 'p-cat',
+      name: 'Meu Acelerado',
+      family: 'nightcore',
+      createdAt: '2026-12-08T13:00:00.000Z',
+      settings: {
+        ...getPresetById('nightcore').settings,
+        presetId: 'custom',
+        speed: 1.21,
+      },
+    };
+
+    const afterSave = await repo.saveCustomPreset(preset);
+    expect(afterSave.customPresets[0]?.family).toBe('nightcore');
+
+    const afterSelect = await repo.setActiveSettings(preset.settings, preset.id);
+    expect(afterSelect.activeCustomPresetId).toBe('p-cat');
+
+    // Mexer manualmente sem ID limpa o preset salvo selecionado
+    const afterManual = await repo.setActiveSettings(
+      { ...preset.settings, speed: 1.25 },
+      null,
+    );
+    expect(afterManual.activeCustomPresetId).toBeNull();
+
+    // Selecionar e depois excluir o preset salvo limpa activeCustomPresetId
+    await repo.setActiveSettings(preset.settings, preset.id);
+    const afterDelete = await repo.deleteCustomPreset('p-cat');
+    expect(afterDelete.activeCustomPresetId).toBeNull();
+  });
 });

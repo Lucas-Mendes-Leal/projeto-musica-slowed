@@ -3,7 +3,6 @@ import {
   getPresetById,
   isPresetId,
   parsePresetJson,
-  PresetValidationError,
   type AudioSettings,
   type CustomPreset,
   type PresetId,
@@ -12,7 +11,10 @@ import {
   computeNextQuickPreset,
   computeToggledSettings,
   MAX_REMEMBERED_VIDEOS,
+  normalizeCustomPresetInput,
   prunePerVideoSettings,
+  resolveNextActiveCustomPresetId,
+  sanitizeCustomPresetRecord,
 } from '../background/storage.js';
 import type { PopupBridge } from '../popup/api.js';
 import type {
@@ -43,30 +45,10 @@ export function createDefaultAndroidState(): AndroidStorageState {
   return {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
+    activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
     rateOnlyMode: false,
-  };
-}
-
-function sanitizeCustomPreset(raw: unknown): CustomPreset | null {
-  if (!isPlainObject(raw)) return null;
-  if (typeof raw.id !== 'string' || raw.id.trim().length === 0) return null;
-  if (typeof raw.name !== 'string') return null;
-  const trimmedName = raw.name.trim();
-  if (trimmedName.length < 1 || trimmedName.length > 60) return null;
-  if (!isPlainObject(raw.settings)) return null;
-
-  const createdAt =
-    typeof raw.createdAt === 'string' && !Number.isNaN(Date.parse(raw.createdAt))
-      ? new Date(raw.createdAt).toISOString()
-      : new Date().toISOString();
-
-  return {
-    id: raw.id.trim(),
-    name: trimmedName,
-    createdAt,
-    settings: clampAudioSettings(raw.settings as Partial<AudioSettings>),
   };
 }
 
@@ -122,14 +104,22 @@ function sanitizeAndroidState(
   const customPresets: CustomPreset[] = [];
   if (Array.isArray(rawState.customPresets)) {
     for (const item of rawState.customPresets) {
-      const sanitized = sanitizeCustomPreset(item);
+      const sanitized = sanitizeCustomPresetRecord(item);
       if (sanitized) customPresets.push(sanitized);
     }
   }
 
+  const activeCustomPresetId = resolveNextActiveCustomPresetId(
+    activeSettings,
+    customPresets,
+    typeof rawState.activeCustomPresetId === 'string' ? rawState.activeCustomPresetId : null,
+    null,
+  );
+
   return {
     activeSettings,
     lastActivePresetId,
+    activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
     rateOnlyMode: rawState.rateOnlyMode === true,
@@ -182,9 +172,16 @@ export class AndroidLocalStorageStore {
   }
 
   private saveState(state: AndroidStorageState): AndroidStorageState {
+    const activeSettings = clampAudioSettings(state.activeSettings);
     const cleanState: AndroidStorageState = {
-      activeSettings: clampAudioSettings(state.activeSettings),
+      activeSettings,
       lastActivePresetId: state.lastActivePresetId,
+      activeCustomPresetId: resolveNextActiveCustomPresetId(
+        activeSettings,
+        state.customPresets,
+        state.activeCustomPresetId ?? null,
+        null,
+      ),
       perVideoSettings: prunePerVideoSettings(
         state.perVideoSettings,
         this.maxRememberedVideos,
@@ -196,7 +193,10 @@ export class AndroidLocalStorageStore {
     return cleanState;
   }
 
-  setActiveSettings(settings: Partial<AudioSettings>): AndroidStorageState {
+  setActiveSettings(
+    settings: Partial<AudioSettings>,
+    requestedCustomPresetId?: string | null,
+  ): AndroidStorageState {
     const state = this.loadState();
     const nextSettings = clampAudioSettings({
       ...state.activeSettings,
@@ -207,10 +207,18 @@ export class AndroidLocalStorageStore {
         ? nextSettings.presetId
         : state.lastActivePresetId;
 
+    const activeCustomPresetId = resolveNextActiveCustomPresetId(
+      nextSettings,
+      state.customPresets,
+      requestedCustomPresetId,
+      state.activeCustomPresetId,
+    );
+
     return this.saveState({
       ...state,
       activeSettings: nextSettings,
       lastActivePresetId,
+      activeCustomPresetId,
     });
   }
 
@@ -297,29 +305,8 @@ export class AndroidLocalStorageStore {
   }
 
   saveCustomPreset(preset: CustomPreset): AndroidStorageState {
-    const trimmedId = typeof preset.id === 'string' ? preset.id.trim() : '';
-    const trimmedName = typeof preset.name === 'string' ? preset.name.trim() : '';
-    if (!trimmedId) {
-      throw new PresetValidationError('O preset personalizado precisa de um id válido.');
-    }
-    if (trimmedName.length < 1 || trimmedName.length > 60) {
-      throw new PresetValidationError(
-        'O nome do preset personalizado deve ter entre 1 e 60 caracteres.',
-      );
-    }
-
+    const normalized = normalizeCustomPresetInput(preset);
     const state = this.loadState();
-    const createdAt =
-      typeof preset.createdAt === 'string' && !Number.isNaN(Date.parse(preset.createdAt))
-        ? new Date(preset.createdAt).toISOString()
-        : new Date().toISOString();
-
-    const normalized: CustomPreset = {
-      id: trimmedId,
-      name: trimmedName,
-      createdAt,
-      settings: clampAudioSettings({ ...preset.settings, presetId: 'custom' }),
-    };
 
     const idx = state.customPresets.findIndex((p) => p.id === normalized.id);
     const nextPresets = [...state.customPresets];
@@ -344,6 +331,8 @@ export class AndroidLocalStorageStore {
     }
     return this.saveState({
       ...state,
+      activeCustomPresetId:
+        state.activeCustomPresetId === trimmed ? null : state.activeCustomPresetId,
       customPresets: filtered,
     });
   }
@@ -356,10 +345,7 @@ export class AndroidLocalStorageStore {
     const merged = [...state.customPresets];
 
     for (const incoming of envelope.presets) {
-      const normalized: CustomPreset = {
-        ...incoming,
-        settings: clampAudioSettings({ ...incoming.settings, presetId: 'custom' }),
-      };
+      const normalized = normalizeCustomPresetInput(incoming);
       const idx = merged.findIndex((p) => p.id === normalized.id);
       if (idx >= 0) {
         merged[idx] = normalized;
@@ -406,7 +392,10 @@ export function createLocalStoragePopupBridge(
             return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
           }
           case 'SET_GLOBAL_SETTINGS': {
-            const state = store.setActiveSettings(message.settings);
+            const state = store.setActiveSettings(
+              message.settings,
+              message.activeCustomPresetId,
+            );
             return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
           }
           case 'TOGGLE_ACTIVE_TAB': {

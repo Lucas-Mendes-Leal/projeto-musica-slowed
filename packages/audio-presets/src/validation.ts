@@ -1,11 +1,65 @@
 import { clampAudioSettings } from './autoBpm.js';
 import {
   APP_IDENTIFIER,
+  CUSTOM_PRESET_FAMILIES,
   SCHEMA_VERSION,
   type AudioSettings,
   type CustomPreset,
+  type CustomPresetFamily,
   type PresetExportEnvelope,
 } from './types.js';
+
+export function isCustomPresetFamily(value: unknown): value is CustomPresetFamily {
+  return (
+    typeof value === 'string' &&
+    (CUSTOM_PRESET_FAMILIES as readonly string[]).includes(value)
+  );
+}
+
+export function inferCustomPresetFamily(
+  settings: Pick<AudioSettings, 'speed'>,
+): CustomPresetFamily {
+  if (settings.speed < 0.96) {
+    return 'slowed';
+  }
+  if (settings.speed > 1.04) {
+    return 'nightcore';
+  }
+  return 'atmospheric';
+}
+
+export function resolveCustomPresetFamily(
+  preset: Pick<CustomPreset, 'family' | 'settings'>,
+): CustomPresetFamily {
+  if (isCustomPresetFamily(preset.family)) {
+    return preset.family;
+  }
+  return inferCustomPresetFamily(preset.settings);
+}
+
+export function areAudioSettingsEqual(
+  left: AudioSettings,
+  right: AudioSettings,
+): boolean {
+  const numEqual = (a: number, b: number) => Math.abs(a - b) <= 1e-4;
+  return (
+    left.presetId === right.presetId &&
+    left.enabled === right.enabled &&
+    numEqual(left.speed, right.speed) &&
+    left.preservePitch === right.preservePitch &&
+    numEqual(left.pitchSemitones, right.pitchSemitones) &&
+    left.reverbRoom === right.reverbRoom &&
+    numEqual(left.reverbWet, right.reverbWet) &&
+    numEqual(left.bassBoostDb, right.bassBoostDb) &&
+    numEqual(left.midGainDb, right.midGainDb) &&
+    numEqual(left.trebleGainDb, right.trebleGainDb) &&
+    numEqual(left.highPassHz, right.highPassHz) &&
+    numEqual(left.lowPassHz, right.lowPassHz) &&
+    numEqual(left.saturation, right.saturation) &&
+    left.pan8dEnabled === right.pan8dEnabled &&
+    numEqual(left.pan8dRateHz, right.pan8dRateHz)
+  );
+}
 
 export class PresetValidationError extends Error {
   constructor(message: string) {
@@ -59,10 +113,20 @@ function normalizeCustomPreset(
   }
 
   const createdAt = validateIsoTimestamp(raw.createdAt, fallbackTimestamp);
+  let family: CustomPresetFamily | undefined;
+  if (raw.family !== undefined && raw.family !== null) {
+    if (!isCustomPresetFamily(raw.family)) {
+      throw new PresetValidationError(
+        `Categoria "${String(raw.family)}" inválida no preset "${trimmedName}".`,
+      );
+    }
+    family = raw.family;
+  }
 
   return {
     id: raw.id.trim(),
     name: trimmedName,
+    ...(family !== undefined ? { family } : {}),
     createdAt,
     settings: clampAudioSettings(raw.settings as Partial<AudioSettings>),
   };

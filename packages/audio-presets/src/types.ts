@@ -34,10 +34,17 @@ export const PRESET_FAMILIES = [
   'atmospheric',
 ] as const;
 
+export const CUSTOM_PRESET_FAMILIES = [
+  'slowed',
+  'nightcore',
+  'atmospheric',
+] as const;
+
 export type OfficialPresetId = (typeof OFFICIAL_PRESET_IDS)[number];
 export type PresetId = (typeof PRESET_IDS)[number];
 export type ReverbRoomType = (typeof REVERB_ROOM_TYPES)[number];
 export type PresetFamily = (typeof PRESET_FAMILIES)[number];
+export type CustomPresetFamily = (typeof CUSTOM_PRESET_FAMILIES)[number];
 
 export interface NumericLimit {
   readonly min: number;
@@ -101,6 +108,7 @@ export interface AudioPresetDefinition {
 export interface CustomPreset {
   id: string;
   name: string;
+  family?: CustomPresetFamily;
   createdAt: string;
   settings: AudioSettings;
 }

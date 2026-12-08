@@ -175,6 +175,7 @@ import { getPresetById, serializePresetJson } from './packages/audio-presets/dis
 const preset = {
   id: 'ts-para-python',
   name: 'Slowed Noturno TS',
+  family: 'slowed',
   createdAt: '2026-12-07T20:15:00.000Z',
   settings: {
     ...getPresetById('slowed-reverb').settings,
@@ -195,6 +196,7 @@ console.log(serializePresetJson(preset, '2026-12-07T20:16:00.000Z'));
     )
     envelope = PresetExportEnvelope.model_validate_json(ts_result.stdout)
     assert envelope.presets[0].id == "ts-para-python"
+    assert envelope.presets[0].family == "slowed"
     assert envelope.presets[0].settings.high_pass_hz == 80.0
     assert envelope.presets[0].settings.saturation == 0.25
 
@@ -223,4 +225,5 @@ console.log(JSON.stringify(parsed));
     assert parsed_back["schemaVersion"] == 1
     assert parsed_back["app"] == "slowcore-studio"
     assert parsed_back["presets"][0]["name"] == "Slowed Noturno TS"
+    assert parsed_back["presets"][0]["family"] == "slowed"
     assert parsed_back["presets"][0]["settings"]["saturation"] == 0.25

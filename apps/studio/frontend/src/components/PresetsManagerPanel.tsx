@@ -1,38 +1,85 @@
 import {
+  CUSTOM_PRESET_FAMILIES,
+  inferCustomPresetFamily,
   parsePresetJson,
+  resolveCustomPresetFamily,
   type AudioSettings,
   type CustomPreset,
+  type CustomPresetFamily,
   type PresetExportEnvelope,
 } from '@slowcore/audio-presets';
-import { Check, Download, Plus, Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Check, Download, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PresetImportResponse } from '../types/studio.js';
+import {
+  CUSTOM_FAMILY_BADGE_STYLES,
+  CUSTOM_FAMILY_LABELS,
+} from '../utils/formatters.js';
 
 interface PresetsManagerPanelProps {
   currentSettings: AudioSettings;
   customPresets: CustomPreset[];
-  onSaveCurrentPreset: (name: string) => Promise<void>;
-  onApplyPresetSettings: (settings: AudioSettings) => void;
+  activeCustomPresetId?: string | null;
+  onSaveCurrentPreset: (name: string, family: CustomPresetFamily) => Promise<void>;
+  onApplyCustomPreset: (preset: CustomPreset) => void;
+  onStartEditCustomPreset?: (preset: CustomPreset) => void;
   onDeleteCustomPreset: (presetId: string) => Promise<void>;
   onImportEnvelope: (envelope: PresetExportEnvelope) => Promise<PresetImportResponse>;
   onExportEnvelope: () => Promise<PresetExportEnvelope>;
 }
 
+type SavedFamilyFilter = 'all' | CustomPresetFamily;
+
 export function PresetsManagerPanel({
   currentSettings,
   customPresets,
+  activeCustomPresetId = null,
   onSaveCurrentPreset,
-  onApplyPresetSettings,
+  onApplyCustomPreset,
+  onStartEditCustomPreset,
   onDeleteCustomPreset,
   onImportEnvelope,
   onExportEnvelope,
 }: PresetsManagerPanelProps) {
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const [newName, setNewName] = useState('');
+  const [newFamily, setNewFamily] = useState<CustomPresetFamily>(() =>
+    inferCustomPresetFamily(currentSettings),
+  );
+  const [familyTouched, setFamilyTouched] = useState(false);
+  const [familyFilter, setFamilyFilter] = useState<SavedFamilyFilter>('all');
   const [pastedJson, setPastedJson] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!familyTouched) {
+      setNewFamily(inferCustomPresetFamily(currentSettings));
+    }
+  }, [currentSettings, familyTouched]);
+
+  const countsByFamily = useMemo(() => {
+    const counts: Record<SavedFamilyFilter, number> = {
+      all: customPresets.length,
+      slowed: 0,
+      nightcore: 0,
+      atmospheric: 0,
+    };
+    for (const preset of customPresets) {
+      counts[resolveCustomPresetFamily(preset)] += 1;
+    }
+    return counts;
+  }, [customPresets]);
+
+  const visiblePresets = useMemo(() => {
+    if (familyFilter === 'all') {
+      return customPresets;
+    }
+    return customPresets.filter(
+      (preset) => resolveCustomPresetFamily(preset) === familyFilter,
+    );
+  }, [customPresets, familyFilter]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -41,9 +88,10 @@ export function PresetsManagerPanel({
     setLocalError(null);
     setFeedback(null);
     try {
-      await onSaveCurrentPreset(newName.trim());
+      await onSaveCurrentPreset(newName.trim(), newFamily);
       setFeedback(`Preset "${newName.trim()}" salvo no estúdio.`);
       setNewName('');
+      setFamilyTouched(false);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Erro ao salvar preset.');
     } finally {
@@ -94,26 +142,54 @@ export function PresetsManagerPanel({
       <section className="rounded-xl border border-studio-border bg-studio-card p-4 sm:p-5">
         <h2 className="text-lg font-bold text-white">Presets Personalizados</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Salve seus ajustes favoritos para reutilizar tanto no Estúdio Web quanto na Extensão.
+          Salve seus ajustes favoritos por categoria para reutilizar no Estúdio Web e na Extensão.
         </p>
 
-        <form onSubmit={(e) => void handleSave(e)} className="mt-4 flex flex-wrap gap-2">
-          <label htmlFor="custom-preset-name" className="sr-only">
-            Nome do preset personalizado
-          </label>
-          <input
-            id="custom-preset-name"
-            type="text"
-            maxLength={60}
-            placeholder="Nome do preset (ex.: Slowed Madrugada)"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-sm text-white placeholder:text-slate-500"
-          />
+        <form
+          onSubmit={(e) => void handleSave(e)}
+          className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr),140px,auto]"
+        >
+          <div>
+            <label htmlFor="custom-preset-name" className="sr-only">
+              Nome do preset personalizado
+            </label>
+            <input
+              id="custom-preset-name"
+              type="text"
+              maxLength={60}
+              placeholder="Nome do preset (ex.: Slowed Madrugada)"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full min-w-0 rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-sm text-white placeholder:text-slate-500"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="custom-preset-family-select" className="sr-only">
+              Categoria do preset personalizado
+            </label>
+            <select
+              id="custom-preset-family-select"
+              aria-label="Categoria do preset personalizado"
+              value={newFamily}
+              onChange={(e) => {
+                setFamilyTouched(true);
+                setNewFamily(e.target.value as CustomPresetFamily);
+              }}
+              className="w-full rounded-lg border border-studio-border bg-studio-bg px-2.5 py-2 text-sm text-white"
+            >
+              {CUSTOM_PRESET_FAMILIES.map((family) => (
+                <option key={family} value={family}>
+                  {CUSTOM_FAMILY_LABELS[family]}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="submit"
             disabled={saving || !newName.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Salvar ajuste atual</span>
@@ -125,47 +201,122 @@ export function PresetsManagerPanel({
           {Math.round(currentSettings.reverbWet * 100)}% ({currentSettings.reverbRoom})
         </p>
 
+        {customPresets.length > 0 && (
+          <div
+            role="group"
+            aria-label="Filtrar presets salvos por categoria"
+            className="mt-3 flex flex-wrap gap-1.5"
+          >
+            {(
+              [
+                { id: 'all', label: 'Todas' },
+                { id: 'slowed', label: 'Slowed' },
+                { id: 'nightcore', label: 'Acelerados' },
+                { id: 'atmospheric', label: 'Ambiente' },
+              ] as const
+            ).map((tab) => {
+              const selected = familyFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-label={`Filtrar salvos: ${tab.label}`}
+                  aria-pressed={selected}
+                  onClick={() => setFamilyFilter(tab.id)}
+                  className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                    selected
+                      ? 'border-violet-400 bg-violet-500/20 text-white'
+                      : 'border-studio-border bg-studio-bg text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {tab.label} ({countsByFamily[tab.id]})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="mt-4 space-y-2">
           {customPresets.length === 0 ? (
             <div className="rounded-lg border border-studio-border bg-studio-bg/60 p-4 text-xs text-slate-400">
               Nenhum preset personalizado salvo ainda.
             </div>
+          ) : visiblePresets.length === 0 ? (
+            <div className="rounded-lg border border-studio-border bg-studio-bg/60 p-4 text-xs text-slate-400">
+              Nenhum preset personalizado nesta categoria ainda.
+            </div>
           ) : (
-            customPresets.map((preset) => (
-              <div
-                key={preset.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-studio-border bg-studio-bg/80 p-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">{preset.name}</p>
-                  <p className="text-xs text-slate-400">
-                    {preset.settings.speed.toFixed(2)}x · Eco{' '}
-                    {Math.round(preset.settings.reverbWet * 100)}% · Graves{' '}
-                    {preset.settings.bassBoostDb > 0 ? '+' : ''}
-                    {preset.settings.bassBoostDb.toFixed(1)} dB
-                  </p>
-                </div>
+            visiblePresets.map((preset) => {
+              const family = resolveCustomPresetFamily(preset);
+              const isActive =
+                currentSettings.enabled &&
+                currentSettings.presetId === 'custom' &&
+                activeCustomPresetId === preset.id;
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onApplyPresetSettings(preset.settings)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 hover:bg-violet-500/25"
-                  >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Aplicar</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Excluir preset ${preset.name}`}
-                    onClick={() => void onDeleteCustomPreset(preset.id)}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
+              return (
+                <div
+                  key={preset.id}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 transition ${
+                    isActive
+                      ? 'border-violet-400/80 bg-violet-500/15'
+                      : 'border-studio-border bg-studio-bg/80'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-semibold text-white">{preset.name}</p>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${CUSTOM_FAMILY_BADGE_STYLES[family]}`}
+                      >
+                        {CUSTOM_FAMILY_LABELS[family]}
+                      </span>
+                      {isActive && (
+                        <span className="rounded-full border border-violet-400/40 bg-violet-500/25 px-2 py-0.5 text-[10px] font-semibold text-violet-100">
+                          Ativo
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      {preset.settings.speed.toFixed(2)}x · Eco{' '}
+                      {Math.round(preset.settings.reverbWet * 100)}% · Graves{' '}
+                      {preset.settings.bassBoostDb > 0 ? '+' : ''}
+                      {preset.settings.bassBoostDb.toFixed(1)} dB
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {onStartEditCustomPreset && (
+                      <button
+                        type="button"
+                        aria-label={`Alterar preset ${preset.name}`}
+                        onClick={() => onStartEditCustomPreset(preset)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-studio-border bg-studio-card px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-violet-400 hover:text-white"
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Alterar</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => onApplyCustomPreset(preset)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 hover:bg-violet-500/25"
+                    >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isActive ? 'Ativo' : 'Aplicar'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Excluir preset ${preset.name}`}
+                      onClick={() => void onDeleteCustomPreset(preset.id)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>

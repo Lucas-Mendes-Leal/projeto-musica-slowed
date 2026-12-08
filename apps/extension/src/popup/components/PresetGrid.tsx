@@ -11,6 +11,9 @@ import {
 interface PresetGridProps {
   readonly activeSettings: AudioSettings;
   readonly onSelectPreset: (presetId: OfficialPresetId) => void;
+  readonly onSelectCustom?: () => void;
+  readonly isCustomPresetActive?: boolean;
+  readonly activeCustomPresetName?: string | null;
   readonly disabled?: boolean;
   readonly columnsClassName?: string;
 }
@@ -75,10 +78,20 @@ function formatPresetSummary(preset: AudioPresetDefinition): string {
 export function PresetGrid({
   activeSettings,
   onSelectPreset,
+  onSelectCustom,
+  isCustomPresetActive = false,
+  activeCustomPresetName = null,
   disabled = false,
   columnsClassName = 'grid-cols-2',
 }: PresetGridProps) {
   const [category, setCategory] = useState<CategoryFilter>('all');
+
+  const isFreeCustomActive =
+    activeSettings.enabled &&
+    activeSettings.presetId === 'custom' &&
+    !isCustomPresetActive;
+  const showCustomCard =
+    Boolean(onSelectCustom) && (category === 'all' || isFreeCustomActive);
 
   const visiblePresets =
     category === 'all'
@@ -97,8 +110,10 @@ export function PresetGrid({
           Presets rápidos (1 clique)
         </h2>
         {activeSettings.enabled && activeSettings.presetId === 'custom' && (
-          <span className="rounded-full border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-medium text-fuchsia-200">
-            Ajuste personalizado
+          <span className="max-w-[170px] truncate rounded-full border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-medium text-fuchsia-200">
+            {isCustomPresetActive && activeCustomPresetName
+              ? `Salvo: ${activeCustomPresetName}`
+              : 'Ajuste personalizado'}
           </span>
         )}
       </div>
@@ -169,6 +184,37 @@ export function PresetGrid({
             </button>
           );
         })}
+
+        {showCustomCard && onSelectCustom && (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-pressed={isFreeCustomActive}
+            title="Ativar ajuste manual livre nos controles abaixo"
+            onClick={onSelectCustom}
+            className={`group flex flex-col items-start rounded-xl border px-2.5 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-500 disabled:opacity-50 ${
+              isFreeCustomActive
+                ? 'border-fuchsia-400 bg-fuchsia-500/15 text-fuchsia-50 ring-1 ring-fuchsia-400/40'
+                : 'border-dashed border-studio-border bg-studio-card/80 text-gray-200 hover:border-fuchsia-400/60 hover:bg-[#1C212E]'
+            }`}
+          >
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
+              <span className="text-xs font-semibold leading-tight">
+                Personalizado
+              </span>
+              {isFreeCustomActive && (
+                <span className="shrink-0 rounded bg-fuchsia-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                  Ativo
+                </span>
+              )}
+            </div>
+            <span className="mt-0.5 text-[11px] text-gray-400 group-hover:text-gray-300">
+              {isFreeCustomActive
+                ? `${activeSettings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[activeSettings.reverbRoom]}`
+                : 'Ajuste manual livre'}
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

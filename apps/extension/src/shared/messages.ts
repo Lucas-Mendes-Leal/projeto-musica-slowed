@@ -41,6 +41,7 @@ export interface RememberedVideoEntry {
 export interface ExtensionStorageState {
   readonly activeSettings: AudioSettings;
   readonly lastActivePresetId: Exclude<PresetId, 'normal'>;
+  readonly activeCustomPresetId?: string | null;
   readonly perVideoSettings: Record<string, RememberedVideoEntry>;
   readonly customPresets: CustomPreset[];
 }
@@ -59,6 +60,7 @@ export type BackgroundMessage =
   | {
       readonly type: 'SET_GLOBAL_SETTINGS';
       readonly settings: Partial<AudioSettings>;
+      readonly activeCustomPresetId?: string | null;
     }
   | { readonly type: 'TOGGLE_ACTIVE_TAB' }
   | { readonly type: 'CYCLE_QUICK_PRESET' }

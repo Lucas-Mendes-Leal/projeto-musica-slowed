@@ -1,11 +1,13 @@
 import {
   clampAudioSettings,
   getPresetById,
+  isCustomPresetFamily,
   isPresetId,
   parsePresetJson,
   PresetValidationError,
   type AudioSettings,
   type CustomPreset,
+  type CustomPresetFamily,
   type PresetId,
 } from '@slowcore/audio-presets';
 import type {
@@ -30,6 +32,7 @@ export function createDefaultStorageState(): ExtensionStorageState {
   return {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
+    activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
   };
@@ -93,7 +96,7 @@ export function computeNextQuickPreset(current: AudioSettings): AudioSettings {
   return getPresetById('slowed-reverb').settings;
 }
 
-function sanitizeCustomPreset(raw: unknown): CustomPreset | null {
+export function sanitizeCustomPresetRecord(raw: unknown): CustomPreset | null {
   if (!isPlainObject(raw)) {
     return null;
   }
@@ -115,13 +118,63 @@ function sanitizeCustomPreset(raw: unknown): CustomPreset | null {
     typeof raw.createdAt === 'string' && !Number.isNaN(Date.parse(raw.createdAt))
       ? new Date(raw.createdAt).toISOString()
       : new Date().toISOString();
+  const family: CustomPresetFamily | undefined = isCustomPresetFamily(raw.family)
+    ? raw.family
+    : undefined;
 
   return {
     id: raw.id.trim(),
     name: trimmedName,
+    ...(family !== undefined ? { family } : {}),
     createdAt,
     settings: clampAudioSettings(raw.settings as Partial<AudioSettings>),
   };
+}
+
+export function normalizeCustomPresetInput(preset: CustomPreset): CustomPreset {
+  const trimmedId = typeof preset.id === 'string' ? preset.id.trim() : '';
+  const trimmedName = typeof preset.name === 'string' ? preset.name.trim() : '';
+  if (!trimmedId) {
+    throw new PresetValidationError('O preset personalizado precisa de um id válido.');
+  }
+  if (trimmedName.length < 1 || trimmedName.length > 60) {
+    throw new PresetValidationError(
+      'O nome do preset personalizado deve ter entre 1 e 60 caracteres.',
+    );
+  }
+
+  const createdAt =
+    typeof preset.createdAt === 'string' && !Number.isNaN(Date.parse(preset.createdAt))
+      ? new Date(preset.createdAt).toISOString()
+      : new Date().toISOString();
+  const family: CustomPresetFamily | undefined = isCustomPresetFamily(preset.family)
+    ? preset.family
+    : undefined;
+
+  return {
+    id: trimmedId,
+    name: trimmedName,
+    ...(family !== undefined ? { family } : {}),
+    createdAt,
+    settings: clampAudioSettings({ ...preset.settings, presetId: 'custom' }),
+  };
+}
+
+export function resolveNextActiveCustomPresetId(
+  nextSettings: AudioSettings,
+  customPresets: readonly CustomPreset[],
+  requestedId: string | null | undefined,
+  currentId: string | null | undefined,
+): string | null {
+  if (nextSettings.presetId !== 'custom') {
+    return null;
+  }
+  const candidate = requestedId === undefined ? currentId ?? null : requestedId;
+  if (typeof candidate !== 'string' || candidate.trim().length === 0) {
+    return null;
+  }
+  const trimmed = candidate.trim();
+  return customPresets.some((p) => p.id === trimmed) ? trimmed : null;
 }
 
 function sanitizeState(
@@ -179,16 +232,24 @@ function sanitizeState(
   const customPresets: CustomPreset[] = [];
   if (Array.isArray(rawState.customPresets)) {
     for (const item of rawState.customPresets) {
-      const sanitized = sanitizeCustomPreset(item);
+      const sanitized = sanitizeCustomPresetRecord(item);
       if (sanitized) {
         customPresets.push(sanitized);
       }
     }
   }
 
+  const activeCustomPresetId = resolveNextActiveCustomPresetId(
+    activeSettings,
+    customPresets,
+    typeof rawState.activeCustomPresetId === 'string' ? rawState.activeCustomPresetId : null,
+    null,
+  );
+
   return {
     activeSettings,
     lastActivePresetId,
+    activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
   };
@@ -212,9 +273,16 @@ export class ExtensionStorageRepository {
   }
 
   private async saveState(state: ExtensionStorageState): Promise<ExtensionStorageState> {
+    const activeSettings = clampAudioSettings(state.activeSettings);
     const cleanState: ExtensionStorageState = {
-      activeSettings: clampAudioSettings(state.activeSettings),
+      activeSettings,
       lastActivePresetId: state.lastActivePresetId,
+      activeCustomPresetId: resolveNextActiveCustomPresetId(
+        activeSettings,
+        state.customPresets,
+        state.activeCustomPresetId ?? null,
+        null,
+      ),
       perVideoSettings: prunePerVideoSettings(
         state.perVideoSettings,
         this.maxRememberedVideos,
@@ -227,6 +295,7 @@ export class ExtensionStorageRepository {
 
   async setActiveSettings(
     settings: Partial<AudioSettings>,
+    requestedCustomPresetId?: string | null,
   ): Promise<ExtensionStorageState> {
     const state = await this.loadState();
     const nextSettings = clampAudioSettings({
@@ -239,10 +308,18 @@ export class ExtensionStorageRepository {
         ? nextSettings.presetId
         : state.lastActivePresetId;
 
+    const activeCustomPresetId = resolveNextActiveCustomPresetId(
+      nextSettings,
+      state.customPresets,
+      requestedCustomPresetId,
+      state.activeCustomPresetId,
+    );
+
     return this.saveState({
       ...state,
       activeSettings: nextSettings,
       lastActivePresetId,
+      activeCustomPresetId,
     });
   }
 
@@ -324,29 +401,8 @@ export class ExtensionStorageRepository {
   }
 
   async saveCustomPreset(preset: CustomPreset): Promise<ExtensionStorageState> {
-    const trimmedId = typeof preset.id === 'string' ? preset.id.trim() : '';
-    const trimmedName = typeof preset.name === 'string' ? preset.name.trim() : '';
-    if (!trimmedId) {
-      throw new PresetValidationError('O preset personalizado precisa de um id válido.');
-    }
-    if (trimmedName.length < 1 || trimmedName.length > 60) {
-      throw new PresetValidationError(
-        'O nome do preset personalizado deve ter entre 1 e 60 caracteres.',
-      );
-    }
-
+    const normalized = normalizeCustomPresetInput(preset);
     const state = await this.loadState();
-    const createdAt =
-      typeof preset.createdAt === 'string' && !Number.isNaN(Date.parse(preset.createdAt))
-        ? new Date(preset.createdAt).toISOString()
-        : new Date().toISOString();
-
-    const normalized: CustomPreset = {
-      id: trimmedId,
-      name: trimmedName,
-      createdAt,
-      settings: clampAudioSettings({ ...preset.settings, presetId: 'custom' }),
-    };
 
     const existingIndex = state.customPresets.findIndex((p) => p.id === normalized.id);
     const nextCustomPresets = [...state.customPresets];
@@ -372,6 +428,8 @@ export class ExtensionStorageRepository {
 
     return this.saveState({
       ...state,
+      activeCustomPresetId:
+        state.activeCustomPresetId === trimmedId ? null : state.activeCustomPresetId,
       customPresets: nextCustomPresets,
     });
   }
@@ -384,10 +442,7 @@ export class ExtensionStorageRepository {
     const merged = [...state.customPresets];
 
     for (const incoming of envelope.presets) {
-      const normalized: CustomPreset = {
-        ...incoming,
-        settings: clampAudioSettings({ ...incoming.settings, presetId: 'custom' }),
-      };
+      const normalized = normalizeCustomPresetInput(incoming);
       const existingIndex = merged.findIndex((p) => p.id === normalized.id);
       if (existingIndex >= 0) {
         merged[existingIndex] = normalized;

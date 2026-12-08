@@ -351,6 +351,11 @@ export const FLOATING_OVERLAY_CSS = `
   background: rgba(99, 102, 241, 0.18);
 }
 
+.sc-preset-card--active-custom {
+  border-color: #e879f9;
+  background: rgba(217, 70, 239, 0.18);
+}
+
 .sc-preset-top {
   display: flex;
   width: 100%;
@@ -384,6 +389,11 @@ export const FLOATING_OVERLAY_CSS = `
 .sc-preset-card--active-atmospheric .sc-preset-badge {
   background: rgba(99, 102, 241, 0.28);
   color: #e0e7ff;
+}
+
+.sc-preset-card--active-custom .sc-preset-badge {
+  background: rgba(217, 70, 239, 0.28);
+  color: #fae8ff;
 }
 
 .sc-preset-card--active-neutral .sc-preset-badge {

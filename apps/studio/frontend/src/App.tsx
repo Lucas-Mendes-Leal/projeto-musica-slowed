@@ -5,6 +5,7 @@ import {
   type AudioSettings,
   type AutoBpmRecommendation,
   type CustomPreset,
+  type CustomPresetFamily,
   type PresetExportEnvelope,
   type PresetId,
 } from '@slowcore/audio-presets';
@@ -57,6 +58,9 @@ export function App() {
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [renderingJob, setRenderingJob] = useState(false);
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
+  const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
+  const [editingCustomPresetId, setEditingCustomPresetId] = useState<string | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
 
   const [scanResult, setScanResult] = useState<BatchScanResponse | null>(null);
   const [scanningBatch, setScanningBatch] = useState(false);
@@ -177,6 +181,8 @@ export function App() {
   );
 
   function handleSelectPreset(presetId: PresetId) {
+    setActiveCustomPresetId(null);
+    setEditingCustomPresetId(null);
     if (mode === 'auto') {
       void recalcAutoPreset(presetId, activeBpm);
     } else {
@@ -184,9 +190,25 @@ export function App() {
     }
   }
 
+  function handleSelectCustomMode() {
+    setActiveCustomPresetId(null);
+    setEditingCustomPresetId(null);
+    setMode('manual');
+    setManualOpen(true);
+    setSettings((prev) =>
+      clampAudioSettings({
+        ...prev,
+        presetId: 'custom',
+        enabled: true,
+      }),
+    );
+  }
+
   function handleChangeMode(nextMode: JobMode) {
     setMode(nextMode);
     if (nextMode === 'auto') {
+      setActiveCustomPresetId(null);
+      setEditingCustomPresetId(null);
       const targetPresetId = settings.presetId === 'custom' ? 'slowed-reverb' : settings.presetId;
       void recalcAutoPreset(targetPresetId, activeBpm);
     }
@@ -205,6 +227,9 @@ export function App() {
 
   function handleUpdateManualSettings(patch: Partial<AudioSettings>) {
     setMode('manual');
+    if (!editingCustomPresetId) {
+      setActiveCustomPresetId(null);
+    }
     setSettings((prev) =>
       clampAudioSettings({
         ...prev,
@@ -353,17 +378,66 @@ export function App() {
     }
   }
 
-  async function handleSaveCustomPreset(name: string) {
+  async function handleSaveCustomPreset(name: string, family: CustomPresetFamily) {
+    const nextSettings = clampAudioSettings({ ...settings, presetId: 'custom', enabled: true });
     const saved = await studioClient.createCustomPreset({
       name,
-      settings: clampAudioSettings({ ...settings, presetId: 'custom', enabled: true }),
+      family,
+      settings: nextSettings,
     });
     setCustomPresets((prev) => [saved, ...prev]);
+    setMode('manual');
+    setSettings(nextSettings);
+    setActiveCustomPresetId(saved.id);
+    setEditingCustomPresetId(null);
+  }
+
+  async function handleUpdateCustomPreset(
+    presetId: string,
+    name: string,
+    family: CustomPresetFamily,
+  ) {
+    const nextSettings = clampAudioSettings({ ...settings, presetId: 'custom', enabled: true });
+    const updated = await studioClient.updateCustomPreset(presetId, {
+      name,
+      family,
+      settings: nextSettings,
+    });
+    setCustomPresets((prev) => prev.map((item) => (item.id === presetId ? updated : item)));
+    setMode('manual');
+    setSettings(nextSettings);
+    setActiveCustomPresetId(updated.id);
+    setEditingCustomPresetId(null);
+  }
+
+  function handleApplyCustomPreset(preset: CustomPreset, switchToStudio = false) {
+    setEditingCustomPresetId(null);
+    setMode('manual');
+    setActiveCustomPresetId(preset.id);
+    setSettings(clampAudioSettings({ ...preset.settings, presetId: 'custom', enabled: true }));
+    if (switchToStudio) {
+      setActiveTab('studio');
+    }
+  }
+
+  function handleStartEditCustomPreset(preset: CustomPreset) {
+    setMode('manual');
+    setActiveCustomPresetId(preset.id);
+    setEditingCustomPresetId(preset.id);
+    setSettings(clampAudioSettings({ ...preset.settings, presetId: 'custom', enabled: true }));
+    setManualOpen(true);
+    setActiveTab('studio');
   }
 
   async function handleDeleteCustomPreset(presetId: string) {
     await studioClient.deleteCustomPreset(presetId);
     setCustomPresets((prev) => prev.filter((p) => p.id !== presetId));
+    if (activeCustomPresetId === presetId) {
+      setActiveCustomPresetId(null);
+    }
+    if (editingCustomPresetId === presetId) {
+      setEditingCustomPresetId(null);
+    }
   }
 
   async function handleImportEnvelope(envelope: PresetExportEnvelope) {
@@ -371,6 +445,19 @@ export function App() {
     await refreshCustomPresets();
     return summary;
   }
+
+  const activeCustomPreset =
+    mode === 'manual' &&
+    settings.enabled &&
+    settings.presetId === 'custom' &&
+    activeCustomPresetId !== null
+      ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
+      : null;
+
+  const editingCustomPreset =
+    editingCustomPresetId !== null
+      ? customPresets.find((p) => p.id === editingCustomPresetId) ?? null
+      : null;
 
   const latestTrackJob =
     selectedTrackId ? jobs.find((j) => j.trackId === selectedTrackId) ?? null : null;
@@ -424,8 +511,19 @@ export function App() {
             onChangeMode={handleChangeMode}
             settings={settings}
             onSelectPreset={handleSelectPreset}
+            onSelectCustomMode={handleSelectCustomMode}
             onUpdateManualSettings={handleUpdateManualSettings}
             autoRecommendation={autoRecommendation}
+            customPresets={customPresets}
+            activeCustomPresetId={activeCustomPreset?.id ?? null}
+            editingCustomPreset={editingCustomPreset}
+            manualOpen={manualOpen}
+            onManualOpenChange={setManualOpen}
+            onApplyCustomPreset={(preset) => handleApplyCustomPreset(preset, false)}
+            onStartEditCustomPreset={handleStartEditCustomPreset}
+            onCancelEditCustomPreset={() => setEditingCustomPresetId(null)}
+            onSaveCustomPreset={handleSaveCustomPreset}
+            onUpdateCustomPreset={handleUpdateCustomPreset}
             outputFormat={outputFormat}
             onChangeOutputFormat={setOutputFormat}
             onStartRenderJob={handleStartRenderJob}
@@ -485,12 +583,10 @@ export function App() {
           <PresetsManagerPanel
             currentSettings={settings}
             customPresets={customPresets}
+            activeCustomPresetId={activeCustomPreset?.id ?? null}
             onSaveCurrentPreset={handleSaveCustomPreset}
-            onApplyPresetSettings={(nextSettings) => {
-              setMode('manual');
-              setSettings(clampAudioSettings(nextSettings));
-              setActiveTab('studio');
-            }}
+            onApplyCustomPreset={(preset) => handleApplyCustomPreset(preset, true)}
+            onStartEditCustomPreset={handleStartEditCustomPreset}
             onDeleteCustomPreset={handleDeleteCustomPreset}
             onImportEnvelope={handleImportEnvelope}
             onExportEnvelope={() => studioClient.exportPresetsEnvelope()}

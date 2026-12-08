@@ -39,6 +39,7 @@ OFFICIAL_PRESET_IDS = (
 PRESET_IDS = (*OFFICIAL_PRESET_IDS, "custom")
 REVERB_ROOM_TYPES = ("none", "room", "hall", "cathedral", "dream")
 PRESET_FAMILIES = ("neutral", "slowed", "nightcore", "atmospheric")
+CUSTOM_PRESET_FAMILIES = ("slowed", "nightcore", "atmospheric")
 
 OfficialPresetId = Literal[
     "normal",
@@ -75,6 +76,7 @@ PresetId = Literal[
 
 ReverbRoomType = Literal["none", "room", "hall", "cathedral", "dream"]
 PresetFamily = Literal["neutral", "slowed", "nightcore", "atmospheric"]
+CustomPresetFamily = Literal["slowed", "nightcore", "atmospheric"]
 
 AUDIO_LIMITS: dict[str, dict[str, float]] = {
     "speed": {"min": 0.5, "max": 1.5, "default": 1.0},
@@ -194,6 +196,7 @@ class CustomPresetSchema(BaseModel):
 
     id: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=60)
+    family: CustomPresetFamily | None = None
     created_at: StrictUtcDatetime = Field(alias="createdAt")
     settings: AudioSettings
 
@@ -270,4 +273,4 @@ def serialize_preset_envelope(
         exportedAt=timestamp,
         presets=presets,
     )
-    return envelope.model_dump_json(by_alias=True, indent=2)
+    return envelope.model_dump_json(by_alias=True, exclude_none=True, indent=2)

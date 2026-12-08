@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -11,15 +11,17 @@ from app.db import get_db
 from app.models import CustomPresetRecord, utcnow
 from app.schemas.audio_presets import (
     APP_IDENTIFIER,
+    CUSTOM_PRESET_FAMILIES,
     SCHEMA_VERSION,
     AudioSettings,
+    CustomPresetFamily,
     CustomPresetSchema,
     OfficialPresetDefinition,
     PresetExportEnvelope,
     ensure_utc_datetime,
     load_official_presets,
 )
-from app.schemas.studio import CustomPresetCreate, PresetImportResponse
+from app.schemas.studio import CustomPresetCreate, CustomPresetUpdate, PresetImportResponse
 
 router = APIRouter(prefix="/api/presets", tags=["presets"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -27,9 +29,15 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 def _record_to_schema(record: CustomPresetRecord) -> CustomPresetSchema:
     settings = AudioSettings.model_validate_json(record.settings_json)
+    family: CustomPresetFamily | None = (
+        cast(CustomPresetFamily, record.family)
+        if record.family in CUSTOM_PRESET_FAMILIES
+        else None
+    )
     return CustomPresetSchema(
         id=record.id,
         name=record.name,
+        family=family,
         createdAt=ensure_utc_datetime(record.created_at),
         settings=settings,
     )
@@ -42,7 +50,11 @@ def list_official_presets(request: Request) -> list[OfficialPresetDefinition]:
     return load_official_presets(schema_dir)
 
 
-@router.get("/custom", response_model=list[CustomPresetSchema])
+@router.get(
+    "/custom",
+    response_model=list[CustomPresetSchema],
+    response_model_exclude_none=True,
+)
 def list_custom_presets(db: DbSession) -> list[CustomPresetSchema]:
     """Lista todos os presets personalizados armazenados localmente."""
     records = db.scalars(
@@ -54,6 +66,7 @@ def list_custom_presets(db: DbSession) -> list[CustomPresetSchema]:
 @router.post(
     "/custom",
     response_model=CustomPresetSchema,
+    response_model_exclude_none=True,
     status_code=status.HTTP_201_CREATED,
 )
 def create_custom_preset(payload: CustomPresetCreate, db: DbSession) -> CustomPresetSchema:
@@ -70,6 +83,7 @@ def create_custom_preset(payload: CustomPresetCreate, db: DbSession) -> CustomPr
     record = CustomPresetRecord(
         id=preset_id,
         name=payload.name,
+        family=payload.family,
         settings_json=payload.settings.model_dump_json(by_alias=True),
         created_at=now,
         updated_at=now,
@@ -80,7 +94,11 @@ def create_custom_preset(payload: CustomPresetCreate, db: DbSession) -> CustomPr
     return _record_to_schema(record)
 
 
-@router.get("/custom/{preset_id}", response_model=CustomPresetSchema)
+@router.get(
+    "/custom/{preset_id}",
+    response_model=CustomPresetSchema,
+    response_model_exclude_none=True,
+)
 def get_custom_preset(preset_id: str, db: DbSession) -> CustomPresetSchema:
     """Busca um preset personalizado pelo identificador."""
     record = db.get(CustomPresetRecord, preset_id)
@@ -89,6 +107,32 @@ def get_custom_preset(preset_id: str, db: DbSession) -> CustomPresetSchema:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f'Preset personalizado "{preset_id}" não encontrado.',
         )
+    return _record_to_schema(record)
+
+
+@router.put(
+    "/custom/{preset_id}",
+    response_model=CustomPresetSchema,
+    response_model_exclude_none=True,
+)
+def update_custom_preset(
+    preset_id: str,
+    payload: CustomPresetUpdate,
+    db: DbSession,
+) -> CustomPresetSchema:
+    """Atualiza nome, categoria e ajustes de um preset personalizado existente."""
+    record = db.get(CustomPresetRecord, preset_id)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f'Preset personalizado "{preset_id}" não encontrado.',
+        )
+    record.name = payload.name
+    record.family = payload.family
+    record.settings_json = payload.settings.model_dump_json(by_alias=True)
+    record.updated_at = utcnow()
+    db.commit()
+    db.refresh(record)
     return _record_to_schema(record)
 
 
@@ -106,7 +150,11 @@ def delete_custom_preset(preset_id: str, db: DbSession) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/import", response_model=PresetImportResponse)
+@router.post(
+    "/import",
+    response_model=PresetImportResponse,
+    response_model_exclude_none=True,
+)
 def import_presets_envelope(
     envelope: PresetExportEnvelope,
     db: DbSession,
@@ -123,6 +171,7 @@ def import_presets_envelope(
             record = CustomPresetRecord(
                 id=preset.id,
                 name=preset.name,
+                family=preset.family,
                 settings_json=serialized_settings,
                 created_at=ensure_utc_datetime(preset.created_at),
                 updated_at=utcnow(),
@@ -132,6 +181,7 @@ def import_presets_envelope(
             created_count += 1
         else:
             existing.name = preset.name
+            existing.family = preset.family
             existing.settings_json = serialized_settings
             existing.created_at = ensure_utc_datetime(preset.created_at)
             existing.updated_at = utcnow()
@@ -156,7 +206,11 @@ def import_presets_envelope(
     )
 
 
-@router.get("/export", response_model=PresetExportEnvelope)
+@router.get(
+    "/export",
+    response_model=PresetExportEnvelope,
+    response_model_exclude_none=True,
+)
 def export_presets_envelope(db: DbSession) -> PresetExportEnvelope:
     """Exporta presets personalizados no formato compatível com a Extensão V1/V2."""
     records = db.scalars(

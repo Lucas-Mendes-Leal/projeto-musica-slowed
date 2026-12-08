@@ -39,8 +39,10 @@ def test_alembic_upgrade_and_downgrade_cycle(tmp_path: Path) -> None:
         assert {"tracks", "custom_presets", "processing_jobs"} <= tables_reapplied
         track_cols = {col["name"] for col in inspector.get_columns("tracks")}
         job_cols = {col["name"] for col in inspector.get_columns("processing_jobs")}
+        preset_cols = {col["name"] for col in inspector.get_columns("custom_presets")}
         assert {"album", "has_cover_art"} <= track_cols
         assert "batch_id" in job_cols
+        assert "family" in preset_cols
     finally:
         engine.dispose()
 
@@ -71,13 +73,38 @@ def test_custom_presets_crud_import_and_export_parity(client: TestClient) -> Non
         json={
             "id": "custom-lofi-noite",
             "name": "Lo-Fi Madrugada",
+            "family": "atmospheric",
             "settings": _make_sample_settings(presetId="custom", saturation=0.35),
         },
     )
     assert create_resp.status_code == 201
     created = create_resp.json()
     assert created["id"] == "custom-lofi-noite"
+    assert created["family"] == "atmospheric"
     assert created["settings"]["saturation"] == 0.35
+
+    update_resp = client.put(
+        "/api/presets/custom/custom-lofi-noite",
+        json={
+            "name": "Slowed Madrugada",
+            "family": "slowed",
+            "settings": _make_sample_settings(presetId="custom", speed=0.83, saturation=0.25),
+        },
+    )
+    assert update_resp.status_code == 200
+    updated = update_resp.json()
+    assert updated["name"] == "Slowed Madrugada"
+    assert updated["family"] == "slowed"
+    assert updated["settings"]["speed"] == 0.83
+
+    missing_update = client.put(
+        "/api/presets/custom/inexistente",
+        json={
+            "name": "Teste",
+            "settings": _make_sample_settings(presetId="custom"),
+        },
+    )
+    assert missing_update.status_code == 404
 
     conflict_resp = client.post(
         "/api/presets/custom",

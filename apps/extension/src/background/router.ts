@@ -237,7 +237,10 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
         }
 
         case 'SET_GLOBAL_SETTINGS': {
-          const state = await deps.repository.setActiveSettings(message.settings);
+          const state = await deps.repository.setActiveSettings(
+            message.settings,
+            message.activeCustomPresetId,
+          );
           const { tabId, tabStatus } = await inspectSupportedActiveTab(state);
           if (tabId !== null) {
             const updatedStatus = await deps.sendToTab<TabMediaStatus>(tabId, {

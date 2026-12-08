@@ -1,28 +1,38 @@
 import {
   AUDIO_LIMITS,
+  CUSTOM_PRESET_FAMILIES,
   OFFICIAL_PRESETS,
   REVERB_ROOM_TYPES,
+  inferCustomPresetFamily,
+  resolveCustomPresetFamily,
   type AudioSettings,
   type AutoBpmRecommendation,
+  type CustomPreset,
+  type CustomPresetFamily,
   type PresetFamily,
   type PresetId,
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
 import {
+  Check,
   ChevronDown,
   ChevronUp,
   Download,
   Image as ImageIcon,
   Music2,
+  Pencil,
   PlayCircle,
+  Plus,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { JobItem, JobMode, OutputFormat, TrackItem, TrackWaveform } from '../types/studio.js';
 import {
+  CUSTOM_FAMILY_BADGE_STYLES,
+  CUSTOM_FAMILY_LABELS,
   REVERB_LABELS_PT,
   STATUS_LABELS_PT,
   formatSeconds,
@@ -45,8 +55,23 @@ interface StudioWorkspaceProps {
   onChangeMode: (mode: JobMode) => void;
   settings: AudioSettings;
   onSelectPreset: (presetId: PresetId) => void;
+  onSelectCustomMode?: () => void;
   onUpdateManualSettings: (patch: Partial<AudioSettings>) => void;
   autoRecommendation: AutoBpmRecommendation | null;
+  customPresets?: CustomPreset[];
+  activeCustomPresetId?: string | null;
+  editingCustomPreset?: CustomPreset | null;
+  manualOpen?: boolean;
+  onManualOpenChange?: (open: boolean) => void;
+  onApplyCustomPreset?: (preset: CustomPreset) => void;
+  onStartEditCustomPreset?: (preset: CustomPreset) => void;
+  onCancelEditCustomPreset?: () => void;
+  onSaveCustomPreset?: (name: string, family: CustomPresetFamily) => Promise<void>;
+  onUpdateCustomPreset?: (
+    presetId: string,
+    name: string,
+    family: CustomPresetFamily,
+  ) => Promise<void>;
   outputFormat: OutputFormat;
   onChangeOutputFormat: (fmt: OutputFormat) => void;
   onStartRenderJob: () => Promise<void>;
@@ -184,8 +209,19 @@ export function StudioWorkspace({
   onChangeMode,
   settings,
   onSelectPreset,
+  onSelectCustomMode,
   onUpdateManualSettings,
   autoRecommendation,
+  customPresets = [],
+  activeCustomPresetId = null,
+  editingCustomPreset = null,
+  manualOpen: controlledManualOpen,
+  onManualOpenChange,
+  onApplyCustomPreset,
+  onStartEditCustomPreset,
+  onCancelEditCustomPreset,
+  onSaveCustomPreset,
+  onUpdateCustomPreset,
   outputFormat,
   onChangeOutputFormat,
   onStartRenderJob,
@@ -197,16 +233,70 @@ export function StudioWorkspace({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [familyFilter, setFamilyFilter] = useState<FilterFamily>('all');
-  const [manualOpen, setManualOpen] = useState(false);
+  const [internalManualOpen, setInternalManualOpen] = useState(false);
+  const [presetFormName, setPresetFormName] = useState('');
+  const [presetFormFamily, setPresetFormFamily] = useState<CustomPresetFamily>(() =>
+    inferCustomPresetFamily(settings),
+  );
+  const [presetSaving, setPresetSaving] = useState(false);
+  const [presetFeedback, setPresetFeedback] = useState<string | null>(null);
+
+  const manualOpen = controlledManualOpen ?? internalManualOpen;
+  function toggleManualOpen(): void {
+    const next = !manualOpen;
+    if (onManualOpenChange) {
+      onManualOpenChange(next);
+    } else {
+      setInternalManualOpen(next);
+    }
+  }
+
+  useEffect(() => {
+    if (editingCustomPreset) {
+      setPresetFormName(editingCustomPreset.name);
+      setPresetFormFamily(resolveCustomPresetFamily(editingCustomPreset));
+      setPresetFeedback(null);
+    }
+  }, [editingCustomPreset]);
 
   const selectedTrack = tracks.find((t) => t.id === selectedTrackId) ?? null;
   const activeOfficial = OFFICIAL_PRESETS.find((p) => p.id === settings.presetId);
+  const activeSavedPreset =
+    settings.enabled && settings.presetId === 'custom' && activeCustomPresetId
+      ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
+      : null;
   const activeFamily: PresetFamily = activeOfficial?.family ?? 'slowed';
   const accent = getFamilyAccent(activeFamily);
 
   const visiblePresets = OFFICIAL_PRESETS.filter((preset) =>
     familyFilter === 'all' ? true : preset.family === familyFilter,
   );
+  const visibleCustomPresets = customPresets.filter((preset) =>
+    familyFilter === 'all' ? true : resolveCustomPresetFamily(preset) === familyFilter,
+  );
+  const isFreeCustomActive =
+    settings.enabled && settings.presetId === 'custom' && !activeSavedPreset;
+
+  async function handleSaveOrUpdateInlinePreset(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = presetFormName.trim();
+    if (!trimmed) return;
+    setPresetSaving(true);
+    setPresetFeedback(null);
+    try {
+      if (editingCustomPreset && onUpdateCustomPreset) {
+        await onUpdateCustomPreset(editingCustomPreset.id, trimmed, presetFormFamily);
+        setPresetFeedback(`Preset "${trimmed}" atualizado.`);
+        setPresetFormName('');
+      } else if (onSaveCustomPreset) {
+        await onSaveCustomPreset(trimmed, presetFormFamily);
+        setPresetFeedback(`Preset "${trimmed}" salvo.`);
+        setPresetFormName('');
+      }
+    } finally {
+      setPresetSaving(false);
+    }
+  }
 
   const processedAudioUrl =
     latestTrackJob && latestTrackJob.status === 'completed'
@@ -489,14 +579,123 @@ export function StudioWorkspace({
                 </button>
               );
             })}
+
+            {onSelectCustomMode && (familyFilter === 'all' || isFreeCustomActive) && (
+              <button
+                type="button"
+                onClick={onSelectCustomMode}
+                aria-pressed={isFreeCustomActive}
+                className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                  isFreeCustomActive
+                    ? 'border-fuchsia-400/80 bg-fuchsia-500/15'
+                    : 'border-dashed border-studio-border bg-studio-bg/60 hover:border-fuchsia-400/60'
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-white">Personalizado</span>
+                  {isFreeCustomActive && (
+                    <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                      Ativo
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  {isFreeCustomActive
+                    ? `Ajuste manual livre (${settings.speed.toFixed(2)}x · ${REVERB_LABELS_PT[settings.reverbRoom]}).`
+                    : 'Abre o Ajuste fino (Manual) para personalizar velocidade, tom, eco e EQ.'}
+                </p>
+              </button>
+            )}
           </div>
+
+          {customPresets.length > 0 && onApplyCustomPreset && (
+            <div className="mt-4 border-t border-studio-border/80 pt-3.5">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Seus presets salvos ({visibleCustomPresets.length})
+                </h4>
+              </div>
+
+              {visibleCustomPresets.length === 0 ? (
+                <p className="rounded-lg border border-studio-border bg-studio-bg/60 px-3 py-2 text-xs text-slate-400">
+                  Nenhum preset personalizado salvo nesta categoria.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {visibleCustomPresets.map((preset) => {
+                    const family = resolveCustomPresetFamily(preset);
+                    const isSavedActive =
+                      settings.enabled &&
+                      settings.presetId === 'custom' &&
+                      activeSavedPreset?.id === preset.id;
+                    const isEditing = editingCustomPreset?.id === preset.id;
+
+                    return (
+                      <div
+                        key={preset.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition ${
+                          isSavedActive
+                            ? 'border-violet-400/80 bg-violet-500/15'
+                            : 'border-studio-border bg-studio-bg/70 hover:border-slate-500'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={isSavedActive}
+                          onClick={() => onApplyCustomPreset(preset)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-white">
+                              {preset.name}
+                            </span>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${CUSTOM_FAMILY_BADGE_STYLES[family]}`}
+                            >
+                              {CUSTOM_FAMILY_LABELS[family]}
+                            </span>
+                            {isSavedActive && (
+                              <span className="rounded-full border border-violet-400/40 bg-violet-500/25 px-2 py-0.5 text-[10px] font-semibold text-violet-100">
+                                Ativo
+                              </span>
+                            )}
+                            {isEditing && (
+                              <span className="rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                                Editando
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-400">
+                            {preset.settings.speed.toFixed(2)}x · Eco{' '}
+                            {Math.round(preset.settings.reverbWet * 100)}%
+                          </p>
+                        </button>
+
+                        {onStartEditCustomPreset && (
+                          <button
+                            type="button"
+                            aria-label={`Alterar preset ${preset.name}`}
+                            onClick={() => onStartEditCustomPreset(preset)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-studio-border bg-studio-card px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-violet-400 hover:text-white"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Alterar</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Ajuste fino (Manual) */}
           <div className="mt-4 border-t border-studio-border pt-4">
             <button
               type="button"
               aria-expanded={manualOpen}
-              onClick={() => setManualOpen((prev) => !prev)}
+              onClick={toggleManualOpen}
               className="flex w-full items-center justify-between rounded-lg border border-studio-border bg-studio-bg px-3.5 py-2.5 text-sm font-semibold text-white hover:border-slate-500"
             >
               <span>
@@ -596,6 +795,80 @@ export function StudioWorkspace({
                     );
                   })}
                 </div>
+
+                {(onSaveCustomPreset || editingCustomPreset) && (
+                  <form
+                    onSubmit={(e) => void handleSaveOrUpdateInlinePreset(e)}
+                    className="space-y-2.5 rounded-xl border border-violet-500/35 bg-studio-card/90 p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-white">
+                        {editingCustomPreset
+                          ? `Editando preset "${editingCustomPreset.name}"`
+                          : 'Salvar ajuste atual como preset personalizado'}
+                      </p>
+                      {presetFeedback && (
+                        <span className="text-[11px] font-medium text-emerald-300">
+                          {presetFeedback}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr),150px,auto,auto]">
+                      <input
+                        type="text"
+                        maxLength={60}
+                        aria-label="Nome do preset na mesa de áudio"
+                        placeholder="Nome do preset (ex.: Slowed Favorito)"
+                        value={presetFormName}
+                        onChange={(e) => setPresetFormName(e.target.value)}
+                        className="min-w-0 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+                      />
+                      <select
+                        aria-label="Categoria do preset na mesa de áudio"
+                        value={presetFormFamily}
+                        onChange={(e) =>
+                          setPresetFormFamily(e.target.value as CustomPresetFamily)
+                        }
+                        className="rounded-lg border border-studio-border bg-studio-bg px-2.5 py-1.5 text-xs text-white"
+                      >
+                        {CUSTOM_PRESET_FAMILIES.map((family) => (
+                          <option key={family} value={family}>
+                            {CUSTOM_FAMILY_LABELS[family]}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="submit"
+                        disabled={presetSaving || !presetFormName.trim()}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
+                      >
+                        {editingCustomPreset ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {editingCustomPreset ? 'Salvar alterações' : 'Salvar preset'}
+                        </span>
+                      </button>
+
+                      {editingCustomPreset && onCancelEditCustomPreset && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onCancelEditCustomPreset();
+                            setPresetFormName('');
+                          }}
+                          className="rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                        >
+                          Cancelar
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                )}
               </div>
             )}
           </div>

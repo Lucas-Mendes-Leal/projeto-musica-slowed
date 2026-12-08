@@ -5,6 +5,8 @@ import {
   computeAutoSettings,
   getPresetById,
   type AudioSettings,
+  type CustomPreset,
+  type CustomPresetFamily,
   type OfficialPresetId,
   type PresetId,
   type SpectralProfile,
@@ -24,7 +26,14 @@ import {
 import { getAndroidBridge } from '../android/androidBridge.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
-import { createRuntimePopupBridge, type PopupBridge } from '../popup/api';
+import {
+  createRuntimePopupBridge,
+  isErrorResponse,
+  isStateAndTabResponse,
+  isStateOnlyResponse,
+  type PopupBridge,
+} from '../popup/api';
+import { CustomPresetsSection } from '../popup/components/CustomPresetsSection';
 import { ManualControls } from '../popup/components/ManualControls';
 import { PresetGrid } from '../popup/components/PresetGrid';
 import {
@@ -85,6 +94,10 @@ export function LocalStudioApp({
   const [manualSettings, setManualSettings] = useState<AudioSettings>(
     getPresetById('slowed-reverb').settings,
   );
+  const [manualExpanded, setManualExpanded] = useState(true);
+  const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
+  const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
+  const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
 
   const [playerState, setPlayerState] = useState<LocalPlayerState>({
     isPlaying: false,
@@ -145,6 +158,35 @@ export function LocalStudioApp({
       getAndroidBridge()?.notifyPlaybackState?.(false, '');
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void bridge
+      .send({ type: 'GET_STATE' })
+      .then((res) => {
+        if (!active || isErrorResponse(res)) return;
+        if (isStateAndTabResponse(res) || isStateOnlyResponse(res)) {
+          setCustomPresets(res.state.customPresets);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [bridge]);
+
+  const editingPreset =
+    editingPresetId !== null
+      ? customPresets.find((p) => p.id === editingPresetId) ?? null
+      : null;
+
+  const activeCustomPreset =
+    mode === 'manual' &&
+    manualSettings.enabled &&
+    manualSettings.presetId === 'custom' &&
+    activeCustomPresetId !== null
+      ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
+      : null;
 
   async function loadAudioFile(file: File): Promise<void> {
     setDecoding(true);
@@ -216,6 +258,8 @@ export function LocalStudioApp({
 
   function handleSelectPreset(presetId: OfficialPresetId) {
     setExportStatus(null);
+    setActiveCustomPresetId(null);
+    setEditingPresetId(null);
     setSelectedAutoPreset(presetId);
     if (presetId === 'normal') {
       setMode('manual');
@@ -227,10 +271,27 @@ export function LocalStudioApp({
     }
   }
 
+  function handleSelectCustom() {
+    setExportStatus(null);
+    setActiveCustomPresetId(null);
+    setEditingPresetId(null);
+    setManualExpanded(true);
+    const next = clampAudioSettings({
+      ...activeSettings,
+      presetId: 'custom',
+      enabled: true,
+    });
+    setMode('manual');
+    setManualSettings(next);
+  }
+
   function handleManualControlChange(patch: Partial<AudioSettings>) {
     setExportStatus(null);
     const base = activeSettings;
     setMode('manual');
+    if (!editingPresetId) {
+      setActiveCustomPresetId(null);
+    }
     setManualSettings(
       clampAudioSettings({
         ...base,
@@ -242,6 +303,8 @@ export function LocalStudioApp({
   }
 
   function handleResetManual() {
+    setActiveCustomPresetId(null);
+    setEditingPresetId(null);
     setMode('manual');
     setManualSettings(getPresetById('normal').settings);
   }
@@ -249,6 +312,8 @@ export function LocalStudioApp({
   function handleModeSwitch(nextMode: ProcessingMode) {
     setExportStatus(null);
     if (nextMode === 'auto') {
+      setActiveCustomPresetId(null);
+      setEditingPresetId(null);
       if (selectedAutoPreset === 'normal') {
         setSelectedAutoPreset('slowed-reverb');
       }
@@ -257,6 +322,101 @@ export function LocalStudioApp({
       setManualSettings(activeSettings);
       setMode('manual');
     }
+  }
+
+  async function handleSaveCustomPreset(
+    name: string,
+    family: CustomPresetFamily,
+    existingId?: string,
+  ): Promise<boolean> {
+    const existing = existingId
+      ? customPresets.find((p) => p.id === existingId)
+      : undefined;
+    const savedSettings = clampAudioSettings({
+      ...activeSettings,
+      presetId: 'custom',
+      enabled: true,
+    });
+    const preset: CustomPreset = {
+      id:
+        existing?.id ??
+        (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `custom-${crypto.randomUUID()}`
+          : `custom-${Date.now()}`),
+      name,
+      family,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      settings: savedSettings,
+    };
+
+    try {
+      const res = await bridge.send({ type: 'SAVE_CUSTOM_PRESET', preset });
+      if (isErrorResponse(res)) {
+        return false;
+      }
+      if (isStateOnlyResponse(res) || isStateAndTabResponse(res)) {
+        setCustomPresets(res.state.customPresets);
+      } else {
+        setCustomPresets((prev) =>
+          existing
+            ? prev.map((p) => (p.id === preset.id ? preset : p))
+            : [...prev, preset],
+        );
+      }
+      setEditingPresetId(null);
+      setMode('manual');
+      setManualSettings(savedSettings);
+      setActiveCustomPresetId(preset.id);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function handleApplyCustomPreset(preset: CustomPreset): void {
+    setExportStatus(null);
+    setEditingPresetId(null);
+    setMode('manual');
+    setManualSettings(
+      clampAudioSettings({
+        ...preset.settings,
+        presetId: 'custom',
+        enabled: true,
+      }),
+    );
+    setActiveCustomPresetId(preset.id);
+  }
+
+  function handleStartEditCustomPreset(preset: CustomPreset): void {
+    setExportStatus(null);
+    setEditingPresetId(preset.id);
+    setActiveCustomPresetId(preset.id);
+    setManualExpanded(true);
+    setMode('manual');
+    setManualSettings(
+      clampAudioSettings({
+        ...preset.settings,
+        presetId: 'custom',
+        enabled: true,
+      }),
+    );
+  }
+
+  function handleDeleteCustomPreset(id: string): void {
+    if (editingPresetId === id) {
+      setEditingPresetId(null);
+    }
+    if (activeCustomPresetId === id) {
+      setActiveCustomPresetId(null);
+    }
+    void bridge
+      .send({ type: 'DELETE_CUSTOM_PRESET', id })
+      .then((res) => {
+        if (!isErrorResponse(res) && (isStateOnlyResponse(res) || isStateAndTabResponse(res))) {
+          setCustomPresets(res.state.customPresets);
+        }
+      })
+      .catch(() => undefined);
   }
 
   function handleTogglePlay() {
@@ -313,7 +473,10 @@ export function LocalStudioApp({
             </div>
           </div>
 
-          <PresetJsonTools bridge={bridge} />
+          <PresetJsonTools
+            bridge={bridge}
+            onCustomPresetsChange={setCustomPresets}
+          />
         </div>
       </header>
 
@@ -570,11 +733,27 @@ export function LocalStudioApp({
               )}
             </section>
 
-            <div className="rounded-2xl border border-studio-border bg-studio-card/70 p-4">
+            <div className="rounded-2xl border border-studio-border bg-studio-card/70 p-4 space-y-4">
               <PresetGrid
                 activeSettings={activeSettings}
                 onSelectPreset={handleSelectPreset}
+                onSelectCustom={handleSelectCustom}
+                isCustomPresetActive={Boolean(activeCustomPreset)}
+                activeCustomPresetName={activeCustomPreset?.name ?? null}
                 columnsClassName="grid-cols-2 sm:grid-cols-3"
+              />
+
+              <CustomPresetsSection
+                showRememberButton={false}
+                customPresets={customPresets}
+                currentSettings={activeSettings}
+                activeCustomPresetId={activeCustomPreset?.id ?? null}
+                editingPreset={editingPreset}
+                onSaveCustomPreset={handleSaveCustomPreset}
+                onApplyCustomPreset={handleApplyCustomPreset}
+                onStartEditCustomPreset={handleStartEditCustomPreset}
+                onCancelEditCustomPreset={() => setEditingPresetId(null)}
+                onDeleteCustomPreset={handleDeleteCustomPreset}
               />
             </div>
           </div>
@@ -585,6 +764,8 @@ export function LocalStudioApp({
               onChange={handleManualControlChange}
               onReset={handleResetManual}
               defaultExpanded={true}
+              expanded={manualExpanded}
+              onExpandedChange={setManualExpanded}
             />
           </div>
         </div>

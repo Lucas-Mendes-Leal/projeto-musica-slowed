@@ -87,22 +87,43 @@ describe('SlowCore Studio Frontend (V3)', () => {
           {
             id: 'preset-salvo-1',
             name: 'Slowed Favorito',
+            family: 'slowed',
             createdAt: '2026-12-07T20:10:00.000Z',
-            settings: getPresetById('slowed-reverb').settings,
+            settings: { ...getPresetById('slowed-reverb').settings, presetId: 'custom' },
           },
         ]);
       }
       if (url === '/api/presets/custom' && method === 'POST') {
-        const body = JSON.parse(String(init?.body)) as { name: string; settings: unknown };
+        const body = JSON.parse(String(init?.body)) as {
+          name: string;
+          family?: string;
+          settings: unknown;
+        };
         return jsonResponse(
           {
             id: 'preset-novo',
             name: body.name,
+            family: body.family ?? 'slowed',
             createdAt: '2026-12-07T21:00:00.000Z',
             settings: body.settings,
           },
           201,
         );
+      }
+      if (url.startsWith('/api/presets/custom/') && method === 'PUT') {
+        const presetId = url.split('/').pop() ?? 'preset-salvo-1';
+        const body = JSON.parse(String(init?.body)) as {
+          name: string;
+          family?: string;
+          settings: unknown;
+        };
+        return jsonResponse({
+          id: presetId,
+          name: body.name,
+          family: body.family ?? 'slowed',
+          createdAt: '2026-12-07T20:10:00.000Z',
+          settings: body.settings,
+        });
       }
       if (url === '/api/presets/import' && method === 'POST') {
         return jsonResponse({
@@ -635,6 +656,37 @@ describe('SlowCore Studio Frontend (V3)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Motor: acestep-1\.5/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Baixar Versão Estilizada/i })).toBeInTheDocument();
+    });
+  });
+
+  it('oferece card Personalizado, exibe Ativo em presets salvos e permite Alterar preset', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText(/API conectada/i)).toBeInTheDocument());
+
+    const customCard = screen.getByRole('button', { name: /Personalizado/i });
+    await user.click(customCard);
+    expect(customCard).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Velocidade')).toBeInTheDocument();
+
+    const savedCard = screen.getByRole('button', { name: /^Slowed Favorito/i });
+    await user.click(savedCard);
+    expect(savedCard).toHaveAttribute('aria-pressed', 'true');
+    expect(customCard).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(screen.getByRole('button', { name: /Alterar preset Slowed Favorito/i }));
+    const editName = screen.getByLabelText(/Nome do preset na mesa de áudio/i);
+    await user.clear(editName);
+    await user.type(editName, 'Nightcore Editado');
+    await user.selectOptions(
+      screen.getByLabelText(/Categoria do preset na mesa de áudio/i),
+      'nightcore',
+    );
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Nightcore Editado')).toBeInTheDocument();
     });
   });
 });

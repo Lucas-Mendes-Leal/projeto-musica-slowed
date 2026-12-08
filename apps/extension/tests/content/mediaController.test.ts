@@ -226,4 +226,44 @@ describe('MediaController', () => {
 
     controller.dispose();
   });
+
+  it('preserva velocidade 2x nativa do YouTube quando extensao esta desligada, em normal, apos desativar ou em preset 1.00x', () => {
+    const video = createMockVideoElement();
+    const audioMock = createMockMediaAudioContext('running');
+    const controller = new MediaController({
+      createAudioContext: () => audioMock.context,
+    });
+
+    // 1. Extensao em bypass inicial (Normal/desligada) nao bloqueia 2x nativo
+    video.playbackRate = 2;
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+    expect(video.playbackRate).toBe(2);
+
+    video.emit('ratechange');
+    video.emit('loadedmetadata');
+    video.emit('play');
+    expect(video.playbackRate).toBe(2);
+
+    // 2. Ao ativar preset de velocidade (0.85x), controla a velocidade; ao voltar para normal, devolve 1x uma vez e libera 2x de novo
+    controller.applySettings(getPresetById('slowed-reverb').settings);
+    expect(video.playbackRate).toBe(0.85);
+
+    controller.applySettings(getPresetById('normal').settings);
+    expect(video.playbackRate).toBe(1);
+
+    video.playbackRate = 2;
+    video.emit('ratechange');
+    video.emit('play');
+    expect(video.playbackRate).toBe(2);
+
+    // 3. Presets 1.00x com pitch preservado (Bass Boosted) tambem deixam o controle 2x do player livre
+    controller.applySettings(getPresetById('bass-boost').settings);
+    expect(video.playbackRate).toBe(2);
+    video.emit('ratechange');
+    expect(video.playbackRate).toBe(2);
+
+    controller.dispose();
+    // Dispose nao sobrescreve 2x quando nao estamos controlando playbackRate
+    expect(video.playbackRate).toBe(2);
+  });
 });

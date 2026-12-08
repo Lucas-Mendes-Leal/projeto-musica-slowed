@@ -12,6 +12,7 @@ from pydantic import (
 
 from app.schemas.audio_presets import (
     AudioSettings,
+    CustomPresetFamily,
     CustomPresetSchema,
     PresetId,
     StrictJsonNumber,
@@ -59,6 +60,7 @@ class CustomPresetCreate(UtcFormattedModel):
 
     id: str | None = Field(default=None, max_length=100)
     name: str = Field(min_length=1, max_length=60)
+    family: CustomPresetFamily | None = None
     settings: AudioSettings
 
     @field_validator("id", mode="before")
@@ -72,6 +74,24 @@ class CustomPresetCreate(UtcFormattedModel):
         if not trimmed:
             raise ValueError('O campo "id" não pode ser vazio quando informado.')
         return trimmed
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _clean_name(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError('O campo "name" deve ser texto.')
+        trimmed = value.strip()
+        if not trimmed or len(trimmed) > 60:
+            raise ValueError('O nome do preset deve ter entre 1 e 60 caracteres.')
+        return trimmed
+
+
+class CustomPresetUpdate(UtcFormattedModel):
+    """Payload para alteração de nome, categoria e ajustes de um preset personalizado."""
+
+    name: str = Field(min_length=1, max_length=60)
+    family: CustomPresetFamily | None = None
+    settings: AudioSettings
 
     @field_validator("name", mode="before")
     @classmethod

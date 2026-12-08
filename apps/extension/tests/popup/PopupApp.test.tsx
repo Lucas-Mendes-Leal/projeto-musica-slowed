@@ -92,9 +92,15 @@ function createMockBridge(options?: {
             ...state.activeSettings,
             ...message.settings,
           });
+          const requestedCustomId =
+            message.activeCustomPresetId === undefined
+              ? state.activeCustomPresetId ?? null
+              : message.activeCustomPresetId;
           state = {
             ...state,
             activeSettings: next,
+            activeCustomPresetId:
+              next.presetId === 'custom' ? requestedCustomId : null,
             lastActivePresetId:
               next.enabled && next.presetId !== 'normal'
                 ? next.presetId
@@ -154,9 +160,16 @@ function createMockBridge(options?: {
         }
 
         case 'SAVE_CUSTOM_PRESET': {
+          const idx = state.customPresets.findIndex((p) => p.id === message.preset.id);
+          const nextPresets = [...state.customPresets];
+          if (idx >= 0) {
+            nextPresets[idx] = message.preset;
+          } else {
+            nextPresets.push(message.preset);
+          }
           state = {
             ...state,
-            customPresets: [...state.customPresets, message.preset],
+            customPresets: nextPresets,
           };
           return { state };
         }
@@ -490,5 +503,86 @@ describe('Popup App', () => {
     );
     await user.click(screen.getByRole('button', { name: /Ativar Bandcamp/i }));
     expect(requestSitePermission).toHaveBeenCalledWith(BANDCAMP_ORIGINS);
+  });
+
+  it('oferece card Personalizado, categoriza salvos, mostra Ativo e permite Alterar preset salvo', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge({
+      customPresets: [
+        {
+          id: 'saved-slowed-1',
+          name: 'Slowed Madrugada',
+          family: 'slowed',
+          createdAt: '2026-12-08T10:00:00.000Z',
+          settings: {
+            ...getPresetById('slowed-reverb').settings,
+            presetId: 'custom',
+            speed: 0.82,
+          },
+        },
+        {
+          id: 'saved-night-1',
+          name: 'Nightcore Turbo',
+          family: 'nightcore',
+          createdAt: '2026-12-08T10:05:00.000Z',
+          settings: {
+            ...getPresetById('nightcore').settings,
+            presetId: 'custom',
+            speed: 1.24,
+          },
+        },
+      ],
+    });
+    render(<App bridge={bridge} />);
+
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    // 1. Clicar no card Personalizado abre o painel manual e ativa presetId custom
+    const customCard = screen.getByRole('button', { name: /Personalizado/i });
+    await user.click(customCard);
+    expect(customCard).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Velocidade')).toBeInTheDocument();
+
+    // 2. Filtrar salvos por Acelerados mostra apenas Nightcore Turbo
+    await user.click(
+      screen.getByRole('button', { name: /Filtrar salvos: Acelerados/i }),
+    );
+    expect(screen.queryByText('Slowed Madrugada')).not.toBeInTheDocument();
+    expect(screen.getByText('Nightcore Turbo')).toBeInTheDocument();
+
+    // Volta para Todas e aplica Slowed Madrugada -> deve ficar marcado como Ativo
+    await user.click(screen.getByRole('button', { name: /Filtrar salvos: Todas/i }));
+    const savedBtn = screen.getByRole('button', { name: /^Slowed Madrugada/i });
+    await user.click(savedBtn);
+    await waitFor(() => {
+      expect(savedBtn).toHaveAttribute('aria-pressed', 'true');
+    });
+    expect(customCard).toHaveAttribute('aria-pressed', 'false');
+
+    // 3. Clica em Alterar preset Slowed Madrugada -> muda categoria, nome e velocidade e salva no mesmo id
+    await user.click(
+      screen.getByRole('button', { name: /Alterar preset Slowed Madrugada/i }),
+    );
+    const nameInput = screen.getByLabelText(/Editando preset/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Ambiente Fita');
+    await user.selectOptions(
+      screen.getByLabelText(/Categoria do preset personalizado/i),
+      'atmospheric',
+    );
+    fireEvent.change(screen.getByLabelText('Velocidade'), { target: { value: '0.96' } });
+    await user.click(screen.getByRole('button', { name: /Salvar alterações/i }));
+
+    await screen.findByText('Ambiente Fita');
+    expect(
+      sentMessages.some(
+        (m) =>
+          m.type === 'SAVE_CUSTOM_PRESET' &&
+          m.preset.id === 'saved-slowed-1' &&
+          m.preset.name === 'Ambiente Fita' &&
+          m.preset.family === 'atmospheric' &&
+          m.preset.settings.speed === 0.96,
+      ),
+    ).toBe(true);
   });
 });

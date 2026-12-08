@@ -187,6 +187,9 @@ export class FloatingOverlayController {
   private categoryTabs = new Map<CategoryFilter, HTMLButtonElement>();
   private presetGridEl!: HTMLDivElement;
   private presetButtons = new Map<OfficialPresetId, HTMLButtonElement>();
+  private customCardBtn!: HTMLButtonElement;
+  private customCardBadgeEl!: HTMLSpanElement;
+  private customCardSummaryEl!: HTMLSpanElement;
 
   private manualToggleBtn!: HTMLButtonElement;
   private manualMetaEl!: HTMLSpanElement;
@@ -425,6 +428,16 @@ export class FloatingOverlayController {
         }
       }
 
+      const isCustomActive = settings.enabled && settings.presetId === 'custom';
+      this.customCardBtn.setAttribute('aria-pressed', String(isCustomActive));
+      this.customCardBtn.classList.toggle('sc-preset-card--active-custom', isCustomActive);
+      this.customCardBadgeEl.hidden = !isCustomActive;
+      this.customCardSummaryEl.textContent = isCustomActive
+        ? `${settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[settings.reverbRoom]}`
+        : 'Ajuste manual livre';
+      this.customCardBtn.hidden =
+        this.activeCategory !== 'all' && !isCustomActive;
+
       const reverbPct = Math.round(settings.reverbWet * 100);
       this.manualMetaEl.textContent = `${settings.speed.toFixed(2)}x · Eco ${reverbPct}%`;
 
@@ -516,6 +529,12 @@ export class FloatingOverlayController {
         category === 'all' || preset.family === category || preset.id === 'normal';
       cardBtn.hidden = !shouldShow;
     }
+
+    const isCustomActive = Boolean(
+      this.currentStatus?.settings.enabled &&
+        this.currentStatus.settings.presetId === 'custom',
+    );
+    this.customCardBtn.hidden = category !== 'all' && !isCustomActive;
   }
 
   private emitManualChange(patch: Partial<AudioSettings>): void {
@@ -732,6 +751,44 @@ export class FloatingOverlayController {
       this.presetButtons.set(preset.id as OfficialPresetId, cardBtn);
       this.presetGridEl.appendChild(cardBtn);
     }
+
+    this.customCardBtn = this.doc.createElement('button');
+    this.customCardBtn.type = 'button';
+    this.customCardBtn.className = 'sc-preset-card';
+    this.customCardBtn.dataset.customPreset = 'true';
+    this.customCardBtn.title = 'Ativar ajuste manual livre nos controles abaixo';
+    this.customCardBtn.setAttribute('aria-pressed', 'false');
+
+    const customTopRow = this.doc.createElement('div');
+    customTopRow.className = 'sc-preset-top';
+
+    const customNameEl = this.doc.createElement('span');
+    customNameEl.className = 'sc-preset-name';
+    customNameEl.textContent = 'Personalizado';
+
+    this.customCardBadgeEl = this.doc.createElement('span');
+    this.customCardBadgeEl.className = 'sc-preset-badge';
+    this.customCardBadgeEl.dataset.badge = 'active';
+    this.customCardBadgeEl.hidden = true;
+    this.customCardBadgeEl.textContent = 'Ativo';
+
+    customTopRow.appendChild(customNameEl);
+    customTopRow.appendChild(this.customCardBadgeEl);
+
+    this.customCardSummaryEl = this.doc.createElement('span');
+    this.customCardSummaryEl.className = 'sc-preset-summary';
+    this.customCardSummaryEl.textContent = 'Ajuste manual livre';
+
+    this.customCardBtn.appendChild(customTopRow);
+    this.customCardBtn.appendChild(this.customCardSummaryEl);
+    this.customCardBtn.addEventListener('click', () => {
+      this.manualExpanded = true;
+      this.manualPanelEl.hidden = false;
+      this.manualToggleBtn.setAttribute('aria-expanded', 'true');
+      this.callbacks.onManualChange({});
+    });
+    this.presetGridEl.appendChild(this.customCardBtn);
+
     body.appendChild(this.presetGridEl);
 
     // Painel expansivel Ajuste fino (Manual)

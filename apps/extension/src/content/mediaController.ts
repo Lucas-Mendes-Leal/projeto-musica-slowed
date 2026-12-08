@@ -65,6 +65,7 @@ export class MediaController {
   private adPlaying = false;
   private rateOnlyMode = false;
   private isApplyingRate = false;
+  private controllingPlaybackRate = false;
   private disposed = false;
 
   private readonly onPlayListener = () => {
@@ -75,19 +76,26 @@ export class MediaController {
 
   private readonly onLoadedMetadataListener = () => {
     if (this.disposed) return;
-    this.applyPlaybackRateToCurrentVideo();
+    const params = this.getEffectiveParameters();
+    if (this.shouldControlPlaybackRate(params)) {
+      this.applyPlaybackRateToCurrentVideo(params);
+    }
   };
 
   private readonly onRateChangeListener = () => {
     if (this.disposed || this.isApplyingRate || !this.currentVideo) return;
     const params = this.getEffectiveParameters();
+    if (!this.shouldControlPlaybackRate(params)) {
+      return;
+    }
+
     const pitchMismatch =
       getMediaPreservesPitch(this.currentVideo) !== params.preservePitch;
     const rateMismatch =
       Math.abs(this.currentVideo.playbackRate - params.playbackRate) > 0.001;
 
     if (pitchMismatch || rateMismatch) {
-      this.applyPlaybackRateToCurrentVideo();
+      this.applyPlaybackRateToCurrentVideo(params);
     }
   };
 
@@ -105,6 +113,7 @@ export class MediaController {
 
     this.detachVideoListeners(this.currentVideo);
     this.currentVideo = video;
+    this.controllingPlaybackRate = false;
 
     if (this.currentVideo) {
       this.attachVideoListeners(this.currentVideo);
@@ -177,15 +186,7 @@ export class MediaController {
     this.disposed = true;
 
     this.detachVideoListeners(this.currentVideo);
-    if (this.currentVideo) {
-      this.isApplyingRate = true;
-      try {
-        this.currentVideo.playbackRate = 1;
-        setMediaPreservesPitch(this.currentVideo, true);
-      } finally {
-        this.isApplyingRate = false;
-      }
-    }
+    this.releasePlaybackRateControl();
 
     for (const entry of this.activeEntries) {
       entry.graphController.dispose();
@@ -235,7 +236,7 @@ export class MediaController {
       if (entry) {
         entry.graphController.applySettings(getPresetById('normal').settings);
       }
-      this.applyPlaybackRateToCurrentVideo();
+      this.syncPlaybackRate(params);
       return;
     }
 
@@ -260,7 +261,7 @@ export class MediaController {
       void entry.context.resume().catch(() => undefined);
     }
 
-    this.applyPlaybackRateToCurrentVideo();
+    this.syncPlaybackRate(params);
   }
 
   private resumeCurrentEntryIfNeeded(): void {
@@ -274,15 +275,47 @@ export class MediaController {
     }
   }
 
-  private applyPlaybackRateToCurrentVideo(): void {
+  private shouldControlPlaybackRate(params: AudioGraphParameters): boolean {
+    if (params.isBypassed) {
+      return false;
+    }
+    return Math.abs(params.playbackRate - 1) > 0.001 || !params.preservePitch;
+  }
+
+  private syncPlaybackRate(params: AudioGraphParameters): void {
+    if (this.shouldControlPlaybackRate(params)) {
+      this.applyPlaybackRateToCurrentVideo(params);
+    } else if (this.controllingPlaybackRate) {
+      this.releasePlaybackRateControl();
+    }
+  }
+
+  private releasePlaybackRateControl(): void {
+    if (!this.currentVideo || !this.controllingPlaybackRate) {
+      this.controllingPlaybackRate = false;
+      return;
+    }
+    this.isApplyingRate = true;
+    try {
+      this.currentVideo.playbackRate = 1;
+      setMediaPreservesPitch(this.currentVideo, true);
+      this.controllingPlaybackRate = false;
+    } finally {
+      this.isApplyingRate = false;
+    }
+  }
+
+  private applyPlaybackRateToCurrentVideo(
+    params: AudioGraphParameters = this.getEffectiveParameters(),
+  ): void {
     if (!this.currentVideo) {
       return;
     }
-    const params = this.getEffectiveParameters();
     this.isApplyingRate = true;
     try {
       this.currentVideo.playbackRate = params.playbackRate;
       setMediaPreservesPitch(this.currentVideo, params.preservePitch);
+      this.controllingPlaybackRate = true;
     } finally {
       this.isApplyingRate = false;
     }

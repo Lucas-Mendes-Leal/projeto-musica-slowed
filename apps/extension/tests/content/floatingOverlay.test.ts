@@ -291,4 +291,37 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     fireEvent.click(compatCheckbox);
     expect(onCompatToggle).toHaveBeenCalledWith(true);
   });
+
+  it('exibe card Personalizado, marca como Ativo em ajuste manual e expande controles ao clicar', () => {
+    const callbacks = createCallbacks();
+    controller = new FloatingOverlayController({ callbacks });
+    controller.mount();
+    controller.update(createStatus(), { visible: true });
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const customCard = shadow.querySelector('[data-custom-preset="true"]') as HTMLButtonElement;
+    const manualPanel = shadow.querySelector('#sc-mobile-manual-panel') as HTMLDivElement;
+
+    expect(customCard).not.toBeNull();
+    expect(customCard.getAttribute('aria-pressed')).toBe('false');
+    expect(manualPanel.hidden).toBe(true);
+
+    fireEvent.click(customCard);
+    expect(manualPanel.hidden).toBe(false);
+    expect(callbacks.onManualChange).toHaveBeenCalledWith({});
+
+    controller.update(
+      createStatus({
+        settings: {
+          ...getPresetById('slowed-reverb').settings,
+          presetId: 'custom',
+          enabled: true,
+        },
+      }),
+    );
+
+    expect(customCard.getAttribute('aria-pressed')).toBe('true');
+    expect(customCard.classList.contains('sc-preset-card--active-custom')).toBe(true);
+  });
 });

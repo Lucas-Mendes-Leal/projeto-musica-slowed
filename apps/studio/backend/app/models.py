@@ -49,6 +49,7 @@ class CustomPresetRecord(Base):
 
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
     name: Mapped[str] = mapped_column(String(60), nullable=False)
+    family: Mapped[str | None] = mapped_column(String(20), nullable=True)
     settings_json: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
