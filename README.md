@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** `v0.3.0-studio` + **Etapas 4.1 e 4.2 concluídas** (Fases 1, 2 e 3 concluídas + **Modo Produtor Demucs & Troca de Estilo Offline na GPU RTX 3060 (Versão B)** + **Extensão/Mobile sincronizados com reverb limpo 190 Hz, anti-2x de BPM e suporte opcional a SoundCloud, Bandcamp e HTML5**; próxima frente: **Etapa 4.3 — Polimento Final e `v0.4.0-gpu`**)
+> **Status atual:** **`v0.4.0-gpu`** — Fases V1 a V4 concluídas (Extensão Desktop & Mobile/APK + Estúdio Web Local/Vídeo MP4 + **Modo Produtor Demucs & Troca de Estilo Offline `ACE-Step 1.5 Turbo` na RTX 3060** + **Players Web opcionais / DRM** + **Portfólio e Guia de Contribuição**). Veja [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -31,8 +31,37 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 
 - **V4 — IA Local na GPU (`RTX 3060`) + Novos Players Web**
   - Separação local de voz, bateria, baixo e instrumentos (*Demucs*) para aplicar reverb inteligente sem embaralhar a batida.
-  - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, acústica ou remix com modelos musicais open-source locais na RTX 3060).
+  - Troca de estilo offline para arquivos do PC (ex.: versões **Jazz**, **Lo-Fi**, **Bossa Nova** ou **Synthwave** com **ACE-Step 1.5 Turbo** rodando localmente na RTX 3060 em `48 kHz` com *vocal pocket*).
   - Suporte opcional por site na extensão para **SoundCloud**, **Bandcamp** e players HTML5 padrão, com documentação dos limites de DRM em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
+
+---
+
+## Demonstração Visual
+
+> Todas as telas e animações abaixo foram capturadas utilizando exclusivamente faixas musicais e artes de capa **100% sintéticas**, geradas por código em laboratório local para demonstrar o funcionamento real sem incluir material protegido por direitos autorais.
+
+### Fluxo completo no Estúdio Web Local e Exportador MP4 (1080p)
+
+| Alternância de presets e abas do Estúdio | Resultado real do vídeo MP4 (1080p) com onda sonora |
+| :---: | :---: |
+| ![Demonstração do fluxo no SlowCore Studio](docs/assets/demo-studio-workflow.gif) | ![Demonstração de vídeo MP4 com capa e onda animada](docs/assets/demo-youtube-video-export.gif) |
+
+### Capturas por módulo
+
+#### 1. Estúdio Web Local — Calibração Auto-BPM, Waveform e 13 Presets
+![Estúdio Web Local com calibração automática e waveform](docs/assets/studio-workspace.png)
+
+#### 2. Modo Produtor (GPU RTX 3060) — Separação `Demucs` & Troca de Estilo `ACE-Step 1.5`
+![Modo Produtor GPU com separação Demucs e estilos offline](docs/assets/studio-producer-gpu.png)
+
+#### 3. Exportador de Vídeo MP4 (1080p) — Prévia 16:9 e Sugestão de Créditos
+![Exportador de Vídeo MP4 1080p e créditos YouTube](docs/assets/studio-video-exporter.png)
+
+#### 4. Extensão do Navegador — Ao Vivo (YouTube Music) e Permissões Opcionais / DRM
+![Popup da extensão ao vivo e permissões opcionais com aviso DRM](docs/assets/extension-popup-and-sites.png)
+
+#### 5. Aba Arquivo Local (100% Offline no Navegador & App Android)
+![Aba Arquivo Local offline com detecção de BPM e exportação WAV](docs/assets/local-studio-offline.png)
 
 ---
 
@@ -132,7 +161,7 @@ powershell -ExecutionPolicy Bypass -File apps\studio\launcher\build_and_install_
 Ao clicar duas vezes no atalho, se o Estúdio já estiver rodando na porta `8765`, ele reaproveita a sessão ativa e apenas abre uma aba no navegador (`--reuse-running`).
 
 ### Modo Produtor (GPU RTX 3060) & Troca de Estilo Offline *(Etapa 4.1)*
-Para habilitar a aba **Modo Produtor (GPU)** com separação de voz/instrumentos via `Demucs` e os **10 estilos oficiais de Remix / Troca de Estilo offline** (`MusicGen Melody FP16` + *Stem-Aware DSP* + suporte opcional a servidor local `ACE-Step 1.5`), instale as dependências de GPU CUDA na `.venv`:
+Para habilitar a aba **Modo Produtor (GPU)** com separação de voz/instrumentos via `Demucs` e os **10 estilos oficiais de Remix / Troca de Estilo offline** (`ACE-Step 1.5 Turbo` em `48 kHz` com *keyscale* e *vocal pocket* + *Stem-Aware DSP* + suporte opcional a servidor externo local `ACE-Step 1.5`), instale as dependências de GPU CUDA na `.venv`:
 ```powershell
 apps\studio\backend\.venv\Scripts\pip.exe install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
 apps\studio\backend\.venv\Scripts\pip.exe install -e "apps/studio/backend[dev,gpu]"
@@ -152,20 +181,36 @@ Consulte o guia completo dos estilos em [`docs/troca-de-estilo-gpu.md`](docs/tro
 
 ---
 
+## Como Contribuir
+
+Contribuições são bem-vindas! Antes de enviar um *Pull Request*:
+1. Leia [`CONTRIBUTING.md`](CONTRIBUTING.md) para ver o setup do ambiente, a arquitetura do monorepo, o padrão **Conventional Commits** e o checklist obrigatório de privacidade/direitos autorais.
+2. Valide toda alteração rodando a suíte completa sem depender de mídias externas:
+   - `npm run check` (`build` + `typecheck` + `Vitest` em `@slowcore/audio-presets`, `@slowcore/extension` e `@slowcore/studio-frontend`);
+   - `apps\studio\backend\.venv\Scripts\ruff.exe check apps\studio\backend` e `pytest` em `apps/studio/backend/tests`.
+
+---
+
 ## Estrutura do Repositório
 
 ```text
 projeto-musica-slowed/
 ├── AGENTS.md                  # Regras únicas para agentes e contribuidores
 ├── CLAUDE.md                  # Ponteiro (@AGENTS.md)
+├── CONTRIBUTING.md            # Guia completo de setup, testes, padrões e contribuição
+├── CHANGELOG.md               # Histórico de entregas e releases (v0.1.0-mvp a v0.4.0-gpu)
 ├── .ai-memory.toml            # Escopo persistente no ai-memory
 ├── LICENSE                    # Licença MIT
 ├── docs/
+│   ├── assets/                # Capturas de tela e GIFs sintéticos livres de direitos autorais
 │   ├── spec.md                # Especificação completa (V1–V4) e glossário
 │   ├── arquitetura-v1.md      # Arquitetura técnica da Extensão V1/V2 e ponte com a V3
 │   ├── plano.md               # Checklist detalhado por micro-etapas
 │   ├── processo.md            # Processo de trabalho, testes e higiene de repositório
 │   ├── design.md              # Diretrizes visuais, layout do popup, mobile e telas
+│   ├── players-web-e-drm.md   # Suporte a SoundCloud/Bandcamp/HTML5 e limites técnicos de DRM
+│   ├── troca-de-estilo-gpu.md # Pesquisa e guia de estilos offline com Demucs e ACE-Step 1.5
+│   ├── benchmark-rtx3060.md   # Medições reais de tempo, VRAM e qualidade na RTX 3060
 │   └── decisoes/              # ADRs (Decisões Arquiteturais)
 ├── packages/
 │   └── audio-presets/         # Catálogo compartilhado de presets, JSON Schema e Auto-BPM
@@ -184,11 +229,14 @@ projeto-musica-slowed/
 
 ## Documentação
 
+- [Guia de Contribuição (`CONTRIBUTING.md`)](CONTRIBUTING.md)
+- [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
 - [Especificação e Glossário (`docs/spec.md`)](docs/spec.md)
 - [Arquitetura Técnica da V1 (`docs/arquitetura-v1.md`)](docs/arquitetura-v1.md)
 - [Plano de Execução (`docs/plano.md`)](docs/plano.md)
 - [Processo de Trabalho e Testes (`docs/processo.md`)](docs/processo.md)
 - [Design e Wireframes (`docs/design.md`)](docs/design.md)
+- [Players Web Opcionais e Limites de DRM (`docs/players-web-e-drm.md`)](docs/players-web-e-drm.md)
 - [Pesquisa e Guia de Troca de Estilo na GPU (`docs/troca-de-estilo-gpu.md`)](docs/troca-de-estilo-gpu.md)
 - [Benchmark Real na RTX 3060 (`docs/benchmark-rtx3060.md`)](docs/benchmark-rtx3060.md)
 - Decisões Arquiteturais (ADRs):

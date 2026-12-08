@@ -1,0 +1,47 @@
+# Changelog — SlowCore Studio
+
+Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.md)).
+
+---
+
+## [v0.4.0-gpu] — Fase 4: IA Local na RTX 3060, Players Web & Polimento de Portfólio
+
+### Adicionado
+- **Modo Produtor (GPU) com `Demucs` local:** separação automática em `vocals`, `drums`, `bass`, `other` (e `guitar`/`piano` em `htdemucs_6s`) + `no_vocals`, com Mesa *Stem-Aware* para aplicar eco dedicado na voz/harmonia preservando a bateria seca e subgrave limpo.
+- **Troca de Estilo Offline com `ACE-Step 1.5 Turbo` (Versão B, `48 kHz`):** cobertura *audio-to-audio* com `keyscale`, limpeza por stems via Demucs e *vocal pocket* para manter a voz original em sintonia com o novo arranjo em **10 estilos oficiais** (Jazz Lounge, Lo-Fi Chillhop, Bossa Nova, Synthwave 80s, Phonk Drift, Vaporwave Dream, Deep House, Orquestral, Dub Reggae e Slowed Produtor), além de suporte opcional a servidor local externo `ACE-Step 1.5`.
+- **Expansão opcional de Players Web na Extensão (Etapa 4.2):** suporte configurável por site (`optional_host_permissions` + `chrome.scripting`) para **SoundCloud**, **Bandcamp** e players **HTML5** (`<audio>`/`<video>`), ativação em 1 clique no popup e gerenciamento em **Sites extras**, mantendo permissões padrão restritas ao YouTube.
+- **Transparência sobre DRM:** detecção e aviso claro no popup para serviços protegidos por DRM (Spotify Web, Apple Music, TIDAL, Deezer, Amazon Music, Netflix, Prime Video, Disney+) sem tentativa de contorno, documentado em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
+- **Documentação e Portfólio:** benchmark real na NVIDIA RTX 3060 ([`docs/benchmark-rtx3060.md`](docs/benchmark-rtx3060.md)), guia de estilos ([`docs/troca-de-estilo-gpu.md`](docs/troca-de-estilo-gpu.md)), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CHANGELOG.md`](CHANGELOG.md) e galeria sintética em `docs/assets/`.
+
+### Calibrado & Sincronizado
+- **Motor DSP (Python + Extensão Web + Mobile/Android):** reverb paralelo limpo com corte passa-altas em `190 Hz` exclusivamente na cauda do eco, proteção anti-2x contra falso dobro de BPM em baladas lentas, análise espectral leve (FFT no navegador + `librosa` no Python) alimentando a adaptação automática em `packages/audio-presets`, e atalho de desktop com executável local (`SlowCoreStudio.exe` + `--reuse-running`) no Windows.
+
+---
+
+## [v0.3.0-studio] — Fase 3: Estúdio Web Local, Lote & Exportador de Vídeo MP4
+
+### Adicionado
+- **Backend Local (`apps/studio/backend`):** FastAPI + SQLAlchemy 2.0 + Alembic + SQLite em `data/studio.sqlite`, com contrato Pydantic v2 validado por paridade JSON contra `packages/audio-presets`.
+- **Motor DSP Profissional em Python:** detecção real de BPM/brilho (`librosa`), ajuste de velocidade e tom via `FFmpeg` + `Rubberband`, efeitos `pedalboard` e normalização em `-14 LUFS` com *limiter*.
+- **Processamento em Lote & Metadados:** fila local assíncrona para pastas inteiras preservando título, artista, álbum e capa embutida na exportação para **WAV**, **FLAC** ou **MP3 320 kbps**.
+- **Interface React + Lançador (`apps/studio/frontend` + `start_app.py`):** biblioteca local, *waveform* interativa, import/export de presets JSON compatível com a extensão e inicialização em 1 comando (com backup automático do SQLite).
+- **Exportador de Vídeo MP4 (1080p):** renderização local (`H.264 + AAC 320 kbps`) com capa/GIF em loop, fundo desfocado, título e onda sonora animada reagindo à faixa + gerador de título e créditos sugeridos para o YouTube.
+
+---
+
+## [v0.2.0-mobile] — Fase 2: SlowCore Studio Mobile (Android)
+
+### Adicionado
+- **Suporte ao YouTube Mobile (`m.youtube.com`):** botão flutuante arrastável na borda direita e gaveta lateral isolada em *Shadow DOM* sensível ao toque com os 13 presets e ajustes essenciais.
+- **Empacotamento para Navegadores Android:** geração reproduzível via `npm run package:mobile` de pacotes `.xpi` (Firefox Android / Nightly com suporte Gecko MV3), `.crx` assinado localmente e `.zip` (Edge Canary / Quetta).
+- **App Android Nativo em Kotlin (`apps/android/`):** APK com abas **Arquivo Local** (100% offline com `ForegroundService` em segundo plano e exportação via `MediaStore`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`), pipeline `npm run build:android-assets` e workflow GitHub Actions (`.github/workflows/android-apk.yml`).
+
+---
+
+## [v0.1.0-mvp] — Fase 1: Extensão Desktop (Chrome / Edge MV3) & Aba Arquivo Local
+
+### Adicionado
+- **Monorepo e Pacote Compartilhado (`packages/audio-presets`):** catálogo oficial dos **13 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio` e `Normal`), `clampAudioSettings`, `computeAutoSettings` e schema JSON.
+- **Motor *Web Audio API* (`apps/extension/src/audio`):** gerador procedural de *Impulse Response* estéreo (`room`, `hall`, `cathedral`, `dream`), EQ 3 bandas, filtros `HighPass`/`LowPass` anti-chiado, saturação analógica (`WaveShaperNode`), rotação 8D e `DynamicsCompressorNode` como limiter, além de exportação `.wav` offline (`OfflineAudioContext` normalizado a `-1 dBTP`).
+- **Integração ao Vivo no YouTube e YouTube Music:** prevenção de reconexão duplicada com `WeakMap`, navegação SPA, pausa durante anúncios, memória de preset por música (`LRU`) e atalhos `Alt+Shift+S` / `Alt+Shift+N`.
+- **Popup & Aba Arquivo Local:** interface React + Tailwind escura (~380 px), carregador offline com detecção de BPM no navegador (`÷2`/`×2`/manual), waveform, comparação **A/B (Original vs. Com efeito)** e presets customizados.

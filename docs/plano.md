@@ -121,7 +121,7 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 ### Etapa 4.1 — Modo Produtor e Troca de Estilo na GPU (`RTX 3060 12 GB`)
 - [x] Integrar `Demucs` local (dependência opcional de GPU) para separar `vocals`, `drums`, `bass` e `other`.
 - [x] Permitir cadeia *Stem-Aware*: reverb dedicado na voz e harmonia, mantendo bateria firme e reforço controlado no subgrave.
-- [x] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelos open-source *Stem-Aware* e `MusicGen Melody FP16` offline na GPU, com suporte opcional a servidor local `ACE-Step 1.5`).
+- [x] Adicionar módulo opcional de **Troca de Estilo / Versão Jazz e Remix com IA Local** (`Demucs` + modelos *Stem-Aware* e `ACE-Step 1.5 Turbo` em `48 kHz` com *keyscale* e *vocal pocket* offline na GPU — evoluído a partir do experimento inicial `MusicGen Melody` — mais suporte opcional a servidor local externo `ACE-Step 1.5`).
 - [x] Registrar benchmark real de tempo e uso de VRAM na RTX 3060 ([`docs/benchmark-rtx3060.md`](benchmark-rtx3060.md) e [`docs/troca-de-estilo-gpu.md`](troca-de-estilo-gpu.md)).
 
 ### Etapa 4.2 — Expansão de Players Web na Extensão
@@ -129,5 +129,5 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Documentar claramente os limites técnicos de serviços protegidos por DRM (como Spotify Web) em [`docs/players-web-e-drm.md`](players-web-e-drm.md).
 
 ### Etapa 4.3 — Polimento Final de Portfólio
-- [ ] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores.
-- [ ] Fechar release `v0.4.0-gpu`.
+- [x] Atualizar `README.md` com capturas de tela limpas, GIFs demonstrativos sem material protegido por direitos autorais e guia completo para contribuidores ([`CONTRIBUTING.md`](../CONTRIBUTING.md) e [`CHANGELOG.md`](../CHANGELOG.md)).
+- [x] Fechar release `v0.4.0-gpu`.

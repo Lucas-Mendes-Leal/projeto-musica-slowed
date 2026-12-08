@@ -45,7 +45,7 @@ class Settings(BaseSettings):
         "http://localhost:8765",
         "http://127.0.0.1:8765",
     ]
-    app_version: str = "0.4.0-dev"
+    app_version: str = "0.4.0"
     ffmpeg_path: str | None = None
     ffprobe_path: str | None = None
     default_target_lufs: float = -14.0

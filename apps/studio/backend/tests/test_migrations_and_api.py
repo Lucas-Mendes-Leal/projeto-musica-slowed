@@ -50,7 +50,7 @@ def test_health_and_official_presets_endpoints(client: TestClient) -> None:
     assert health_resp.status_code == 200
     assert health_resp.json() == {
         "status": "ok",
-        "version": "0.4.0-dev",
+        "version": "0.4.0",
         "databaseReady": True,
         "officialPresetsCount": 13,
     }
