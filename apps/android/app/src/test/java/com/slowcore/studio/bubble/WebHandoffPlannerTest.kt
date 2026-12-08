@@ -14,12 +14,12 @@ class WebHandoffPlannerTest {
     @Test
     fun `musica do YouTube Music vira busca no YouTube Music com titulo e artista`() {
         val handoff = WebHandoffPlanner.plan(
-            NowPlayingInfo(ytMusic, "Maquiavélico", "Chrono Rapper"),
+            NowPlayingInfo(ytMusic, "Canção", "Banda Exemplo"),
             "nightcore",
         )
         assertEquals(WebHandoff.Tab.YOUTUBE_MUSIC, handoff.tab)
-        assertEquals("Maquiavélico Chrono Rapper", handoff.query)
-        assertEquals("https://music.youtube.com/search?q=Maquiav%C3%A9lico+Chrono+Rapper", handoff.url)
+        assertEquals("Canção Banda Exemplo", handoff.query)
+        assertEquals("https://music.youtube.com/search?q=Can%C3%A7%C3%A3o+Banda+Exemplo", handoff.url)
         assertEquals("nightcore", handoff.presetId)
     }
 
@@ -92,7 +92,7 @@ class WebHandoffPlannerTest {
     @Test
     fun `com busca toca o primeiro resultado e retoma do meio da faixa`() {
         val handoff = WebHandoffPlanner.plan(
-            NowPlayingInfo(ytMusic, "Maquiavélico", "Chrono Rapper", positionMs = 83_830, durationMs = 270_000),
+            NowPlayingInfo(ytMusic, "Canção", "Banda Exemplo", positionMs = 83_830, durationMs = 270_000),
             "nightcore",
         )
         assertTrue(handoff.autoplayFirstResult)
@@ -129,8 +129,8 @@ class WebHandoffPlannerTest {
 
     @Test
     fun `entrega o pedido so para a pagina pedida`() {
-        val search = "https://music.youtube.com/search?q=Maquiav%C3%A9lico+Chrono"
-        assertTrue(WebHandoffPlanner.isSamePage(search, "https://music.youtube.com/search?q=Maquiav%C3%A9lico%20Chrono"))
+        val search = "https://music.youtube.com/search?q=Can%C3%A7%C3%A3o+Banda"
+        assertTrue(WebHandoffPlanner.isSamePage(search, "https://music.youtube.com/search?q=Can%C3%A7%C3%A3o%20Banda"))
         assertTrue(WebHandoffPlanner.isSamePage("https://music.youtube.com", "https://music.youtube.com/"))
         // página em branco do WebView antes de carregar, outra página ou outro site: não
         assertFalse(WebHandoffPlanner.isSamePage(search, "about:blank"))
