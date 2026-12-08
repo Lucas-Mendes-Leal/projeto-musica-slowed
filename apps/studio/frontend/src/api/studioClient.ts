@@ -272,6 +272,7 @@ export const studioClient = {
     coverStrength?: number;
     inferenceSteps?: number;
     bpm?: number | null;
+    keyscale?: string | null;
     guidanceScale: number;
     outputFormat: OutputFormat;
     device?: 'auto' | 'cuda' | 'cpu';

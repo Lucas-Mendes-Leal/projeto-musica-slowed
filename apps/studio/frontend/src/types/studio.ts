@@ -261,6 +261,8 @@ export interface StyleTransferResponse {
   outputLufs: number | null;
   outputPeak: number;
   clipped: boolean;
+  detectedKeyscale?: string | null;
+  resolvedBpm?: number | null;
   deviceUsed: string;
   elapsedSeconds: number;
   peakVramMb: number | null;

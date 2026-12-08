@@ -420,6 +420,7 @@ def apply_style_transfer(
             cover_strength=payload.cover_strength,
             inference_steps=payload.inference_steps,
             bpm=resolved_bpm,
+            keyscale=payload.keyscale,
             guidance_scale=payload.guidance_scale,
             output_format=payload.output_format,
             target_lufs=payload.target_lufs,

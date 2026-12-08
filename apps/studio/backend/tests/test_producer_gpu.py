@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.ai.stem_separator import separate_audio_to_stems
 from app.ai.style_transfer import _acestep_http_generate_array, run_style_transfer
+from app.dsp.analyzer import detect_keyscale
 from app.main import create_app
 from tests.conftest import REPO_ROOT, run_alembic
 from tests.test_dsp_pipeline import _make_beat_track_wav
@@ -75,19 +76,23 @@ def _fake_acestep(
     bpm: int | None,
     device: str,
     model_id: str,
+    keyscale: str | None = None,
+    timesignature: str | None = "4",
 ) -> tuple[np.ndarray, int]:
     del (
-        src_audio_stereo,
         src_sample_rate,
         prompt,
         guidance_scale,
         device,
         model_id,
     )
-    assert lyrics
+    assert src_audio_stereo.ndim == 2 and float(np.max(np.abs(src_audio_stereo))) > 0.01
+    assert isinstance(lyrics, str)
     assert 0.0 <= cover_strength <= 1.0
     assert inference_steps >= 4
     assert bpm is None or 40 <= bpm <= 240
+    assert keyscale is None or (" " in keyscale and len(keyscale) >= 4)
+    assert timesignature == "4"
     out_sr = 48000
     samples = int(round(duration_seconds * out_sr))
     t = np.arange(samples, dtype=np.float32) / float(out_sr)
@@ -259,10 +264,53 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
         assert remix["clipped"] is False
         assert Path(remix["outputPath"]).is_file()
 
-        # Troca de estilo modo acestep-1.5 com gerador mockado preservando a voz original.
+        # Troca de estilo modo acestep-1.5 Versão B: full-mix, keyscale, limpeza Demucs e voz limpa.
+        acestep_calls: list[dict[str, object]] = []
+
+        def _spy_acestep(
+            src_audio_stereo: np.ndarray,
+            src_sample_rate: int,
+            prompt: str,
+            lyrics: str,
+            duration_seconds: float,
+            cover_strength: float,
+            inference_steps: int,
+            guidance_scale: float,
+            bpm: int | None,
+            device: str,
+            model_id: str,
+            keyscale: str | None = None,
+            timesignature: str | None = "4",
+        ) -> tuple[np.ndarray, int]:
+            acestep_calls.append(
+                {
+                    "lyrics": lyrics,
+                    "keyscale": keyscale,
+                    "timesignature": timesignature,
+                    "bpm": bpm,
+                    "prompt": prompt,
+                    "src_rms": float(np.sqrt(np.mean(src_audio_stereo**2))),
+                }
+            )
+            return _fake_acestep(
+                src_audio_stereo,
+                src_sample_rate,
+                prompt,
+                lyrics,
+                duration_seconds,
+                cover_strength,
+                inference_steps,
+                guidance_scale,
+                bpm,
+                device,
+                model_id,
+                keyscale,
+                timesignature,
+            )
+
         monkeypatch.setattr(
             "app.ai.style_transfer._acestep_diffusers_generate_array",
-            _fake_acestep,
+            _spy_acestep,
         )
         ai_resp = client.post(
             "/api/producer/style-transfer",
@@ -274,7 +322,7 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
                 "keepOriginalVocals": True,
                 "vocalBlend": 0.85,
                 "maxDurationSeconds": 5.0,
-                "coverStrength": 0.52,
+                "coverStrength": 0.78,
                 "inferenceSteps": 8,
                 "outputFormat": "wav",
                 "device": "cpu",
@@ -287,6 +335,13 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
         assert ai_data["clipped"] is False
         assert ai_data["outputPeak"] <= 1.0
         assert ai_data["durationSeconds"] == pytest.approx(4.0, abs=1.2)
+        assert ai_data["detectedKeyscale"]
+        assert ai_data["resolvedBpm"] is not None
+        assert len(acestep_calls) == 1
+        assert acestep_calls[0]["lyrics"] == ""
+        assert acestep_calls[0]["timesignature"] == "4"
+        assert acestep_calls[0]["keyscale"] == ai_data["detectedKeyscale"]
+        assert "coherent rhythm and chords aligned with vocals" in str(acestep_calls[0]["prompt"])
 
         # Troca de estilo ACE-Step sem manter voz original não precisa de separação Demucs.
         direct_resp = client.post(
@@ -297,7 +352,7 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
                 "engine": "acestep-1.5",
                 "keepOriginalVocals": False,
                 "maxDurationSeconds": 5.0,
-                "coverStrength": 0.45,
+                "coverStrength": 0.75,
                 "outputFormat": "mp3",
                 "device": "cpu",
             },
@@ -307,6 +362,8 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
         assert direct_data["separationId"] == "direto"
         assert direct_data["engineUsed"] == "acestep-1.5"
         assert direct_data["clipped"] is False
+        assert len(acestep_calls) == 2
+        assert acestep_calls[1]["lyrics"] == "[Instrumental]"
 
         # Mantém compatibilidade com engine legado musicgen-melody.
         monkeypatch.setattr(
@@ -412,6 +469,9 @@ def test_acestep_http_client_submits_cover_task_and_downloads_audio(
             nonlocal poll_calls
             if url.endswith("/release_task"):
                 assert kwargs["data"]["task_type"] == "cover"
+                assert kwargs["data"]["lyrics"] == ""
+                assert kwargs["data"]["keyscale"] == "C major"
+                assert kwargs["data"]["timesignature"] == "4"
                 assert "src_audio" in kwargs["files"]
                 return _FakeResp(200, {"data": {"task_id": "task-99"}})
             if url.endswith("/query_result"):
@@ -444,13 +504,39 @@ def test_acestep_http_client_submits_cover_task_and_downloads_audio(
         src_dummy,
         44100,
         "warm jazz lounge",
-        "[Instrumental]",
+        "",
         2.0,
-        0.5,
+        0.78,
         8,
         96,
         "http://127.0.0.1:18001",
+        keyscale="C major",
+        timesignature="4",
     )
     assert poll_calls == 1
     assert out_sr == 48000
     assert out_arr.shape[0] == 2
+
+
+def test_detect_keyscale_identifies_major_minor_and_rejects_silence() -> None:
+    sr = 22050
+    t = np.arange(sr * 3, dtype=np.float32) / float(sr)
+    # Tríade de Dó maior (C4, E4, G4)
+    c_major = (
+        0.25 * np.sin(2.0 * np.pi * 261.63 * t)
+        + 0.20 * np.sin(2.0 * np.pi * 329.63 * t)
+        + 0.20 * np.sin(2.0 * np.pi * 392.00 * t)
+    ).astype(np.float32)
+    assert detect_keyscale(np.vstack([c_major, c_major]), sr) == "C major"
+
+    # Tríade de Lá menor (A3, C4, E4)
+    a_minor = (
+        0.25 * np.sin(2.0 * np.pi * 220.00 * t)
+        + 0.20 * np.sin(2.0 * np.pi * 261.63 * t)
+        + 0.20 * np.sin(2.0 * np.pi * 329.63 * t)
+    ).astype(np.float32)
+    assert detect_keyscale(np.vstack([a_minor, a_minor]), sr) == "A minor"
+
+    # Silêncio ou trecho muito curto retornam None com segurança
+    assert detect_keyscale(np.zeros((2, sr * 2), dtype=np.float32), sr) is None
+    assert detect_keyscale(c_major[: sr // 4], sr) is None

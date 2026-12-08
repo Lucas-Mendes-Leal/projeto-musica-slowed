@@ -10,6 +10,15 @@ from app.schemas.dsp import AudioAnalysisResult, BrightnessLabel, EnergyLabel
 
 MIN_BPM = AUDIO_LIMITS["bpm"]["min"]
 MAX_BPM = AUDIO_LIMITS["bpm"]["max"]
+KRUMHANSL_MAJOR = np.array(
+    [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88],
+    dtype=np.float64,
+)
+KRUMHANSL_MINOR = np.array(
+    [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17],
+    dtype=np.float64,
+)
+PITCH_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
 
 def measure_integrated_lufs(audio: np.ndarray, sample_rate: int) -> float | None:
@@ -150,6 +159,51 @@ def _estimate_bpm_from_mono(mono: np.ndarray, sample_rate: int) -> float | None:
                         return low_bpm
 
     return raw_bpm
+
+
+def detect_keyscale(audio: np.ndarray, sample_rate: int) -> str | None:
+    """Estima tom e escala musical (ex.: 'Eb minor', 'C major') via perfil cromático CQT."""
+    if sample_rate <= 0:
+        return None
+    mono = (
+        np.mean(audio, axis=0).astype(np.float32)
+        if audio.ndim == 2
+        else np.asarray(audio, dtype=np.float32).reshape(-1)
+    )
+    if mono.size < int(sample_rate):
+        return None
+    if float(np.sqrt(np.mean(mono ** 2))) < 1e-4:
+        return None
+
+    max_samples = int(45 * sample_rate)
+    if mono.size > max_samples:
+        mid = mono.size // 2
+        half = max_samples // 2
+        mono = mono[mid - half : mid - half + max_samples]
+
+    try:
+        chroma = librosa.feature.chroma_cqt(y=mono, sr=sample_rate, hop_length=1024)
+    except ValueError:
+        return None
+
+    if chroma.size == 0:
+        return None
+    profile = np.mean(chroma, axis=1).astype(np.float64)
+    norm = float(np.linalg.norm(profile))
+    if not math.isfinite(norm) or norm <= 1e-9:
+        return None
+    profile = profile / norm
+
+    best_corr = -2.0
+    best_name: str | None = None
+    for shift in range(12):
+        for mode, template in (("major", KRUMHANSL_MAJOR), ("minor", KRUMHANSL_MINOR)):
+            rotated = np.roll(template, shift)
+            corr = float(np.corrcoef(profile, rotated)[0, 1])
+            if math.isfinite(corr) and corr > best_corr:
+                best_corr = corr
+                best_name = f"{PITCH_NAMES[shift]} {mode}"
+    return best_name
 
 
 def analyze_audio(audio: np.ndarray, sample_rate: int) -> AudioAnalysisResult:

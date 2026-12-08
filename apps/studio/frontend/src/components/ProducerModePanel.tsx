@@ -137,7 +137,7 @@ export function ProducerModePanel({
   const [vocalBlend, setVocalBlend] = useState(0.85);
   const [startOffsetSeconds, setStartOffsetSeconds] = useState(0);
   const [maxDurationSeconds, setMaxDurationSeconds] = useState(30);
-  const [coverStrength, setCoverStrength] = useState(0.52);
+  const [coverStrength, setCoverStrength] = useState(0.78);
   const [inferenceSteps, setInferenceSteps] = useState(8);
   const [styleFormat, setStyleFormat] = useState<OutputFormat>('mp3');
   const [styling, setStyling] = useState(false);
@@ -206,7 +206,7 @@ export function ProducerModePanel({
   function handleSelectStyle(style: StylePresetInfo) {
     setSelectedStyleId(style.id);
     setCustomPrompt(style.promptTemplate);
-    setCoverStrength(style.defaultCoverStrength ?? 0.55);
+    setCoverStrength(style.defaultCoverStrength ?? 0.78);
   }
 
   function handleApplyMixShortcut(shortcutId: string, styleId?: string) {
@@ -1048,6 +1048,10 @@ export function ProducerModePanel({
                 </span>
                 <span className="font-mono text-cyan-300">{Math.round(vocalBlend * 100)}%</span>
               </label>
+              <span className="col-span-2 block text-[11px] text-slate-400">
+                O ACE-Step ouve a música inteira junto com o tom e o BPM detectados e depois troca
+                a voz da IA pela sua voz original limpa.
+              </span>
 
               {keepOriginalVocals && (
                 <label className="col-span-2 space-y-1">
@@ -1099,6 +1103,12 @@ export function ProducerModePanel({
                 <span className="font-bold text-white">{styleResult.styleName}</span>
                 <span>· Motor: {styleResult.engineUsed}</span>
                 <span>· {styleResult.deviceUsed.toUpperCase()}</span>
+                {styleResult.detectedKeyscale && (
+                  <span>· Tom: {styleResult.detectedKeyscale}</span>
+                )}
+                {styleResult.resolvedBpm != null && (
+                  <span>· {styleResult.resolvedBpm} BPM</span>
+                )}
                 <span>· {styleResult.elapsedSeconds}s</span>
                 {styleResult.peakVramMb !== null && (
                   <span>· VRAM: {styleResult.peakVramMb} MB</span>

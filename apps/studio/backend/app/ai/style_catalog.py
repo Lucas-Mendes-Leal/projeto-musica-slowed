@@ -21,7 +21,7 @@ class StyleRecipe:
     channels: dict[str, StemChannelSettings]
     prompt_template: str
     suggested_bpm_hint: str
-    default_cover_strength: float = 0.55
+    default_cover_strength: float = 0.78
 
     def to_public_info(self) -> StylePresetInfo:
         """Converte a receita para o schema público exposto na API."""
@@ -90,7 +90,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         },
         prompt_template="atmospheric slowed and reverb, deep clean sub bass, crisp drums",
         suggested_bpm_hint="70 - 95 BPM",
-        default_cover_strength=0.72,
+        default_cover_strength=0.78,
     ),
     StyleRecipe(
         id="jazz-lounge",
@@ -143,7 +143,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "velvety grand piano chords, soft vintage Rhodes, intimate studio recording"
         ),
         suggested_bpm_hint="82 - 110 BPM",
-        default_cover_strength=0.52,
+        default_cover_strength=0.78,
     ),
     StyleRecipe(
         id="lofi-chillhop",
@@ -195,7 +195,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "deep round sub bass, relaxed crisp boom bap snare, clean warm analog studio mix"
         ),
         suggested_bpm_hint="72 - 90 BPM",
-        default_cover_strength=0.55,
+        default_cover_strength=0.80,
     ),
     StyleRecipe(
         id="bossa-acustica",
@@ -243,7 +243,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "soft upright bass, delicate brushed shaker groove, intimate studio recording"
         ),
         suggested_bpm_hint="95 - 125 BPM",
-        default_cover_strength=0.55,
+        default_cover_strength=0.78,
     ),
     StyleRecipe(
         id="synthwave-80s",
@@ -293,7 +293,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "driving retro arpeggio bassline, gated reverb snare drum, crisp neon studio mix"
         ),
         suggested_bpm_hint="100 - 122 BPM",
-        default_cover_strength=0.50,
+        default_cover_strength=0.75,
     ),
     StyleRecipe(
         id="phonk-drift",
@@ -343,7 +343,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "hard crisp trap kick and snare, moody phonk studio production"
         ),
         suggested_bpm_hint="115 - 140 BPM",
-        default_cover_strength=0.58,
+        default_cover_strength=0.75,
     ),
     StyleRecipe(
         id="vaporwave-dream",
@@ -395,7 +395,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "synths, slow hypnotic stereo groove, deep warm bassline, silky studio reverb"
         ),
         suggested_bpm_hint="62 - 84 BPM",
-        default_cover_strength=0.52,
+        default_cover_strength=0.78,
     ),
     StyleRecipe(
         id="deep-house-club",
@@ -443,7 +443,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "synth bass groove, lush glassy house chords, polished modern club master"
         ),
         suggested_bpm_hint="118 - 126 BPM",
-        default_cover_strength=0.48,
+        default_cover_strength=0.74,
     ),
     StyleRecipe(
         id="orquestral-cinematico",
@@ -492,7 +492,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "concert grand piano, deep cello counterpoint, wide warm symphony hall acoustics"
         ),
         suggested_bpm_hint="70 - 100 BPM",
-        default_cover_strength=0.45,
+        default_cover_strength=0.74,
     ),
     StyleRecipe(
         id="dub-reggae",
@@ -543,7 +543,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             "tight rimshot snare with spacious tape echo, classic organ bubble chords"
         ),
         suggested_bpm_hint="68 - 88 BPM",
-        default_cover_strength=0.56,
+        default_cover_strength=0.78,
     ),
 )
 

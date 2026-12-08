@@ -68,7 +68,7 @@ class StylePresetInfo(UtcFormattedModel):
     instruments_summary: str = Field(alias="instrumentsSummary")
     recommended_engine: StyleEngine = Field(alias="recommendedEngine")
     default_speed: float = Field(alias="defaultSpeed")
-    default_cover_strength: float = Field(default=0.55, alias="defaultCoverStrength")
+    default_cover_strength: float = Field(default=0.78, alias="defaultCoverStrength")
     preserve_pitch: bool = Field(default=True, alias="preservePitch")
     sub_bass_boost_db: float = Field(default=2.0, alias="subBassBoostDb")
     drum_punch: float = Field(default=0.35, alias="drumPunch")
@@ -172,9 +172,10 @@ class StyleTransferRequest(UtcFormattedModel):
     vocal_blend: float = Field(default=0.85, alias="vocalBlend", ge=0.0, le=1.5)
     start_offset_seconds: float = Field(default=0.0, alias="startOffsetSeconds", ge=0.0, le=600.0)
     max_duration_seconds: float = Field(default=30.0, alias="maxDurationSeconds", ge=5.0, le=120.0)
-    cover_strength: float = Field(default=0.55, alias="coverStrength", ge=0.0, le=1.0)
+    cover_strength: float = Field(default=0.78, alias="coverStrength", ge=0.0, le=1.0)
     inference_steps: int = Field(default=8, alias="inferenceSteps", ge=4, le=50)
     bpm: int | None = Field(default=None, ge=40, le=240)
+    keyscale: str | None = Field(default=None, max_length=32)
     guidance_scale: float = Field(default=3.5, alias="guidanceScale", ge=1.0, le=8.0)
     output_format: DspOutputFormat = Field(default="mp3", alias="outputFormat")
     target_lufs: float = Field(default=-14.0, alias="targetLufs", ge=-24.0, le=-6.0)
@@ -187,6 +188,7 @@ class StyleTransferRequest(UtcFormattedModel):
         "source_path",
         "custom_prompt",
         "lyrics",
+        "keyscale",
         "output_path",
         mode="before",
     )
@@ -213,6 +215,8 @@ class StyleTransferResponse(UtcFormattedModel):
     output_lufs: float | None = Field(default=None, alias="outputLufs")
     output_peak: float = Field(alias="outputPeak")
     clipped: bool
+    detected_keyscale: str | None = Field(default=None, alias="detectedKeyscale")
+    resolved_bpm: int | None = Field(default=None, alias="resolvedBpm")
     device_used: str = Field(alias="deviceUsed")
     elapsed_seconds: float = Field(alias="elapsedSeconds")
     peak_vram_mb: float | None = Field(default=None, alias="peakVramMb")
