@@ -1,11 +1,14 @@
+from pathlib import Path
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import ProcessingJob, Track, utcnow
+from app.routers.tracks import infer_audio_media_type
 from app.schemas.audio_presets import AudioSettings, PresetId, ensure_utc_datetime
 from app.schemas.studio import JobCreate, JobMode, JobRead, JobStatus, JobUpdate, OutputFormat
 
@@ -157,3 +160,37 @@ def cancel_job(job_id: str, request: Request, db: DbSession) -> JobRead:
     db.commit()
     db.refresh(job)
     return job_to_schema(job)
+
+
+@router.get("/{job_id}/audio")
+def stream_job_output_audio(
+    job_id: str,
+    db: DbSession,
+    download: bool = False,
+) -> FileResponse:
+    """Serve o arquivo de áudio processado por um job concluído para preview A/B ou download."""
+    job = db.get(ProcessingJob, job_id)
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job não encontrado.",
+        )
+    if not job.output_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Este job ainda não possui arquivo processado disponível.",
+        )
+
+    output_path = Path(job.output_path)
+    if not output_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Arquivo processado não foi encontrado no disco.",
+        )
+
+    return FileResponse(
+        path=output_path,
+        media_type=infer_audio_media_type(output_path),
+        filename=output_path.name if download else None,
+        content_disposition_type="attachment" if download else "inline",
+    )

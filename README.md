@@ -104,6 +104,28 @@ Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download
 
 ---
 
+## Como abrir o Estúdio Web Local (V3 — Windows)
+
+### Pré-requisitos
+- **Python 3.12+**, **Node.js 20+** e **FFmpeg** (com `librubberband`, ex.: `winget install --id Gyan.FFmpeg -e`).
+- Instalar dependências uma única vez:
+```bash
+npm install
+npm run build
+py -3.12 -m venv apps/studio/backend/.venv
+apps\studio\backend\.venv\Scripts\pip.exe install -e "apps/studio/backend[dev]"
+```
+
+### Abrir com 1 comando
+Na pasta raiz do repositório, execute:
+```bash
+py start_app.py
+```
+O script cria backup automático do banco SQLite em `data/backups/`, aplica migrações pendentes, sobe a API FastAPI servindo a interface React compilada (`http://127.0.0.1:8765`) e abre o navegador.
+- Para desenvolvimento com recarga automática (*hot reload*) no Vite, use `py start_app.py --mode dev`.
+
+---
+
 ## Princípios e Transparência
 
 1. **Custo zero e 100% local:** nenhum serviço pago, nenhuma assinatura obrigatória e nenhum upload das suas músicas para servidores externos.
@@ -135,7 +157,10 @@ projeto-musica-slowed/
 ├── apps/
 │   ├── extension/             # [V1/V2] Extensão Chrome/Edge/Firefox MV3 + Aba Arquivo Local
 │   ├── android/               # [V2] App Android APK em Kotlin (Arquivo Local + WebView YouTube)
-│   └── studio/                # [V3 em andamento] Estúdio Web Local (Backend FastAPI + SQLite/Alembic)
+│   └── studio/
+│       ├── backend/           # [V3] API FastAPI + SQLite/Alembic + Motor DSP Python
+│       └── frontend/          # [V3] Interface React + Tailwind (Estúdio, Lote e Presets JSON)
+├── start_app.py               # [V3] Lançador local (backup SQLite + migrações + servidor)
 └── data/                      # Dados e cache locais (ignorado no Git)
 ```
 

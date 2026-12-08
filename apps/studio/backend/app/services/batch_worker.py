@@ -34,11 +34,13 @@ class BatchJobWorker:
         presets_schema_dir: Path | None = None,
         ffmpeg_path: str | None = None,
         ffprobe_path: str | None = None,
+        outputs_dir: Path | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._presets_schema_dir = presets_schema_dir
         self._ffmpeg_path = ffmpeg_path
         self._ffprobe_path = ffprobe_path
+        self._outputs_dir = outputs_dir
         self._loop: asyncio.AbstractEventLoop | None = None
         self._queue: asyncio.Queue[BatchTask | None] | None = None
         self._worker_task: asyncio.Task[None] | None = None
@@ -146,7 +148,9 @@ class BatchJobWorker:
                     job.preset_id,
                     output_format,
                 )
-                output_file = source_path.parent / filename
+                target_dir = self._outputs_dir or source_path.parent
+                target_dir.mkdir(parents=True, exist_ok=True)
+                output_file = target_dir / filename
 
             job.status = "running"
             job.progress = max(job.progress, 5)

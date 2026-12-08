@@ -1,0 +1,394 @@
+import { getPresetById } from '@slowcore/audio-presets';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/App.js';
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('SlowCore Studio Frontend (V3)', () => {
+  const sampleTrack = {
+    id: 'track-1',
+    title: 'Midnight Drive',
+    artist: 'SlowCore Lab',
+    album: 'Night Sessions',
+    hasCoverArt: true,
+    originalFilename: 'midnight-drive.mp3',
+    sourcePath: 'data/uploads/midnight-drive.mp3',
+    durationSeconds: 185,
+    sampleRate: 44100,
+    channels: 2,
+    detectedBpm: 120,
+    createdAt: '2026-12-07T20:00:00.000Z',
+    updatedAt: '2026-12-07T20:00:00.000Z',
+  };
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    if (!URL.createObjectURL) {
+      Object.defineProperty(URL, 'createObjectURL', {
+        writable: true,
+        value: vi.fn(() => 'blob:mock-url'),
+      });
+    } else {
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+    }
+    if (!URL.revokeObjectURL) {
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        writable: true,
+        value: vi.fn(),
+      });
+    } else {
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    }
+
+    fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const method = (init?.method ?? 'GET').toUpperCase();
+
+      if (url === '/api/health') {
+        return jsonResponse({
+          status: 'ok',
+          version: '0.3.0-dev',
+          databaseReady: true,
+          officialPresetsCount: 13,
+        });
+      }
+      if (url === '/api/dsp/capabilities') {
+        return jsonResponse({
+          ffmpegAvailable: true,
+          ffprobeAvailable: true,
+          rubberbandAvailable: true,
+          supportedFormats: ['wav', 'flac', 'mp3'],
+          targetLufsDefault: -14.0,
+        });
+      }
+      if (url === '/api/tracks' && method === 'GET') {
+        return jsonResponse([sampleTrack]);
+      }
+      if (url.startsWith('/api/tracks/track-1/waveform')) {
+        return jsonResponse({
+          trackId: 'track-1',
+          durationSeconds: 185,
+          sampleRate: 44100,
+          channels: 2,
+          bars: Array.from({ length: 48 }, (_, idx) => ((idx % 5) + 1) * 0.2),
+        });
+      }
+      if (url === '/api/presets/custom' && method === 'GET') {
+        return jsonResponse([
+          {
+            id: 'preset-salvo-1',
+            name: 'Slowed Favorito',
+            createdAt: '2026-12-07T20:10:00.000Z',
+            settings: getPresetById('slowed-reverb').settings,
+          },
+        ]);
+      }
+      if (url === '/api/presets/custom' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { name: string; settings: unknown };
+        return jsonResponse(
+          {
+            id: 'preset-novo',
+            name: body.name,
+            createdAt: '2026-12-07T21:00:00.000Z',
+            settings: body.settings,
+          },
+          201,
+        );
+      }
+      if (url === '/api/presets/import' && method === 'POST') {
+        return jsonResponse({
+          importedCount: 1,
+          createdCount: 1,
+          updatedCount: 0,
+          presets: [],
+        });
+      }
+      if (url === '/api/presets/export' && method === 'GET') {
+        return jsonResponse({
+          schemaVersion: 1,
+          app: 'slowcore-studio',
+          exportedAt: '2026-12-07T21:05:00.000Z',
+          presets: [
+            {
+              id: 'preset-salvo-1',
+              name: 'Slowed Favorito',
+              createdAt: '2026-12-07T20:10:00.000Z',
+              settings: getPresetById('slowed-reverb').settings,
+            },
+          ],
+        });
+      }
+      if (url === '/api/jobs' && method === 'GET') {
+        return jsonResponse([]);
+      }
+      if (url === '/api/jobs' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as {
+          trackId: string;
+          mode: string;
+          presetId: string;
+          settings: unknown;
+          outputFormat: string;
+        };
+        return jsonResponse(
+          {
+            id: 'job-1',
+            trackId: body.trackId,
+            batchId: null,
+            status: 'pending',
+            mode: body.mode,
+            presetId: body.presetId,
+            settings: body.settings,
+            outputFormat: body.outputFormat,
+            outputPath: 'data/outputs/midnight-drive__slowed-reverb.mp3',
+            progress: 0,
+            errorMessage: null,
+            createdAt: '2026-12-07T21:00:00.000Z',
+            updatedAt: '2026-12-07T21:00:00.000Z',
+          },
+          201,
+        );
+      }
+      if (url === '/api/jobs/job-1/run' && method === 'POST') {
+        return jsonResponse(
+          {
+            id: 'job-1',
+            trackId: 'track-1',
+            batchId: null,
+            status: 'completed',
+            mode: 'auto',
+            presetId: 'slowed-reverb',
+            settings: getPresetById('slowed-reverb').settings,
+            outputFormat: 'mp3',
+            outputPath: 'data/outputs/midnight-drive__slowed-reverb.mp3',
+            progress: 100,
+            errorMessage: null,
+            createdAt: '2026-12-07T21:00:00.000Z',
+            updatedAt: '2026-12-07T21:00:02.000Z',
+          },
+          202,
+        );
+      }
+      if (url === '/api/dsp/auto-settings' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as {
+          presetId: string;
+          detectedBpm: number | null;
+        };
+        return jsonResponse({
+          detectedBpm: body.detectedBpm,
+          targetBpm: body.detectedBpm ? Math.round(body.detectedBpm * 0.85) : 84,
+          recommendedSpeed: 0.84,
+          clamped: false,
+          explanation: `Calibração automática testada para ${body.presetId} (${body.detectedBpm ?? 'auto'} BPM).`,
+          settings: { ...getPresetById('slowed-reverb').settings, speed: 0.84 },
+        });
+      }
+      if (url === '/api/batch/scan' && method === 'POST') {
+        return jsonResponse({
+          sourceDir: 'D:\\Musicas',
+          recursive: false,
+          totalFiles: 1,
+          files: [
+            {
+              filename: 'midnight-drive.mp3',
+              sourcePath: 'D:\\Musicas\\midnight-drive.mp3',
+              extension: '.mp3',
+              durationSeconds: 185,
+              sampleRate: 44100,
+              channels: 2,
+              metadata: {
+                title: 'Midnight Drive',
+                artist: 'SlowCore Lab',
+                album: 'Night Sessions',
+                albumArtist: null,
+                date: '2026',
+                genre: 'Synthwave',
+                trackNumber: '1',
+                comment: null,
+                hasCoverArt: true,
+                coverMimeType: 'image/jpeg',
+              },
+            },
+          ],
+        });
+      }
+      if (url === '/api/batch/jobs' && method === 'POST') {
+        return jsonResponse(
+          {
+            batchId: 'batch-1',
+            sourceDir: 'D:\\Musicas',
+            outputDir: 'D:\\Saida',
+            total: 1,
+            pending: 0,
+            running: 1,
+            completed: 0,
+            failed: 0,
+            cancelled: 0,
+            overallProgress: 25,
+            isDone: false,
+            jobs: [
+              {
+                id: 'job-batch-1',
+                trackId: 'track-1',
+                batchId: 'batch-1',
+                status: 'running',
+                mode: 'auto',
+                presetId: 'slowed-reverb',
+                settings: getPresetById('slowed-reverb').settings,
+                outputFormat: 'mp3',
+                outputPath: 'D:\\Saida\\midnight-drive__slowed-reverb.mp3',
+                progress: 25,
+                errorMessage: null,
+                createdAt: '2026-12-07T21:00:00.000Z',
+                updatedAt: '2026-12-07T21:00:01.000Z',
+              },
+            ],
+          },
+          202,
+        );
+      }
+      if (url === '/api/batch/batch-1/cancel' && method === 'POST') {
+        return jsonResponse({
+          batchId: 'batch-1',
+          total: 1,
+          pending: 0,
+          running: 0,
+          completed: 0,
+          failed: 0,
+          cancelled: 1,
+          overallProgress: 100,
+          isDone: true,
+          jobs: [],
+        });
+      }
+      if (url === '/api/batch/batch-1' && method === 'GET') {
+        return jsonResponse({
+          batchId: 'batch-1',
+          total: 1,
+          pending: 0,
+          running: 0,
+          completed: 1,
+          failed: 0,
+          cancelled: 0,
+          overallProgress: 100,
+          isDone: true,
+          jobs: [],
+        });
+      }
+      return jsonResponse({ detail: `Rota não mapeada no mock: ${url}` }, 404);
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  it('carrega biblioteca, ajusta BPM ÷2/×2, navega waveform por teclado e dispara exportação', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/API conectada/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Midnight Drive').length).toBeGreaterThan(0);
+    });
+
+    expect(screen.getByText('~120 BPM')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '÷2' }));
+    await waitFor(() => {
+      expect(screen.getByText('~60 BPM')).toBeInTheDocument();
+    });
+
+    const slider = screen.getByRole('slider', { name: /Posição da reprodução na forma de onda/i });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: /Acelerados/i }));
+    expect(screen.getByRole('button', { name: /^Nightcore/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Ajuste fino \(Manual\)/i }));
+    expect(screen.getByLabelText('Velocidade')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Processar e salvar faixa/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: /Baixar arquivo pronto/i })).toBeInTheDocument();
+    });
+  });
+
+  it('permite escanear pasta, iniciar lote e cancelar na aba Fila em Lote', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText(/API conectada/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /Fila em Lote/i }));
+    await user.type(screen.getByLabelText(/Pasta com as músicas originais/i), 'D:\\Musicas');
+    await user.type(screen.getByLabelText(/Pasta para salvar as versões prontas/i), 'D:\\Saida');
+
+    await user.click(screen.getByRole('button', { name: /Escanear pasta/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Prévia da pasta: 1 arquivo/i)).toBeInTheDocument();
+      expect(screen.getByText(/Com capa/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Iniciar lote/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Monitor do Lote Atual/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Cancelar lote/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Finalizado/i)).toBeInTheDocument();
+    });
+  });
+
+  it('salva, importa e exporta presets JSON na aba Presets (JSON)', async () => {
+    const user = userEvent.setup();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByText(/API conectada/i)).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: /Presets \(JSON\)/i }));
+    expect(screen.getByText('Slowed Favorito')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nome do preset personalizado/i), 'Dream Noturno');
+    await user.click(screen.getByRole('button', { name: /Salvar ajuste atual/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Dream Noturno')).toBeInTheDocument();
+    });
+
+    const validJson = JSON.stringify({
+      schemaVersion: 1,
+      app: 'slowcore-studio',
+      exportedAt: '2026-12-07T20:00:00.000Z',
+      presets: [
+        {
+          id: 'importado-1',
+          name: 'Slowed Extensão',
+          createdAt: '2026-12-07T20:00:00.000Z',
+          settings: getPresetById('slowed-reverb').settings,
+        },
+      ],
+    });
+    fireEvent.change(screen.getByLabelText(/Ou cole aqui o conteúdo/i), {
+      target: { value: validJson },
+    });
+    await user.click(screen.getByRole('button', { name: /Importar JSON colado/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Importação concluída/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Exportar presets \(\.JSON\)/i }));
+    await waitFor(() => {
+      expect(clickSpy).toHaveBeenCalled();
+      expect(screen.getByText(/Exportado slowcore-presets\.json/i)).toBeInTheDocument();
+    });
+  });
+});

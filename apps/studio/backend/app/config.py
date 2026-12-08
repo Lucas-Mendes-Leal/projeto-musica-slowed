@@ -5,6 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_DATABASE_PATH = REPO_ROOT / "data" / "studio.sqlite"
 DEFAULT_PRESETS_SCHEMA_DIR = REPO_ROOT / "packages" / "audio-presets" / "schema"
+DEFAULT_UPLOADS_DIR = REPO_ROOT / "data" / "uploads"
+DEFAULT_OUTPUTS_DIR = REPO_ROOT / "data" / "outputs"
+DEFAULT_FRONTEND_DIST_DIR = REPO_ROOT / "apps" / "studio" / "frontend" / "dist"
 
 
 def default_sqlite_url() -> str:
@@ -29,11 +32,16 @@ class Settings(BaseSettings):
 
     database_url: str = default_sqlite_url()
     presets_schema_dir: Path = DEFAULT_PRESETS_SCHEMA_DIR
+    uploads_dir: Path = DEFAULT_UPLOADS_DIR
+    outputs_dir: Path = DEFAULT_OUTPUTS_DIR
+    frontend_dist_dir: Path = DEFAULT_FRONTEND_DIST_DIR
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:4173",
         "http://127.0.0.1:4173",
+        "http://localhost:8765",
+        "http://127.0.0.1:8765",
     ]
     app_version: str = "0.3.0-dev"
     ffmpeg_path: str | None = None

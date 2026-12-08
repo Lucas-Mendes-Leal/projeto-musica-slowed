@@ -1,0 +1,167 @@
+import type {
+  AudioSettings,
+  AutoBpmRecommendation,
+  CustomPreset,
+  PresetExportEnvelope,
+  PresetId,
+} from '@slowcore/audio-presets';
+import type {
+  BatchCreateResponse,
+  BatchScanResponse,
+  BatchStatusResponse,
+  DspCapabilities,
+  HealthResponse,
+  JobItem,
+  JobMode,
+  OutputFormat,
+  PresetImportResponse,
+  TrackItem,
+  TrackWaveform,
+} from '../types/studio.js';
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    let message = `Erro na requisição (${response.status})`;
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload.detail === 'string' && payload.detail.trim()) {
+        message = payload.detail;
+      }
+    } catch {
+      // Usa mensagem HTTP padrão caso o corpo não seja JSON.
+    }
+    throw new Error(message);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export const studioClient = {
+  getHealth: () => requestJson<HealthResponse>('/api/health'),
+
+  getCapabilities: () => requestJson<DspCapabilities>('/api/dsp/capabilities'),
+
+  listTracks: () => requestJson<TrackItem[]>('/api/tracks'),
+
+  uploadTrackFile: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return requestJson<TrackItem>('/api/tracks/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  deleteTrack: (trackId: string) =>
+    requestJson<void>(`/api/tracks/${encodeURIComponent(trackId)}`, {
+      method: 'DELETE',
+    }),
+
+  getTrackWaveform: (trackId: string, bars = 120) =>
+    requestJson<TrackWaveform>(
+      `/api/tracks/${encodeURIComponent(trackId)}/waveform?bars=${bars}`,
+    ),
+
+  getTrackAudioUrl: (trackId: string, download = false) =>
+    `/api/tracks/${encodeURIComponent(trackId)}/audio${download ? '?download=1' : ''}`,
+
+  previewAutoSettings: (presetId: PresetId, detectedBpm: number | null) =>
+    requestJson<AutoBpmRecommendation>('/api/dsp/auto-settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ presetId, detectedBpm }),
+    }),
+
+  listJobs: (filters?: { status?: string; trackId?: string; batchId?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.status) params.set('status', filters.status);
+    if (filters?.trackId) params.set('track_id', filters.trackId);
+    if (filters?.batchId) params.set('batch_id', filters.batchId);
+    const qs = params.toString();
+    return requestJson<JobItem[]>(`/api/jobs${qs ? `?${qs}` : ''}`);
+  },
+
+  createJob: (payload: {
+    trackId: string;
+    mode: JobMode;
+    presetId: PresetId;
+    settings: AudioSettings;
+    outputFormat: OutputFormat;
+  }) =>
+    requestJson<JobItem>('/api/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  runJob: (jobId: string) =>
+    requestJson<JobItem>(`/api/jobs/${encodeURIComponent(jobId)}/run`, {
+      method: 'POST',
+    }),
+
+  cancelJob: (jobId: string) =>
+    requestJson<JobItem>(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, {
+      method: 'POST',
+    }),
+
+  getJobAudioUrl: (jobId: string, download = false) =>
+    `/api/jobs/${encodeURIComponent(jobId)}/audio${download ? '?download=1' : ''}`,
+
+  listCustomPresets: () => requestJson<CustomPreset[]>('/api/presets/custom'),
+
+  createCustomPreset: (payload: { name: string; settings: AudioSettings; id?: string }) =>
+    requestJson<CustomPreset>('/api/presets/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCustomPreset: (presetId: string) =>
+    requestJson<void>(`/api/presets/custom/${encodeURIComponent(presetId)}`, {
+      method: 'DELETE',
+    }),
+
+  importPresetsEnvelope: (envelope: PresetExportEnvelope) =>
+    requestJson<PresetImportResponse>('/api/presets/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(envelope),
+    }),
+
+  exportPresetsEnvelope: () => requestJson<PresetExportEnvelope>('/api/presets/export'),
+
+  scanBatchFolder: (sourceDir: string, recursive: boolean) =>
+    requestJson<BatchScanResponse>('/api/batch/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sourceDir, recursive }),
+    }),
+
+  createBatchJobs: (payload: {
+    sourceDir: string;
+    outputDir: string;
+    recursive: boolean;
+    mode: JobMode;
+    settings: AudioSettings;
+    outputFormat: OutputFormat;
+    preserveMetadata: boolean;
+    targetLufs?: number;
+    startImmediately?: boolean;
+  }) =>
+    requestJson<BatchCreateResponse>('/api/batch/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  getBatchStatus: (batchId: string) =>
+    requestJson<BatchStatusResponse>(`/api/batch/${encodeURIComponent(batchId)}`),
+
+  cancelBatch: (batchId: string) =>
+    requestJson<BatchStatusResponse>(`/api/batch/${encodeURIComponent(batchId)}/cancel`, {
+      method: 'POST',
+    }),
+};

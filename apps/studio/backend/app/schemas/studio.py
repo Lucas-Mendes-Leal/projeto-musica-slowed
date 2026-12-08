@@ -196,3 +196,13 @@ class JobRead(UtcFormattedModel):
     @field_serializer("created_at", "updated_at")
     def _serialize_timestamps(self, value: datetime) -> str:
         return format_iso_utc(ensure_utc_datetime(value))
+
+
+class TrackWaveformResponse(UtcFormattedModel):
+    """Forma de onda resumida em barras normalizadas [0, 1] para o player visual."""
+
+    track_id: str = Field(alias="trackId")
+    duration_seconds: float = Field(alias="durationSeconds")
+    sample_rate: int = Field(alias="sampleRate")
+    channels: int
+    bars: list[float]

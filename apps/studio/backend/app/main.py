@@ -3,6 +3,8 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.db import create_engine_for_url, create_session_factory
@@ -26,6 +28,7 @@ def create_app(
         presets_schema_dir=resolved_schema_dir,
         ffmpeg_path=settings.ffmpeg_path,
         ffprobe_path=settings.ffprobe_path,
+        outputs_dir=settings.outputs_dir,
     )
 
     @asynccontextmanager
@@ -51,6 +54,9 @@ def create_app(
     application.state.ffmpeg_path = settings.ffmpeg_path
     application.state.ffprobe_path = settings.ffprobe_path
     application.state.default_target_lufs = settings.default_target_lufs
+    application.state.uploads_dir = settings.uploads_dir
+    application.state.outputs_dir = settings.outputs_dir
+    application.state.frontend_dist_dir = settings.frontend_dist_dir
 
     application.add_middleware(
         CORSMiddleware,
@@ -66,6 +72,17 @@ def create_app(
     application.include_router(jobs.router)
     application.include_router(dsp.router)
     application.include_router(batch.router)
+
+    frontend_index = settings.frontend_dist_dir / "index.html"
+    if frontend_index.is_file():
+        assets_dir = settings.frontend_dist_dir / "assets"
+        if assets_dir.is_dir():
+            application.mount("/assets", StaticFiles(directory=assets_dir), name="studio-assets")
+
+        @application.get("/", include_in_schema=False)
+        def serve_studio_index() -> FileResponse:
+            return FileResponse(frontend_index)
+
     return application
 
 

@@ -106,8 +106,8 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Preservar metadados ID3/FLAC (título, artista, álbum, capa) e exportar para WAV, FLAC ou MP3 320 kbps.
 
 ### Etapa 3.4 — Frontend do Estúdio (`apps/studio/frontend`) e `start_app.py`
-- [ ] Construir interface React + Tailwind (biblioteca local, *waveform* avançada, import/export de presets JSON da Extensão, monitor da fila em lote).
-- [ ] Criar script `start_app.py` para subir backend + frontend com um clique no Windows (padrão `projeto-gestao-curriculo`).
+- [x] Construir interface React + Tailwind (biblioteca local, *waveform* avançada, import/export de presets JSON da Extensão, monitor da fila em lote).
+- [x] Criar script `start_app.py` para subir backend + frontend com um clique no Windows (padrão `projeto-gestao-curriculo`).
 
 ### Etapa 3.5 — Exportador de Vídeo MP4 (1080p) para YouTube
 - [ ] Implementar gerador de vídeo local via `FFmpeg`: capa/imagem ou GIF em loop + fundo desfocado + título automático + onda sonora animada reagindo à música.
