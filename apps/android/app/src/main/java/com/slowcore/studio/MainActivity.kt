@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,6 +36,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var activeTab: Int = R.id.nav_local
     private var loadedYoutubeHost: String? = null
+    private var suppressNavSelection = false
     private var notificationPermissionRequested = false
 
     private val injectScript: String by lazy {
@@ -77,6 +79,13 @@ class MainActivity : AppCompatActivity() {
         setupYouTubeWebView()
         setupBottomNavigation()
         setupBackNavigation()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -183,10 +192,86 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupBottomNavigation() {
         bottomNav.setOnItemSelectedListener { item ->
+            if (suppressNavSelection) {
+                activeTab = item.itemId
+                return@setOnItemSelectedListener true
+            }
             selectTab(item.itemId)
             true
         }
         selectTab(R.id.nav_local)
+    }
+
+    private fun openWebUrl(tabId: Int, hostMarker: String, url: String) {
+        activeTab = tabId
+        loadedYoutubeHost = hostMarker
+        localWebView.visibility = View.GONE
+        youtubeWebView.visibility = View.VISIBLE
+        if (bottomNav.selectedItemId != tabId) {
+            suppressNavSelection = true
+            try {
+                bottomNav.selectedItemId = tabId
+            } finally {
+                suppressNavSelection = false
+            }
+        }
+        youtubeWebView.loadUrl(url)
+    }
+
+    private fun handleIncomingIntent(incomingIntent: Intent?) {
+        if (incomingIntent?.action != Intent.ACTION_SEND) {
+            return
+        }
+        val mimeType = incomingIntent.type?.lowercase() ?: return
+        if (!mimeType.startsWith("text/")) {
+            return
+        }
+
+        val sharedText = incomingIntent.getStringExtra(Intent.EXTRA_TEXT)
+            ?: incomingIntent.getStringExtra(Intent.EXTRA_SUBJECT)
+        incomingIntent.action = null
+
+        when (val target = SharedUrlParser.parse(sharedText)) {
+            is SharedTarget.YouTubeMobile -> {
+                openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+            }
+            is SharedTarget.YouTubeMusic -> {
+                openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+            }
+            is SharedTarget.WebPlayer -> {
+                Toast.makeText(
+                    this,
+                    getString(R.string.share_opening_web),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                openWebUrl(R.id.nav_youtube, target.platformHint, target.url)
+            }
+            is SharedTarget.DrmRestricted -> {
+                showDrmShareNotice(target.serviceName)
+            }
+            SharedTarget.Invalid -> {
+                Toast.makeText(
+                    this,
+                    getString(R.string.share_invalid_url),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    private fun showDrmShareNotice(serviceName: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.share_drm_title, serviceName))
+            .setMessage(getString(R.string.share_drm_message))
+            .setPositiveButton(R.string.share_drm_action_local) { _, _ ->
+                if (bottomNav.selectedItemId != R.id.nav_local) {
+                    bottomNav.selectedItemId = R.id.nav_local
+                } else {
+                    selectTab(R.id.nav_local)
+                }
+            }
+            .setNegativeButton(R.string.share_drm_action_close, null)
+            .show()
     }
 
     private fun selectTab(itemId: Int) {

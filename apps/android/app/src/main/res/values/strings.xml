@@ -6,4 +6,10 @@
     <string name="tab_ytmusic">YT Music</string>
     <string name="notif_channel_name">Reprodução em segundo plano</string>
     <string name="notif_stop">Parar</string>
+    <string name="share_invalid_url">Nenhum link de áudio ou vídeo válido encontrado no texto compartilhado.</string>
+    <string name="share_opening_web">Abrindo link no SlowCore Studio...</string>
+    <string name="share_drm_title">%1$s protegido por DRM</string>
+    <string name="share_drm_message">Serviços com DRM bloqueiam controle de velocidade por fora sem quebrar a proteção.\n\n• Para Slowed + Reverb ou Nightcore reais, use a aba Arquivo Local ou compartilhe links do YouTube, YouTube Music, SoundCloud ou Bandcamp.</string>
+    <string name="share_drm_action_local">Ir para Arquivo Local</string>
+    <string name="share_drm_action_close">Entendi</string>
 </resources>
