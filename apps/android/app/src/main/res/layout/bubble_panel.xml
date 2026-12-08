@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card expandido da Bolha: 288dp, cantos 16dp, alvos >= 48dp (docs/design.md 6.3) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/panelRoot"
+    android:layout_width="288dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bubble_panel"
+    android:fadeScrollbars="false"
+    android:scrollbarStyle="outsideOverlay">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Cabeçalho -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/panelTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/bubble_title"
+                android:textColor="@color/studio_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bubble_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="88dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/bubble_state_on"
+                android:textColor="@color/studio_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/detectionText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/studio_emerald"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="@color/studio_border" />
+
+        <!-- Chips rápidos (preenchidos em 2 colunas pelo serviço) -->
+        <LinearLayout
+            android:id="@+id/chipGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="@color/studio_border" />
+
+        <!-- Sliders diretos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/labelEcho"
+                android:layout_width="84dp"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/sliderEcho"
+                android:text="@string/bubble_echo_label"
+                android:textColor="@color/studio_muted"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/sliderEcho"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/bubble_echo_label"
+                android:max="80"
+                android:progressTint="@color/studio_violet"
+                android:thumbTint="@color/studio_violet" />
+
+            <TextView
+                android:id="@+id/valueEcho"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:importantForAccessibility="no"
+                android:textColor="@color/studio_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/labelBass"
+                android:layout_width="84dp"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/sliderBass"
+                android:text="@string/bubble_bass_label"
+                android:textColor="@color/studio_muted"
+                android:textSize="12sp" />
+
+            <SeekBar
+                android:id="@+id/sliderBass"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/bubble_bass_label"
+                android:max="32"
+                android:progressTint="@color/studio_violet"
+                android:thumbTint="@color/studio_violet" />
+
+            <TextView
+                android:id="@+id/valueBass"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:importantForAccessibility="no"
+                android:textColor="@color/studio_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="@color/studio_border" />
+
+        <!-- Aviso honesto sobre velocidade -->
+        <TextView
+            android:id="@+id/speedNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:textColor="@color/studio_amber"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/bubble_info"
+            android:textColor="@color/studio_muted"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnOpenApp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_bubble_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingHorizontal="12dp"
+            android:text="@string/bubble_open_app"
+            android:textColor="@color/studio_violet_light"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnMinimize"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bubble_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:text="@string/bubble_minimize"
+                android:textColor="@color/studio_text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnClose"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bubble_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="48dp"
+                android:text="@string/bubble_close"
+                android:textColor="@color/studio_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

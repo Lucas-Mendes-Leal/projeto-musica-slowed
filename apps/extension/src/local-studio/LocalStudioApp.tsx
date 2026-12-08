@@ -46,6 +46,7 @@ import {
   type LocalPlayerState,
   type LocalStudioAudioAdapter,
 } from './localPlayer';
+import { FloatingBubbleCard } from './components/FloatingBubbleCard';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
 import { PresetJsonTools } from './components/PresetJsonTools';
 import { WaveformView } from './components/WaveformView';
@@ -955,6 +956,8 @@ export function LocalStudioApp({
             />
           </div>
         </div>
+        {/* Bolha Flutuante (só no APK Android) — no fim para não interromper o fluxo principal */}
+        <FloatingBubbleCard />
       </main>
 
       <footer className="mt-8 border-t border-studio-border bg-studio-card/60">

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bolha recolhida: círculo de 52dp (docs/design.md 6.3) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/bubbleRoot"
+    android:layout_width="52dp"
+    android:layout_height="52dp"
+    android:background="@drawable/bg_bubble_on"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:text="@string/bubble_logo"
+        android:textColor="@color/studio_text"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/bubbleState"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:importantForAccessibility="no"
+        android:includeFontPadding="false"
+        android:text="@string/bubble_on_short"
+        android:textColor="@color/studio_violet_light"
+        android:textSize="9sp"
+        android:textStyle="bold"
+        tools:ignore="SmallSp" />
+</LinearLayout>

@@ -8,4 +8,9 @@
     <color name="studio_cyan">#06B6D4</color>
     <color name="studio_text">#F3F4F6</color>
     <color name="studio_muted">#9CA3AF</color>
+    <color name="studio_amber">#F59E0B</color>
+    <color name="studio_emerald">#10B981</color>
+    <!-- studio_bg com ~92% de opacidade (corpo recolhido da Bolha) -->
+    <color name="studio_bubble_bg">#EB0E1016</color>
+    <color name="studio_violet_soft">#338B5CF6</color>
 </resources>

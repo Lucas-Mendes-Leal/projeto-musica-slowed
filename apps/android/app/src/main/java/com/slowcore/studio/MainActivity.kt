@@ -3,12 +3,15 @@ package com.slowcore.studio
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -23,6 +26,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,7 +35,10 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.slowcore.studio.bubble.BubblePrefs
+import com.slowcore.studio.bubble.FloatingBubbleService
 
 class MainActivity : AppCompatActivity() {
 
@@ -87,6 +94,14 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { _ -> }
 
+    private var awaitingOverlayPermission = false
+
+    private val overlayPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { _ ->
+        onOverlayPermissionResult()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -114,6 +129,13 @@ class MainActivity : AppCompatActivity() {
         setupBottomNavigation()
         setupBackNavigation()
         handleIncomingIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A tela de Configurações pode devolver o resultado antes de o usuário
+        // voltar (outra tarefa): a conferência de verdade acontece aqui.
+        onOverlayPermissionResult()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -327,6 +349,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncomingIntent(incomingIntent: Intent?) {
+        if (incomingIntent?.getStringExtra(EXTRA_OPEN_TAB) == TAB_LOCAL) {
+            // Vindo da Bolha: "Abrir SlowCore p/ Slowed real"
+            incomingIntent.removeExtra(EXTRA_OPEN_TAB)
+            showLocalTab()
+            return
+        }
         if (incomingIntent?.action != Intent.ACTION_SEND) {
             return
         }
@@ -371,15 +399,132 @@ class MainActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.share_drm_title, serviceName))
             .setMessage(getString(R.string.share_drm_message))
-            .setPositiveButton(R.string.share_drm_action_local) { _, _ ->
-                if (bottomNav.selectedItemId != R.id.nav_local) {
-                    bottomNav.selectedItemId = R.id.nav_local
-                } else {
-                    selectTab(R.id.nav_local)
-                }
-            }
+            .setPositiveButton(R.string.share_drm_action_local) { _, _ -> showLocalTab() }
+            .setNeutralButton(R.string.share_drm_action_bubble) { _, _ -> requestFloatingBubble() }
             .setNegativeButton(R.string.share_drm_action_close, null)
             .show()
+    }
+
+    private fun showLocalTab() {
+        if (bottomNav.selectedItemId != R.id.nav_local) {
+            bottomNav.selectedItemId = R.id.nav_local
+        } else {
+            selectTab(R.id.nav_local)
+        }
+    }
+
+    // ---------- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.4) ----------
+
+    /** "Mostrar Bolha Flutuante": a permissão só é pedida aqui, nunca ao abrir o app. */
+    private fun requestFloatingBubble() {
+        if (FloatingBubbleService.canShow(this)) {
+            startFloatingBubble()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.bubble_setup_title)
+            .setMessage(R.string.bubble_setup_message)
+            .setPositiveButton(R.string.bubble_setup_allow) { _, _ -> openOverlayPermissionScreen() }
+            .setNeutralButton(R.string.bubble_setup_advanced) { _, _ -> showFloatingBubbleOptions() }
+            .setNegativeButton(R.string.bubble_setup_later, null)
+            .show()
+    }
+
+    private fun openOverlayPermissionScreen() {
+        awaitingOverlayPermission = true
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName"),
+        )
+        try {
+            overlayPermissionLauncher.launch(intent)
+        } catch (error: RuntimeException) {
+            awaitingOverlayPermission = false
+            Toast.makeText(this, R.string.bubble_permission_denied, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun onOverlayPermissionResult() {
+        if (!awaitingOverlayPermission) return
+        if (FloatingBubbleService.canShow(this)) {
+            awaitingOverlayPermission = false
+            startFloatingBubble()
+            return
+        }
+        // Alguns aparelhos demoram um instante para refletir a permissão nova
+        localWebView.removeCallbacks(overlayRecheck)
+        localWebView.postDelayed(overlayRecheck, OVERLAY_RECHECK_DELAY_MS)
+    }
+
+    private val overlayRecheck = Runnable {
+        if (!awaitingOverlayPermission || isFinishing) return@Runnable
+        if (!hasWindowFocus()) return@Runnable // ainda nas Configurações: espera o próximo onResume
+        awaitingOverlayPermission = false
+        if (FloatingBubbleService.canShow(this)) {
+            startFloatingBubble()
+        } else {
+            Toast.makeText(this, R.string.bubble_permission_denied, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun startFloatingBubble() {
+        ensureNotificationPermissionOnce()
+        if (FloatingBubbleService.start(this)) {
+            Toast.makeText(this, R.string.bubble_started, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Camada 2 (mix global) e Camada 3 (DUMP via ADB/Shizuku), sempre opcionais. */
+    private fun showFloatingBubbleOptions() {
+        val prefs = BubblePrefs(this)
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val dumpGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.DUMP) ==
+            PackageManager.PERMISSION_GRANTED
+        val command = "adb shell pm grant $packageName android.permission.DUMP"
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+        }
+        val globalMix = MaterialCheckBox(this).apply {
+            setText(R.string.bubble_advanced_global_mix)
+            isChecked = prefs.globalMixFallback
+            minHeight = (48 * resources.displayMetrics.density).toInt()
+        }
+        content.addView(globalMix)
+        content.addView(
+            TextView(this).apply {
+                setText(if (dumpGranted) R.string.bubble_advanced_dump_on else R.string.bubble_advanced_dump_off)
+                setPadding(0, padding / 2, 0, padding / 4)
+            },
+        )
+        if (!dumpGranted) {
+            content.addView(
+                TextView(this).apply {
+                    text = command
+                    setTextIsSelectable(true)
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    textSize = 12f
+                },
+            )
+        }
+
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.bubble_advanced_title)
+            .setView(content)
+            .setPositiveButton(R.string.bubble_advanced_done) { _, _ ->
+                prefs.globalMixFallback = globalMix.isChecked
+                FloatingBubbleService.refreshOptions(this)
+            }
+        if (!dumpGranted) {
+            builder.setNeutralButton(R.string.bubble_advanced_copy) { _, _ ->
+                prefs.globalMixFallback = globalMix.isChecked
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText("SlowCore ADB", command))
+                Toast.makeText(this, R.string.bubble_advanced_copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+        builder.show()
     }
 
     private fun selectTab(itemId: Int) {
@@ -548,6 +693,25 @@ class MainActivity : AppCompatActivity() {
             return SharedPresetStore.save(this@MainActivity, json)
         }
 
+        /** Card "Bolha sobre outros apps" da aba Arquivo Local. */
+        @JavascriptInterface
+        fun openFloatingBubble(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            runOnUiThread { requestFloatingBubble() }
+            return true
+        }
+
+        @JavascriptInterface
+        fun openFloatingBubbleOptions(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            runOnUiThread { showFloatingBubbleOptions() }
+            return true
+        }
+
+        @JavascriptInterface
+        fun isFloatingBubbleRunning(): Boolean =
+            source == SOURCE_LOCAL && FloatingBubbleService.isRunning
+
         @JavascriptInterface
         fun switchTab(tab: String) {
             runOnUiThread {
@@ -567,6 +731,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Aba a abrir quando o app é aberto pela Bolha. */
+        const val EXTRA_OPEN_TAB = "com.slowcore.studio.OPEN_TAB"
+        const val TAB_LOCAL = "local"
+        private const val OVERLAY_RECHECK_DELAY_MS = 800L
+
         private const val LOCAL_STUDIO_URL =
             "https://appassets.androidplatform.net/assets/local-studio/index.html"
         private const val YOUTUBE_MOBILE_HOST = "m.youtube.com"

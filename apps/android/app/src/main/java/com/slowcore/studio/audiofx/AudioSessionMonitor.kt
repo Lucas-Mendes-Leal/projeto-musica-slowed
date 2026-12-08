@@ -34,6 +34,7 @@ class AudioSessionMonitor(
     private var registered = false
 
     /** Camada 2: liga/desliga o uso do mix global quando nenhum player se anunciar. */
+    @Volatile
     var globalMixFallback: Boolean = false
         set(value) {
             field = value
@@ -44,12 +45,14 @@ class AudioSessionMonitor(
         override fun onReceive(ctx: Context, intent: Intent) {
             val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, AudioEffect.ERROR_BAD_VALUE)
             val packageName = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME)
-            val changed = when (intent.action) {
-                AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION ->
-                    registry.onOpen(sessionId, packageName)
-                AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION ->
-                    registry.onClose(sessionId)
-                else -> false
+            val changed = synchronized(registry) {
+                when (intent.action) {
+                    AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION ->
+                        registry.onOpen(sessionId, packageName)
+                    AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION ->
+                        registry.onClose(sessionId)
+                    else -> false
+                }
             }
             if (changed) notifyListener()
         }
@@ -71,12 +74,12 @@ class AudioSessionMonitor(
         if (!registered) return
         runCatching { context.unregisterReceiver(receiver) }
         registered = false
-        registry.clear()
+        synchronized(registry) { registry.clear() }
     }
 
-    fun currentTarget(): AudioSessionInfo? = registry.resolveTarget(globalMixFallback)
+    fun currentTarget(): AudioSessionInfo? = synchronized(registry) { registry.resolveTarget(globalMixFallback) }
 
-    fun activeSessions(): List<AudioSessionInfo> = registry.active()
+    fun activeSessions(): List<AudioSessionInfo> = synchronized(registry) { registry.active() }
 
     /** Camada 3 disponível? (o usuário concedeu DUMP via `adb shell pm grant`). */
     fun isAdvancedDetectionGranted(): Boolean =
@@ -99,7 +102,7 @@ class AudioSessionMonitor(
                     source = SessionSource.ADVANCED,
                 )
             }
-        registry.replaceAdvanced(found)
+        synchronized(registry) { registry.replaceAdvanced(found) }
         notifyListener()
         return found
     }
@@ -120,8 +123,12 @@ class AudioSessionMonitor(
         null
     }
 
+    /** Pode vir da thread principal (broadcast) ou da thread da Camada 3. */
     private fun notifyListener() {
-        listener.onSessionsChanged(registry.resolveTarget(globalMixFallback), registry.active())
+        val (target, all) = synchronized(registry) {
+            registry.resolveTarget(globalMixFallback) to registry.active()
+        }
+        listener.onSessionsChanged(target, all)
     }
 
     private companion object {

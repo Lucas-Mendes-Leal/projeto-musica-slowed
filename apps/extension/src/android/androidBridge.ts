@@ -16,6 +16,11 @@ export interface SlowCoreAndroidBridge {
   loadCustomPresetsJson?(): string;
   /** Grava a lista compartilhada. O app so aceita gravacao vinda do Arquivo Local. */
   saveCustomPresetsJson?(json: string): boolean;
+  /** Abre a Bolha Flutuante (pede a permissao de sobreposicao so neste momento). */
+  openFloatingBubble?(): boolean;
+  /** Opcoes avancadas da Bolha (mix global e deteccao via ADB/Shizuku). */
+  openFloatingBubbleOptions?(): boolean;
+  isFloatingBubbleRunning?(): boolean;
 }
 
 export interface AndroidBridgeGlobalScope {

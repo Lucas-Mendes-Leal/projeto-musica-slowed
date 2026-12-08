@@ -1,0 +1,703 @@
+package com.slowcore.studio.bubble
+
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import com.slowcore.studio.MainActivity
+import com.slowcore.studio.R
+import com.slowcore.studio.audiofx.AudioEffectEngine
+import com.slowcore.studio.audiofx.AudioSessionInfo
+import com.slowcore.studio.audiofx.AudioSessionMonitor
+import com.slowcore.studio.audiofx.PresetCatalog
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Bolha Flutuante estilo Auto Clicker (Etapa 5B.2): aplica Reverb, Graves e EQ
+ * no app de música aberto por cima, usando o motor AudioEffect nativo (5B.1).
+ * Só roda enquanto o usuário quiser: notificação fixa com "Fechar bolha".
+ */
+class FloatingBubbleService : Service() {
+
+    private lateinit var windowManager: WindowManager
+    private lateinit var prefs: BubblePrefs
+    private lateinit var state: BubbleEffectState
+    private lateinit var monitor: AudioSessionMonitor
+    private val engine = AudioEffectEngine()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var advancedPoller: ScheduledExecutorService? = null
+
+    private var bubbleView: View? = null
+    private var panelView: View? = null
+    private var bubbleParams: WindowManager.LayoutParams? = null
+    private var panelParams: WindowManager.LayoutParams? = null
+    private var snapAnimator: ValueAnimator? = null
+    private var target: AudioSessionInfo? = null
+    private var lastStatus: AudioEffectEngine.Status? = null
+    private var ready = false
+
+    private val themedContext: Context by lazy {
+        ContextThemeWrapper(this, R.style.Theme_SlowCoreStudio)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        // Android 14+: chamar startForeground logo, com o tipo declarado no manifesto
+        startInForeground()
+        if (!Settings.canDrawOverlays(this)) {
+            Log.w(TAG, "Sem permissão de sobreposição; encerrando a Bolha")
+            stopSelf()
+            return
+        }
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        prefs = BubblePrefs(this)
+        state = BubbleEffectState(PresetCatalog.load(this))
+        prefs.loadSnapshot()?.let { state.restore(it) }
+
+        monitor = AudioSessionMonitor(
+            this,
+            object : AudioSessionMonitor.Listener {
+                override fun onSessionsChanged(target: AudioSessionInfo?, all: List<AudioSessionInfo>) {
+                    mainHandler.post { onTargetChanged(target) }
+                }
+            },
+        )
+        monitor.globalMixFallback = prefs.globalMixFallback
+        ready = true
+        isRunning = true
+        monitor.start()
+        startAdvancedPollingIfGranted()
+        showBubble()
+        applyEffects()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!ready) return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_CLOSE -> stopSelf()
+            ACTION_EXPAND -> expand()
+            ACTION_REFRESH_OPTIONS -> {
+                monitor.globalMixFallback = prefs.globalMixFallback
+                startAdvancedPollingIfGranted()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        isRunning = false
+        if (ready) {
+            prefs.saveSnapshot(state.toSnapshot())
+            snapAnimator?.cancel()
+            removeView(panelView)
+            removeView(bubbleView)
+            panelView = null
+            bubbleView = null
+            advancedPoller?.shutdownNow()
+            advancedPoller = null
+            monitor.stop()
+        }
+        engine.release()
+        mainHandler.removeCallbacksAndMessages(null)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!ready) return
+        if (panelView != null) {
+            collapse()
+        } else {
+            bubbleParams?.let { snapBubble(it, animate = false) }
+        }
+    }
+
+    // ---------- Efeitos ----------
+
+    private fun onTargetChanged(newTarget: AudioSessionInfo?) {
+        if (!ready) return
+        if (newTarget == target) return
+        target = newTarget
+        applyEffects()
+    }
+
+    private fun applyEffects() {
+        val currentTarget = target
+        val plan = state.plan()
+        lastStatus = if (currentTarget == null || !plan.active) {
+            engine.release()
+            null
+        } else {
+            engine.apply(currentTarget.sessionId, plan)
+        }
+        refreshUi()
+        updateNotification()
+    }
+
+    private fun startAdvancedPollingIfGranted() {
+        if (advancedPoller != null || !monitor.isAdvancedDetectionGranted()) return
+        advancedPoller = Executors.newSingleThreadScheduledExecutor().also { executor ->
+            executor.scheduleWithFixedDelay(
+                { runCatching { monitor.refreshAdvanced() } },
+                0,
+                ADVANCED_POLL_SECONDS,
+                TimeUnit.SECONDS,
+            )
+        }
+    }
+
+    // ---------- Janelas ----------
+
+    private fun overlayType(): Int = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
+    /**
+     * Janelas sobrepostas são posicionadas a partir do canto da área livre
+     * (abaixo da barra de status), então x/y vão de 0 até a largura/altura dela.
+     */
+    private fun screenWidth(): Int = usableArea().width()
+
+    /** Área da tela sem barra de status, barra de navegação e recorte da câmera. */
+    private fun usableArea(): Rect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val metrics = windowManager.currentWindowMetrics
+            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            val bounds = metrics.bounds
+            return Rect(insets.left, insets.top, bounds.width() - insets.right, bounds.height() - insets.bottom)
+        }
+        val dm = resources.displayMetrics
+        return Rect(0, 0, dm.widthPixels, dm.heightPixels)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+    @SuppressLint("ClickableViewAccessibility", "InflateParams")
+    private fun showBubble() {
+        val view = LayoutInflater.from(themedContext).inflate(R.layout.bubble_collapsed, null)
+        val size = dp(BUBBLE_SIZE_DP)
+        val saved = prefs.loadPosition()
+        val params = WindowManager.LayoutParams(
+            size,
+            size,
+            overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = saved?.first ?: (screenWidth() - size - dp(EDGE_MARGIN_DP))
+            y = saved?.second ?: (usableArea().height() / 3)
+        }
+        view.setOnClickListener { expand() }
+        view.setOnTouchListener(BubbleDragListener(params))
+        if (!addView(view, params)) {
+            stopSelf()
+            return
+        }
+        bubbleView = view
+        bubbleParams = params
+        snapBubble(params, animate = false)
+        refreshUi()
+    }
+
+    private inner class BubbleDragListener(
+        private val params: WindowManager.LayoutParams,
+    ) : View.OnTouchListener {
+        private val touchSlop = ViewConfiguration.get(this@FloatingBubbleService).scaledTouchSlop
+        private var downRawX = 0f
+        private var downRawY = 0f
+        private var startX = 0
+        private var startY = 0
+        private var dragging = false
+
+        override fun onTouch(view: View, event: MotionEvent): Boolean {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    snapAnimator?.cancel()
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    dragging = false
+                    view.isPressed = true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragging = true
+                        view.isPressed = false
+                    }
+                    if (dragging) {
+                        params.x = startX + dx.roundToInt()
+                        params.y = startY + dy.roundToInt()
+                        updateLayout(view, params)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    view.isPressed = false
+                    if (dragging) snapBubble(params, animate = true) else view.performClick()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    view.isPressed = false
+                    if (dragging) snapBubble(params, animate = true)
+                }
+            }
+            return true
+        }
+    }
+
+    /** Encaixe magnético suave na borda mais próxima. */
+    private fun snapBubble(params: WindowManager.LayoutParams, animate: Boolean) {
+        val view = bubbleView ?: return
+        val margin = dp(EDGE_MARGIN_DP)
+        val targetX = BubbleSnap.snapX(params.x, params.width, screenWidth(), margin)
+        val area = usableArea()
+        params.y = BubbleSnap.clampY(params.y, params.height, 0, area.height(), margin)
+        snapAnimator?.cancel()
+        if (!animate) {
+            params.x = targetX
+            updateLayout(view, params)
+            prefs.savePosition(params.x, params.y)
+            return
+        }
+        snapAnimator = ValueAnimator.ofInt(params.x, targetX).apply {
+            duration = SNAP_DURATION_MS
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                params.x = it.animatedValue as Int
+                updateLayout(view, params)
+            }
+            start()
+        }
+        prefs.savePosition(targetX, params.y)
+    }
+
+    @SuppressLint("ClickableViewAccessibility", "InflateParams")
+    private fun expand() {
+        if (panelView != null || bubbleView == null) return
+        val bubble = bubbleParams ?: return
+        val view = LayoutInflater.from(themedContext).inflate(R.layout.bubble_panel, null)
+        bindPanel(view)
+        // Preenche textos/avisos antes de medir: a altura depende deles
+        panelView = view
+        refreshUi(relayout = false)
+
+        val margin = dp(EDGE_MARGIN_DP)
+        val panelWidth = dp(PANEL_WIDTH_DP)
+        val params = WindowManager.LayoutParams(
+            panelWidth,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = BubbleSnap.panelX(bubble.x, bubble.width, panelWidth, screenWidth(), margin)
+            y = bubble.y
+        }
+        fitPanel(view, params)
+        // Toque fora do card = minimizar (não rouba toques do app de baixo)
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                collapse()
+                true
+            } else {
+                false
+            }
+        }
+        if (!addView(view, params)) {
+            panelView = null
+            return
+        }
+        panelParams = params
+        removeView(bubbleView)
+    }
+
+    /** Mede o card e o mantém inteiro dentro da área livre (acima da barra de navegação). */
+    private fun fitPanel(view: View, params: WindowManager.LayoutParams) {
+        val margin = dp(EDGE_MARGIN_DP)
+        val areaHeight = usableArea().height()
+        val maxHeight = areaHeight - margin * 2
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(params.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val height = minOf(view.measuredHeight, maxHeight)
+        params.height = height
+        params.y = BubbleSnap.clampY(params.y, height, 0, areaHeight, margin)
+    }
+
+    private fun collapse() {
+        val panel = panelView ?: return
+        removeView(panel)
+        panelView = null
+        panelParams = null
+        val bubble = bubbleView
+        val params = bubbleParams
+        if (bubble != null && params != null && bubble.parent == null) {
+            if (addView(bubble, params)) snapBubble(params, animate = false)
+        }
+        refreshUi()
+    }
+
+    private fun bindPanel(view: View) {
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.panelTitle), true)
+        view.findViewById<TextView>(R.id.btnToggle).setOnClickListener {
+            state.setEnabled(!state.enabled)
+            persistAndApply()
+        }
+        val grid = view.findViewById<LinearLayout>(R.id.chipGrid)
+        state.chips.chunked(2).forEachIndexed { rowIndex, rowChips ->
+            val row = LinearLayout(themedContext).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { if (rowIndex > 0) topMargin = dp(8) }
+            }
+            rowChips.forEachIndexed { colIndex, chip ->
+                row.addView(
+                    createChip(chip),
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (colIndex > 0) marginStart = dp(8)
+                    },
+                )
+            }
+            if (rowChips.size == 1) {
+                row.addView(View(themedContext), LinearLayout.LayoutParams(0, 0, 1f))
+            }
+            grid.addView(row)
+        }
+
+        view.findViewById<SeekBar>(R.id.sliderEcho).setOnSeekBarChangeListener(
+            sliderListener { progress -> state.setEchoPercent(progress) },
+        )
+        view.findViewById<SeekBar>(R.id.sliderBass).setOnSeekBarChangeListener(
+            sliderListener { progress -> state.setBassDb(progress / 2f + BubbleEffectState.MIN_BASS_DB) },
+        )
+        view.findViewById<TextView>(R.id.btnOpenApp).setOnClickListener { openSlowCore() }
+        view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
+        view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
+    }
+
+    private fun createChip(chip: BubbleChip): TextView =
+        TextView(themedContext).apply {
+            tag = chip.presetId
+            text = chip.label
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(6), 0, dp(6), 0)
+            textSize = 13f
+            maxLines = 2
+            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                state.selectPreset(chip.presetId)
+                if (!state.enabled) state.setEnabled(true)
+                persistAndApply()
+            }
+        }
+
+    private fun sliderListener(onUserChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+            if (!fromUser) return
+            onUserChange(progress)
+            if (!state.enabled) state.setEnabled(true)
+            applyEffects()
+        }
+
+        override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+        override fun onStopTrackingTouch(seekBar: SeekBar) {
+            prefs.saveSnapshot(state.toSnapshot())
+        }
+    }
+
+    private fun persistAndApply() {
+        prefs.saveSnapshot(state.toSnapshot())
+        applyEffects()
+    }
+
+    private fun openSlowCore() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_LOCAL)
+        }
+        collapse()
+        runCatching { startActivity(intent) }
+            .onFailure { Log.w(TAG, "Não foi possível abrir o SlowCore", it) }
+    }
+
+    // ---------- Interface ----------
+
+    private fun refreshUi(relayout: Boolean = true) {
+        if (!ready) return
+        val enabled = state.enabled
+        bubbleView?.let { bubble ->
+            bubble.background = ContextCompat.getDrawable(
+                this,
+                if (enabled) R.drawable.bg_bubble_on else R.drawable.bg_bubble_off,
+            )
+            bubble.findViewById<TextView>(R.id.bubbleState).apply {
+                setText(if (enabled) R.string.bubble_on_short else R.string.bubble_off_short)
+                setTextColor(
+                    ContextCompat.getColor(
+                        context,
+                        if (enabled) R.color.studio_violet_light else R.color.studio_muted,
+                    ),
+                )
+            }
+            bubble.contentDescription = getString(
+                R.string.bubble_a11y_collapsed,
+                getString(if (enabled) R.string.bubble_a11y_on else R.string.bubble_a11y_off),
+            )
+        }
+
+        val panel = panelView ?: return
+        panel.findViewById<TextView>(R.id.btnToggle).apply {
+            setText(if (enabled) R.string.bubble_state_on else R.string.bubble_state_off)
+            isSelected = enabled
+            ViewCompat.setStateDescription(this, text)
+        }
+
+        val detection = BubbleDetectionText.describe(target, KnownPlayers.labelFor(target?.packageName))
+        val refused = target != null && state.plan().active && lastStatus?.anyEffect == false
+        panel.findViewById<TextView>(R.id.detectionText).apply {
+            text = if (refused) getString(R.string.bubble_effect_refused) else "● ${detection.text}"
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    if (!refused && detection.tone == BubbleDetectionText.Tone.OK) {
+                        R.color.studio_emerald
+                    } else {
+                        R.color.studio_amber
+                    },
+                ),
+            )
+        }
+
+        val grid = panel.findViewById<LinearLayout>(R.id.chipGrid)
+        state.chips.forEach { chip ->
+            grid.findViewWithTag<TextView>(chip.presetId)?.let { chipView ->
+                val selected = chip.presetId == state.selectedPresetId
+                chipView.isSelected = selected
+                ViewCompat.setStateDescription(
+                    chipView,
+                    if (selected) getString(R.string.bubble_chip_selected) else null,
+                )
+            }
+        }
+
+        panel.findViewById<SeekBar>(R.id.sliderEcho).apply {
+            progress = state.echoPercent
+            ViewCompat.setStateDescription(this, state.echoLabel())
+        }
+        panel.findViewById<TextView>(R.id.valueEcho).text = state.echoLabel()
+        panel.findViewById<SeekBar>(R.id.sliderBass).apply {
+            progress = ((state.bassDb - BubbleEffectState.MIN_BASS_DB) * 2f).roundToInt()
+            ViewCompat.setStateDescription(this, state.bassLabel())
+        }
+        panel.findViewById<TextView>(R.id.valueBass).text = state.bassLabel()
+
+        panel.findViewById<TextView>(R.id.speedNotice).apply {
+            val notice = state.ignoredFeaturesNotice()
+            text = notice?.let { "⚠ $it" }
+            visibility = if (notice == null) View.GONE else View.VISIBLE
+        }
+
+        // O aviso/detecção mudam a altura: reencaixa o card na tela
+        val params = panelParams
+        if (relayout && params != null && panel.parent != null) {
+            val oldHeight = params.height
+            val oldY = params.y
+            fitPanel(panel, params)
+            if (params.height != oldHeight || params.y != oldY) updateLayout(panel, params)
+        }
+    }
+
+    private fun addView(view: View, params: WindowManager.LayoutParams): Boolean = try {
+        windowManager.addView(view, params)
+        true
+    } catch (error: RuntimeException) {
+        // Permissão revogada com a Bolha aberta, por exemplo
+        Log.w(TAG, "Não foi possível mostrar a Bolha", error)
+        false
+    }
+
+    private fun removeView(view: View?) {
+        if (view?.parent == null) return
+        runCatching { windowManager.removeViewImmediate(view) }
+    }
+
+    private fun updateLayout(view: View, params: WindowManager.LayoutParams) {
+        if (view.parent == null) return
+        runCatching { windowManager.updateViewLayout(view, params) }
+    }
+
+    // ---------- Notificação (serviço em primeiro plano) ----------
+
+    private fun startInForeground() {
+        ensureChannel()
+        val notification = buildNotification(effectLabel = null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun updateNotification() {
+        val label = if (state.enabled && state.plan().active) state.currentLabel() else null
+        val manager = getSystemService(NotificationManager::class.java)
+        runCatching { manager.notify(NOTIFICATION_ID, buildNotification(label)) }
+    }
+
+    private fun ensureChannel() {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    getString(R.string.bubble_notif_channel),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply { setShowBadge(false) },
+            )
+        }
+    }
+
+    // Tocar na notificação abre o card da Bolha por cima do app de música (de propósito)
+    @SuppressLint("LaunchActivityFromNotification")
+    private fun buildNotification(effectLabel: String?): Notification {
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val closeIntent = PendingIntent.getService(
+            this,
+            REQUEST_CLOSE,
+            Intent(this, FloatingBubbleService::class.java).setAction(ACTION_CLOSE),
+            flags,
+        )
+        val expandIntent = PendingIntent.getService(
+            this,
+            REQUEST_EXPAND,
+            Intent(this, FloatingBubbleService::class.java).setAction(ACTION_EXPAND),
+            flags,
+        )
+        val text = effectLabel?.let { getString(R.string.bubble_notif_text_on, it) }
+            ?: getString(R.string.bubble_notif_text_off)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_nav_local)
+            .setContentTitle(getString(R.string.bubble_notif_title))
+            .setContentText(text)
+            .setContentIntent(expandIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(R.drawable.ic_media_stop, getString(R.string.bubble_notif_close), closeIntent)
+            .build()
+    }
+
+    companion object {
+        private const val TAG = "SlowCoreBubble"
+        private const val CHANNEL_ID = "slowcore_bubble"
+        private const val NOTIFICATION_ID = 1002
+        private const val REQUEST_CLOSE = 20
+        private const val REQUEST_EXPAND = 21
+        private const val BUBBLE_SIZE_DP = 52
+        private const val PANEL_WIDTH_DP = 288
+        private const val EDGE_MARGIN_DP = 8
+        private const val SNAP_DURATION_MS = 220L
+        private const val ADVANCED_POLL_SECONDS = 3L
+
+        const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
+        const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"
+        const val ACTION_REFRESH_OPTIONS = "com.slowcore.studio.bubble.REFRESH_OPTIONS"
+
+        /** true enquanto a Bolha estiver na tela. */
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
+        fun canShow(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+        /** Abre a Bolha (ou expande se já estiver aberta). Chamar com o app em primeiro plano. */
+        fun start(context: Context): Boolean {
+            if (!canShow(context)) return false
+            val intent = Intent(context, FloatingBubbleService::class.java)
+            return try {
+                if (isRunning) {
+                    // Já está em primeiro plano: só expandir o card
+                    context.startService(intent.setAction(ACTION_EXPAND))
+                } else {
+                    ContextCompat.startForegroundService(context, intent)
+                }
+                true
+            } catch (error: IllegalStateException) {
+                Log.w(TAG, "Android bloqueou a abertura da Bolha", error)
+                false
+            }
+        }
+
+        fun refreshOptions(context: Context) {
+            if (!isRunning) return
+            runCatching {
+                context.startService(
+                    Intent(context, FloatingBubbleService::class.java).setAction(ACTION_REFRESH_OPTIONS),
+                )
+            }
+        }
+
+        fun stop(context: Context) {
+            if (!isRunning) return
+            context.stopService(Intent(context, FloatingBubbleService::class.java))
+        }
+    }
+}
