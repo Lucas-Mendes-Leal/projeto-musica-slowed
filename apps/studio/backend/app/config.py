@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     ffprobe_path: str | None = None
     default_target_lufs: float = -14.0
     acestep_api_url: str = "http://127.0.0.1:8001"
+    acestep_model_id: str = "Runware/acestep-v15-turbo-diffusers"
 
 
 def get_settings() -> Settings:

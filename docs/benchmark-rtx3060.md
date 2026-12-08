@@ -1,6 +1,6 @@
 # Benchmark Real na GPU — NVIDIA GeForce RTX 3060 (12 GB VRAM)
 
-Medições executadas localmente pelo script reproduzível [`apps/studio/backend/scripts/benchmark_gpu.py`](../apps/studio/backend/scripts/benchmark_gpu.py) usando áudio sintético estéreo de **30 segundos** (`44.1 kHz`, bateria + baixo + harmonia + melodia vocal sintética), sem nenhum arquivo protegido por direitos autorais.
+Medições executadas localmente na **NVIDIA GeForce RTX 3060 (12 GB VRAM)** avaliando separação por stems (`Demucs`), mixagem *Stem-Aware*, legado (`MusicGen Melody`) e o novo motor **ACE-Step 1.5 Turbo (`Runware/acestep-v15-turbo-diffusers`)**.
 
 ---
 
@@ -9,36 +9,41 @@ Medições executadas localmente pelo script reproduzível [`apps/studio/backend
 | Item | Valor observado |
 |---|---|
 | **Placa de vídeo (GPU)** | `NVIDIA GeForce RTX 3060` |
-| **VRAM Total / Livre no teste** | `12287 MB` total (`11255 MB` livres antes dos testes) |
-| **Driver / Runtime CUDA** | Driver NVIDIA `610.88` · PyTorch `2.8.0+cu128` (CUDA `12.8`) |
+| **VRAM Total / Livre nos testes** | `12287 MB` total (`11255 MB` livres antes das execuções) |
+| **Driver / Runtime CUDA** | PyTorch `2.8.0+cu128` (CUDA `12.8`) · `diffusers 0.39.0` · `transformers 4.57.6` |
 | **Motor de separação** | `Demucs 4.1.0` (`htdemucs`, saída WAV PCM 24-bit) |
-| **Motor generativo local** | `facebook/musicgen-melody` (`transformers 4.57.6`, `torch.float16`) |
-| **Masterização final** | `pedalboard` (`BrickwallLimiter -1 dBTP`) + `pyloudnorm` (`-14.0 LUFS`) |
+| **Motor de troca de estilo (atual)** | **ACE-Step 1.5 Turbo** (`Runware/acestep-v15-turbo-diffusers`, `bfloat16`, `48 kHz` estéreo, `enable_model_cpu_offload` + `vae.enable_tiling`) |
+| **Masterização final** | `pedalboard` (`BrickwallLimiter`, `-1.5 dBTP` no MP3) + `pyloudnorm` (`-14.0 LUFS`) |
 
 ---
 
-## 2. Resultados Medidos
-
-### A. Execução com cache local pronto (uso diário offline)
+## 2. Resultados Medidos — Separação e Mesa *Stem-Aware*
 
 | Etapa do Pipeline | Dispositivo | Tempo medido | Fator vs. Tempo Real | Pico real de VRAM | Saída / Qualidade |
 |---|---|---:|---:|---:|---|
 | **Separação `Demucs` (`htdemucs` · 30s)** | `cuda` (RTX 3060) | **`4.39 s`** | **`6.83x`** | **`549.0 MB`** | 5 stems WAV (`vocals`, `drums`, `bass`, `other`, `no_vocals`) |
 | **Mixagem *Stem-Aware* (`slowed-producer`)** | CPU DSP (`pedalboard` + `FFmpeg`) | **`1.67 s`** | **`17.96x`** | `0 MB` | `37.794 s` · **`-14.0 LUFS`** · pico `0.588` (`clipped: false`) |
-| **Troca de Estilo `MusicGen Melody FP16` (`jazz-lounge`, 10s + voz)** | `cuda` (RTX 3060) | **`51.80 s`** *(inferência)* / **`53.02 s`** *(total com mix)* | — | **`3465.6 MB`** | `9.94 s` · **`-14.0 LUFS`** · pico `0.575` (`clipped: false`) |
-
-### B. Primeira execução com download dos modelos Hugging Face
-
-| Etapa | Tempo total na 1ª execução | Pico de VRAM | Observação |
-|---|---:|---:|---|
-| **`Demucs (htdemucs)`** | `9.09 s` (`3.30x` tempo real) | `549.0 MB` | Incluiu o download inicial único do checkpoint `htdemucs` |
-| **`Mixagem Stem-Aware`** | `1.99 s` | `0 MB` | `37.794 s` · `-14.0 LUFS` · pico `0.585` |
-| **`MusicGen Melody FP16` (`10 s`)** | `183.36 s` (`184.56 s` com mix) | `3465.6 MB` | Incluiu download único dos pesos (~2m09s) + carregamento em VRAM |
 
 ---
 
-## 3. Conclusões Técnicas e Otimização de Memória (12 GB VRAM)
+## 3. Comparativo Troca de Estilo por IA: ACE-Step 1.5 vs. Legado MusicGen (Músicas Reais · RTX 3060)
 
-1. **Separação Demucs super leve:** o `htdemucs` consumiu apenas **`549.0 MB`** de VRAM (menos de **4,5%** dos `12287 MB` da RTX 3060) e rodou a **`6.83x`** a velocidade do tempo real. Uma música de 3 minutos é separada em cerca de **26 segundos**.
-2. **Descarregamento sequencial garantido (`unload_demucs_cache`):** ao acionar `MusicGen Melody`, o backend descarrega os pesos do Demucs e chama `torch.cuda.empty_cache()` antes de carregar o `musicgen-melody` em `float16`, limitando o pico máximo em **`3465.6 MB`** (~**28%** da VRAM da RTX 3060) — deixando quase 9 GB de folga para navegadores e sistema.
-3. **Sem falha do Windows com `torchcodec`:** toda leitura e escrita WAV usa **FFmpeg + `soundfile`**, evitando as quebras de `torchaudio.save` comuns no Windows com `torchaudio >= 2.9`.
+Nos testes acústicos anteriores, o `facebook/musicgen-melody` (`32 kHz`, `float16` / `bfloat16` / `float32`) degenerava a faixa de agudos para ruído branco após os primeiros segundos (`highNoisePct` até **`20.92%`** e `sibilancePct` até **`30.65%`**), levando **`51.8 s`** para gerar apenas `10 s`.
+
+Com o **ACE-Step 1.5 Turbo (`bfloat16`, 8 passos, trechos de `20 s`)** operando em `48 kHz`:
+
+| Cenário testado (trecho 20 s · RTX 3060) | Voz original? | Tempo GPU total (carga + difusão) | Pico VRAM | LUFS / True Peak | Ruído Agudo (`highNoisePct`) | Sibilância (`5-8.5 kHz`) | Lama (`150-350 Hz`) | BPM preservado |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| *MusicGen FP16 (baseline 15 s)* — Phonk sem voz | Não | `~51.8 s` | `3466–7210 MB` | `-14.0 LUFS` / `-5.2 dBTP` | **`14.05%`** *(20.9% no final)* | **`20.16%`** *(30.6% no final)* | `3.89%` | `129.2` *(instável)* |
+| **ACE-Step 1.5 — Phonk Drift** *(faixa ~120 BPM)* | Não (`58%`) | `38.79 s` *(difusão 10 s)* | **`4687.0 MB`** | `-14.8 LUFS` / `-1.5 dBTP` | **`0.01%`** | **`0.14%`** | `3.21%` | **`120.2`** |
+| **ACE-Step 1.5 — Jazz Lounge** *(faixa ~120 BPM)* | Sim (`50%`) | `30.29 s` *(difusão 10 s)* | **`4687.2 MB`** | `-14.0 LUFS` / `-1.4 dBTP` | **`0.28%`** | **`0.52%`** | `5.07%` | **`120.2`** |
+| **ACE-Step 1.5 — Lo-Fi Chillhop** *(faixa ~118 BPM)* | Sim (`55%`) | `20.88 s` *(difusão 7.5 s)* | **`4687.3 MB`** | `-14.0 LUFS` / `-1.5 dBTP` | **`0.40%`** *(vs. 30.7% lama MusicGen)* | **`1.04%`** | `4.28%` | **`117.5`** |
+| **ACE-Step 1.5 — Vaporwave Dream** *(faixa ~117 BPM)* | Sim (`52%`) | `17.13 s` *(difusão 7.5 s)* | **`4687.4 MB`** | `-14.0 LUFS` / `-1.5 dBTP` | **`1.20%`** | **`1.02%`** | `12.53%` *(vs. 49.5% lama MusicGen)* | **`117.5`** |
+
+---
+
+## 4. Conclusões Técnicas e Otimização de Memória (12 GB VRAM)
+
+1. **Fim do ruído branco / chiado progressivo:** em todos os 4 testes reais do **ACE-Step 1.5**, a banda de ruído agudo (`8.5–18 kHz`) permaneceu entre **`0.01%` e `1.20%`** do início ao fim, enquanto o BPM original ficou travado (`120.2` / `117.5 BPM`).
+2. **Mais rápido que tempo real na difusão:** cada trecho de `20 s` em `8 passos` (modo Turbo) levou **`7,5 s` a `10 s`** de inferência na RTX 3060, gerando áudio nativo em `48 kHz` estéreo com pico de **`4687 MB` VRAM** (~**38%** dos 12 GB disponíveis) graças a `enable_model_cpu_offload()` e `vae.enable_tiling()`.
+3. **Sem conflito no Windows (`torchcodec` / tokenizer):** toda leitura/escrita WAV continua usando **FFmpeg + `soundfile`** em 24 bits, e o carregador registra explicitamente `Qwen2TokenizerFast` (`tokenizer.json`) antes de chamar o pipeline `diffusers`.

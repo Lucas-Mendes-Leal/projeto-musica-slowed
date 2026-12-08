@@ -1,6 +1,11 @@
+import json
+import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import quote
 
+import httpx
 import librosa
 import numpy as np
 import pedalboard
@@ -15,14 +20,23 @@ from app.ai.stem_separator import (
     unload_demucs_cache,
 )
 from app.ai.style_catalog import get_style_recipe
+from app.dsp.analyzer import analyze_audio
 from app.dsp.effects import normalize_loudness_and_limit
-from app.dsp.ffmpeg_tools import encode_audio_file
+from app.dsp.ffmpeg_tools import decode_audio_stereo, encode_audio_file
 from app.dsp.metadata import extract_metadata_and_cover
 from app.schemas.dsp import DspOutputFormat
 from app.schemas.producer import DevicePreference, StyleEngine, StyleTransferResponse
 
 GeneratorCallable = Callable[
     [np.ndarray, int, str, float, float, str],
+    tuple[np.ndarray, int],
+]
+AceStepGeneratorCallable = Callable[
+    [np.ndarray, int, str, str, float, float, int, float, int | None, str, str],
+    tuple[np.ndarray, int],
+]
+AceStepHttpCallable = Callable[
+    [np.ndarray, int, str, str, float, float, int, int | None, str, str | None],
     tuple[np.ndarray, int],
 ]
 
@@ -33,6 +47,222 @@ def _load_wav_stereo(path: Path) -> tuple[np.ndarray, int]:
     return np.ascontiguousarray(stereo, dtype=np.float32), int(sr)
 
 
+def _to_stereo_sr(audio: np.ndarray, orig_sr: int, target_sr: int) -> np.ndarray:
+    arr = np.asarray(audio, dtype=np.float32)
+    if arr.ndim == 1:
+        stereo = np.vstack([arr, arr])
+    elif arr.ndim == 2 and arr.shape[0] == 1:
+        stereo = np.vstack([arr[0], arr[0]])
+    elif arr.ndim == 2 and arr.shape[0] >= 2:
+        stereo = arr[:2]
+    else:
+        flat = arr.reshape(-1)
+        stereo = np.vstack([flat, flat])
+
+    if orig_sr == target_sr:
+        return np.ascontiguousarray(stereo, dtype=np.float32)
+
+    ch0 = librosa.resample(stereo[0], orig_sr=orig_sr, target_sr=target_sr)
+    ch1 = librosa.resample(stereo[1], orig_sr=orig_sr, target_sr=target_sr)
+    return np.ascontiguousarray(np.vstack([ch0, ch1]), dtype=np.float32)
+
+
+def _to_stereo_44100(audio: np.ndarray, orig_sr: int) -> np.ndarray:
+    return _to_stereo_sr(audio, orig_sr, 44100)
+
+
+def _apply_clean_vocal_reverb(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Aplica eco suave e corte passa-alta de 190 Hz na cauda para manter a voz limpa."""
+    hq = pedalboard.Pedalboard([pedalboard.HighpassFilter(cutoff_frequency_hz=110.0)])
+    clean_voice = hq(audio, float(sample_rate))
+    wet_board = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=190.0),
+            pedalboard.HighpassFilter(cutoff_frequency_hz=190.0),
+            pedalboard.Reverb(
+                room_size=0.35,
+                damping=0.55,
+                width=0.85,
+                wet_level=0.18,
+                dry_level=0.0,
+            ),
+        ]
+    )
+    wet_tail = wet_board(clean_voice, float(sample_rate))
+    return np.ascontiguousarray(0.88 * clean_voice + wet_tail, dtype=np.float32)
+
+
+def _acestep_diffusers_generate_array(
+    src_audio_stereo: np.ndarray,
+    src_sample_rate: int,
+    prompt: str,
+    lyrics: str,
+    duration_seconds: float,
+    cover_strength: float,
+    inference_steps: int,
+    guidance_scale: float,
+    bpm: int | None,
+    device: str,
+    model_id: str = "Runware/acestep-v15-turbo-diffusers",
+) -> tuple[np.ndarray, int]:
+    """Executa troca de estilo (cover audio-to-audio) via ACE-Step 1.5 no diffusers."""
+    import gc
+
+    import torch
+    from diffusers import AceStepPipeline
+    from transformers import AutoTokenizer
+
+    dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
+    pipe = AceStepPipeline.from_pretrained(model_id, tokenizer=None, torch_dtype=dtype)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, subfolder="tokenizer", use_fast=True)
+    pipe.register_modules(tokenizer=tokenizer)
+    try:
+        if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+            pipe.vae.enable_tiling()
+        if device.startswith("cuda"):
+            pipe.enable_model_cpu_offload()
+        else:
+            pipe = pipe.to("cpu")
+
+        target_sr = int(getattr(pipe, "sample_rate", 48000))
+        src_resampled = _to_stereo_sr(src_audio_stereo, src_sample_rate, target_sr)
+        src_tensor = torch.from_numpy(src_resampled).float()
+        exact_duration = max(5.0, float(duration_seconds))
+        is_turbo = bool(getattr(pipe, "is_turbo", True)) or "turbo" in model_id.lower()
+        effective_guidance = 1.0 if is_turbo else float(guidance_scale)
+
+        with torch.no_grad():
+            output = pipe(
+                prompt=prompt,
+                lyrics=(lyrics or "[Instrumental]"),
+                audio_duration=exact_duration,
+                num_inference_steps=int(inference_steps),
+                guidance_scale=effective_guidance,
+                shift=3.0,
+                bpm=bpm,
+                task_type="cover",
+                src_audio=src_tensor,
+                audio_cover_strength=float(cover_strength),
+                output_type="pt",
+            )
+
+        generated = output.audios[0].detach().float().cpu().numpy()
+        return np.ascontiguousarray(generated, dtype=np.float32), target_sr
+    finally:
+        del pipe
+        gc.collect()
+        if device.startswith("cuda") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+
+def _acestep_http_generate_array(
+    src_audio_stereo: np.ndarray,
+    src_sample_rate: int,
+    prompt: str,
+    lyrics: str,
+    duration_seconds: float,
+    cover_strength: float,
+    inference_steps: int,
+    bpm: int | None,
+    acestep_api_url: str,
+    ffmpeg_bin: str | None = None,
+) -> tuple[np.ndarray, int]:
+    """Envia tarefa de cover audio-to-audio para servidor local ACE-Step 1.5 (porta 8001)."""
+    base_url = acestep_api_url.rstrip("/")
+    if not (
+        probe_http_endpoint(f"{base_url}/health", timeout_seconds=0.8)
+        or probe_http_endpoint(f"{base_url}/docs", timeout_seconds=0.8)
+    ):
+        raise RuntimeError(
+            f"Servidor opcional ACE-Step 1.5 não detectado em {acestep_api_url}. "
+            "Use 'acestep-1.5' diretamente na GPU ou inicie o servidor ACE-Step 1.5 na porta 8001."
+        )
+
+    with tempfile.TemporaryDirectory(prefix="slowcore-acestep-http-") as tmp_dir_str:
+        tmp_dir = Path(tmp_dir_str)
+        src_wav = tmp_dir / "src.wav"
+        src_48k = _to_stereo_sr(src_audio_stereo, src_sample_rate, 48000)
+        sf.write(str(src_wav), src_48k.T, 48000, subtype="PCM_24", format="WAV")
+
+        form_data: dict[str, str] = {
+            "prompt": prompt,
+            "lyrics": lyrics or "[Instrumental]",
+            "task_type": "cover",
+            "audio_cover_strength": f"{float(cover_strength):.3f}",
+            "audio_duration": f"{float(duration_seconds):.2f}",
+            "inference_steps": str(int(inference_steps)),
+            "thinking": "false",
+            "audio_format": "wav",
+        }
+        if bpm is not None:
+            form_data["bpm"] = str(int(bpm))
+
+        with httpx.Client(timeout=30.0) as client:
+            with src_wav.open("rb") as fh:
+                submit_resp = client.post(
+                    f"{base_url}/release_task",
+                    data=form_data,
+                    files={"src_audio": ("src.wav", fh, "audio/wav")},
+                )
+            submit_resp.raise_for_status()
+            submit_payload = submit_resp.json()
+            task_id = (
+                (submit_payload.get("data") or {}).get("task_id")
+                or submit_payload.get("task_id")
+            )
+            if not isinstance(task_id, str) or not task_id.strip():
+                raise RuntimeError("Servidor ACE-Step 1.5 não retornou um task_id válido.")
+
+            deadline = time.monotonic() + 300.0
+            file_ref: str | None = None
+            while time.monotonic() < deadline:
+                query_resp = client.post(
+                    f"{base_url}/query_result",
+                    json={"task_id_list": [task_id]},
+                )
+                query_resp.raise_for_status()
+                items = query_resp.json().get("data") or []
+                if items:
+                    item = items[0]
+                    code = item.get("status")
+                    if code == 1:
+                        raw_res = item.get("result")
+                        parsed = (
+                            json.loads(raw_res)
+                            if isinstance(raw_res, str) and raw_res.strip()
+                            else raw_res
+                        )
+                        first_entry = parsed[0] if isinstance(parsed, list) and parsed else item
+                        file_ref = (
+                            first_entry.get("file")
+                            or first_entry.get("audio_path")
+                            or first_entry.get("path")
+                        )
+                        break
+                    if code == 2:
+                        detail = item.get("error") or item.get("message") or "falha na tarefa"
+                        raise RuntimeError(f"Servidor ACE-Step 1.5 falhou na geração: {detail}")
+                time.sleep(1.5)
+
+            if not isinstance(file_ref, str) or not file_ref.strip():
+                raise RuntimeError(
+                    "Tempo limite excedido aguardando o áudio do servidor ACE-Step 1.5."
+                )
+
+            if file_ref.startswith(("http://", "https://")):
+                audio_url = file_ref
+            elif file_ref.startswith("/"):
+                audio_url = f"{base_url}{file_ref}"
+            else:
+                audio_url = f"{base_url}/v1/audio?path={quote(file_ref)}"
+
+            audio_resp = client.get(audio_url, timeout=60.0)
+            audio_resp.raise_for_status()
+            out_file = tmp_dir / "acestep_out.wav"
+            out_file.write_bytes(audio_resp.content)
+            return decode_audio_stereo(out_file, ffmpeg_bin=ffmpeg_bin)
+
+
 def _musicgen_generate_array(
     melody_mono_32k: np.ndarray,
     sample_rate_32k: int,
@@ -41,14 +271,17 @@ def _musicgen_generate_array(
     guidance_scale: float,
     device: str,
 ) -> tuple[np.ndarray, int]:
-    """Gera novo acompanhamento com MusicGen Melody em FP16 (CUDA) ou FP32 (CPU)."""
+    """Gera novo acompanhamento com MusicGen Melody (legado) em BF16/CUDA ou FP32/CPU."""
     import gc
 
     import torch
     from transformers import AutoProcessor, MusicgenMelodyForConditionalGeneration
 
     model_id = "facebook/musicgen-melody"
-    dtype = torch.float16 if device.startswith("cuda") else torch.float32
+    if device.startswith("cuda"):
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    else:
+        dtype = torch.float32
 
     processor = AutoProcessor.from_pretrained(model_id)
     model = MusicgenMelodyForConditionalGeneration.from_pretrained(
@@ -93,23 +326,6 @@ def _musicgen_generate_array(
             torch.cuda.empty_cache()
 
 
-def _to_stereo_44100(audio: np.ndarray, orig_sr: int) -> np.ndarray:
-    arr = np.asarray(audio, dtype=np.float32)
-    if arr.ndim == 1:
-        stereo = np.vstack([arr, arr])
-    elif arr.shape[0] == 1:
-        stereo = np.vstack([arr[0], arr[0]])
-    else:
-        stereo = arr[:2]
-
-    if orig_sr == 44100:
-        return np.ascontiguousarray(stereo, dtype=np.float32)
-
-    ch0 = librosa.resample(stereo[0], orig_sr=orig_sr, target_sr=44100)
-    ch1 = librosa.resample(stereo[1], orig_sr=orig_sr, target_sr=44100)
-    return np.ascontiguousarray(np.vstack([ch0, ch1]), dtype=np.float32)
-
-
 def run_style_transfer(
     *,
     stems_dir: Path,
@@ -122,10 +338,14 @@ def run_style_transfer(
     title: str | None = None,
     artist: str | None = None,
     custom_prompt: str | None = None,
+    lyrics: str | None = None,
     keep_original_vocals: bool = True,
     vocal_blend: float = 0.85,
     start_offset_seconds: float = 0.0,
-    max_duration_seconds: float = 15.0,
+    max_duration_seconds: float = 30.0,
+    cover_strength: float | None = None,
+    inference_steps: int = 8,
+    bpm: int | None = None,
     guidance_scale: float = 3.5,
     output_format: DspOutputFormat = "mp3",
     target_lufs: float = -14.0,
@@ -134,31 +354,42 @@ def run_style_transfer(
     download_url: str = "",
     job_id: str | None = None,
     acestep_api_url: str = "http://127.0.0.1:8001",
+    acestep_model_id: str = "Runware/acestep-v15-turbo-diffusers",
     ffmpeg_bin: str | None = None,
     ffprobe_bin: str | None = None,
     separator_fn: SeparatorCallable | None = None,
     generator_fn: GeneratorCallable | None = None,
+    acestep_generator_fn: AceStepGeneratorCallable | None = None,
+    acestep_http_fn: AceStepHttpCallable | None = None,
 ) -> StyleTransferResponse:
-    """Executa troca de estilo local (Stem-Remix, MusicGen Melody ou ACE-Step opcional)."""
+    """Executa troca de estilo local (ACE-Step 1.5, Servidor ACE-Step, Stem-Remix ou legado)."""
     recipe = get_style_recipe(style_id)
     prompt_used = (custom_prompt or "").strip() or recipe.prompt_template
+    effective_cover_strength = (
+        float(cover_strength) if cover_strength is not None else recipe.default_cover_strength
+    )
 
     if engine == "acestep-local":
-        docs_url = f"{acestep_api_url.rstrip('/')}/docs"
-        if not probe_http_endpoint(docs_url, timeout_seconds=0.8):
+        base_url = acestep_api_url.rstrip("/")
+        if acestep_http_fn is None and not (
+            probe_http_endpoint(f"{base_url}/health", timeout_seconds=0.8)
+            or probe_http_endpoint(f"{base_url}/docs", timeout_seconds=0.8)
+        ):
             raise RuntimeError(
                 f"Servidor opcional ACE-Step 1.5 não detectado em {acestep_api_url}. "
-                "Inicie o servidor ACE-Step 1.5 local (porta 8001) ou selecione "
-                "'stem-remix' / 'musicgen-melody' diretamente no Estúdio."
+                "Use 'acestep-1.5' diretamente na GPU ou inicie o servidor ACE-Step 1.5."
             )
-        raise RuntimeError(
-            "Servidor ACE-Step detectado, mas o envio automático de cover via HTTP requer "
-            "a fila /release_task na versão instalada; use 'musicgen-melody' ou 'stem-remix'."
-        )
 
+    sep_dir: Path | None = None
+    manifest = None
+    needs_separation = engine in ("stem-remix", "musicgen-melody") or (
+        keep_original_vocals and not separation_id
+    )
     if separation_id:
         sep_dir, manifest = load_separation_manifest(stems_dir, separation_id)
-    elif source_path is not None:
+    elif needs_separation:
+        if source_path is None:
+            raise ValueError("Informe uma separação Demucs existente ou uma faixa de origem.")
         manifest = separate_audio_to_stems(
             source_path=source_path,
             stems_dir=stems_dir,
@@ -171,10 +402,11 @@ def run_style_transfer(
             separator_fn=separator_fn,
         )
         sep_dir, manifest = load_separation_manifest(stems_dir, manifest.separation_id)
-    else:
+    elif source_path is None:
         raise ValueError("Informe uma separação Demucs existente ou uma faixa de origem.")
 
     if engine == "stem-remix":
+        assert manifest is not None
         mix_result = mix_stems_producer(
             stems_dir=stems_dir,
             separation_id=manifest.separation_id,
@@ -212,26 +444,55 @@ def run_style_transfer(
             peakVramMb=manifest.peak_vram_mb,
         )
 
-    # Modo generativo local MusicGen Melody: libera VRAM do Demucs primeiro.
+    # Libera Demucs da VRAM antes de rodar modelos generativos.
     unload_demucs_cache()
     resolved_device = resolve_compute_device(device_pref)
 
-    other_wav = sep_dir / "other.wav"
-    vocals_wav = sep_dir / "vocals.wav"
-    guide_wav = other_wav if other_wav.is_file() else (sep_dir / "no_vocals.wav")
-    if not guide_wav.is_file() and vocals_wav.is_file():
-        guide_wav = vocals_wav
-    if not guide_wav.is_file():
-        raise RuntimeError("Não foi encontrada faixa melódica nos stems para guiar o MusicGen.")
+    vocals_wav = (sep_dir / "vocals.wav") if sep_dir is not None else None
+    if sep_dir is not None:
+        if engine == "musicgen-melody":
+            other_wav = sep_dir / "other.wav"
+            guide_wav = other_wav if other_wav.is_file() else (sep_dir / "no_vocals.wav")
+            if not guide_wav.is_file() and vocals_wav is not None and vocals_wav.is_file():
+                guide_wav = vocals_wav
+            if not guide_wav.is_file():
+                raise RuntimeError(
+                    "Não foi encontrada faixa melódica nos stems para guiar o MusicGen."
+                )
+            guide_stereo, guide_sr = _load_wav_stereo(guide_wav)
+            if (
+                vocals_wav is not None
+                and vocals_wav.is_file()
+                and float(np.sqrt(np.mean(guide_stereo**2))) < 1e-4
+            ):
+                vocals_tmp, vocals_tmp_sr = _load_wav_stereo(vocals_wav)
+                if vocals_tmp_sr == guide_sr:
+                    guide_stereo = 0.5 * guide_stereo + 0.5 * vocals_tmp[:, : guide_stereo.shape[1]]
+        else:
+            no_vocals_wav = sep_dir / "no_vocals.wav"
+            other_wav = sep_dir / "other.wav"
+            if keep_original_vocals:
+                guide_path = (
+                    no_vocals_wav
+                    if no_vocals_wav.is_file()
+                    else (other_wav if other_wav.is_file() else source_path)
+                )
+            elif source_path is not None and source_path.is_file():
+                guide_path = source_path
+            else:
+                guide_path = no_vocals_wav if no_vocals_wav.is_file() else other_wav
 
-    guide_stereo, guide_sr = _load_wav_stereo(guide_wav)
-    if vocals_wav.is_file() and float(np.sqrt(np.mean(guide_stereo**2))) < 1e-4:
-        vocals_tmp, vocals_tmp_sr = _load_wav_stereo(vocals_wav)
-        if vocals_tmp_sr == guide_sr:
-            guide_stereo = 0.5 * guide_stereo + 0.5 * vocals_tmp[:, : guide_stereo.shape[1]]
+            if guide_path is None or not guide_path.is_file():
+                raise RuntimeError("Não foi encontrado áudio base válido para gerar a troca.")
+            guide_stereo, guide_sr = decode_audio_stereo(guide_path, ffmpeg_bin=ffmpeg_bin)
+    else:
+        assert source_path is not None
+        guide_stereo, guide_sr = decode_audio_stereo(source_path, ffmpeg_bin=ffmpeg_bin)
 
     start_idx = max(0, int(round(start_offset_seconds * guide_sr)))
-    window_samples = int(round(max_duration_seconds * guide_sr))
+    max_cap = 30.0 if engine == "musicgen-melody" else 120.0
+    requested_duration = max(5.0, min(max_cap, float(max_duration_seconds)))
+    window_samples = int(round(requested_duration * guide_sr))
     if start_idx >= guide_stereo.shape[1]:
         start_idx = 0
     end_idx = min(guide_stereo.shape[1], start_idx + window_samples)
@@ -239,40 +500,79 @@ def run_style_transfer(
     if guide_slice.shape[1] < guide_sr:
         guide_slice = guide_stereo[:, : min(guide_stereo.shape[1], window_samples)]
 
-    guide_mono = np.mean(guide_slice, axis=0).astype(np.float32)
-    guide_32k = (
-        librosa.resample(guide_mono, orig_sr=guide_sr, target_sr=32000)
-        if guide_sr != 32000
-        else guide_mono
-    )
-    segment_duration_s = max(5.0, min(30.0, float(max_duration_seconds)))
+    slice_duration_s = max(5.0, min(max_cap, round(guide_slice.shape[1] / float(guide_sr), 3)))
 
-    runner = generator_fn or _musicgen_generate_array
-    with VramMonitor(resolved_device) as monitor:
-        generated_raw, gen_sr = runner(
-            guide_32k,
-            32000,
-            prompt_used,
-            segment_duration_s,
-            guidance_scale,
-            resolved_device,
+    if engine in ("acestep-1.5", "acestep-local"):
+        resolved_bpm = bpm
+        if resolved_bpm is None:
+            analysis = analyze_audio(guide_slice, guide_sr)
+            if analysis.detected_bpm is not None:
+                resolved_bpm = int(round(analysis.detected_bpm))
+        raw_lyrics = (lyrics or "").strip() or "[Instrumental]"
+        lyrics_used = "[Instrumental]" if keep_original_vocals else raw_lyrics
+        with VramMonitor(resolved_device if engine == "acestep-1.5" else "cpu") as monitor:
+            if engine == "acestep-1.5":
+                acestep_runner = acestep_generator_fn or _acestep_diffusers_generate_array
+                generated_raw, gen_sr = acestep_runner(
+                    guide_slice,
+                    guide_sr,
+                    prompt_used,
+                    lyrics_used,
+                    slice_duration_s,
+                    effective_cover_strength,
+                    int(inference_steps),
+                    float(guidance_scale),
+                    resolved_bpm,
+                    resolved_device,
+                    acestep_model_id,
+                )
+            else:
+                http_runner = acestep_http_fn or _acestep_http_generate_array
+                generated_raw, gen_sr = http_runner(
+                    guide_slice,
+                    guide_sr,
+                    prompt_used,
+                    lyrics_used,
+                    slice_duration_s,
+                    effective_cover_strength,
+                    int(inference_steps),
+                    resolved_bpm,
+                    acestep_api_url,
+                    ffmpeg_bin,
+                )
+    else:
+        guide_mono = np.mean(guide_slice, axis=0).astype(np.float32)
+        guide_32k = (
+            librosa.resample(guide_mono, orig_sr=guide_sr, target_sr=32000)
+            if guide_sr != 32000
+            else guide_mono
         )
+        runner = generator_fn or _musicgen_generate_array
+        with VramMonitor(resolved_device) as monitor:
+            generated_raw, gen_sr = runner(
+                guide_32k,
+                32000,
+                prompt_used,
+                slice_duration_s,
+                guidance_scale,
+                resolved_device,
+            )
 
     generated_44k = _to_stereo_44100(generated_raw, gen_sr)
 
-    if keep_original_vocals and vocals_wav.is_file() and vocal_blend > 0.0:
+    if (
+        keep_original_vocals
+        and vocals_wav is not None
+        and vocals_wav.is_file()
+        and vocal_blend > 0.0
+    ):
         vocals_stereo, vocals_sr = _load_wav_stereo(vocals_wav)
         v_start = max(0, int(round(start_offset_seconds * vocals_sr)))
         v_len = int(round((generated_44k.shape[1] / 44100.0) * vocals_sr))
         if v_start >= vocals_stereo.shape[1]:
             v_start = 0
         vocals_slice = vocals_stereo[:, v_start : v_start + v_len]
-        if vocals_sr != 44100:
-            v_ch0 = librosa.resample(vocals_slice[0], orig_sr=vocals_sr, target_sr=44100)
-            v_ch1 = librosa.resample(vocals_slice[1], orig_sr=vocals_sr, target_sr=44100)
-            vocals_44k = np.ascontiguousarray(np.vstack([v_ch0, v_ch1]), dtype=np.float32)
-        else:
-            vocals_44k = vocals_slice
+        vocals_44k = _to_stereo_44100(vocals_slice, vocals_sr)
 
         target_len = generated_44k.shape[1]
         aligned_vocals = np.zeros((2, target_len), dtype=np.float32)
@@ -283,20 +583,7 @@ def run_style_transfer(
             [pedalboard.PeakFilter(cutoff_frequency_hz=2500.0, gain_db=-2.5, q=0.8)]
         )
         generated_44k = pocket_board(generated_44k, 44100.0)
-
-        vocal_board = pedalboard.Pedalboard(
-            [
-                pedalboard.HighpassFilter(cutoff_frequency_hz=110.0),
-                pedalboard.Reverb(
-                    room_size=0.35,
-                    damping=0.55,
-                    width=0.85,
-                    wet_level=0.18,
-                    dry_level=0.88,
-                ),
-            ]
-        )
-        aligned_vocals = vocal_board(aligned_vocals, 44100.0)
+        aligned_vocals = _apply_clean_vocal_reverb(aligned_vocals, 44100)
         mixed = np.ascontiguousarray(
             generated_44k + float(vocal_blend) * aligned_vocals,
             dtype=np.float32,
@@ -308,6 +595,7 @@ def run_style_transfer(
         mixed,
         sample_rate=44100,
         target_lufs=target_lufs,
+        ceiling_db=(-1.5 if output_format == "mp3" else -1.0),
     )
 
     metadata = None
@@ -333,9 +621,9 @@ def run_style_transfer(
     return StyleTransferResponse(
         styleId=recipe.id,
         styleName=recipe.name,
-        engineUsed="musicgen-melody",
+        engineUsed=engine,
         promptUsed=prompt_used,
-        separationId=manifest.separation_id,
+        separationId=(manifest.separation_id if manifest is not None else "direto"),
         outputPath=str(exported_path),
         outputFilename=exported_path.name,
         outputFormat=output_format,
@@ -346,7 +634,7 @@ def run_style_transfer(
         outputLufs=final_lufs,
         outputPeak=peak,
         clipped=(peak > 1.0),
-        deviceUsed=resolved_device,
+        deviceUsed=("http-local" if engine == "acestep-local" else resolved_device),
         elapsedSeconds=monitor.elapsed_seconds,
         peakVramMb=monitor.peak_vram_mb,
     )

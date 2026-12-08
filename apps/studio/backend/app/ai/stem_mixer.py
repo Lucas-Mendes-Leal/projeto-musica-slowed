@@ -81,6 +81,36 @@ def _select_active_stems(
     return active
 
 
+def _apply_clean_stem_reverb(
+    audio: np.ndarray,
+    sample_rate: int,
+    cfg: StemChannelSettings,
+) -> np.ndarray:
+    """Aplica reverb paralelo com corta-graves duplo (190 Hz) só na cauda úmida do stem."""
+    if cfg.reverb_room == "none" or cfg.reverb_wet <= 0.0:
+        return audio
+
+    profile = REVERB_PROFILES[cfg.reverb_room]
+    wet = float(cfg.reverb_wet)
+    dry = max(0.35, 1.0 - wet * 0.45)
+
+    wet_board = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=190.0),
+            pedalboard.HighpassFilter(cutoff_frequency_hz=190.0),
+            pedalboard.Reverb(
+                room_size=profile.room_size,
+                damping=profile.damping,
+                width=profile.width,
+                wet_level=wet,
+                dry_level=0.0,
+            ),
+        ]
+    )
+    wet_signal = wet_board(audio, float(sample_rate))
+    return np.ascontiguousarray(audio * dry + wet_signal, dtype=np.float32)
+
+
 def _build_stem_pedalboard(
     stem_name: str,
     cfg: StemChannelSettings,
@@ -131,20 +161,6 @@ def _build_stem_pedalboard(
 
     if cfg.low_pass_hz < 19950.0:
         plugins.append(pedalboard.LowpassFilter(cutoff_frequency_hz=float(cfg.low_pass_hz)))
-
-    if cfg.reverb_room != "none" and cfg.reverb_wet > 0.0:
-        profile = REVERB_PROFILES[cfg.reverb_room]
-        wet = float(cfg.reverb_wet)
-        dry = max(0.35, 1.0 - wet * 0.45)
-        plugins.append(
-            pedalboard.Reverb(
-                room_size=profile.room_size,
-                damping=profile.damping,
-                width=profile.width,
-                wet_level=wet,
-                dry_level=dry,
-            )
-        )
 
     return pedalboard.Pedalboard(plugins)
 
@@ -207,6 +223,7 @@ def mix_stems_producer(
         )
         if len(board) > 0:
             working = board(working, float(sample_rate))
+        working = _apply_clean_stem_reverb(working, sample_rate, cfg)
 
         if cfg.saturation > 0.0:
             working = _apply_soft_saturation(working, cfg.saturation)
@@ -227,6 +244,7 @@ def mix_stems_producer(
         summed,
         sample_rate=sample_rate,
         target_lufs=target_lufs,
+        ceiling_db=(-1.5 if output_format == "mp3" else -1.0),
     )
 
     metadata = None

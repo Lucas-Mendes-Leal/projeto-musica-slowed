@@ -18,30 +18,43 @@ Com os canais separados, conseguimos aplicar **eco amplo apenas na voz e na harm
 
 ---
 
-## 2. Comparação dos 3 Motores de Troca de Estilo Offline
+## 2. Comparação dos Motores Offline no Modo Produtor
 
-| Motor no Estúdio | Como funciona | Duração | VRAM usada (RTX 3060) | Melhor caso de uso |
+| Bloco / Motor no Estúdio | Como funciona | Duração | VRAM usada (RTX 3060) | Melhor caso de uso |
 |---|---|---|---|---|
-| **1. Remix por Stems (`stem-remix`)** | Separa via Demucs e trata cada instrumento com velocidade, saturação analógica, estéreo e reverb próprio | **Música inteira** | ~1.5 a 2.5 GB (só no Demucs) | *Slowed Produtor*, *Phonk*, *Vaporwave*, *Dub Reggae* e remixes fiéis à faixa |
-| **2. IA Generativa Local (`musicgen-melody`)** | Libera o Demucs da VRAM, extrai o contorno melódico da harmonia em 32 kHz e gera novos instrumentos (`facebook/musicgen-melody`, FP16) mantendo sua voz original | **Trechos de 10 a 30 s** | ~3.5 a 6.5 GB (em `float16`) | Inventar piano jazz, violão acústico, cordas ou arpejos 80s sobre a melodia |
-| **3. Servidor Opcional (`acestep-local`)** | Conecta a uma instância local do **ACE-Step 1.5** (`http://127.0.0.1:8001`) quando ativada pelo usuário | **Música longa / cover completo** | ~4 a 10 GB (externo) | Covers musicais completos guiados por texto (*audio-to-audio*) |
+| **1. Mesa *Stem-Aware* (`stem-remix`)** | Separa via Demucs (`htdemucs` / `htdemucs_ft` / `htdemucs_6s`) e trata cada instrumento com velocidade, saturação analógica, estéreo e *reverb* paralelo limpo (corte em `190 Hz`) + atalhos rápidos | **Música inteira** | ~0,55 GB (Demucs) + CPU DSP | *Slowed + Reverb Produtor*, *Phonk 808*, *Vaporwave VHS*, *Lo-Fi Fita*, *Dub Espacial*, *Voz em Destaque* e *Karaokê* |
+| **2. IA Generativa Local (`acestep-1.5`)** | Libera o Demucs da VRAM, envia a base guia em `48 kHz` para o **ACE-Step 1.5 Turbo** (`diffusers==0.39.0`, `bfloat16`, licença MIT) em modo *cover audio-to-audio* e devolve os novos instrumentos + sua voz original separada | **15 a 120 s por trecho** | **~4,69 GB** (`enable_model_cpu_offload` + `vae.enable_tiling`) | Transformação real de gênero: *Jazz Lounge*, *Lo-Fi Chillhop*, *Bossa Nova*, *Synthwave 80s*, *Phonk*, *Deep House*, *Orquestral* e *Dub* |
+| **3. Servidor Opcional (`acestep-local`)** | Cliente assíncrono completo (`/release_task` + `/query_result` + `/v1/audio`) conectado a uma instância externa do ACE-Step 1.5 (`http://127.0.0.1:8001`) | **Configurável** | Gerida pelo servidor externo | Usuários avançados rodando servidor ACE-Step dedicado com modelos XL / LoRAs extras |
+
+*(Nota: o antigo motor experimental `musicgen-melody` foi mantido apenas por retrocompatibilidade interna de API, substituído na interface pelo **ACE-Step 1.5** por não degenerar agudos para ruído branco.)*
 
 ---
 
-## 3. Catálogo dos 10 Estilos Oficiais do Modo Produtor
+## 3. Catálogo dos 10 Estilos Oficiais e Atalhos do Modo Produtor
 
-| ID | Nome | Categoria | Instrumentos e Efeito Aplicado | Motor Sugerido |
-|---|---|---|---|---|
-| `slowed-producer` | **Slowed + Reverb Produtor** | Produtor | `0.85x`, voz em *Cathedral* + harmonia em *Hall*, bateria seca e subgrave `+3.5 dB` | `stem-remix` |
-| `jazz-lounge` | **Jazz Lounge / Clube Noturno** | Acústico | Contrabaixo acústico quente, bateria com escovas, Rhodes / piano jazz | `musicgen-melody` |
-| `lofi-chillhop` | **Lo-Fi Chillhop / Café Noturno** | Atmosférico | Calor analógico de vinil/fita, agudos suaves, acordes lo-fi de café noturno | `musicgen-melody` |
-| `bossa-acustica` | **Bossa Nova / Acústico Intimista** | Acústico | Violão de nylon, shaker sutil, baixo macio e destaque natural da voz | `musicgen-melody` |
-| `synthwave-80s` | **Synthwave / Retrowave 80s** | Eletrônico | Pads analógicos Juno, arpejos retrô, estéreo aberto e caixa anos 80 | `musicgen-melody` |
-| `phonk-drift` | **Phonk / Drift Phonk** | Urbano | `0.90x`, subgrave 808 saturado (`+6 dB`), batida agressiva e voz sombria | `stem-remix` |
-| `vaporwave-dream` | **Vaporwave / Dreamscape** | Atmosférico | `0.78x` VHS nostálgico, bateria recuada, voz e harmonia em eco *Dream* | `stem-remix` |
-| `deep-house-club` | **Deep House / Club Remix** | Eletrônico | `1.06x` tom preservado, bumbo 4x4 firme e baixo house pulsante | `musicgen-melody` |
-| `orquestral-cinematico` | **Orquestral / Cinemático** | Acústico | Cordas sinfônicas amplas, piano de cauda e ambiência de catedral | `musicgen-melody` |
-| `dub-reggae` | **Reggae / Dub Espacial** | Urbano | Contrabaixo dub muito profundo (`+5 dB`) e eco espacial aberto na voz | `stem-remix` |
+### A. Mesa *Stem-Aware* (Música inteira, instrumentos originais)
+Na seção **2. Mesa Stem-Aware & Presets de Mixagem**, botões de 1 clique configuram os sliders de Voz, Bateria, Baixo e Harmonia com reverb limpo (sem grave embolado):
+- **Slowed + Reverb Produtor** (`0.85x`, voz em *Cathedral* + harmonia em *Hall*, bateria seca)
+- **Phonk 808** (`0.90x`, subgrave saturado e bumbo firme)
+- **Vaporwave VHS** (`0.78x`, bateria recuada, ambiência *Dream*)
+- **Lo-Fi Fita** (`0.93x`, calor analógico e corte suave de agudos)
+- **Dub Espacial** (`0.92x`, baixo profundo e eco amplo)
+- **Voz em Destaque** / **Só Instrumental (Karaokê)**
+
+### B. Troca de Estilo por IA — ACE-Step 1.5 (Novos Instrumentos em `48 kHz`)
+
+| ID | Nome | Categoria | Instrumentos e Estética | Fidelidade (*coverStrength*) | Motor padrão |
+|---|---|---|---|---:|---|
+| `jazz-lounge` | **Jazz Lounge / Clube Noturno** | Acústico | Contrabaixo acústico quente, bateria com escovas, piano de cauda e Rhodes | `52%` | `acestep-1.5` |
+| `lofi-chillhop` | **Lo-Fi Chillhop / Café Noturno** | Atmosférico | Rhodes aconchegante, baixo sub redondo e bateria boom-bap limpa | `55%` | `acestep-1.5` |
+| `bossa-acustica` | **Bossa Nova / Acústico Intimista** | Acústico | Violão de nylon, baixo acústico e shaker sutil | `55%` | `acestep-1.5` |
+| `synthwave-80s` | **Synthwave / Retrowave 80s** | Eletrônico | Pads analógicos Juno, arpejos retrô e caixa anos 80 | `50%` | `acestep-1.5` |
+| `phonk-drift` | **Phonk / Drift Phonk** | Urbano | Subgrave 808 limpo, cowbell metálico e bumbo agressivo | `58%` | `acestep-1.5` |
+| `vaporwave-dream` | **Vaporwave / Dreamscape** | Atmosférico | Chorus quente em piano elétrico/synths e eco etéreo | `52%` | `acestep-1.5` |
+| `deep-house-club` | **Deep House / Club Remix** | Eletrônico | Bumbo 4x4 firme, baixo pulsante e acordes house | `48%` | `acestep-1.5` |
+| `orquestral-cinematico` | **Orquestral / Cinemático** | Acústico | Cordas sinfônicas legato, piano de concerto e violoncelo | `45%` | `acestep-1.5` |
+| `dub-reggae` | **Reggae / Dub Espacial** | Urbano | Baixo dub profundo, skank limpo e eco espacial na caixa | `56%` | `acestep-1.5` |
+| `slowed-producer` | **Slowed + Reverb Produtor** | Produtor | Stems originais tratados (`0.85x`, voz + harmonia em hall) | `72%` *(se usado em IA)* | `stem-remix` |
 
 ---
 

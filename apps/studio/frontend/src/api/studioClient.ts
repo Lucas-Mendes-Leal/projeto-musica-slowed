@@ -264,10 +264,14 @@ export const studioClient = {
     styleId: string;
     engine: StyleEngine;
     customPrompt?: string | null;
+    lyrics?: string | null;
     keepOriginalVocals: boolean;
     vocalBlend: number;
     startOffsetSeconds: number;
     maxDurationSeconds: number;
+    coverStrength?: number;
+    inferenceSteps?: number;
+    bpm?: number | null;
     guidanceScale: number;
     outputFormat: OutputFormat;
     device?: 'auto' | 'cuda' | 'cpu';

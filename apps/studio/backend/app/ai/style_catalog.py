@@ -21,6 +21,7 @@ class StyleRecipe:
     channels: dict[str, StemChannelSettings]
     prompt_template: str
     suggested_bpm_hint: str
+    default_cover_strength: float = 0.55
 
     def to_public_info(self) -> StylePresetInfo:
         """Converte a receita para o schema público exposto na API."""
@@ -33,6 +34,11 @@ class StyleRecipe:
             instrumentsSummary=self.instruments_summary,
             recommendedEngine=self.recommended_engine,
             defaultSpeed=self.default_speed,
+            defaultCoverStrength=self.default_cover_strength,
+            preservePitch=self.preserve_pitch,
+            subBassBoostDb=self.sub_bass_boost_db,
+            drumPunch=self.drum_punch,
+            channels=self.channels,
             promptTemplate=self.prompt_template,
             suggestedBpmHint=self.suggested_bpm_hint,
         )
@@ -84,6 +90,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         },
         prompt_template="atmospheric slowed and reverb, deep clean sub bass, crisp drums",
         suggested_bpm_hint="70 - 95 BPM",
+        default_cover_strength=0.72,
     ),
     StyleRecipe(
         id="jazz-lounge",
@@ -91,11 +98,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         category="acustico",
         subtitle="Contrabaixo acústico quente, escovas e piano intimista",
         description=(
-            "Suaviza o ataque eletrônico da gravação original no modo Stems ou cria "
-            "novo arranjo com piano jazz, contrabaixo e bateria com escovas via IA."
+            "Suaviza o ataque eletrônico da gravação original na Mesa Stem-Aware ou cria "
+            "novo arranjo com piano jazz, contrabaixo e bateria com escovas via ACE-Step 1.5."
         ),
         instruments_summary="Piano de cauda quente, contrabaixo acústico, bateria com escovas",
-        recommended_engine="musicgen-melody",
+        recommended_engine="acestep-1.5",
         default_speed=0.94,
         preserve_pitch=True,
         sub_bass_boost_db=1.5,
@@ -132,22 +139,23 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "warm late night jazz lounge, upright double bass, brushed acoustic drums, "
-            "soft Rhodes piano and Rhodes chords, soulful saxophone accents, smooth vinyl warmth"
+            "late night acoustic jazz lounge, warm upright double bass, brushed acoustic drums, "
+            "velvety grand piano chords, soft vintage Rhodes, intimate studio recording"
         ),
         suggested_bpm_hint="82 - 110 BPM",
+        default_cover_strength=0.52,
     ),
     StyleRecipe(
         id="lofi-chillhop",
         name="Lo-Fi Chillhop / Café Noturno",
         category="atmosferico",
-        subtitle="Textura de fita cassete, batida macia e acordes aconchegantes",
+        subtitle="Textura analógica quente, batida macia e acordes aconchegantes",
         description=(
-            "Recorta agudos ásperos, traz calor analógico na harmonia e bateria relaxada "
-            "estilo batida lo-fi para estudar ou relaxar."
+            "Recorta agudos ásperos na Mesa Stem-Aware ou reimagina a faixa com piano "
+            "elétrico Rhodes, baixo redondo e bateria boom-bap limpa no ACE-Step 1.5."
         ),
-        instruments_summary="Piano elétrico filtrado, vinil quente, caixa macia e baixo redondo",
-        recommended_engine="musicgen-melody",
+        instruments_summary="Piano elétrico quente, baixo redondo e bateria relaxada",
+        recommended_engine="acestep-1.5",
         default_speed=0.93,
         preserve_pitch=False,
         sub_bass_boost_db=2.2,
@@ -183,10 +191,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "lofi chillhop study beats, dusty vinyl crackle texture, mellow electric piano chords, "
-            "warm tape saturation, relaxed boom bap drums, deep soft sub bass"
+            "smooth lofi chillhop beat, mellow warm Fender Rhodes electric piano chords, "
+            "deep round sub bass, relaxed crisp boom bap snare, clean warm analog studio mix"
         ),
         suggested_bpm_hint="72 - 90 BPM",
+        default_cover_strength=0.55,
     ),
     StyleRecipe(
         id="bossa-acustica",
@@ -194,11 +203,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         category="acustico",
         subtitle="Violão de nylon, percussão leve e voz bem próxima",
         description=(
-            "Limpa o peso eletrônico da faixa no modo Stems para destacar a voz natural "
-            "ou reimagina o arranjo com violão de nylon e piano suave na IA."
+            "Limpa o peso eletrônico da faixa na Mesa Stem-Aware para destacar a voz natural "
+            "ou reimagina o arranjo com violão de nylon e piano suave via ACE-Step 1.5."
         ),
         instruments_summary="Violão de nylon, baixo macio, shaker suave e voz em primeiro plano",
-        recommended_engine="musicgen-melody",
+        recommended_engine="acestep-1.5",
         default_speed=0.96,
         preserve_pitch=True,
         sub_bass_boost_db=0.5,
@@ -231,9 +240,10 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         },
         prompt_template=(
             "brazilian bossa nova acoustic session, warm nylon string acoustic guitar, "
-            "soft upright bass, gentle shaker and rimshot percussion, intimate studio room"
+            "soft upright bass, delicate brushed shaker groove, intimate studio recording"
         ),
         suggested_bpm_hint="95 - 125 BPM",
+        default_cover_strength=0.55,
     ),
     StyleRecipe(
         id="synthwave-80s",
@@ -242,10 +252,10 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         subtitle="Sintetizadores analógicos abertos, caixa ampla e brilho anos 80",
         description=(
             "Alarga o estéreo da harmonia com textura analógica e eco retrô, "
-            "ou gera arpejos de sintetizador Juno e bateria oitentista na IA."
+            "ou gera arpejos de sintetizador Juno e bateria oitentista no ACE-Step 1.5."
         ),
         instruments_summary="Sintetizadores analógicos, arpejos retrô, caixa marcada e baixo synth",
-        recommended_engine="musicgen-melody",
+        recommended_engine="acestep-1.5",
         default_speed=1.0,
         preserve_pitch=True,
         sub_bass_boost_db=3.0,
@@ -279,22 +289,23 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "1980s synthwave retrowave instrumental, warm analog Juno synth pads, "
-            "driving retro arpeggio bassline, punchy gated snare drums, neon night atmosphere"
+            "1980s synthwave retrowave production, lush analog Juno synth pads, "
+            "driving retro arpeggio bassline, gated reverb snare drum, crisp neon studio mix"
         ),
         suggested_bpm_hint="100 - 122 BPM",
+        default_cover_strength=0.50,
     ),
     StyleRecipe(
         id="phonk-drift",
         name="Phonk / Drift Phonk",
         category="urbano",
-        subtitle="Graves pesados, batida agressiva e voz mais grave e sombria",
+        subtitle="Graves 808 profundos, cowbell metálico e batida agressiva",
         description=(
-            "Aplica desaceleração sombria na voz com saturação controlada no baixo e "
-            "muita pressão na bateria, sem deixar o eco embaralhar o 808."
+            "Trata voz grave e bateria forte na Mesa Stem-Aware ou reimagina o instrumental "
+            "em Drift Phonk com 808 limpo e cowbell clássico no ACE-Step 1.5."
         ),
-        instruments_summary="Subgrave 808 saturado, cowbell escuro, bumbo forte e voz grave",
-        recommended_engine="stem-remix",
+        instruments_summary="Subgrave 808 encorpado, cowbell sombrio, bumbo forte e caixa seca",
+        recommended_engine="acestep-1.5",
         default_speed=0.90,
         preserve_pitch=False,
         sub_bass_boost_db=6.0,
@@ -328,22 +339,23 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "dark drift phonk beat, distorted 808 cowbell melody, heavy punchy kick, "
-            "crisp Memphis rap percussion texture, deep sub bass"
+            "dark Memphis drift phonk, deep clean sub 808 bassline, cowbell melody hook, "
+            "hard crisp trap kick and snare, moody phonk studio production"
         ),
         suggested_bpm_hint="115 - 140 BPM",
+        default_cover_strength=0.58,
     ),
     StyleRecipe(
         id="vaporwave-dream",
         name="Vaporwave / Dreamscape",
         category="atmosferico",
-        subtitle="Fita VHS bem lenta, bateria distante e reverb etéreo",
+        subtitle="Clima retrô sonhador, chorus quente e reverb etéreo",
         description=(
-            "Reduz velocidade e tom juntos para clima nostálgico profundo, recua a bateria "
-            "para trás da mix e mergulha a harmonia em ambiente sonhador."
+            "Reduz velocidade e recua a bateria na Mesa Stem-Aware ou gera nova base "
+            "Vaporwave anos 80 com sintetizadores etéreos e baixo macio no ACE-Step 1.5."
         ),
-        instruments_summary="Sintetizador nostálgico em câmera lenta, fita VHS e eco etéreo",
-        recommended_engine="stem-remix",
+        instruments_summary="Sintetizador nostálgico com chorus, piano elétrico suave e eco etéreo",
+        recommended_engine="acestep-1.5",
         default_speed=0.78,
         preserve_pitch=False,
         sub_bass_boost_db=2.5,
@@ -379,10 +391,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "dreamy 1980s vaporwave VHS nostalgia, slowed lush chorus synths, "
-            "soft distant drums, deep warm bass, ethereal reverb"
+            "dreamy 1980s vaporwave chillwave, lush warm chorus electric piano and analog "
+            "synths, slow hypnotic stereo groove, deep warm bassline, silky studio reverb"
         ),
         suggested_bpm_hint="62 - 84 BPM",
+        default_cover_strength=0.52,
     ),
     StyleRecipe(
         id="deep-house-club",
@@ -390,11 +403,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         category="eletronico",
         subtitle="Ritmo pulsante 4x4, grave firme e voz aberta para pista",
         description=(
-            "Acelera levemente a música mantendo o tom natural, reforça batida e subgrave "
-            "para clima de pista eletrônica ou reimagina a base em Deep House na IA."
+            "Acelera levemente a música mantendo o tom natural na Mesa Stem-Aware ou "
+            "reimagina o arranjo em Deep House moderno com groove 4x4 no ACE-Step 1.5."
         ),
         instruments_summary="Bumbo 4x4 firme, baixo house pulsante, pads suaves e voz limpa",
-        recommended_engine="musicgen-melody",
+        recommended_engine="acestep-1.5",
         default_speed=1.06,
         preserve_pitch=True,
         sub_bass_boost_db=4.0,
@@ -426,10 +439,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "melodic deep house club remix, steady four-on-the-floor kick drum, "
-            "warm rolling synth bassline, lush sidechained house chords, crisp hi-hats"
+            "melodic deep house club remix, punchy four-on-the-floor kick drum, warm rolling "
+            "synth bass groove, lush glassy house chords, polished modern club master"
         ),
         suggested_bpm_hint="118 - 126 BPM",
+        default_cover_strength=0.48,
     ),
     StyleRecipe(
         id="orquestral-cinematico",
@@ -437,11 +451,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         category="acustico",
         subtitle="Ambiência de catedral ampla, cordas profundas e clima épico",
         description=(
-            "Transforma a harmonia em uma sala sinfônica imensa no modo Stems ou cria "
-            "acompanhamento de cordas, piano e metais cinematográficos via IA."
+            "Transforma a harmonia em uma sala sinfônica imensa ou cria "
+            "acompanhamento de cordas, piano de cauda e violoncelos via ACE-Step 1.5."
         ),
         instruments_summary="Seção de cordas sinfônicas, piano de concerto e percussão épica",
-        recommended_engine="musicgen-melody",
+        recommended_engine="acestep-1.5",
         default_speed=0.92,
         preserve_pitch=True,
         sub_bass_boost_db=2.0,
@@ -474,10 +488,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "cinematic orchestral film score arrangement, lush legato strings, "
-            "emotional grand piano, deep cello bass, subtle dramatic timpani percussion"
+            "cinematic orchestral film score arrangement, lush expressive legato strings, "
+            "concert grand piano, deep cello counterpoint, wide warm symphony hall acoustics"
         ),
         suggested_bpm_hint="70 - 100 BPM",
+        default_cover_strength=0.45,
     ),
     StyleRecipe(
         id="dub-reggae",
@@ -485,11 +500,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         category="urbano",
         subtitle="Baixo muito profundo, acorde seco e eco espacial na voz",
         description=(
-            "Valoriza o peso redondo do contrabaixo e joga reverberação espacial aberta "
-            "na voz e nos acordes, mantendo a batida relaxada e limpa."
+            "Valoriza o contrabaixo dub na Mesa Stem-Aware ou recria a base em "
+            "Roots Dub Reggae com skank de guitarra e eco espacial no ACE-Step 1.5."
         ),
         instruments_summary="Baixo dub profundo, guitarra skank limpa, bateria leve e eco amplo",
-        recommended_engine="stem-remix",
+        recommended_engine="acestep-1.5",
         default_speed=0.92,
         preserve_pitch=True,
         sub_bass_boost_db=5.0,
@@ -524,10 +539,11 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
             ),
         },
         prompt_template=(
-            "roots dub reggae groove, heavy warm round sub bassline, clean offbeat guitar skank, "
-            "rimshot snare with spacious tape echo, relaxed organ chords"
+            "roots dub reggae groove, deep round warm dub bassline, clean offbeat guitar skank, "
+            "tight rimshot snare with spacious tape echo, classic organ bubble chords"
         ),
         suggested_bpm_hint="68 - 88 BPM",
+        default_cover_strength=0.56,
     ),
 )
 

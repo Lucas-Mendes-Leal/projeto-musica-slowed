@@ -8,7 +8,7 @@ from app.schemas.studio import UtcFormattedModel
 
 DemucsModelName = Literal["htdemucs", "htdemucs_ft", "htdemucs_6s"]
 StyleCategory = Literal["produtor", "acustico", "eletronico", "urbano", "atmosferico"]
-StyleEngine = Literal["stem-remix", "musicgen-melody", "acestep-local"]
+StyleEngine = Literal["acestep-1.5", "acestep-local", "stem-remix", "musicgen-melody"]
 DevicePreference = Literal["auto", "cuda", "cpu"]
 
 
@@ -33,8 +33,28 @@ class GpuCapabilitiesResponse(UtcFormattedModel):
     demucs_available: bool = Field(alias="demucsAvailable")
     musicgen_available: bool = Field(alias="musicgenAvailable")
     acestep_available: bool = Field(alias="acestepAvailable")
+    acestep_diffusers_available: bool = Field(default=False, alias="acestepDiffusersAvailable")
+    acestep_server_available: bool = Field(default=False, alias="acestepServerAvailable")
+    acestep_model_id: str = Field(
+        default="Runware/acestep-v15-turbo-diffusers",
+        alias="acestepModelId",
+    )
     recommended_device: Literal["cuda", "cpu"] = Field(alias="recommendedDevice")
     supported_models: list[DemucsModelName] = Field(alias="supportedModels")
+
+
+class StemChannelSettings(UtcFormattedModel):
+    """Ajustes individuais de cada faixa separada (voz, bateria, baixo, harmonia)."""
+
+    gain_db: float = Field(default=0.0, alias="gainDb", ge=-24.0, le=12.0)
+    mute: bool = False
+    solo: bool = False
+    reverb_room: ReverbRoomType = Field(default="none", alias="reverbRoom")
+    reverb_wet: float = Field(default=0.0, alias="reverbWet", ge=0.0, le=0.9)
+    low_pass_hz: float = Field(default=20000.0, alias="lowPassHz", ge=400.0, le=20000.0)
+    high_pass_hz: float = Field(default=20.0, alias="highPassHz", ge=20.0, le=1200.0)
+    saturation: float = Field(default=0.0, ge=0.0, le=1.0)
+    stereo_width: float = Field(default=1.0, alias="stereoWidth", ge=0.0, le=1.6)
 
 
 class StylePresetInfo(UtcFormattedModel):
@@ -48,6 +68,11 @@ class StylePresetInfo(UtcFormattedModel):
     instruments_summary: str = Field(alias="instrumentsSummary")
     recommended_engine: StyleEngine = Field(alias="recommendedEngine")
     default_speed: float = Field(alias="defaultSpeed")
+    default_cover_strength: float = Field(default=0.55, alias="defaultCoverStrength")
+    preserve_pitch: bool = Field(default=True, alias="preservePitch")
+    sub_bass_boost_db: float = Field(default=2.0, alias="subBassBoostDb")
+    drum_punch: float = Field(default=0.35, alias="drumPunch")
+    channels: dict[str, StemChannelSettings] = Field(default_factory=dict)
     prompt_template: str = Field(alias="promptTemplate")
     suggested_bpm_hint: str = Field(alias="suggestedBpmHint")
 
@@ -95,20 +120,6 @@ class StemSeparationResponse(UtcFormattedModel):
     created_at: str = Field(alias="createdAt")
 
 
-class StemChannelSettings(UtcFormattedModel):
-    """Ajustes individuais de cada faixa separada (voz, bateria, baixo, harmonia)."""
-
-    gain_db: float = Field(default=0.0, alias="gainDb", ge=-24.0, le=12.0)
-    mute: bool = False
-    solo: bool = False
-    reverb_room: ReverbRoomType = Field(default="none", alias="reverbRoom")
-    reverb_wet: float = Field(default=0.0, alias="reverbWet", ge=0.0, le=0.9)
-    low_pass_hz: float = Field(default=20000.0, alias="lowPassHz", ge=400.0, le=20000.0)
-    high_pass_hz: float = Field(default=20.0, alias="highPassHz", ge=20.0, le=1200.0)
-    saturation: float = Field(default=0.0, ge=0.0, le=1.0)
-    stereo_width: float = Field(default=1.0, alias="stereoWidth", ge=0.0, le=1.6)
-
-
 class StemMixRequest(UtcFormattedModel):
     """Parâmetros da mixagem Stem-Aware (Modo Produtor) sobre os stems separados."""
 
@@ -154,12 +165,16 @@ class StyleTransferRequest(UtcFormattedModel):
     separation_id: str | None = Field(default=None, alias="separationId")
     source_path: str | None = Field(default=None, alias="sourcePath")
     style_id: str = Field(default="jazz-lounge", alias="styleId", min_length=1, max_length=64)
-    engine: StyleEngine = "stem-remix"
+    engine: StyleEngine = "acestep-1.5"
     custom_prompt: str | None = Field(default=None, alias="customPrompt", max_length=400)
+    lyrics: str | None = Field(default=None, max_length=2000)
     keep_original_vocals: bool = Field(default=True, alias="keepOriginalVocals")
     vocal_blend: float = Field(default=0.85, alias="vocalBlend", ge=0.0, le=1.5)
     start_offset_seconds: float = Field(default=0.0, alias="startOffsetSeconds", ge=0.0, le=600.0)
-    max_duration_seconds: float = Field(default=15.0, alias="maxDurationSeconds", ge=5.0, le=30.0)
+    max_duration_seconds: float = Field(default=30.0, alias="maxDurationSeconds", ge=5.0, le=120.0)
+    cover_strength: float = Field(default=0.55, alias="coverStrength", ge=0.0, le=1.0)
+    inference_steps: int = Field(default=8, alias="inferenceSteps", ge=4, le=50)
+    bpm: int | None = Field(default=None, ge=40, le=240)
     guidance_scale: float = Field(default=3.5, alias="guidanceScale", ge=1.0, le=8.0)
     output_format: DspOutputFormat = Field(default="mp3", alias="outputFormat")
     target_lufs: float = Field(default=-14.0, alias="targetLufs", ge=-24.0, le=-6.0)
@@ -171,6 +186,7 @@ class StyleTransferRequest(UtcFormattedModel):
         "separation_id",
         "source_path",
         "custom_prompt",
+        "lyrics",
         "output_path",
         mode="before",
     )

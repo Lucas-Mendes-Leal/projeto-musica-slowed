@@ -58,6 +58,7 @@ def create_app(
     application.state.outputs_dir = settings.outputs_dir
     application.state.stems_dir = settings.stems_dir
     application.state.acestep_api_url = settings.acestep_api_url
+    application.state.acestep_model_id = settings.acestep_model_id
     application.state.frontend_dist_dir = settings.frontend_dist_dir
 
     application.add_middleware(

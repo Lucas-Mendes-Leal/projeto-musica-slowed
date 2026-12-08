@@ -131,9 +131,14 @@ def get_producer_capabilities(
     request: Request,
     probe_acestep: Annotated[bool, Query(alias="probeAcestep")] = False,
 ) -> GpuCapabilitiesResponse:
-    """Informa o estado da placa NVIDIA CUDA, VRAM e modelos Demucs/MusicGen disponíveis."""
+    """Informa o estado da placa NVIDIA CUDA, VRAM e modelos Demucs/ACE-Step disponíveis."""
     acestep_url: str = request.app.state.acestep_api_url
-    return detect_gpu_capabilities(acestep_url, probe_acestep=probe_acestep)
+    acestep_model_id: str = request.app.state.acestep_model_id
+    return detect_gpu_capabilities(
+        acestep_url,
+        acestep_model_id=acestep_model_id,
+        probe_acestep=probe_acestep,
+    )
 
 
 @router.get("/styles", response_model=list[StylePresetInfo])
@@ -390,6 +395,10 @@ def apply_style_transfer(
     ffprobe_bin: str | None = request.app.state.ffprobe_path
     schema_dir: Path = request.app.state.presets_schema_dir
     acestep_url: str = request.app.state.acestep_api_url
+    acestep_model_id: str = request.app.state.acestep_model_id
+    resolved_bpm = payload.bpm or (
+        int(round(track.detected_bpm)) if track and track.detected_bpm else None
+    )
 
     try:
         result = run_style_transfer(
@@ -403,10 +412,14 @@ def apply_style_transfer(
             title=track.title if track else None,
             artist=track.artist if track else None,
             custom_prompt=payload.custom_prompt,
+            lyrics=payload.lyrics,
             keep_original_vocals=payload.keep_original_vocals,
             vocal_blend=payload.vocal_blend,
             start_offset_seconds=payload.start_offset_seconds,
             max_duration_seconds=payload.max_duration_seconds,
+            cover_strength=payload.cover_strength,
+            inference_steps=payload.inference_steps,
+            bpm=resolved_bpm,
             guidance_scale=payload.guidance_scale,
             output_format=payload.output_format,
             target_lufs=payload.target_lufs,
@@ -414,6 +427,7 @@ def apply_style_transfer(
             preview_url=preview_url,
             download_url=download_url,
             acestep_api_url=acestep_url,
+            acestep_model_id=acestep_model_id,
             ffmpeg_bin=ffmpeg_bin,
             ffprobe_bin=ffprobe_bin,
         )

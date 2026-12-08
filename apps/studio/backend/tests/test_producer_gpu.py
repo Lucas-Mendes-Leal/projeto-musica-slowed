@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai.stem_separator import separate_audio_to_stems
-from app.ai.style_transfer import run_style_transfer
+from app.ai.style_transfer import _acestep_http_generate_array, run_style_transfer
 from app.main import create_app
 from tests.conftest import REPO_ROOT, run_alembic
 from tests.test_dsp_pipeline import _make_beat_track_wav
@@ -63,6 +63,39 @@ def _fake_musicgen(
     return np.ascontiguousarray(chord[None, :], dtype=np.float32), sample_rate_32k
 
 
+def _fake_acestep(
+    src_audio_stereo: np.ndarray,
+    src_sample_rate: int,
+    prompt: str,
+    lyrics: str,
+    duration_seconds: float,
+    cover_strength: float,
+    inference_steps: int,
+    guidance_scale: float,
+    bpm: int | None,
+    device: str,
+    model_id: str,
+) -> tuple[np.ndarray, int]:
+    del (
+        src_audio_stereo,
+        src_sample_rate,
+        prompt,
+        guidance_scale,
+        device,
+        model_id,
+    )
+    assert lyrics
+    assert 0.0 <= cover_strength <= 1.0
+    assert inference_steps >= 4
+    assert bpm is None or 40 <= bpm <= 240
+    out_sr = 48000
+    samples = int(round(duration_seconds * out_sr))
+    t = np.arange(samples, dtype=np.float32) / float(out_sr)
+    ch_l = 0.24 * np.sin(2.0 * np.pi * 220.0 * t) + 0.12 * np.sin(2.0 * np.pi * 440.0 * t)
+    ch_r = 0.24 * np.sin(2.0 * np.pi * 220.0 * t) + 0.12 * np.sin(2.0 * np.pi * 330.0 * t)
+    return np.ascontiguousarray(np.vstack([ch_l, ch_r]), dtype=np.float32), out_sr
+
+
 def test_producer_capabilities_and_10_official_styles(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -80,6 +113,9 @@ def test_producer_capabilities_and_10_official_styles(
         caps = caps_resp.json()
         assert "supportedModels" in caps
         assert caps["supportedModels"] == ["htdemucs", "htdemucs_ft", "htdemucs_6s"]
+        assert "acestepDiffusersAvailable" in caps
+        assert "acestepServerAvailable" in caps
+        assert caps["acestepModelId"] == "Runware/acestep-v15-turbo-diffusers"
 
         styles_resp = client.get("/api/producer/styles")
         assert styles_resp.status_code == 200
@@ -102,6 +138,12 @@ def test_producer_capabilities_and_10_official_styles(
             assert item["name"]
             assert item["instrumentsSummary"]
             assert item["promptTemplate"]
+            assert 0.0 <= item["defaultCoverStrength"] <= 1.0
+            assert isinstance(item["channels"], dict)
+            if item["id"] == "slowed-producer":
+                assert item["recommendedEngine"] == "stem-remix"
+            else:
+                assert item["recommendedEngine"] == "acestep-1.5"
 
 
 def test_producer_separate_mix_style_transfer_and_path_safety(
@@ -217,12 +259,61 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
         assert remix["clipped"] is False
         assert Path(remix["outputPath"]).is_file()
 
-        # Troca de estilo modo musicgen-melody com gerador mockado preservando a voz original.
+        # Troca de estilo modo acestep-1.5 com gerador mockado preservando a voz original.
+        monkeypatch.setattr(
+            "app.ai.style_transfer._acestep_diffusers_generate_array",
+            _fake_acestep,
+        )
+        ai_resp = client.post(
+            "/api/producer/style-transfer",
+            json={
+                "trackId": track_id,
+                "separationId": sep_id,
+                "styleId": "jazz-lounge",
+                "engine": "acestep-1.5",
+                "keepOriginalVocals": True,
+                "vocalBlend": 0.85,
+                "maxDurationSeconds": 5.0,
+                "coverStrength": 0.52,
+                "inferenceSteps": 8,
+                "outputFormat": "wav",
+                "device": "cpu",
+            },
+        )
+        assert ai_resp.status_code == 200
+        ai_data = ai_resp.json()
+        assert ai_data["styleId"] == "jazz-lounge"
+        assert ai_data["engineUsed"] == "acestep-1.5"
+        assert ai_data["clipped"] is False
+        assert ai_data["outputPeak"] <= 1.0
+        assert ai_data["durationSeconds"] == pytest.approx(4.0, abs=1.2)
+
+        # Troca de estilo ACE-Step sem manter voz original não precisa de separação Demucs.
+        direct_resp = client.post(
+            "/api/producer/style-transfer",
+            json={
+                "trackId": track_id,
+                "styleId": "synthwave-80s",
+                "engine": "acestep-1.5",
+                "keepOriginalVocals": False,
+                "maxDurationSeconds": 5.0,
+                "coverStrength": 0.45,
+                "outputFormat": "mp3",
+                "device": "cpu",
+            },
+        )
+        assert direct_resp.status_code == 200
+        direct_data = direct_resp.json()
+        assert direct_data["separationId"] == "direto"
+        assert direct_data["engineUsed"] == "acestep-1.5"
+        assert direct_data["clipped"] is False
+
+        # Mantém compatibilidade com engine legado musicgen-melody.
         monkeypatch.setattr(
             "app.ai.style_transfer._musicgen_generate_array",
             _fake_musicgen,
         )
-        ai_resp = client.post(
+        legacy_resp = client.post(
             "/api/producer/style-transfer",
             json={
                 "trackId": track_id,
@@ -236,13 +327,8 @@ def test_producer_separate_mix_style_transfer_and_path_safety(
                 "device": "cpu",
             },
         )
-        assert ai_resp.status_code == 200
-        ai_data = ai_resp.json()
-        assert ai_data["styleId"] == "synthwave-80s"
-        assert ai_data["engineUsed"] == "musicgen-melody"
-        assert ai_data["clipped"] is False
-        assert ai_data["outputPeak"] <= 1.0
-        assert ai_data["durationSeconds"] == pytest.approx(5.0, abs=0.4)
+        assert legacy_resp.status_code == 200
+        assert legacy_resp.json()["engineUsed"] == "musicgen-melody"
 
         invalid_style = client.post(
             "/api/producer/style-transfer",
@@ -283,3 +369,88 @@ def test_direct_module_stem_separate_and_solo_logic(tmp_path: Path) -> None:
             encoding="utf-8"
         )
     )
+
+
+def test_acestep_http_client_submits_cover_task_and_downloads_audio(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import soundfile as sf
+
+    wav_buf_path = tmp_path / "server-out.wav"
+    t = np.arange(48000 * 2, dtype=np.float32) / 48000.0
+    stereo = np.column_stack([0.2 * np.sin(2.0 * np.pi * 330.0 * t)] * 2).astype(np.float32)
+    sf.write(str(wav_buf_path), stereo, 48000, subtype="PCM_16", format="WAV")
+    wav_bytes = wav_buf_path.read_bytes()
+
+    poll_calls = 0
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: object = None, content: bytes = b"") -> None:
+            self.status_code = status_code
+            self._payload = payload
+            self.content = content
+
+        def raise_for_status(self) -> None:
+            if self.status_code >= 400:
+                raise RuntimeError(f"HTTP {self.status_code}")
+
+        def json(self) -> object:
+            return self._payload
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs) -> None:
+            del args, kwargs
+
+        def __enter__(self) -> "_FakeClient":
+            return self
+
+        def __exit__(self, *args) -> None:
+            del args
+
+        def post(self, url: str, **kwargs) -> _FakeResp:
+            nonlocal poll_calls
+            if url.endswith("/release_task"):
+                assert kwargs["data"]["task_type"] == "cover"
+                assert "src_audio" in kwargs["files"]
+                return _FakeResp(200, {"data": {"task_id": "task-99"}})
+            if url.endswith("/query_result"):
+                poll_calls += 1
+                assert kwargs["json"] == {"task_id_list": ["task-99"]}
+                return _FakeResp(
+                    200,
+                    {
+                        "data": [
+                            {
+                                "task_id": "task-99",
+                                "status": 1,
+                                "result": json.dumps([{"file": "/v1/audio?path=out.wav"}]),
+                            }
+                        ]
+                    },
+                )
+            raise AssertionError(f"POST inesperado: {url}")
+
+        def get(self, url: str, **kwargs) -> _FakeResp:
+            del kwargs
+            assert url == "http://127.0.0.1:18001/v1/audio?path=out.wav"
+            return _FakeResp(200, content=wav_bytes)
+
+    monkeypatch.setattr("app.ai.style_transfer.probe_http_endpoint", lambda *a, **k: True)
+    monkeypatch.setattr("app.ai.style_transfer.httpx.Client", _FakeClient)
+
+    src_dummy = np.zeros((2, 44100 * 2), dtype=np.float32)
+    out_arr, out_sr = _acestep_http_generate_array(
+        src_dummy,
+        44100,
+        "warm jazz lounge",
+        "[Instrumental]",
+        2.0,
+        0.5,
+        8,
+        96,
+        "http://127.0.0.1:18001",
+    )
+    assert poll_calls == 1
+    assert out_sr == 48000
+    assert out_arr.shape[0] == 2

@@ -336,7 +336,10 @@ describe('SlowCore Studio Frontend (V3)', () => {
           vramFreeMb: 10500,
           demucsAvailable: true,
           musicgenAvailable: true,
-          acestepAvailable: false,
+          acestepAvailable: true,
+          acestepDiffusersAvailable: true,
+          acestepServerAvailable: false,
+          acestepModelId: 'Runware/acestep-v15-turbo-diffusers',
           recommendedDevice: 'cuda',
           supportedModels: ['htdemucs', 'htdemucs_ft', 'htdemucs_6s'],
         });
@@ -352,6 +355,11 @@ describe('SlowCore Studio Frontend (V3)', () => {
             instrumentsSummary: 'Stems originais tratados',
             recommendedEngine: 'stem-remix',
             defaultSpeed: 0.85,
+            defaultCoverStrength: 0.72,
+            preservePitch: false,
+            subBassBoostDb: 3.5,
+            drumPunch: 0.45,
+            channels: {},
             promptTemplate: 'atmospheric slowed and reverb',
             suggestedBpmHint: '70 - 95 BPM',
           },
@@ -362,9 +370,14 @@ describe('SlowCore Studio Frontend (V3)', () => {
             subtitle: 'Contrabaixo acústico quente e piano',
             description: 'Releitura em jazz noturno',
             instrumentsSummary: 'Piano de cauda e contrabaixo',
-            recommendedEngine: 'musicgen-melody',
+            recommendedEngine: 'acestep-1.5',
             defaultSpeed: 0.94,
-            promptTemplate: 'warm late night jazz lounge, upright bass, brushed drums',
+            defaultCoverStrength: 0.52,
+            preservePitch: true,
+            subBassBoostDb: 1.5,
+            drumPunch: 0.15,
+            channels: {},
+            promptTemplate: 'late night acoustic jazz lounge, upright bass, brushed drums',
             suggestedBpmHint: '82 - 110 BPM',
           },
         ]);
@@ -440,11 +453,15 @@ describe('SlowCore Studio Frontend (V3)', () => {
         });
       }
       if (url === '/api/producer/style-transfer' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as {
+          engine?: string;
+          coverStrength?: number;
+        };
         return jsonResponse({
           styleId: 'jazz-lounge',
           styleName: 'Jazz Lounge / Clube Noturno',
-          engineUsed: 'stem-remix',
-          promptUsed: 'warm late night jazz lounge',
+          engineUsed: body.engine ?? 'acestep-1.5',
+          promptUsed: 'late night acoustic jazz lounge',
           separationId: 'midnight-drive_abc123',
           outputPath: 'data/outputs/midnight-drive__jazz-lounge.mp3',
           outputFilename: 'midnight-drive__jazz-lounge.mp3',
@@ -452,13 +469,13 @@ describe('SlowCore Studio Frontend (V3)', () => {
           previewUrl: '/api/producer/exports/midnight-drive__jazz-lounge.mp3',
           downloadUrl: '/api/producer/exports/midnight-drive__jazz-lounge.mp3?download=1',
           jobId: 'job-style-1',
-          durationSeconds: 185,
+          durationSeconds: 30,
           outputLufs: -14.0,
           outputPeak: 0.89,
           clipped: false,
           deviceUsed: 'cuda',
-          elapsedSeconds: 1.8,
-          peakVramMb: 2150.4,
+          elapsedSeconds: 4.8,
+          peakVramMb: 6400.0,
         });
       }
       return jsonResponse({ detail: `Rota não mapeada no mock: ${url}` }, 404);
@@ -599,6 +616,7 @@ describe('SlowCore Studio Frontend (V3)', () => {
 
     await user.click(screen.getByRole('tab', { name: /Modo Produtor \(GPU\)/i }));
     expect(screen.getByText(/GPU CUDA: NVIDIA GeForce RTX 3060/i)).toBeInTheDocument();
+    expect(screen.getByText(/ACE-Step 1\.5 \(GPU\) pronto/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Separar Voz e Instrumentos/i }));
     await waitFor(() => {
@@ -606,6 +624,7 @@ describe('SlowCore Studio Frontend (V3)', () => {
       expect(screen.getAllByText('Voz').length).toBeGreaterThan(0);
     });
 
+    await user.click(screen.getByRole('button', { name: /Só Instrumental \(Karaokê\)/i }));
     await user.click(screen.getByRole('button', { name: /Renderizar Mixagem Produtor/i }));
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /Baixar Mixagem Produtor/i })).toBeInTheDocument();
@@ -614,6 +633,7 @@ describe('SlowCore Studio Frontend (V3)', () => {
     await user.click(screen.getByRole('button', { name: /Jazz Lounge \/ Clube Noturno/i }));
     await user.click(screen.getByRole('button', { name: /Criar Nova Versão/i }));
     await waitFor(() => {
+      expect(screen.getByText(/Motor: acestep-1\.5/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Baixar Versão Estilizada/i })).toBeInTheDocument();
     });
   });

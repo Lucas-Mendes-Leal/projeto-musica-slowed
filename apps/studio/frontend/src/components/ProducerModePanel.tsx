@@ -31,12 +31,21 @@ interface ProducerModePanelProps {
 type CategoryFilter = 'all' | StyleCategory;
 
 const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string }> = [
-  { id: 'all', label: 'Todos (10)' },
-  { id: 'produtor', label: 'Produtor' },
+  { id: 'all', label: 'Todos (9)' },
   { id: 'acustico', label: 'Acústico' },
   { id: 'eletronico', label: 'Eletrônico' },
   { id: 'urbano', label: 'Urbano' },
   { id: 'atmosferico', label: 'Atmosférico' },
+];
+
+const MIX_SHORTCUTS: Array<{ id: string; label: string; styleId?: string }> = [
+  { id: 'slowed-producer', label: 'Slowed + Reverb Produtor', styleId: 'slowed-producer' },
+  { id: 'phonk-drift', label: 'Phonk 808', styleId: 'phonk-drift' },
+  { id: 'vaporwave-dream', label: 'Vaporwave VHS', styleId: 'vaporwave-dream' },
+  { id: 'lofi-chillhop', label: 'Lo-Fi Fita', styleId: 'lofi-chillhop' },
+  { id: 'dub-reggae', label: 'Dub Espacial', styleId: 'dub-reggae' },
+  { id: 'voz-destaque', label: 'Voz em Destaque' },
+  { id: 'so-instrumental', label: 'Só Instrumental (Karaokê)' },
 ];
 
 const MODEL_OPTIONS: Array<{ id: DemucsModelName; label: string; detail: string }> = [
@@ -114,19 +123,22 @@ export function ProducerModePanel({
   const [mixPreservePitch, setMixPreservePitch] = useState(false);
   const [subBassBoostDb, setSubBassBoostDb] = useState(3.5);
   const [drumPunch, setDrumPunch] = useState(0.45);
+  const [activeMixShortcutId, setActiveMixShortcutId] = useState<string>('slowed-producer');
   const [mixFormat, setMixFormat] = useState<OutputFormat>('mp3');
   const [mixing, setMixing] = useState(false);
   const [mixResult, setMixResult] = useState<ProducerRenderResponse | null>(null);
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [selectedStyleId, setSelectedStyleId] = useState<string>('jazz-lounge');
-  const [styleEngine, setStyleEngine] = useState<StyleEngine>('stem-remix');
+  const [styleEngine, setStyleEngine] = useState<StyleEngine>('acestep-1.5');
   const [customPrompt, setCustomPrompt] = useState<string>('');
+  const [lyrics, setLyrics] = useState<string>('');
   const [keepOriginalVocals, setKeepOriginalVocals] = useState(true);
   const [vocalBlend, setVocalBlend] = useState(0.85);
   const [startOffsetSeconds, setStartOffsetSeconds] = useState(0);
-  const [maxDurationSeconds, setMaxDurationSeconds] = useState(15);
-  const [guidanceScale, setGuidanceScale] = useState(3.5);
+  const [maxDurationSeconds, setMaxDurationSeconds] = useState(30);
+  const [coverStrength, setCoverStrength] = useState(0.52);
+  const [inferenceSteps, setInferenceSteps] = useState(8);
   const [styleFormat, setStyleFormat] = useState<OutputFormat>('mp3');
   const [styling, setStyling] = useState(false);
   const [styleResult, setStyleResult] = useState<StyleTransferResponse | null>(null);
@@ -167,25 +179,111 @@ export function ProducerModePanel({
     setChannels(buildDefaultChannels(activeSeparation.stems.map((s) => s.stemName)));
   }, [activeSeparation]);
 
+  const aiStyles = useMemo(() => {
+    const filtered = styles.filter((item) => item.id !== 'slowed-producer');
+    return filtered.length > 0 ? filtered : styles;
+  }, [styles]);
+
   const selectedStyle = useMemo(
-    () => styles.find((s) => s.id === selectedStyleId) ?? styles[0] ?? null,
-    [styles, selectedStyleId],
+    () => aiStyles.find((s) => s.id === selectedStyleId) ?? aiStyles[0] ?? null,
+    [aiStyles, selectedStyleId],
   );
 
   useEffect(() => {
     if (selectedStyle && !customPrompt) {
       setCustomPrompt(selectedStyle.promptTemplate);
+      if (typeof selectedStyle.defaultCoverStrength === 'number') {
+        setCoverStrength(selectedStyle.defaultCoverStrength);
+      }
     }
   }, [selectedStyle, customPrompt]);
 
   const visibleStyles = useMemo(() => {
-    if (categoryFilter === 'all') return styles;
-    return styles.filter((item) => item.category === categoryFilter);
-  }, [styles, categoryFilter]);
+    if (categoryFilter === 'all') return aiStyles;
+    return aiStyles.filter((item) => item.category === categoryFilter);
+  }, [aiStyles, categoryFilter]);
 
   function handleSelectStyle(style: StylePresetInfo) {
     setSelectedStyleId(style.id);
     setCustomPrompt(style.promptTemplate);
+    setCoverStrength(style.defaultCoverStrength ?? 0.55);
+  }
+
+  function handleApplyMixShortcut(shortcutId: string, styleId?: string) {
+    setActiveMixShortcutId(shortcutId);
+    const stemNames = activeSeparation
+      ? activeSeparation.stems.filter((s) => s.stemName !== 'no_vocals').map((s) => s.stemName)
+      : Object.keys(channels);
+    const base = buildDefaultChannels(stemNames);
+
+    if (shortcutId === 'voz-destaque') {
+      for (const name of stemNames) {
+        const current = base[name] ?? getDefaultStemChannel(name);
+        if (name === 'vocals') {
+          base[name] = {
+            ...current,
+            gainDb: 3.0,
+            mute: false,
+            solo: false,
+            reverbRoom: 'room',
+            reverbWet: 0.22,
+          };
+        } else if (name === 'drums' || name === 'bass') {
+          base[name] = { ...current, gainDb: -4.0, mute: false, solo: false };
+        } else {
+          base[name] = { ...current, gainDb: -3.0, mute: false, solo: false };
+        }
+      }
+      setChannels(base);
+      setMixSpeed(1.0);
+      setMixPreservePitch(true);
+      setSubBassBoostDb(0.0);
+      setDrumPunch(0.2);
+      return;
+    }
+
+    if (shortcutId === 'so-instrumental') {
+      for (const name of stemNames) {
+        const current = base[name] ?? getDefaultStemChannel(name);
+        base[name] = {
+          ...current,
+          mute: name === 'vocals',
+          solo: false,
+        };
+      }
+      setChannels(base);
+      setMixSpeed(1.0);
+      setMixPreservePitch(true);
+      setSubBassBoostDb(1.5);
+      setDrumPunch(0.35);
+      return;
+    }
+
+    const recipe = styleId ? styles.find((item) => item.id === styleId) : undefined;
+    if (recipe) {
+      if (recipe.channels && Object.keys(recipe.channels).length > 0) {
+        const merged = { ...base };
+        for (const name of stemNames) {
+          const presetChannel = recipe.channels[name];
+          if (presetChannel) {
+            merged[name] = { ...presetChannel, mute: false, solo: false };
+          }
+        }
+        setChannels(merged);
+      } else {
+        setChannels(base);
+      }
+      setMixSpeed(recipe.defaultSpeed);
+      if (typeof recipe.preservePitch === 'boolean') {
+        setMixPreservePitch(recipe.preservePitch);
+      }
+      if (typeof recipe.subBassBoostDb === 'number') {
+        setSubBassBoostDb(recipe.subBassBoostDb);
+      }
+      if (typeof recipe.drumPunch === 'number') {
+        setDrumPunch(recipe.drumPunch);
+      }
+    }
   }
 
   function updateStemChannel(stemName: string, patch: Partial<StemChannelSettings>) {
@@ -250,17 +348,26 @@ export function ProducerModePanel({
     setStyling(true);
     setLocalError(null);
     try {
+      const selectedTrack = tracks.find(
+        (t) => t.id === (activeSeparation?.trackId || sourceTrackId),
+      );
+      const detectedBpm =
+        selectedTrack?.detectedBpm != null ? Math.round(selectedTrack.detectedBpm) : null;
       const generated = await studioClient.runStyleTransfer({
         trackId: activeSeparation?.trackId || sourceTrackId || null,
         separationId: activeSeparation?.separationId || null,
         styleId: selectedStyleId,
         engine: styleEngine,
         customPrompt: customPrompt.trim() || null,
+        lyrics: keepOriginalVocals ? null : lyrics.trim() || null,
         keepOriginalVocals,
         vocalBlend,
         startOffsetSeconds,
         maxDurationSeconds,
-        guidanceScale,
+        coverStrength,
+        inferenceSteps,
+        bpm: detectedBpm,
+        guidanceScale: 1.0,
         outputFormat: styleFormat,
         device: 'auto',
       });
@@ -345,24 +452,26 @@ export function ProducerModePanel({
 
           <span
             className={`rounded-full border px-3 py-1 font-medium ${
-              gpuCapabilities?.musicgenAvailable
+              gpuCapabilities?.acestepDiffusersAvailable
                 ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200'
                 : 'border-slate-700 bg-studio-bg text-slate-400'
             }`}
           >
-            {gpuCapabilities?.musicgenAvailable ? 'MusicGen Melody pronto' : 'MusicGen indisponível'}
+            {gpuCapabilities?.acestepDiffusersAvailable
+              ? 'ACE-Step 1.5 (GPU) pronto'
+              : 'ACE-Step 1.5 (diffusers) indisponível'}
           </span>
 
           <span
             className={`rounded-full border px-3 py-1 font-medium ${
-              gpuCapabilities?.acestepAvailable
+              gpuCapabilities?.acestepServerAvailable
                 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
                 : 'border-studio-border bg-studio-bg text-slate-400'
             }`}
           >
-            {gpuCapabilities?.acestepAvailable
-              ? 'ACE-Step 1.5 ativo'
-              : 'ACE-Step 1.5 opcional (desligado)'}
+            {gpuCapabilities?.acestepServerAvailable
+              ? 'Servidor ACE-Step ativo (:8001)'
+              : 'Servidor ACE-Step opcional (desligado)'}
           </span>
         </div>
       </section>
@@ -494,17 +603,17 @@ export function ProducerModePanel({
         )}
       </section>
 
-      {/* Bloco 2: Mesa Stem-Aware */}
+      {/* Bloco 2: Mesa Stem-Aware & Presets de Mixagem */}
       <section className="rounded-2xl border border-studio-border bg-studio-card p-5">
         <div className="flex items-center gap-2">
           <Sliders className="h-5 w-5 text-emerald-400" aria-hidden="true" />
           <h3 className="text-base font-bold text-white">
-            2. Mesa Stem-Aware (Reverb só na Voz + Bateria Limpa + Subgrave)
+            2. Mesa Stem-Aware &amp; Presets de Mixagem (Música Inteira, Rápido)
           </h3>
         </div>
         <p className="mt-1 text-xs text-slate-400">
-          Ajuste o volume e o ambiente de cada faixa separada para evitar que o eco embolado estrague
-          a batida da música.
+          Ajusta os instrumentos originais da música (eco limpo só na voz, bateria seca, subgrave ou
+          karaokê) na faixa inteira, sem gerar instrumentos novos.
         </p>
 
         {!activeSeparation ? (
@@ -514,6 +623,27 @@ export function ProducerModePanel({
           </p>
         ) : (
           <div className="mt-4 space-y-4">
+            <div className="space-y-2 rounded-xl border border-studio-border bg-studio-bg/50 p-3">
+              <div className="text-xs font-medium text-slate-300">
+                Atalhos de 1 clique para a Mesa Stem-Aware:
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {MIX_SHORTCUTS.map((shortcut) => (
+                  <button
+                    key={shortcut.id}
+                    type="button"
+                    onClick={() => handleApplyMixShortcut(shortcut.id, shortcut.styleId)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      activeMixShortcutId === shortcut.id
+                        ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                        : 'border-studio-border bg-studio-card text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    {shortcut.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {activeSeparation.stems
                 .filter((s) => s.stemName !== 'no_vocals')
@@ -736,17 +866,18 @@ export function ProducerModePanel({
         )}
       </section>
 
-      {/* Bloco 3: Troca de Estilo & Remix Offline (10 Estilos) */}
+      {/* Bloco 3: Troca de Estilo por IA (ACE-Step 1.5 · Novos Instrumentos) */}
       <section className="rounded-2xl border border-studio-border bg-studio-card p-5">
         <div className="flex items-center gap-2">
           <Wand2 className="h-5 w-5 text-cyan-400" aria-hidden="true" />
           <h3 className="text-base font-bold text-white">
-            3. Troca de Estilo &amp; Remix Offline (10 Estilos)
+            3. Troca de Estilo por IA (ACE-Step 1.5 · Novos Instrumentos)
           </h3>
         </div>
         <p className="mt-1 text-xs text-slate-400">
-          Escolha um dos 10 estilos abaixo e decida entre remixar os instrumentos originais na música
-          inteira ou gerar novos instrumentos pela IA na RTX 3060 mantendo a sua voz original.
+          Recria a música em outro estilo com novos instrumentos pela IA na sua RTX 3060 (48 kHz
+          estéreo) mantendo a melodia base e, se quiser, a sua voz original. Na 1ª execução, o modelo
+          gratuito (~5,9 GB, licença MIT) é baixado uma única vez para o cache local.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -796,27 +927,24 @@ export function ProducerModePanel({
         <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-studio-border bg-studio-bg/60 p-4 md:grid-cols-2">
           <div className="space-y-3">
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-slate-300">Motor de transformação</span>
+              <span className="font-medium text-slate-300">Motor de transformação por IA</span>
               <select
                 value={styleEngine}
                 onChange={(e) => setStyleEngine(e.target.value as StyleEngine)}
                 className="w-full rounded-lg border border-studio-border bg-studio-card px-3 py-2 text-sm text-white"
               >
-                <option value="stem-remix">
-                  Remix por Stems (Rápido · música inteira)
-                </option>
-                <option value="musicgen-melody">
-                  IA Generativa Local (MusicGen Melody · novos instrumentos)
+                <option value="acestep-1.5">
+                  ACE-Step 1.5 Nativo (GPU local · 48 kHz · Recomendado)
                 </option>
                 <option value="acestep-local">
-                  ACE-Step 1.5 Local (Servidor opcional porta 8001)
+                  Servidor ACE-Step 1.5 Local (HTTP porta 8001)
                 </option>
               </select>
             </label>
 
             <label className="block space-y-1 text-xs">
               <span className="font-medium text-slate-300">
-                Descrição do estilo para IA (em inglês funciona melhor nos modelos MusicGen/ACE-Step)
+                Descrição do estilo para o ACE-Step 1.5 (em inglês dá melhores resultados)
               </span>
               <textarea
                 rows={3}
@@ -825,81 +953,117 @@ export function ProducerModePanel({
                 className="w-full rounded-lg border border-studio-border bg-studio-card px-3 py-2 text-xs text-white"
               />
             </label>
+
+            {!keepOriginalVocals && (
+              <label className="block space-y-1 text-xs">
+                <span className="font-medium text-slate-300">
+                  Letra opcional para IA cantar (deixe vazio para base instrumental)
+                </span>
+                <textarea
+                  rows={2}
+                  value={lyrics}
+                  onChange={(e) => setLyrics(e.target.value)}
+                  placeholder="[Instrumental]"
+                  className="w-full rounded-lg border border-studio-border bg-studio-card px-3 py-2 text-xs text-white"
+                />
+              </label>
+            )}
           </div>
 
           <div className="space-y-3">
-            {styleEngine === 'musicgen-melody' && (
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <label className="space-y-1">
-                  <span className="text-slate-300">Duração do trecho ({maxDurationSeconds}s)</span>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <label className="col-span-2 space-y-1">
+                <div className="flex justify-between text-slate-300">
+                  <span>Fidelidade à música original (cover)</span>
+                  <span className="font-mono text-cyan-300">
+                    {Math.round(coverStrength * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={0.95}
+                  step={0.05}
+                  value={coverStrength}
+                  onChange={(e) => setCoverStrength(Number(e.target.value))}
+                  className="w-full accent-cyan-400"
+                />
+                <span className="block text-[11px] text-slate-400">
+                  Menor = muda mais o gênero e os instrumentos · Maior = fica mais fiel ao arranjo
+                </span>
+              </label>
+
+              <label className="space-y-1">
+                <span className="text-slate-300">Duração do trecho ({maxDurationSeconds}s)</span>
+                <input
+                  type="range"
+                  min={15}
+                  max={120}
+                  step={5}
+                  value={maxDurationSeconds}
+                  onChange={(e) => setMaxDurationSeconds(Number(e.target.value))}
+                  className="w-full accent-cyan-400"
+                />
+              </label>
+
+              <label className="space-y-1">
+                <span className="text-slate-300">Início na música ({startOffsetSeconds}s)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={600}
+                  value={startOffsetSeconds}
+                  onChange={(e) => setStartOffsetSeconds(Math.max(0, Number(e.target.value)))}
+                  className="w-full rounded border border-studio-border bg-studio-card px-2 py-1 text-white"
+                />
+              </label>
+
+              <label className="col-span-2 space-y-1">
+                <div className="flex justify-between text-slate-300">
+                  <span>Qualidade / passos de difusão ({inferenceSteps} passos)</span>
+                  <span className="font-mono">
+                    {inferenceSteps <= 8 ? 'Turbo rápido' : 'Refinado'}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={6}
+                  max={16}
+                  step={2}
+                  value={inferenceSteps}
+                  onChange={(e) => setInferenceSteps(Number(e.target.value))}
+                  className="w-full accent-violet-500"
+                />
+              </label>
+
+              <label className="col-span-2 flex items-center justify-between gap-2 text-slate-200">
+                <span className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={keepOriginalVocals}
+                    onChange={(e) => setKeepOriginalVocals(e.target.checked)}
+                    className="rounded accent-cyan-400"
+                  />
+                  Manter voz original separada pelo Demucs
+                </span>
+                <span className="font-mono text-cyan-300">{Math.round(vocalBlend * 100)}%</span>
+              </label>
+
+              {keepOriginalVocals && (
+                <label className="col-span-2 space-y-1">
+                  <span className="text-slate-400">Presença da voz sobre o novo arranjo</span>
                   <input
                     type="range"
-                    min={10}
-                    max={30}
-                    step={5}
-                    value={maxDurationSeconds}
-                    onChange={(e) => setMaxDurationSeconds(Number(e.target.value))}
+                    min={0}
+                    max={1.4}
+                    step={0.05}
+                    value={vocalBlend}
+                    onChange={(e) => setVocalBlend(Number(e.target.value))}
                     className="w-full accent-cyan-400"
                   />
                 </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-300">Início na música ({startOffsetSeconds}s)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={600}
-                    value={startOffsetSeconds}
-                    onChange={(e) => setStartOffsetSeconds(Math.max(0, Number(e.target.value)))}
-                    className="w-full rounded border border-studio-border bg-studio-card px-2 py-1 text-white"
-                  />
-                </label>
-
-                <label className="col-span-2 flex items-center justify-between gap-2 text-slate-200">
-                  <span className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={keepOriginalVocals}
-                      onChange={(e) => setKeepOriginalVocals(e.target.checked)}
-                      className="rounded accent-cyan-400"
-                    />
-                    Manter voz original separada pelo Demucs
-                  </span>
-                  <span className="font-mono text-cyan-300">{Math.round(vocalBlend * 100)}%</span>
-                </label>
-
-                {keepOriginalVocals && (
-                  <label className="col-span-2 space-y-1">
-                    <span className="text-slate-400">Presença da voz sobre o novo arranjo</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1.4}
-                      step={0.05}
-                      value={vocalBlend}
-                      onChange={(e) => setVocalBlend(Number(e.target.value))}
-                      className="w-full accent-cyan-400"
-                    />
-                  </label>
-                )}
-
-                <label className="col-span-2 space-y-1">
-                  <div className="flex justify-between text-slate-300">
-                    <span>Fidelidade ao texto (guidance)</span>
-                    <span className="font-mono">{guidanceScale.toFixed(1)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1.5}
-                    max={6.5}
-                    step={0.5}
-                    value={guidanceScale}
-                    onChange={(e) => setGuidanceScale(Number(e.target.value))}
-                    className="w-full accent-violet-500"
-                  />
-                </label>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="flex flex-wrap items-end gap-3 pt-1">
               <label className="flex-1 space-y-1 text-xs">

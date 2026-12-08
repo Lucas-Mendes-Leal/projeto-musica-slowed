@@ -16,7 +16,7 @@ export type WaveStyle = 'cline' | 'line' | 'p2p' | 'point';
 export type CoverSourceKind = 'uploaded' | 'embedded' | 'fallback';
 export type DemucsModelName = 'htdemucs' | 'htdemucs_ft' | 'htdemucs_6s';
 export type StyleCategory = 'produtor' | 'acustico' | 'eletronico' | 'urbano' | 'atmosferico';
-export type StyleEngine = 'stem-remix' | 'musicgen-melody' | 'acestep-local';
+export type StyleEngine = 'acestep-1.5' | 'acestep-local' | 'stem-remix' | 'musicgen-melody';
 
 export interface HealthResponse {
   status: 'ok';
@@ -170,6 +170,9 @@ export interface GpuCapabilities {
   demucsAvailable: boolean;
   musicgenAvailable: boolean;
   acestepAvailable: boolean;
+  acestepDiffusersAvailable?: boolean;
+  acestepServerAvailable?: boolean;
+  acestepModelId?: string;
   recommendedDevice: 'cuda' | 'cpu';
   supportedModels: DemucsModelName[];
 }
@@ -183,6 +186,11 @@ export interface StylePresetInfo {
   instrumentsSummary: string;
   recommendedEngine: StyleEngine;
   defaultSpeed: number;
+  defaultCoverStrength?: number;
+  preservePitch?: boolean;
+  subBassBoostDb?: number;
+  drumPunch?: number;
+  channels?: Record<string, StemChannelSettings>;
   promptTemplate: string;
   suggestedBpmHint: string;
 }

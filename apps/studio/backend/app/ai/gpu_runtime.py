@@ -75,20 +75,35 @@ def resolve_compute_device(preferred: Literal["auto", "cuda", "cpu"] = "auto") -
     return "cuda" if has_cuda else "cpu"
 
 
+def _has_module(module_name: str) -> bool:
+    try:
+        return importlib.util.find_spec(module_name) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def detect_gpu_capabilities(
     acestep_api_url: str = "http://127.0.0.1:8001",
     *,
+    acestep_model_id: str = "Runware/acestep-v15-turbo-diffusers",
     probe_acestep: bool = False,
 ) -> GpuCapabilitiesResponse:
     """Detecta PyTorch, placa NVIDIA CUDA, VRAM disponível e motores de IA instalados."""
-    torch_available = importlib.util.find_spec("torch") is not None
-    demucs_available = importlib.util.find_spec("demucs") is not None
-    musicgen_available = (
-        importlib.util.find_spec("transformers") is not None and torch_available
+    torch_available = _has_module("torch")
+    demucs_available = _has_module("demucs")
+    musicgen_available = _has_module("transformers") and torch_available
+    acestep_diffusers_available = (
+        torch_available
+        and _has_module("diffusers")
+        and _has_module("diffusers.pipelines.ace_step")
     )
-    acestep_available = importlib.util.find_spec("acestep") is not None
-    if not acestep_available and probe_acestep:
-        acestep_available = probe_http_endpoint(f"{acestep_api_url.rstrip('/')}/docs", 0.3)
+    acestep_server_available = _has_module("acestep")
+    if probe_acestep:
+        acestep_server_available = acestep_server_available or (
+            probe_http_endpoint(f"{acestep_api_url.rstrip('/')}/health", 0.35)
+            or probe_http_endpoint(f"{acestep_api_url.rstrip('/')}/docs", 0.35)
+        )
+    acestep_available = acestep_diffusers_available or acestep_server_available
 
     cuda_available = False
     cuda_version: str | None = None
@@ -121,6 +136,9 @@ def detect_gpu_capabilities(
         demucsAvailable=demucs_available,
         musicgenAvailable=musicgen_available,
         acestepAvailable=acestep_available,
+        acestepDiffusersAvailable=acestep_diffusers_available,
+        acestepServerAvailable=acestep_server_available,
+        acestepModelId=acestep_model_id,
         recommendedDevice=recommended,
         supportedModels=["htdemucs", "htdemucs_ft", "htdemucs_6s"],
     )
