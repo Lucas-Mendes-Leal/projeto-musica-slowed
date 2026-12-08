@@ -1,12 +1,32 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from app.dsp.analyzer import analyze_audio
 from app.dsp.auto_bpm import clamp_audio_settings, compute_auto_settings
 from app.dsp.effects import process_audio_array
 from app.dsp.ffmpeg_tools import decode_audio_stereo, encode_audio_file
+from app.dsp.metadata import extract_metadata_and_cover
 from app.schemas.audio_presets import AudioSettings
-from app.schemas.dsp import AutoBpmRecommendationSchema, DspOutputFormat, RenderResponse
+from app.schemas.dsp import (
+    AutoBpmRecommendationSchema,
+    DspOutputFormat,
+    RenderResponse,
+)
 from app.schemas.studio import JobMode
+
+
+class JobCancelledError(RuntimeError):
+    """Sinaliza que um job foi cancelado cooperativamente durante a execução."""
+
+
+def _ensure_not_cancelled(cancel_check: Callable[[], bool] | None) -> None:
+    if cancel_check is not None and cancel_check():
+        raise JobCancelledError("Processamento cancelado pelo usuário.")
+
+
+def _report_progress(progress_callback: Callable[[int], None] | None, value: int) -> None:
+    if progress_callback is not None:
+        progress_callback(value)
 
 
 def process_audio_file(
@@ -16,13 +36,22 @@ def process_audio_file(
     *,
     output_format: DspOutputFormat = "wav",
     mode: JobMode = "manual",
+    preserve_metadata: bool = True,
     target_lufs: float = -14.0,
     schema_dir: Path | None = None,
     ffmpeg_bin: str | None = None,
+    ffprobe_bin: str | None = None,
+    progress_callback: Callable[[int], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> RenderResponse:
-    """Executa análise + calibração opcional por BPM + render DSP + exportação."""
+    """Executa decodificação, análise, metadados, cadeia DSP e exportação final."""
+    _ensure_not_cancelled(cancel_check)
     audio, sample_rate = decode_audio_stereo(source_path, ffmpeg_bin=ffmpeg_bin)
+    _report_progress(progress_callback, 10)
+
+    _ensure_not_cancelled(cancel_check)
     analysis = analyze_audio(audio, sample_rate)
+    _report_progress(progress_callback, 25)
 
     auto_recommendation: AutoBpmRecommendationSchema | None = None
     effective_settings = clamp_audio_settings(settings)
@@ -34,6 +63,18 @@ def process_audio_file(
         )
         effective_settings = auto_recommendation.settings
 
+    _ensure_not_cancelled(cancel_check)
+    metadata = None
+    cover_art = None
+    if preserve_metadata:
+        metadata, cover_art = extract_metadata_and_cover(
+            source_path,
+            ffmpeg_bin=ffmpeg_bin,
+            ffprobe_bin=ffprobe_bin,
+        )
+    _report_progress(progress_callback, 45)
+
+    _ensure_not_cancelled(cancel_check)
     processed = process_audio_array(
         audio,
         sample_rate=sample_rate,
@@ -41,14 +82,19 @@ def process_audio_file(
         target_lufs=target_lufs,
         ffmpeg_bin=ffmpeg_bin,
     )
+    _report_progress(progress_callback, 75)
 
+    _ensure_not_cancelled(cancel_check)
     exported_path = encode_audio_file(
         processed.audio,
         sample_rate=processed.sample_rate,
         output_path=output_path,
         output_format=output_format,
         ffmpeg_bin=ffmpeg_bin,
+        metadata=metadata,
+        cover_art=cover_art,
     )
+    _report_progress(progress_callback, 100)
 
     output_duration = round(processed.audio.shape[1] / processed.sample_rate, 3)
 
@@ -67,4 +113,6 @@ def process_audio_file(
         analysis=analysis,
         effectiveSettings=effective_settings,
         autoRecommendation=auto_recommendation,
+        metadata=metadata,
+        coverArtPreserved=(cover_art is not None and output_format in ("mp3", "flac")),
     )

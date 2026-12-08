@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db import create_engine_for_url, create_session_factory
-from app.routers import dsp, health, jobs, presets, tracks
+from app.routers import batch, dsp, health, jobs, presets, tracks
+from app.services.batch_worker import BatchJobWorker
 
 
 def create_app(
@@ -20,12 +21,20 @@ def create_app(
 
     engine = create_engine_for_url(resolved_db_url)
     session_factory = create_session_factory(engine)
+    job_worker = BatchJobWorker(
+        session_factory=session_factory,
+        presets_schema_dir=resolved_schema_dir,
+        ffmpeg_path=settings.ffmpeg_path,
+        ffprobe_path=settings.ffprobe_path,
+    )
 
     @asynccontextmanager
     async def lifespan(fastapi_app: FastAPI):
+        await fastapi_app.state.job_worker.start()
         try:
             yield
         finally:
+            await fastapi_app.state.job_worker.stop()
             fastapi_app.state.engine.dispose()
 
     application = FastAPI(
@@ -36,6 +45,7 @@ def create_app(
     )
     application.state.engine = engine
     application.state.session_factory = session_factory
+    application.state.job_worker = job_worker
     application.state.presets_schema_dir = resolved_schema_dir
     application.state.app_version = settings.app_version
     application.state.ffmpeg_path = settings.ffmpeg_path
@@ -55,6 +65,7 @@ def create_app(
     application.include_router(tracks.router)
     application.include_router(jobs.router)
     application.include_router(dsp.router)
+    application.include_router(batch.router)
     return application
 
 

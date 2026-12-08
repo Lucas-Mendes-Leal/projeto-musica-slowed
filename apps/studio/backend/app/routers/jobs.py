@@ -1,6 +1,6 @@
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,11 +13,13 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def _job_to_schema(job: ProcessingJob) -> JobRead:
+def job_to_schema(job: ProcessingJob) -> JobRead:
+    """Converte um modelo ProcessingJob para o schema camelCase da API."""
     settings = AudioSettings.model_validate_json(job.settings_json)
     return JobRead(
         id=job.id,
         trackId=job.track_id,
+        batchId=job.batch_id,
         status=cast(JobStatus, job.status),
         mode=cast(JobMode, job.mode),
         presetId=cast(PresetId, job.preset_id),
@@ -36,15 +38,18 @@ def list_jobs(
     db: DbSession,
     status_filter: Annotated[JobStatus | None, Query(alias="status")] = None,
     track_id: Annotated[str | None, Query(alias="track_id")] = None,
+    batch_id: Annotated[str | None, Query(alias="batch_id")] = None,
 ) -> list[JobRead]:
-    """Lista os jobs de processamento, com filtros opcionais por status ou faixa."""
+    """Lista os jobs de processamento, com filtros opcionais por status, faixa ou lote."""
     stmt = select(ProcessingJob).order_by(ProcessingJob.created_at.desc())
     if status_filter is not None:
         stmt = stmt.where(ProcessingJob.status == status_filter)
     if track_id is not None:
         stmt = stmt.where(ProcessingJob.track_id == track_id)
+    if batch_id is not None:
+        stmt = stmt.where(ProcessingJob.batch_id == batch_id)
     jobs = db.scalars(stmt).all()
-    return [_job_to_schema(job) for job in jobs]
+    return [job_to_schema(job) for job in jobs]
 
 
 @router.post("", response_model=JobRead, status_code=status.HTTP_201_CREATED)
@@ -60,6 +65,7 @@ def create_job(payload: JobCreate, db: DbSession) -> JobRead:
     preset_id = payload.preset_id or payload.settings.preset_id
     job = ProcessingJob(
         track_id=payload.track_id,
+        batch_id=payload.batch_id,
         status="pending",
         mode=payload.mode,
         preset_id=preset_id,
@@ -70,7 +76,7 @@ def create_job(payload: JobCreate, db: DbSession) -> JobRead:
     db.add(job)
     db.commit()
     db.refresh(job)
-    return _job_to_schema(job)
+    return job_to_schema(job)
 
 
 @router.get("/{job_id}", response_model=JobRead)
@@ -82,7 +88,7 @@ def get_job(job_id: str, db: DbSession) -> JobRead:
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Job não encontrado.",
         )
-    return _job_to_schema(job)
+    return job_to_schema(job)
 
 
 @router.patch("/{job_id}", response_model=JobRead)
@@ -103,11 +109,34 @@ def update_job(job_id: str, payload: JobUpdate, db: DbSession) -> JobRead:
 
     db.commit()
     db.refresh(job)
-    return _job_to_schema(job)
+    return job_to_schema(job)
+
+
+@router.post("/{job_id}/run", response_model=JobRead, status_code=status.HTTP_202_ACCEPTED)
+def run_job(job_id: str, request: Request, db: DbSession) -> JobRead:
+    """Envia um job pendente para execução assíncrona pelo worker local."""
+    job = db.get(ProcessingJob, job_id)
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job não encontrado.",
+        )
+    if job.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f'Apenas jobs "pending" podem ser iniciados (atual: "{job.status}").',
+        )
+
+    request.app.state.job_worker.enqueue(
+        job.id,
+        preserve_metadata=True,
+        target_lufs=request.app.state.default_target_lufs,
+    )
+    return job_to_schema(job)
 
 
 @router.post("/{job_id}/cancel", response_model=JobRead)
-def cancel_job(job_id: str, db: DbSession) -> JobRead:
+def cancel_job(job_id: str, request: Request, db: DbSession) -> JobRead:
     """Cancela um job que ainda esteja aguardando ou em andamento."""
     job = db.get(ProcessingJob, job_id)
     if job is None:
@@ -122,8 +151,9 @@ def cancel_job(job_id: str, db: DbSession) -> JobRead:
             detail=f'Job no estado "{job.status}" não pode ser cancelado.',
         )
 
+    request.app.state.job_worker.request_cancel(job_id)
     job.status = "cancelled"
     job.updated_at = utcnow()
     db.commit()
     db.refresh(job)
-    return _job_to_schema(job)
+    return job_to_schema(job)

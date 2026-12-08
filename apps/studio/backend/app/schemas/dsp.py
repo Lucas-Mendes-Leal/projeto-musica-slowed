@@ -58,6 +58,21 @@ class DspCapabilitiesResponse(UtcFormattedModel):
     target_lufs_default: float = Field(alias="targetLufsDefault")
 
 
+class AudioMetadata(UtcFormattedModel):
+    """Metadados ID3/Vorbis e presença de capa extraídos do áudio original."""
+
+    title: str | None = None
+    artist: str | None = None
+    album: str | None = None
+    album_artist: str | None = Field(default=None, alias="albumArtist")
+    date: str | None = None
+    genre: str | None = None
+    track_number: str | None = Field(default=None, alias="trackNumber")
+    comment: str | None = None
+    has_cover_art: bool = Field(default=False, alias="hasCoverArt")
+    cover_mime_type: str | None = Field(default=None, alias="coverMimeType")
+
+
 class AnalyzeRequest(UtcFormattedModel):
     """Solicitação para analisar um arquivo de áudio local."""
 
@@ -84,6 +99,7 @@ class RenderRequest(UtcFormattedModel):
     mode: JobMode = "manual"
     settings: AudioSettings
     output_format: DspOutputFormat = Field(default="wav", alias="outputFormat")
+    preserve_metadata: bool = Field(default=True, alias="preserveMetadata")
     target_lufs: StrictJsonNumber = Field(default=-14.0, alias="targetLufs", ge=-24.0, le=-6.0)
 
     @field_validator("source_path", mode="before")
@@ -114,3 +130,5 @@ class RenderResponse(UtcFormattedModel):
     analysis: AudioAnalysisResult
     effective_settings: AudioSettings = Field(alias="effectiveSettings")
     auto_recommendation: AutoBpmRecommendationSchema | None = Field(alias="autoRecommendation")
+    metadata: AudioMetadata | None = None
+    cover_art_preserved: bool = Field(default=False, alias="coverArtPreserved")

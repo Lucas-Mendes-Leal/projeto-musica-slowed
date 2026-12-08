@@ -98,6 +98,8 @@ class TrackCreate(UtcFormattedModel):
 
     title: str = Field(min_length=1, max_length=200)
     artist: str | None = Field(default=None, max_length=200)
+    album: str | None = Field(default=None, max_length=200)
+    has_cover_art: bool = Field(default=False, alias="hasCoverArt")
     original_filename: str = Field(alias="originalFilename", min_length=1, max_length=255)
     source_path: str = Field(alias="sourcePath", min_length=1, max_length=1024)
     duration_seconds: StrictJsonNumber | None = Field(
@@ -121,13 +123,13 @@ class TrackCreate(UtcFormattedModel):
             raise ValueError("Campo de texto obrigatório não pode ficar vazio.")
         return value.strip()
 
-    @field_validator("artist", mode="before")
+    @field_validator("artist", "album", mode="before")
     @classmethod
-    def _clean_artist(cls, value: object) -> str | None:
+    def _clean_optional_text(cls, value: object) -> str | None:
         if value is None:
             return None
         if not isinstance(value, str):
-            raise ValueError('O campo "artist" deve ser texto.')
+            raise ValueError("Campo de texto opcional inválido.")
         trimmed = value.strip()
         return trimmed or None
 
@@ -138,6 +140,8 @@ class TrackRead(UtcFormattedModel):
     id: str
     title: str
     artist: str | None
+    album: str | None = None
+    has_cover_art: bool = Field(default=False, alias="hasCoverArt")
     original_filename: str = Field(alias="originalFilename")
     source_path: str = Field(alias="sourcePath")
     duration_seconds: float | None = Field(alias="durationSeconds")
@@ -156,6 +160,7 @@ class JobCreate(UtcFormattedModel):
     """Criação de um job na fila de processamento de áudio/vídeo local."""
 
     track_id: str = Field(alias="trackId", min_length=1, max_length=36)
+    batch_id: str | None = Field(default=None, alias="batchId", max_length=36)
     mode: JobMode = "auto"
     preset_id: PresetId | None = Field(default=None, alias="presetId")
     settings: AudioSettings
@@ -176,6 +181,7 @@ class JobRead(UtcFormattedModel):
 
     id: str
     track_id: str = Field(alias="trackId")
+    batch_id: str | None = Field(default=None, alias="batchId")
     status: JobStatus
     mode: JobMode
     preset_id: PresetId = Field(alias="presetId")

@@ -13,16 +13,28 @@ from app.dsp.ffmpeg_tools import (
     probe_audio_file,
     resolve_binary,
 )
-from app.dsp.pipeline import process_audio_file
+from app.dsp.metadata import (
+    SUPPORTED_AUDIO_EXTENSIONS,
+    ExtractedCoverArt,
+    build_safe_output_filename,
+    extract_metadata_and_cover,
+    scan_audio_folder,
+)
+from app.dsp.pipeline import JobCancelledError, process_audio_file
 
 __all__ = [
+    "ExtractedCoverArt",
     "FFmpegExecutionError",
     "FFmpegNotFoundError",
+    "JobCancelledError",
+    "SUPPORTED_AUDIO_EXTENSIONS",
     "analyze_audio",
+    "build_safe_output_filename",
     "clamp_audio_settings",
     "compute_auto_settings",
     "decode_audio_stereo",
     "encode_audio_file",
+    "extract_metadata_and_cover",
     "has_rubberband_filter",
     "is_binary_available",
     "measure_integrated_lufs",
@@ -30,4 +42,5 @@ __all__ = [
     "process_audio_array",
     "process_audio_file",
     "resolve_binary",
+    "scan_audio_folder",
 ]

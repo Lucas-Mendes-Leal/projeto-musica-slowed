@@ -5,13 +5,16 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import pedalboard
 import soundfile as sf
 
-from app.schemas.dsp import DspOutputFormat, TimePitchEngine
+from app.schemas.dsp import AudioMetadata, DspOutputFormat, TimePitchEngine
+
+if TYPE_CHECKING:
+    from app.dsp.metadata import ExtractedCoverArt
 
 DIRECT_READ_EXTENSIONS = {".wav", ".flac", ".ogg"}
 _RUBBERBAND_CACHE: dict[str, bool] = {}
@@ -298,42 +301,111 @@ def apply_time_pitch(
     return np.ascontiguousarray(stretched, dtype=np.float32), "pedalboard-rubberband"
 
 
+def _build_ffmpeg_metadata_args(metadata: AudioMetadata | None) -> list[str]:
+    if metadata is None:
+        return []
+    tag_pairs = (
+        ("title", metadata.title),
+        ("artist", metadata.artist),
+        ("album", metadata.album),
+        ("album_artist", metadata.album_artist),
+        ("date", metadata.date),
+        ("genre", metadata.genre),
+        ("track", metadata.track_number),
+        ("comment", metadata.comment),
+    )
+    args: list[str] = []
+    for key, value in tag_pairs:
+        if value is not None and value.strip():
+            args.extend(["-metadata", f"{key}={value.strip()}"])
+    return args
+
+
 def encode_audio_file(
     audio: np.ndarray,
     sample_rate: int,
     output_path: Path,
     output_format: DspOutputFormat,
     ffmpeg_bin: str | None = None,
+    metadata: AudioMetadata | None = None,
+    cover_art: "ExtractedCoverArt | None" = None,
 ) -> Path:
-    """Exporta o áudio estéreo processado para WAV (16-bit), FLAC ou MP3 320 kbps."""
+    """Exporta áudio estéreo para WAV (16-bit), FLAC ou MP3 320 kbps com tags/capa."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     interleaved = np.ascontiguousarray(audio.T, dtype=np.float32)
+    meta_args = _build_ffmpeg_metadata_args(metadata)
+    embed_cover = cover_art if output_format in ("mp3", "flac") else None
 
-    if output_format == "wav":
+    if output_format == "wav" and not meta_args:
         sf.write(str(output_path), interleaved, sample_rate, subtype="PCM_16", format="WAV")
         return output_path
 
-    if output_format == "flac":
+    if output_format == "flac" and not meta_args and embed_cover is None:
         sf.write(str(output_path), interleaved, sample_rate, subtype="PCM_16", format="FLAC")
         return output_path
 
     exe = resolve_binary("ffmpeg", ffmpeg_bin)
-    with tempfile.TemporaryDirectory(prefix="slowcore-mp3-") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix=f"slowcore-{output_format}-") as tmp_dir:
         tmp_wav = Path(tmp_dir) / "master.wav"
         sf.write(str(tmp_wav), interleaved, sample_rate, subtype="FLOAT", format="WAV")
-        _run_subprocess(
-            [
-                exe,
-                "-y",
-                "-i",
-                str(tmp_wav),
-                "-vn",
-                "-codec:a",
-                "libmp3lame",
-                "-b:a",
-                "320k",
-                str(output_path),
-            ],
-            "Falha ao codificar MP3 320 kbps com FFmpeg",
-        )
+
+        cmd: list[str] = [exe, "-y", "-i", str(tmp_wav)]
+        if embed_cover is not None:
+            cover_file = Path(tmp_dir) / f"cover{embed_cover.extension}"
+            cover_file.write_bytes(embed_cover.data)
+            cmd.extend(["-i", str(cover_file)])
+
+        if output_format == "wav":
+            cmd.extend(["-vn", "-codec:a", "pcm_s16le", *meta_args, str(output_path)])
+        elif output_format == "flac":
+            if embed_cover is not None:
+                cmd.extend(
+                    [
+                        "-map",
+                        "0:a:0",
+                        "-map",
+                        "1:v:0",
+                        "-c:v",
+                        "copy",
+                        "-disposition:v:0",
+                        "attached_pic",
+                    ]
+                )
+            else:
+                cmd.append("-vn")
+            cmd.extend(["-codec:a", "flac", *meta_args, str(output_path)])
+        else:
+            if embed_cover is not None:
+                cmd.extend(
+                    [
+                        "-map",
+                        "0:a:0",
+                        "-map",
+                        "1:v:0",
+                        "-c:v",
+                        "copy",
+                        "-disposition:v:0",
+                        "attached_pic",
+                        "-metadata:s:v",
+                        "title=Album cover",
+                        "-metadata:s:v",
+                        "comment=Cover (front)",
+                    ]
+                )
+            else:
+                cmd.append("-vn")
+            cmd.extend(
+                [
+                    "-codec:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "320k",
+                    "-id3v2_version",
+                    "3",
+                    *meta_args,
+                    str(output_path),
+                ]
+            )
+
+        _run_subprocess(cmd, f"Falha ao exportar áudio em {output_format.upper()} com FFmpeg")
     return output_path

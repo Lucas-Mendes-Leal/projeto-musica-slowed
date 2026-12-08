@@ -94,6 +94,7 @@ def render_track_file(payload: RenderRequest, request: Request) -> RenderRespons
         )
 
     ffmpeg_bin: str | None = request.app.state.ffmpeg_path
+    ffprobe_bin: str | None = request.app.state.ffprobe_path
     schema_dir: Path = request.app.state.presets_schema_dir
     try:
         return process_audio_file(
@@ -102,9 +103,11 @@ def render_track_file(payload: RenderRequest, request: Request) -> RenderRespons
             settings=payload.settings,
             output_format=payload.output_format,
             mode=payload.mode,
+            preserve_metadata=payload.preserve_metadata,
             target_lufs=payload.target_lufs,
             schema_dir=schema_dir,
             ffmpeg_bin=ffmpeg_bin,
+            ffprobe_bin=ffprobe_bin,
         )
     except FFmpegNotFoundError as exc:
         raise HTTPException(

@@ -102,8 +102,8 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 - [x] Testar pipeline DSP com faixas sintéticas geradas via código (`pytest`).
 
 ### Etapa 3.3 — Processamento em Lote e Metadados
-- [ ] Implementar fila local assíncrona para processar múltiplas músicas de uma pasta.
-- [ ] Preservar metadados ID3/FLAC (título, artista, álbum, capa) e exportar para WAV, FLAC ou MP3 320 kbps.
+- [x] Implementar fila local assíncrona para processar múltiplas músicas de uma pasta.
+- [x] Preservar metadados ID3/FLAC (título, artista, álbum, capa) e exportar para WAV, FLAC ou MP3 320 kbps.
 
 ### Etapa 3.4 — Frontend do Estúdio (`apps/studio/frontend`) e `start_app.py`
 - [ ] Construir interface React + Tailwind (biblioteca local, *waveform* avançada, import/export de presets JSON da Extensão, monitor da fila em lote).

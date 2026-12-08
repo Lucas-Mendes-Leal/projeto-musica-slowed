@@ -18,6 +18,8 @@ def _track_to_schema(track: Track) -> TrackRead:
         id=track.id,
         title=track.title,
         artist=track.artist,
+        album=track.album,
+        hasCoverArt=track.has_cover_art,
         originalFilename=track.original_filename,
         sourcePath=track.source_path,
         durationSeconds=track.duration_seconds,
@@ -42,6 +44,8 @@ def create_track(payload: TrackCreate, db: DbSession) -> TrackRead:
     track = Track(
         title=payload.title,
         artist=payload.artist,
+        album=payload.album,
+        has_cover_art=payload.has_cover_art,
         original_filename=payload.original_filename,
         source_path=payload.source_path,
         duration_seconds=payload.duration_seconds,

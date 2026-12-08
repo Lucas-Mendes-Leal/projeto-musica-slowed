@@ -34,8 +34,13 @@ def test_alembic_upgrade_and_downgrade_cycle(tmp_path: Path) -> None:
     run_alembic(db_url, "head")
     engine = create_engine(db_url)
     try:
-        tables_reapplied = set(inspect(engine).get_table_names())
+        inspector = inspect(engine)
+        tables_reapplied = set(inspector.get_table_names())
         assert {"tracks", "custom_presets", "processing_jobs"} <= tables_reapplied
+        track_cols = {col["name"] for col in inspector.get_columns("tracks")}
+        job_cols = {col["name"] for col in inspector.get_columns("processing_jobs")}
+        assert {"album", "has_cover_art"} <= track_cols
+        assert "batch_id" in job_cols
     finally:
         engine.dispose()
 

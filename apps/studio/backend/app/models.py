@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -20,6 +20,8 @@ class Track(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     artist: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    album: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    has_cover_art: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
     source_path: Mapped[str] = mapped_column(String(1024), nullable=False)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -68,6 +70,7 @@ class ProcessingJob(Base):
         nullable=False,
         index=True,
     )
+    batch_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
     mode: Mapped[str] = mapped_column(String(16), nullable=False, default="auto")
     preset_id: Mapped[str] = mapped_column(String(40), nullable=False)
