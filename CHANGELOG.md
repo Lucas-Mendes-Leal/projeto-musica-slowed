@@ -6,6 +6,14 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+### Adicionado
+- **Bolha → velocidade de verdade (Etapa 5C.1):** chips **Slowed**, **Nightcore** e **Sped Up** na Bolha pausam o app de música e abrem a mesma faixa no player do SlowCore (YouTube ou YouTube Music) já com o preset, tocando o primeiro resultado da busca e continuando do ponto em que estava (depois dos anúncios, quando a duração confere).
+- **Acesso opcional “Permitir ver a música”** nas Opções avançadas da Bolha (`NotificationListenerService` sem leitura de notificações) para saber título, artista e posição. Sem ele, a Bolha abre a página inicial do player com o preset pronto.
+- Pesquisa dos limites de velocidade/tom sem root em [`docs/pesquisa-bolha-velocidade.md`](docs/pesquisa-bolha-velocidade.md).
+
+### Alterado
+- O atalho **Abrir SlowCore p/ Slowed real** da Bolha foi trocado pelos três chips acima; dentro do app, o aviso “Sair desta página?” do YouTube é confirmado automaticamente.
+
 ---
 
 ## [v0.6.0-android-overlay] — Fase 5B: Bolha Flutuante + `AudioEffect` Nativo (Android sem root)

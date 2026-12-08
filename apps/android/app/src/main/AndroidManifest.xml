@@ -55,6 +55,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="floating_audio_controls" />
         </service>
+
+        <!-- Opcional (Etapa 5C.1): só para a Bolha saber o nome da música tocando em outro app -->
+        <service
+            android:name=".bubble.MediaAccessListener"
+            android:exported="true"
+            android:label="@string/media_access_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

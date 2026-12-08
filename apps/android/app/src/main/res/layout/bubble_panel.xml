@@ -173,21 +173,23 @@
             android:textColor="@color/studio_muted"
             android:textSize="12sp" />
 
+        <!-- Etapa 5C.1: velocidade de verdade tocando no player do SlowCore -->
         <TextView
-            android:id="@+id/btnOpenApp"
+            android:id="@+id/handoffLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_bubble_chip"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minHeight="48dp"
-            android:paddingHorizontal="12dp"
-            android:text="@string/bubble_open_app"
-            android:textColor="@color/studio_violet_light"
-            android:textSize="13sp"
+            android:layout_marginTop="10dp"
+            android:text="@string/bubble_handoff_label"
+            android:textColor="@color/studio_text"
+            android:textSize="12sp"
             android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/handoffRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal" />
 
         <LinearLayout
             android:layout_width="match_parent"

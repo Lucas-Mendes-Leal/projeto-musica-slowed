@@ -416,7 +416,15 @@ class FloatingBubbleService : Service() {
         view.findViewById<SeekBar>(R.id.sliderBass).setOnSeekBarChangeListener(
             sliderListener { progress -> state.setBassDb(progress / 2f + BubbleEffectState.MIN_BASS_DB) },
         )
-        view.findViewById<TextView>(R.id.btnOpenApp).setOnClickListener { openSlowCore() }
+        val handoffRow = view.findViewById<LinearLayout>(R.id.handoffRow)
+        WebHandoffPlanner.HANDOFF_PRESETS.forEachIndexed { index, (presetId, label) ->
+            handoffRow.addView(
+                createHandoffChip(presetId, label),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (index > 0) marginStart = dp(6)
+                },
+            )
+        }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
     }
@@ -461,10 +469,46 @@ class FloatingBubbleService : Service() {
         applyEffects()
     }
 
-    private fun openSlowCore() {
+    private fun createHandoffChip(presetId: String, label: String): TextView =
+        TextView(themedContext).apply {
+            text = label
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(4), 0, dp(4), 0)
+            textSize = 13f
+            maxLines = 1
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.studio_violet_light))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
+            contentDescription = getString(R.string.bubble_handoff_a11y, label)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { handoffToSlowCore(presetId, label) }
+        }
+
+    /**
+     * Etapa 5C.1: sem root ninguém muda a velocidade de outro app, então a mesma música
+     * passa a tocar no player do SlowCore (aba YouTube / YouTube Music), já com o preset.
+     */
+    private fun handoffToSlowCore(presetId: String, label: String) {
+        val nowPlaying = NowPlayingReader.read(this)
+        val info = nowPlaying?.second ?: NowPlayingInfo(
+            packageName = target?.packageName,
+            title = null,
+            artist = null,
+        )
+        val handoff = WebHandoffPlanner.plan(info, presetId)
+        NowPlayingReader.pause(this, nowPlaying?.first)
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_LOCAL)
+            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_WEB_HANDOFF)
+            putExtra(MainActivity.EXTRA_HANDOFF_URL, handoff.url)
+            putExtra(MainActivity.EXTRA_HANDOFF_PRESET, handoff.presetId)
+            putExtra(MainActivity.EXTRA_HANDOFF_LABEL, label)
+            putExtra(MainActivity.EXTRA_HANDOFF_QUERY, handoff.query)
+            putExtra(MainActivity.EXTRA_HANDOFF_AUTOPLAY, handoff.autoplayFirstResult)
+            handoff.resumeAtMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_RESUME_MS, it) }
+            handoff.expectedDurationMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_DURATION_MS, it) }
         }
         collapse()
         runCatching { startActivity(intent) }

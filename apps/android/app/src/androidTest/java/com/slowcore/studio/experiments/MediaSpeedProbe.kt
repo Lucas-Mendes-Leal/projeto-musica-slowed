@@ -39,7 +39,7 @@ class MediaSpeedProbe {
             target.metadata?.let { md ->
                 for (key in md.keySet()) {
                     val text = runCatching { md.getString(key) }.getOrNull()
-                    Log.i(TAG, "metadata $key = ${text?.take(80) ?: "(nao-texto)"}")
+                    Log.i(TAG, "metadata $key = ${text?.take(80) ?: runCatching { md.getLong(key).toString() }.getOrDefault("(nao-texto)")}")
                 }
             }
             if (args.getString("onlymeta") != null) return

@@ -11,11 +11,13 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
+import android.webkit.JsResult
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -35,10 +37,14 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
+import com.slowcore.studio.bubble.NowPlayingReader
+import com.slowcore.studio.bubble.WebHandoffPlanner
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -95,6 +101,10 @@ class MainActivity : AppCompatActivity() {
     ) { _ -> }
 
     private var awaitingOverlayPermission = false
+
+    /** Pedido da Bolha (5C.1); só a página do endereço pedido lê, uma única vez. */
+    @Volatile
+    private var pendingWebHandoff: PendingWebHandoff? = null
 
     private val overlayPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -239,7 +249,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        youtubeWebView.webChromeClient = WebChromeClient()
+        youtubeWebView.webChromeClient = object : WebChromeClient() {
+            // YouTube/YT Music pedem "Sair desta página?" quando algo está tocando. Dentro do
+            // SlowCore a troca de página sempre parte do usuário (abas, Bolha), então confirma.
+            override fun onJsBeforeUnload(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?,
+            ): Boolean {
+                result?.confirm()
+                return true
+            }
+        }
     }
 
     private fun setupWebControls() {
@@ -349,8 +371,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIncomingIntent(incomingIntent: Intent?) {
+        if (incomingIntent?.getStringExtra(EXTRA_OPEN_TAB) == TAB_WEB_HANDOFF) {
+            incomingIntent.removeExtra(EXTRA_OPEN_TAB)
+            openBubbleHandoff(incomingIntent)
+            return
+        }
         if (incomingIntent?.getStringExtra(EXTRA_OPEN_TAB) == TAB_LOCAL) {
-            // Vindo da Bolha: "Abrir SlowCore p/ Slowed real"
+            // Abrir direto no Arquivo Local (ex.: atalhos internos)
             incomingIntent.removeExtra(EXTRA_OPEN_TAB)
             showLocalTab()
             return
@@ -393,6 +420,46 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             }
         }
+    }
+
+    /**
+     * Etapa 5C.1: a Bolha pede Slowed/Nightcore/Sped Up "de verdade". Só aceita YouTube e
+     * YouTube Music (mesma validação do Compartilhar) e presets da lista da Bolha.
+     */
+    private fun openBubbleHandoff(handoffIntent: Intent) {
+        val presetId = handoffIntent.getStringExtra(EXTRA_HANDOFF_PRESET)
+        if (!WebHandoffPlanner.isAllowedPreset(presetId)) return
+        val label = handoffIntent.getStringExtra(EXTRA_HANDOFF_LABEL)?.take(40) ?: presetId!!
+        val query = handoffIntent.getStringExtra(EXTRA_HANDOFF_QUERY)?.take(120)
+        val target = SharedUrlParser.parse(handoffIntent.getStringExtra(EXTRA_HANDOFF_URL))
+        val resumeMs = handoffIntent.getLongExtra(EXTRA_HANDOFF_RESUME_MS, -1L)
+        val durationMs = handoffIntent.getLongExtra(EXTRA_HANDOFF_DURATION_MS, -1L)
+        val targetUrl = (target as? SharedTarget.YouTubeMobile)?.url
+            ?: (target as? SharedTarget.YouTubeMusic)?.url
+        if (targetUrl == null) {
+            pendingWebHandoff = null
+            return
+        }
+        val json = JSONObject().apply {
+            put("presetId", presetId)
+            put("autoplayFirstResult", handoffIntent.getBooleanExtra(EXTRA_HANDOFF_AUTOPLAY, false))
+            if (resumeMs > 0 && durationMs > 0) {
+                put("resumeAtMs", resumeMs)
+                put("expectedDurationMs", durationMs)
+            }
+        }.toString()
+        pendingWebHandoff = PendingWebHandoff(json, targetUrl, SystemClock.elapsedRealtime())
+        when (target) {
+            is SharedTarget.YouTubeMobile -> openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+            is SharedTarget.YouTubeMusic -> openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+            else -> return
+        }
+        val message = if (query.isNullOrBlank()) {
+            getString(R.string.handoff_opening_home, label)
+        } else {
+            getString(R.string.handoff_opening_query, query, label)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun showDrmShareNotice(serviceName: String) {
@@ -509,6 +576,22 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        val mediaAccess = NowPlayingReader.hasAccess(this)
+        content.addView(
+            TextView(this).apply {
+                setText(if (mediaAccess) R.string.bubble_advanced_media_on else R.string.bubble_advanced_media_off)
+                setPadding(0, padding / 2, 0, padding / 4)
+            },
+        )
+        if (!mediaAccess) {
+            content.addView(
+                MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    setText(R.string.bubble_advanced_media_button)
+                    setOnClickListener { openMediaAccessSettings() }
+                },
+            )
+        }
+
         val builder = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.bubble_advanced_title)
             .setView(content)
@@ -525,6 +608,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
         builder.show()
+    }
+
+    private fun openMediaAccessSettings() {
+        val component = NowPlayingReader.listenerComponent(this)
+        val detail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+        } else {
+            null
+        }
+        val fallback = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        val opened = listOfNotNull(detail, fallback).any { candidate ->
+            runCatching { startActivity(candidate) }.isSuccess
+        }
+        if (!opened) Toast.makeText(this, R.string.bubble_advanced_media_off, Toast.LENGTH_LONG).show()
     }
 
     private fun selectTab(itemId: Int) {
@@ -618,6 +716,8 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private data class PendingWebHandoff(val json: String, val url: String, val createdAtMs: Long)
+
     inner class SlowCoreJsBridge(private val source: String) {
 
         @JavascriptInterface
@@ -708,6 +808,23 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
+        /**
+         * Pedido da Bolha (5C.1) em JSON. Só para as abas web e só para a página do endereço
+         * pedido (a página em branco que o WebView cria antes de carregar não conta).
+         */
+        @JavascriptInterface
+        fun consumePendingHandoff(pageUrl: String?): String {
+            if (source != SOURCE_WEB) return ""
+            val pending = pendingWebHandoff ?: return ""
+            if (SystemClock.elapsedRealtime() - pending.createdAtMs > HANDOFF_TTL_MS) {
+                pendingWebHandoff = null
+                return ""
+            }
+            if (!WebHandoffPlanner.isSamePage(pending.url, pageUrl)) return ""
+            pendingWebHandoff = null
+            return pending.json
+        }
+
         @JavascriptInterface
         fun isFloatingBubbleRunning(): Boolean =
             source == SOURCE_LOCAL && FloatingBubbleService.isRunning
@@ -734,7 +851,16 @@ class MainActivity : AppCompatActivity() {
         /** Aba a abrir quando o app é aberto pela Bolha. */
         const val EXTRA_OPEN_TAB = "com.slowcore.studio.OPEN_TAB"
         const val TAB_LOCAL = "local"
+        const val TAB_WEB_HANDOFF = "web-handoff"
+        const val EXTRA_HANDOFF_URL = "com.slowcore.studio.HANDOFF_URL"
+        const val EXTRA_HANDOFF_PRESET = "com.slowcore.studio.HANDOFF_PRESET"
+        const val EXTRA_HANDOFF_LABEL = "com.slowcore.studio.HANDOFF_LABEL"
+        const val EXTRA_HANDOFF_QUERY = "com.slowcore.studio.HANDOFF_QUERY"
+        const val EXTRA_HANDOFF_AUTOPLAY = "com.slowcore.studio.HANDOFF_AUTOPLAY"
+        const val EXTRA_HANDOFF_RESUME_MS = "com.slowcore.studio.HANDOFF_RESUME_MS"
+        const val EXTRA_HANDOFF_DURATION_MS = "com.slowcore.studio.HANDOFF_DURATION_MS"
         private const val OVERLAY_RECHECK_DELAY_MS = 800L
+        private const val HANDOFF_TTL_MS = 60_000L
 
         private const val LOCAL_STUDIO_URL =
             "https://appassets.androidplatform.net/assets/local-studio/index.html"

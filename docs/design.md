@@ -193,8 +193,9 @@ Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compact
 | Graves        [--------●-] +6 dB   |
 +------------------------------------+
 | ℹ Em outros apps: aplica Reverb e  |
-| EQ (sem velocidade Slowed/Nightcore) |
-| [ Abrir SlowCore p/ Slowed real ]  |
+| EQ. Velocidade só no player SlowCore |
+| Com velocidade de verdade:         |
+| [ Slowed ] [ Nightcore ] [ Sped Up ] |
 +------------------------------------+
 | [ Minimizar ]     [ Fechar Bolha ] |
 +------------------------------------+

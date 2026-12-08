@@ -17,6 +17,7 @@ import type { TabMediaStatus } from '../shared/messages.js';
 import { getAndroidBridge } from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
 import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
+import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
 
 interface AndroidInjectedWindow extends Window {
   __SLOWCORE_ANDROID_INJECTED__?: boolean;
@@ -30,6 +31,33 @@ function bootstrapAndroidYouTubeInjector(): void {
   win.__SLOWCORE_ANDROID_INJECTED__ = true;
 
   const store = new AndroidLocalStorageStore();
+  // Bolha Flutuante → "Slowed/Nightcore/Sped Up completo": vira o efeito ativo desta página,
+  // toca o primeiro resultado da busca e continua do ponto em que a música estava
+  const handoff = consumeHandoff(getAndroidBridge());
+  if (handoff) {
+    store.setActiveSettings(handoff.settings);
+    if (handoff.autoplayFirstResult) {
+      void autoplayFirstResult({ doc: document, loc: window.location });
+    }
+  }
+  const resumeTracker = handoff ? new HandoffResumeTracker(handoff) : null;
+  const trackedResumeVideos = new WeakSet<HTMLMediaElement>();
+  function updateResume(): void {
+    if (!resumeTracker || resumeTracker.finished) return;
+    const video = latestSnapshot.videoElement;
+    resumeTracker.update({
+      videoKey: latestSnapshot.videoKey,
+      adPlaying: latestSnapshot.adPlaying,
+      video,
+    });
+    if (video && !resumeTracker.finished && !trackedResumeVideos.has(video)) {
+      // fim do anúncio e metadados da música chegam por eventos do próprio vídeo
+      trackedResumeVideos.add(video);
+      for (const type of ['loadedmetadata', 'durationchange', 'playing']) {
+        video.addEventListener(type, updateResume);
+      }
+    }
+  }
   const initialState = store.loadState();
 
   const mediaController = new MediaController({
@@ -204,6 +232,7 @@ function bootstrapAndroidYouTubeInjector(): void {
         mediaController.applySettings(resolved.settings);
       }
 
+      updateResume();
       syncOverlay();
     },
   });

@@ -21,6 +21,11 @@ export interface SlowCoreAndroidBridge {
   /** Opcoes avancadas da Bolha (mix global e deteccao via ADB/Shizuku). */
   openFloatingBubbleOptions?(): boolean;
   isFloatingBubbleRunning?(): boolean;
+  /**
+   * Pedido da Bolha (Etapa 5C.1) em JSON; "" quando não há. O app só entrega à página do
+   * endereço pedido (por isso recebe o endereço atual) e uma única vez.
+   */
+  consumePendingHandoff?(pageUrl: string): string;
 }
 
 export interface AndroidBridgeGlobalScope {
