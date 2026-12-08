@@ -34,4 +34,20 @@ Serviços comerciais de assinatura por streaming — como **Spotify Web**, **App
 
 1. **Bloqueio por especificação da W3C:** quando uma mídia está protegida por DRM no navegador, a especificação EME impede intencionalmente que qualquer extensão leia ou modifique as amostras PCM via `Web Audio API`.
 2. **Impossibilidade física em *Nightcore* / *Sped Up* ao vivo:** mesmo em softwares desktop externos que capturam áudio após a saída do sistema operacional, não é possível acelerar uma música ao vivo porque os trechos futuros ainda não foram reproduzidos pelo servidor de streaming.
-3. **Compromisso do projeto:** o **SlowCore Studio** detecta domínios com DRM conhecidos e recusa qualquer tentativa de injeção automática, exibindo uma mensagem transparente no popup e orientando o uso exclusivo de players web abertos ou da aba **Arquivo local** para músicas próprias do usuário.
+3. **Compromisso do projeto:** o **SlowCore Studio** nunca quebra nem descriptografa DRM, nem embute downloaders de plataformas protegidas. Por padrão, domínios com DRM conhecidos não recebem injeção automática de conteúdo.
+
+---
+
+## 4. Modo Compatibilidade (Beta — Chrome/Edge Desktop)
+
+Para usuários no computador (**Chrome**, **Edge** ou derivados Chromium Desktop) que desejam aplicar *Slowed + Reverb* ou *Nightcore* em sites com **DRM por software (Widevine L3)** — como **Spotify Web** e **Deezer** — ou resgatar players HTML5 bloqueados por **CORS**, o popup oferece o **Modo Compatibilidade (Beta)** ativado exclusivamente por clique manual.
+
+### Como funciona a arquitetura híbrida (100% dentro das APIs padrão do navegador)
+1. **Efeitos em tempo real (`chrome.tabCapture` + Offscreen Document MV3):** ao clicar em *Ativar Modo Compatibilidade (Beta)*, o navegador autoriza a captura da saída de áudio já renderizada na aba e a envia para uma página oculta da extensão (`src/offscreen/index.html`), aplicando *Reverb*, equalização, filtro anti-chiado, saturação, áudio 8D e proteção contra estouro (*Limiter*) com retorno aos alto-falantes.
+2. **Velocidade e tom de fita (`playbackRate` + `preservesPitch = false`):** um pequeno gancho pontual no contexto da página localiza elementos `<audio>` / `<video>` (inclusive players criados fora do DOM visível, comuns no Spotify Web) para ajustar velocidade e variação natural de tom quando suportado pelo player.
+
+### Limitações conhecidas e transparentes
+- **Apenas no PC (Chrome/Edge):** a API `chrome.tabCapture` não existe no Firefox Android (`.xpi`) nem no APK Android; no empacotamento mobile essas permissões são removidas automaticamente.
+- **Ativação por clique manual:** exige interação direta no popup e faz o navegador exibir o indicador visual de captura de áudio na aba ativa.
+- **Proteção por hardware:** se o navegador estiver usando caminho de DRM por hardware (*Widevine L1* ou *PlayReady* estrito), o sistema operacional pode silenciar a captura da aba.
+- **Manutenção contínua de players web:** alterações internas nos players web de terceiros podem exigir ajustes ocasionais no gancho de velocidade, mantendo os efeitos de áudio via `tabCapture` como alternativa independente.

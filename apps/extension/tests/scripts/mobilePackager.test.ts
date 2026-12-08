@@ -81,7 +81,7 @@ describe('mobilePackager', () => {
       manifest_version: 3,
       name: 'SlowCore Studio',
       version: '0.1.0',
-      permissions: ['storage', 'activeTab', 'scripting'],
+      permissions: ['storage', 'activeTab', 'scripting', 'tabCapture', 'offscreen'],
       optional_host_permissions: ['https://soundcloud.com/*', 'https://*.bandcamp.com/*'],
       background: {
         service_worker: 'service-worker-loader.js',

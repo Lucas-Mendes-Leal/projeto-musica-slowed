@@ -129,9 +129,10 @@ export function OptionalSitesSection({
               aria-hidden="true"
             />
             <span>
-              Spotify Web, Apple Music, Deezer e TIDAL usam proteção DRM (Widevine) e
-              não permitem alteração ao vivo. Para músicas locais, use a aba{' '}
-              <strong>Arquivo local</strong>.
+              Spotify Web, Apple Music, Deezer e TIDAL usam proteção DRM (Widevine). No
+              Chrome e Edge para computador, você pode experimentar o{' '}
+              <strong>Modo Compatibilidade (Beta)</strong> ao abrir a extensão nesses
+              sites (sem quebra de DRM), ou usar a aba <strong>Arquivo local</strong>.
             </span>
           </div>
         </div>

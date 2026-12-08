@@ -9,6 +9,7 @@ import type {
 import { filterOptionalGrantedOrigins } from '../shared/siteSupport';
 import {
   getWebExtensionApi,
+  requestTabCaptureMediaStreamId,
   type WebExtensionGlobalScope,
 } from '../shared/webExtensionApi';
 
@@ -18,6 +19,7 @@ export interface PopupBridge {
   requestSitePermission?(origins: readonly string[]): Promise<boolean>;
   removeSitePermission?(origins: readonly string[]): Promise<boolean>;
   getGrantedOptionalOrigins?(): Promise<string[]>;
+  requestTabCapture?(): Promise<{ readonly tabId: number; readonly streamId: string }>;
 }
 
 export function hasWebExtensionRuntime(
@@ -59,6 +61,19 @@ export const chromePopupBridge: PopupBridge = {
     }
     const all = await extApi.permissions.getAll();
     return filterOptionalGrantedOrigins(all.origins);
+  },
+  async requestTabCapture(): Promise<{
+    readonly tabId: number;
+    readonly streamId: string;
+  }> {
+    const extApi = getWebExtensionApi();
+    const tabs = await extApi.tabs.query({ active: true, currentWindow: true });
+    const tabId = tabs[0]?.id;
+    if (tabId === undefined) {
+      throw new Error('Nenhuma aba ativa encontrada para capturar o áudio.');
+    }
+    const streamId = await requestTabCaptureMediaStreamId(extApi, tabId);
+    return { tabId, streamId };
   },
 };
 

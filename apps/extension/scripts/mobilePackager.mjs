@@ -298,6 +298,11 @@ export function parseCrx3Header(crxBuffer) {
 export function transformManifestForFirefox(manifest, geckoId = FIREFOX_GECKO_ID) {
   const cloned = JSON.parse(JSON.stringify(manifest));
 
+  if (Array.isArray(cloned.permissions)) {
+    const chromiumOnly = new Set(['tabCapture', 'offscreen']);
+    cloned.permissions = cloned.permissions.filter((perm) => !chromiumOnly.has(perm));
+  }
+
   cloned.browser_specific_settings = {
     gecko: {
       id: geckoId,

@@ -12,7 +12,7 @@ export default defineManifest({
     48: 'icons/icon-48.png',
     128: 'icons/icon-128.png',
   },
-  permissions: ['storage', 'activeTab', 'scripting'],
+  permissions: ['storage', 'activeTab', 'scripting', 'tabCapture', 'offscreen'],
   host_permissions: [
     'https://www.youtube.com/*',
     'https://m.youtube.com/*',

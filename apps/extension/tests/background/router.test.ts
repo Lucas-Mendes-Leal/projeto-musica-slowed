@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getPresetById } from '@slowcore/audio-presets';
-import { createBackgroundController } from '../../src/background/router.js';
+import {
+  createBackgroundController,
+  type BackgroundTabCaptureAdapter,
+} from '../../src/background/router.js';
 import {
   ExtensionStorageRepository,
   type StorageAreaLike,
@@ -286,5 +289,136 @@ describe('background router', () => {
     expect(scActive.tabStatus.supported).toBe(true);
     expect(scActive.tabStatus.platform).toBe('soundcloud');
     expect(scActive.tabStatus.optionalSite?.granted).toBe(true);
+  });
+
+  it('gerencia Modo Compatibilidade (tabCapture + compat rate) em sites DRM e rejeita abas restritas/indisponiveis', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    let activeTab: { id?: number; url?: string } | null = {
+      id: 88,
+      url: 'https://open.spotify.com/track/xyz',
+    };
+
+    let captureAvailable = true;
+    let captureState = {
+      active: false,
+      tabId: null as number | null,
+      audioContextState: 'uninitialized' as AudioContextState | 'uninitialized',
+      settings: getPresetById('normal').settings,
+    };
+    let rateState = {
+      speedControlActive: false,
+      trackedMediaCount: 0,
+    };
+
+    const tabCapture: BackgroundTabCaptureAdapter = {
+      isAvailable: () => captureAvailable,
+      getStatus: async () => captureState,
+      startCapture: vi.fn(async (tabId, settings) => {
+        captureState = {
+          active: true,
+          tabId,
+          audioContextState: 'running',
+          settings,
+        };
+        return captureState;
+      }),
+      applySettings: vi.fn(async (settings) => {
+        captureState = { ...captureState, settings };
+        return captureState;
+      }),
+      stopCapture: vi.fn(async () => {
+        captureState = {
+          active: false,
+          tabId: null,
+          audioContextState: 'uninitialized',
+          settings: getPresetById('normal').settings,
+        };
+      }),
+      applyCompatMediaRate: vi.fn(async (_tabId, settings) => {
+        const control =
+          settings.enabled &&
+          settings.presetId !== 'normal' &&
+          (Math.abs(settings.speed - 1) > 0.001 || !settings.preservePitch);
+        rateState = {
+          speedControlActive: control,
+          trackedMediaCount: 1,
+        };
+        return rateState;
+      }),
+      getCompatMediaRateStatus: vi.fn(async () => rateState),
+      releaseCompatMediaRate: vi.fn(async () => {
+        rateState = { speedControlActive: false, trackedMediaCount: 0 };
+      }),
+    };
+
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => activeTab,
+      sendToTab: async () => null,
+      tabCapture,
+    });
+
+    // 1. Antes da captura manual: Spotify Web fica DRM-restrito com tabCapture disponivel sob demanda
+    const initial = (await controller.handleMessage({
+      type: 'GET_STATE',
+    })) as StateAndTabResponse;
+    expect(initial.tabStatus.supported).toBe(false);
+    expect(initial.tabStatus.drmRestricted?.serviceName).toBe('Spotify Web');
+    expect(initial.tabStatus.tabCapture?.available).toBe(true);
+    expect(initial.tabStatus.tabCapture?.active).toBe(false);
+
+    // 2. Clique manual inicia captura e ativa preset slowed-reverb automaticamente
+    const started = (await controller.handleMessage({
+      type: 'START_TAB_CAPTURE',
+      tabId: 88,
+      streamId: 'stream-88',
+    })) as StateAndTabResponse;
+    expect(started.tabStatus.supported).toBe(true);
+    expect(started.tabStatus.platform).toBe('tab-capture');
+    expect(started.tabStatus.settings.presetId).toBe('slowed-reverb');
+    expect(started.tabStatus.tabCapture).toMatchObject({
+      active: true,
+      speedControlActive: true,
+      trackedMediaCount: 1,
+      serviceLabel: 'Spotify Web',
+    });
+
+    // 3. Troca preset para Nightcore e aciona atalho de toggle
+    const afterNightcore = (await controller.handleMessage({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: getPresetById('nightcore').settings,
+    })) as StateAndTabResponse;
+    expect(afterNightcore.tabStatus.settings.presetId).toBe('nightcore');
+    expect(tabCapture.applySettings).toHaveBeenCalled();
+
+    const toggledOff = await controller.handleCommand(COMMAND_TOGGLE_EFFECT);
+    expect(toggledOff?.enabled).toBe(false);
+
+    // 4. Encerramento manual libera velocidade e volta para aviso DRM sem captura ativa
+    const stopped = (await controller.handleMessage({
+      type: 'STOP_TAB_CAPTURE',
+    })) as StateAndTabResponse;
+    expect(stopped.tabStatus.supported).toBe(false);
+    expect(stopped.tabStatus.drmRestricted?.serviceName).toBe('Spotify Web');
+    expect(tabCapture.releaseCompatMediaRate).toHaveBeenCalledWith(88);
+
+    // 5. TAB_CAPTURE_ENDED para outra aba nao derruba captura da aba atual
+    await controller.handleMessage({
+      type: 'START_TAB_CAPTURE',
+      tabId: 88,
+      streamId: 'stream-88b',
+    });
+    await controller.handleMessage({ type: 'TAB_CAPTURE_ENDED', tabId: 999 });
+    expect((await tabCapture.getStatus()).active).toBe(true);
+
+    // 6. Paginas chrome:// e navegadores sem tabCapture (Firefox Android) sao rejeitados
+    activeTab = { id: 90, url: 'chrome://extensions' };
+    const blockedUrl = await controller.handleMessage({ type: 'START_TAB_CAPTURE' });
+    expect(blockedUrl).toMatchObject({ error: expect.stringMatching(/não é possível capturar/i) });
+
+    captureAvailable = false;
+    activeTab = { id: 88, url: 'https://open.spotify.com/track/xyz' };
+    const unavailable = await controller.handleMessage({ type: 'START_TAB_CAPTURE' });
+    expect(unavailable).toMatchObject({ error: expect.stringMatching(/indisponível/i) });
   });
 });

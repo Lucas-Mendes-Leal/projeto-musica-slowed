@@ -99,6 +99,19 @@ export function PopupHeader({
               Anúncio em reprodução · efeito pausado temporariamente
             </span>
           </div>
+        ) : tabStatus.platform === 'tab-capture' ? (
+          <div className="flex min-w-0 items-center gap-1.5 text-amber-200">
+            <Radio className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+            <span className="truncate font-medium">
+              Modo Compatibilidade
+              {(tabStatus.tabCapture?.serviceLabel ?? tabStatus.trackTitle)
+                ? ` · ${tabStatus.tabCapture?.serviceLabel ?? tabStatus.trackTitle}`
+                : ''}
+            </span>
+            <span className="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+              Beta
+            </span>
+          </div>
         ) : (
           <div className="flex min-w-0 items-center gap-1.5 text-emerald-300">
             <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

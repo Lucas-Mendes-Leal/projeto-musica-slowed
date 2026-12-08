@@ -206,9 +206,49 @@ export function formatPlatformDisplayName(platform: SupportedPlatform | null): s
       return 'Bandcamp';
     case 'html5':
       return 'Player HTML5';
+    case 'tab-capture':
+      return 'Modo Compatibilidade';
     default:
       return 'Site não suportado';
   }
+}
+
+const RESTRICTED_TAB_CAPTURE_HOSTNAMES = [
+  'chrome.google.com',
+  'chromewebstore.google.com',
+  'microsoftedge.microsoft.com',
+  'addons.mozilla.org',
+] as const;
+
+export function canUseTabCaptureOnUrl(urlString: string | undefined): boolean {
+  if (!urlString) {
+    return false;
+  }
+  const parsed = parseHttpUrl(urlString);
+  if (!parsed) {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  return !RESTRICTED_TAB_CAPTURE_HOSTNAMES.some((blocked) =>
+    matchesDomainOrSubdomain(host, blocked),
+  );
+}
+
+export function formatTabCaptureServiceLabel(
+  urlString: string | undefined,
+): string | null {
+  if (!urlString) {
+    return null;
+  }
+  const drmInfo = detectDrmRestrictedSite(urlString);
+  if (drmInfo) {
+    return drmInfo.serviceName;
+  }
+  const parsed = parseHttpUrl(urlString);
+  if (!parsed) {
+    return null;
+  }
+  return parsed.hostname.toLowerCase().replace(/^www\./, '');
 }
 
 export function filterOptionalGrantedOrigins(

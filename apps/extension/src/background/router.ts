@@ -1,7 +1,9 @@
 import type { AudioSettings } from '@slowcore/audio-presets';
 import {
+  canUseTabCaptureOnUrl,
   detectBuiltInPlatform,
   detectDrmRestrictedSite,
+  formatTabCaptureServiceLabel,
   getSitePermissionRequest,
   type DrmRestrictedInfo,
 } from '../shared/siteSupport.js';
@@ -13,6 +15,7 @@ import {
   type ContentMessage,
   type ExtensionStorageState,
   type OptionalSiteStatus,
+  type TabCaptureInfo,
   type TabMediaStatus,
 } from '../shared/messages.js';
 import {
@@ -26,6 +29,36 @@ export interface ActiveTabInfo {
   readonly url?: string;
 }
 
+export interface TabCaptureSessionStatus {
+  readonly active: boolean;
+  readonly tabId: number | null;
+  readonly audioContextState: AudioContextState | 'uninitialized';
+  readonly settings: AudioSettings;
+}
+
+export interface CompatRateStatus {
+  readonly speedControlActive: boolean;
+  readonly trackedMediaCount: number;
+}
+
+export interface BackgroundTabCaptureAdapter {
+  isAvailable(): boolean;
+  getStatus(): Promise<TabCaptureSessionStatus>;
+  startCapture(
+    tabId: number,
+    settings: AudioSettings,
+    providedStreamId?: string,
+  ): Promise<TabCaptureSessionStatus>;
+  applySettings(settings: AudioSettings): Promise<TabCaptureSessionStatus>;
+  stopCapture(): Promise<void>;
+  applyCompatMediaRate(
+    tabId: number,
+    settings: AudioSettings,
+  ): Promise<CompatRateStatus>;
+  getCompatMediaRateStatus(tabId: number): Promise<CompatRateStatus>;
+  releaseCompatMediaRate(tabId: number): Promise<void>;
+}
+
 export interface BackgroundControllerDeps {
   readonly repository: ExtensionStorageRepository;
   getActiveTab(): Promise<ActiveTabInfo | null>;
@@ -34,12 +67,14 @@ export interface BackgroundControllerDeps {
   hasOriginPermission?(origins: readonly string[]): Promise<boolean>;
   ensureContentScriptInjected?(tabId: number): Promise<boolean>;
   syncOptionalSiteScripts?(): Promise<void>;
+  readonly tabCapture?: BackgroundTabCaptureAdapter;
 }
 
 interface UnsupportedStatusExtras {
   readonly tabUrl?: string | null;
   readonly drmRestricted?: DrmRestrictedInfo | null;
   readonly optionalSite?: OptionalSiteStatus | null;
+  readonly tabCapture?: TabCaptureInfo | null;
 }
 
 function createUnsupportedTabStatus(
@@ -59,10 +94,63 @@ function createUnsupportedTabStatus(
     tabUrl: extras.tabUrl ?? null,
     drmRestricted: extras.drmRestricted ?? null,
     optionalSite: extras.optionalSite ?? null,
+    ...(extras.tabCapture !== undefined ? { tabCapture: extras.tabCapture } : {}),
+  };
+}
+
+function buildActiveTabCaptureMediaStatus(options: {
+  readonly tabId: number;
+  readonly tabUrl: string | null;
+  readonly captureStatus: TabCaptureSessionStatus;
+  readonly rateStatus: CompatRateStatus;
+  readonly fallbackSettings: AudioSettings;
+}): TabMediaStatus {
+  const serviceLabel = formatTabCaptureServiceLabel(options.tabUrl ?? undefined);
+  const drmRestricted =
+    options.tabUrl !== null ? detectDrmRestrictedSite(options.tabUrl) : null;
+
+  return {
+    supported: true,
+    platform: 'tab-capture',
+    videoKey: null,
+    trackTitle: serviceLabel,
+    hasVideoElement: options.rateStatus.trackedMediaCount > 0,
+    adPlaying: false,
+    audioContextState: options.captureStatus.audioContextState,
+    rememberedForVideo: false,
+    settings: options.captureStatus.settings ?? options.fallbackSettings,
+    tabUrl: options.tabUrl,
+    drmRestricted,
+    optionalSite: null,
+    tabCapture: {
+      active: true,
+      available: true,
+      tabId: options.tabId,
+      speedControlActive: options.rateStatus.speedControlActive,
+      trackedMediaCount: options.rateStatus.trackedMediaCount,
+      serviceLabel,
+    },
   };
 }
 
 export function createBackgroundController(deps: BackgroundControllerDeps) {
+  function buildIdleTabCaptureInfo(
+    tabUrl: string | undefined,
+  ): TabCaptureInfo | undefined {
+    if (!deps.tabCapture) {
+      return undefined;
+    }
+    const available = deps.tabCapture.isAvailable() && canUseTabCaptureOnUrl(tabUrl);
+    return {
+      active: false,
+      available,
+      tabId: null,
+      speedControlActive: false,
+      trackedMediaCount: 0,
+      serviceLabel: formatTabCaptureServiceLabel(tabUrl),
+    };
+  }
+
   async function inspectSupportedActiveTab(state: ExtensionStorageState): Promise<{
     tabId: number | null;
     tabStatus: TabMediaStatus;
@@ -71,11 +159,50 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
     if (!activeTab || activeTab.id === undefined) {
       return {
         tabId: null,
-        tabStatus: createUnsupportedTabStatus(state.activeSettings),
+        tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+          tabCapture: deps.tabCapture
+            ? {
+                active: false,
+                available: false,
+                tabId: null,
+                speedControlActive: false,
+                trackedMediaCount: 0,
+                serviceLabel: null,
+              }
+            : undefined,
+        }),
       };
     }
 
     const tabUrl = activeTab.url;
+
+    if (deps.tabCapture && deps.tabCapture.isAvailable()) {
+      const captureStatus = await deps.tabCapture.getStatus();
+      if (captureStatus.active && captureStatus.tabId === activeTab.id) {
+        let rateStatus: CompatRateStatus = {
+          speedControlActive: false,
+          trackedMediaCount: 0,
+        };
+        try {
+          rateStatus = await deps.tabCapture.getCompatMediaRateStatus(activeTab.id);
+        } catch {
+          // Falha ao consultar velocidade na pagina nao interrompe captura da aba
+        }
+        return {
+          tabId: activeTab.id,
+          tabStatus: buildActiveTabCaptureMediaStatus({
+            tabId: activeTab.id,
+            tabUrl: tabUrl ?? null,
+            captureStatus,
+            rateStatus,
+            fallbackSettings: state.activeSettings,
+          }),
+        };
+      }
+    }
+
+    const idleTabCapture = buildIdleTabCaptureInfo(tabUrl);
+
     if (tabUrl !== undefined) {
       const drmRestricted = detectDrmRestrictedSite(tabUrl);
       if (drmRestricted !== null) {
@@ -84,6 +211,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
           tabStatus: createUnsupportedTabStatus(state.activeSettings, {
             tabUrl,
             drmRestricted,
+            tabCapture: idleTabCapture,
           }),
         };
       }
@@ -94,7 +222,10 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
         if (permissionReq === null) {
           return {
             tabId: null,
-            tabStatus: createUnsupportedTabStatus(state.activeSettings, { tabUrl }),
+            tabStatus: createUnsupportedTabStatus(state.activeSettings, {
+              tabUrl,
+              tabCapture: idleTabCapture,
+            }),
           };
         }
 
@@ -112,6 +243,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             tabStatus: createUnsupportedTabStatus(state.activeSettings, {
               tabUrl,
               optionalSite,
+              tabCapture: idleTabCapture,
             }),
           };
         }
@@ -134,6 +266,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             tabStatus: createUnsupportedTabStatus(state.activeSettings, {
               tabUrl,
               optionalSite,
+              tabCapture: idleTabCapture,
             }),
           };
         }
@@ -144,6 +277,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             ...status,
             tabUrl,
             optionalSite,
+            ...(idleTabCapture !== undefined ? { tabCapture: idleTabCapture } : {}),
           },
         };
       }
@@ -158,6 +292,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
         tabId: null,
         tabStatus: createUnsupportedTabStatus(state.activeSettings, {
           tabUrl: tabUrl ?? null,
+          tabCapture: idleTabCapture,
         }),
       };
     }
@@ -167,8 +302,36 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
       tabStatus: {
         ...status,
         tabUrl: tabUrl ?? null,
+        ...(idleTabCapture !== undefined ? { tabCapture: idleTabCapture } : {}),
       },
     };
+  }
+
+  async function updateCapturedTabSettings(
+    tabId: number,
+    tabStatus: TabMediaStatus,
+    nextSettings: AudioSettings,
+  ): Promise<TabMediaStatus> {
+    if (!deps.tabCapture) {
+      return { ...tabStatus, settings: nextSettings };
+    }
+    const captureStatus = await deps.tabCapture.applySettings(nextSettings);
+    let rateStatus: CompatRateStatus = {
+      speedControlActive: tabStatus.tabCapture?.speedControlActive ?? false,
+      trackedMediaCount: tabStatus.tabCapture?.trackedMediaCount ?? 0,
+    };
+    try {
+      rateStatus = await deps.tabCapture.applyCompatMediaRate(tabId, nextSettings);
+    } catch {
+      // Reverb/EQ no offscreen seguem ativos mesmo se executeScript falhar
+    }
+    return buildActiveTabCaptureMediaStatus({
+      tabId,
+      tabUrl: tabStatus.tabUrl ?? null,
+      captureStatus,
+      rateStatus,
+      fallbackSettings: nextSettings,
+    });
   }
 
   async function applyModeToActiveTab(
@@ -187,7 +350,26 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
         ? computeToggledSettings(currentSettings, initialState.lastActivePresetId)
         : computeNextQuickPreset(currentSettings);
 
-    let nextState = await deps.repository.setActiveSettings(nextSettings);
+    const nextCustomId =
+      nextSettings.presetId === 'custom'
+        ? initialState.activeCustomPresetId ?? null
+        : null;
+    let nextState = await deps.repository.setActiveSettings(
+      nextSettings,
+      nextCustomId,
+    );
+
+    if (tabStatus.platform === 'tab-capture' && deps.tabCapture) {
+      const updatedStatus = await updateCapturedTabSettings(
+        tabId,
+        tabStatus,
+        nextSettings,
+      );
+      return {
+        state: nextState,
+        tabStatus: updatedStatus,
+      };
+    }
 
     if (tabStatus.rememberedForVideo && tabStatus.videoKey) {
       nextState = await deps.repository.rememberVideoSettings(
@@ -243,6 +425,14 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
           );
           const { tabId, tabStatus } = await inspectSupportedActiveTab(state);
           if (tabId !== null) {
+            if (tabStatus.platform === 'tab-capture' && deps.tabCapture) {
+              const updatedStatus = await updateCapturedTabSettings(
+                tabId,
+                tabStatus,
+                state.activeSettings,
+              );
+              return { state, tabStatus: updatedStatus };
+            }
             const updatedStatus = await deps.sendToTab<TabMediaStatus>(tabId, {
               type: 'APPLY_SETTINGS',
               settings: state.activeSettings,
@@ -266,8 +456,15 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             return result;
           }
           const state = await deps.repository.loadState();
+          const nextSettings = computeToggledSettings(
+            state.activeSettings,
+            state.lastActivePresetId,
+          );
           const nextState = await deps.repository.setActiveSettings(
-            computeToggledSettings(state.activeSettings, state.lastActivePresetId),
+            nextSettings,
+            nextSettings.presetId === 'custom'
+              ? state.activeCustomPresetId ?? null
+              : null,
           );
           return {
             state: nextState,
@@ -283,6 +480,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
           const state = await deps.repository.loadState();
           const nextState = await deps.repository.setActiveSettings(
             computeNextQuickPreset(state.activeSettings),
+            null,
           );
           return {
             state: nextState,
@@ -380,6 +578,111 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
 
         case 'OPEN_LOCAL_STUDIO': {
           await deps.openLocalStudio?.();
+          return { ok: true };
+        }
+
+        case 'START_TAB_CAPTURE': {
+          if (!deps.tabCapture || !deps.tabCapture.isAvailable()) {
+            return {
+              error:
+                'Modo Compatibilidade (Captura de Aba) indisponível neste navegador. Use Chrome ou Edge no computador.',
+            };
+          }
+
+          const activeTab = await deps.getActiveTab();
+          const targetTabId = message.tabId ?? activeTab?.id;
+          const targetUrl =
+            activeTab && activeTab.id === targetTabId ? activeTab.url : undefined;
+
+          if (targetTabId === undefined || !canUseTabCaptureOnUrl(targetUrl)) {
+            return {
+              error:
+                'Não é possível capturar áudio desta aba (use uma página http/https normal fora das lojas e páginas internas).',
+            };
+          }
+
+          const prevCapture = await deps.tabCapture.getStatus();
+          if (
+            prevCapture.active &&
+            prevCapture.tabId !== null &&
+            prevCapture.tabId !== targetTabId
+          ) {
+            await deps.tabCapture
+              .releaseCompatMediaRate(prevCapture.tabId)
+              .catch(() => undefined);
+          }
+
+          let state = await deps.repository.loadState();
+          let targetSettings = state.activeSettings;
+          if (!targetSettings.enabled || targetSettings.presetId === 'normal') {
+            targetSettings = computeToggledSettings(
+              targetSettings,
+              state.lastActivePresetId,
+            );
+            state = await deps.repository.setActiveSettings(
+              targetSettings,
+              targetSettings.presetId === 'custom'
+                ? state.activeCustomPresetId ?? null
+                : null,
+            );
+          }
+
+          const captureStatus = await deps.tabCapture.startCapture(
+            targetTabId,
+            targetSettings,
+            message.streamId,
+          );
+
+          let rateStatus: CompatRateStatus = {
+            speedControlActive: false,
+            trackedMediaCount: 0,
+          };
+          try {
+            rateStatus = await deps.tabCapture.applyCompatMediaRate(
+              targetTabId,
+              targetSettings,
+            );
+          } catch {
+            // Reverb e EQ continuam ativos mesmo se a pagina bloquear executeScript
+          }
+
+          return {
+            state,
+            tabStatus: buildActiveTabCaptureMediaStatus({
+              tabId: targetTabId,
+              tabUrl: targetUrl ?? null,
+              captureStatus,
+              rateStatus,
+              fallbackSettings: targetSettings,
+            }),
+          };
+        }
+
+        case 'STOP_TAB_CAPTURE': {
+          if (deps.tabCapture) {
+            const prev = await deps.tabCapture.getStatus();
+            await deps.tabCapture.stopCapture().catch(() => undefined);
+            if (prev.tabId !== null) {
+              await deps.tabCapture
+                .releaseCompatMediaRate(prev.tabId)
+                .catch(() => undefined);
+            }
+          }
+          const state = await deps.repository.loadState();
+          const { tabStatus } = await inspectSupportedActiveTab(state);
+          return { state, tabStatus };
+        }
+
+        case 'TAB_CAPTURE_ENDED': {
+          if (deps.tabCapture) {
+            const current = await deps.tabCapture.getStatus();
+            if (!current.active || current.tabId === message.tabId) {
+              await deps.tabCapture.stopCapture().catch(() => undefined);
+            }
+            await deps.tabCapture
+              .releaseCompatMediaRate(message.tabId)
+              .catch(() => undefined);
+          }
           return { ok: true };
         }
       }

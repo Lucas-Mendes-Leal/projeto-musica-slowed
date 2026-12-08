@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   getWebExtensionApi,
+  isTabCaptureSupported,
   registerCommandListener,
+  requestTabCaptureMediaStreamId,
   type WebExtensionApiLike,
 } from '../../src/shared/webExtensionApi.js';
 
@@ -58,6 +60,39 @@ describe('webExtensionApi', () => {
     expect(registerCommandListener(desktopApi, onCommand)).toBe(true);
     expect(desktopApi.commands?.onCommand?.addListener).toHaveBeenCalledWith(
       onCommand,
+    );
+  });
+
+  it('detecta suporte a tabCapture/offscreen e resolve streamId em callback e Promise', async () => {
+    const unsupported = createStubApi(true);
+    expect(isTabCaptureSupported(unsupported)).toBe(false);
+    await expect(requestTabCaptureMediaStreamId(unsupported, 1)).rejects.toThrow(
+      /indisponível/i,
+    );
+
+    const callbackApi: WebExtensionApiLike = {
+      ...createStubApi(true),
+      tabCapture: {
+        getMediaStreamId: vi.fn((_opts, cb) => {
+          cb?.('cb-stream-123');
+        }),
+      },
+      offscreen: {
+        createDocument: vi.fn(async () => undefined),
+        closeDocument: vi.fn(async () => undefined),
+      },
+    };
+    expect(isTabCaptureSupported(callbackApi)).toBe(true);
+    expect(await requestTabCaptureMediaStreamId(callbackApi, 44)).toBe('cb-stream-123');
+
+    const promiseApi: WebExtensionApiLike = {
+      ...callbackApi,
+      tabCapture: {
+        getMediaStreamId: vi.fn(async () => 'promise-stream-456'),
+      },
+    };
+    expect(await requestTabCaptureMediaStreamId(promiseApi, 45)).toBe(
+      'promise-stream-456',
     );
   });
 });

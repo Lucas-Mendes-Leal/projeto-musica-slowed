@@ -24,9 +24,14 @@ function createMockBridge(options?: {
   tabStatusOverride?: Partial<TabMediaStatus>;
   grantedOrigins?: string[];
   nextActiveTabStatus?: TabMediaStatus;
+  onRequestTabCapture?: () => Promise<{ readonly tabId: number; readonly streamId: string }>;
 }) {
   const sentMessages: BackgroundMessage[] = [];
   const openLocalStudio = vi.fn();
+  const requestTabCapture = vi.fn(
+    options?.onRequestTabCapture ??
+      (async () => ({ tabId: 77, streamId: 'mock-stream-77' })),
+  );
   const requestSitePermission = vi.fn(async (origins: readonly string[]) => {
     for (const o of origins) {
       if (!grantedOrigins.includes(o)) {
@@ -198,6 +203,64 @@ function createMockBridge(options?: {
           return { state, tabStatus };
         }
 
+        case 'START_TAB_CAPTURE': {
+          const nextSettings =
+            !state.activeSettings.enabled || state.activeSettings.presetId === 'normal'
+              ? getPresetById(state.lastActivePresetId).settings
+              : state.activeSettings;
+          state = { ...state, activeSettings: nextSettings };
+          tabStatus = {
+            supported: true,
+            platform: 'tab-capture',
+            videoKey: null,
+            trackTitle: 'Spotify Web',
+            hasVideoElement: true,
+            adPlaying: false,
+            audioContextState: 'running',
+            rememberedForVideo: false,
+            settings: nextSettings,
+            drmRestricted: tabStatus.drmRestricted ?? null,
+            tabCapture: {
+              active: true,
+              available: true,
+              tabId: message.tabId ?? 77,
+              speedControlActive: true,
+              trackedMediaCount: 1,
+              serviceLabel: 'Spotify Web',
+            },
+          };
+          return { state, tabStatus };
+        }
+
+        case 'STOP_TAB_CAPTURE': {
+          tabStatus = {
+            supported: false,
+            platform: null,
+            videoKey: null,
+            trackTitle: null,
+            hasVideoElement: false,
+            adPlaying: false,
+            audioContextState: 'uninitialized',
+            rememberedForVideo: false,
+            settings: state.activeSettings,
+            drmRestricted: {
+              domain: 'spotify.com',
+              serviceName: 'Spotify Web',
+              reason:
+                'O Spotify Web protege o áudio com DRM (Widevine/EME), bloqueando leitura pela Web Audio API no navegador.',
+            },
+            tabCapture: {
+              active: false,
+              available: true,
+              tabId: null,
+              speedControlActive: false,
+              trackedMediaCount: 0,
+              serviceLabel: 'Spotify Web',
+            },
+          };
+          return { state, tabStatus };
+        }
+
         default:
           return { state, tabStatus };
       }
@@ -205,6 +268,7 @@ function createMockBridge(options?: {
     openLocalStudio,
     requestSitePermission,
     removeSitePermission,
+    requestTabCapture,
     getGrantedOptionalOrigins: async () => [...grantedOrigins],
   };
 
@@ -214,6 +278,7 @@ function createMockBridge(options?: {
     openLocalStudio,
     requestSitePermission,
     removeSitePermission,
+    requestTabCapture,
   };
 }
 
@@ -584,5 +649,51 @@ describe('Popup App', () => {
           m.preset.settings.speed === 0.96,
       ),
     ).toBe(true);
+  });
+
+  it('ativa e encerra Modo Compatibilidade (Beta) no Spotify Web e troca presets durante a captura', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages, requestTabCapture } = createMockBridge({
+      supported: false,
+      tabStatusOverride: {
+        drmRestricted: {
+          domain: 'spotify.com',
+          serviceName: 'Spotify Web',
+          reason:
+            'O Spotify Web protege o áudio com DRM (Widevine/EME), bloqueando leitura pela Web Audio API no navegador.',
+        },
+        tabCapture: {
+          active: false,
+          available: true,
+          tabId: null,
+          speedControlActive: false,
+          trackedMediaCount: 0,
+          serviceLabel: 'Spotify Web',
+        },
+      },
+    });
+    render(<App bridge={bridge} />);
+
+    const startBtn = await screen.findByRole('button', {
+      name: /Ativar Modo Compatibilidade \(Beta\)/i,
+    });
+    await user.click(startBtn);
+
+    expect(requestTabCapture).toHaveBeenCalledTimes(1);
+    await screen.findByText(/Modo Compatibilidade ativo \(Beta\)/i);
+    expect(screen.getByText(/Modo Compatibilidade · Spotify Web/i)).toBeInTheDocument();
+    expect(sentMessages.some((m) => m.type === 'START_TAB_CAPTURE')).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: /Nightcore/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Nightcore/i })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Encerrar captura/i }));
+    await screen.findByText(/Spotify Web protegido por DRM/i);
+    expect(sentMessages.some((m) => m.type === 'STOP_TAB_CAPTURE')).toBe(true);
   });
 });

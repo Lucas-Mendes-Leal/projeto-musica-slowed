@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   BANDCAMP_ORIGINS,
   SOUNDCLOUD_ORIGINS,
+  canUseTabCaptureOnUrl,
   detectBuiltInPlatform,
   detectDrmRestrictedSite,
   detectSupportedPlatform,
   filterOptionalGrantedOrigins,
   formatPlatformDisplayName,
+  formatTabCaptureServiceLabel,
   getSitePermissionRequest,
 } from '../../src/shared/siteSupport.js';
 
@@ -85,6 +87,19 @@ describe('siteSupport helpers', () => {
     expect(formatPlatformDisplayName('soundcloud')).toBe('SoundCloud');
     expect(formatPlatformDisplayName('bandcamp')).toBe('Bandcamp');
     expect(formatPlatformDisplayName('html5')).toBe('Player HTML5');
+    expect(formatPlatformDisplayName('tab-capture')).toBe('Modo Compatibilidade');
     expect(formatPlatformDisplayName(null)).toBe('Site não suportado');
+
+    expect(canUseTabCaptureOnUrl('https://open.spotify.com/track/1')).toBe(true);
+    expect(canUseTabCaptureOnUrl('https://chromewebstore.google.com/detail/xyz')).toBe(
+      false,
+    );
+    expect(canUseTabCaptureOnUrl('chrome://extensions')).toBe(false);
+    expect(canUseTabCaptureOnUrl(undefined)).toBe(false);
+
+    expect(formatTabCaptureServiceLabel('https://open.spotify.com/track/1')).toBe(
+      'Spotify Web',
+    );
+    expect(formatTabCaptureServiceLabel('https://www.radio.org/live')).toBe('radio.org');
   });
 });

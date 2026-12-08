@@ -7,13 +7,23 @@ export type SupportedPlatform =
   | 'youtube-music'
   | 'soundcloud'
   | 'bandcamp'
-  | 'html5';
+  | 'html5'
+  | 'tab-capture';
 
 export const COMMAND_TOGGLE_EFFECT = 'toggle-effect';
 export const COMMAND_CYCLE_QUICK_PRESET = 'cycle-quick-preset';
 
 export interface OptionalSiteStatus extends SitePermissionRequest {
   readonly granted: boolean;
+}
+
+export interface TabCaptureInfo {
+  readonly active: boolean;
+  readonly available: boolean;
+  readonly tabId: number | null;
+  readonly speedControlActive: boolean;
+  readonly trackedMediaCount: number;
+  readonly serviceLabel: string | null;
 }
 
 export interface TabMediaStatus {
@@ -29,6 +39,7 @@ export interface TabMediaStatus {
   readonly tabUrl?: string | null;
   readonly drmRestricted?: DrmRestrictedInfo | null;
   readonly optionalSite?: OptionalSiteStatus | null;
+  readonly tabCapture?: TabCaptureInfo | null;
 }
 
 export interface RememberedVideoEntry {
@@ -95,7 +106,49 @@ export type BackgroundMessage =
       readonly origins: readonly string[];
     }
   | { readonly type: 'SYNC_OPTIONAL_SITES' }
-  | { readonly type: 'OPEN_LOCAL_STUDIO' };
+  | { readonly type: 'OPEN_LOCAL_STUDIO' }
+  | {
+      readonly type: 'START_TAB_CAPTURE';
+      readonly tabId?: number;
+      readonly streamId?: string;
+    }
+  | { readonly type: 'STOP_TAB_CAPTURE' }
+  | { readonly type: 'TAB_CAPTURE_ENDED'; readonly tabId: number };
+
+export type OffscreenMessage =
+  | {
+      readonly target: 'offscreen';
+      readonly type: 'OFFSCREEN_START_CAPTURE';
+      readonly tabId: number;
+      readonly streamId: string;
+      readonly settings: AudioSettings;
+    }
+  | {
+      readonly target: 'offscreen';
+      readonly type: 'OFFSCREEN_APPLY_SETTINGS';
+      readonly settings: AudioSettings;
+    }
+  | {
+      readonly target: 'offscreen';
+      readonly type: 'OFFSCREEN_STOP_CAPTURE';
+    }
+  | {
+      readonly target: 'offscreen';
+      readonly type: 'OFFSCREEN_GET_STATUS';
+    };
+
+export interface OffscreenStatusResponse {
+  readonly active: boolean;
+  readonly tabId: number | null;
+  readonly audioContextState: AudioContextState | 'uninitialized';
+  readonly settings: AudioSettings;
+}
+
+export interface OffscreenErrorResponse {
+  readonly error: string;
+}
+
+export type OffscreenResponse = OffscreenStatusResponse | OffscreenErrorResponse;
 
 export interface ActionOkResponse {
   readonly ok: true;

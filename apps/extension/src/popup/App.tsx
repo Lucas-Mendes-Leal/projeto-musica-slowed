@@ -379,6 +379,43 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     }
   }
 
+  async function handleStartTabCapture(): Promise<void> {
+    if (!bridge.requestTabCapture) {
+      setErrorMessage(
+        'Modo Compatibilidade indisponível neste navegador. Use Chrome ou Edge no computador.',
+      );
+      return;
+    }
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      const { tabId, streamId } = await bridge.requestTabCapture();
+      const res = await bridge.send({
+        type: 'START_TAB_CAPTURE',
+        tabId,
+        streamId,
+      });
+      if (isErrorResponse(res)) {
+        setErrorMessage(res.error);
+      } else if (isStateAndTabResponse(res)) {
+        setStorageState(res.state);
+        setTabStatus(res.tabStatus);
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível iniciar a captura de áudio desta aba.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStopTabCapture(): Promise<void> {
+    await dispatchAction({ type: 'STOP_TAB_CAPTURE' });
+  }
+
   return (
     <div className="w-[380px] bg-studio-bg text-gray-100">
       <PopupHeader
@@ -402,9 +439,34 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           </div>
         )}
 
+        {tabStatus.supported && tabStatus.platform === 'tab-capture' && (
+          <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-amber-200">
+                Modo Compatibilidade ativo (Beta)
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleStopTabCapture()}
+                className="shrink-0 rounded-lg border border-amber-400/40 bg-studio-bg px-2.5 py-1 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50"
+              >
+                Encerrar captura
+              </button>
+            </div>
+            <p className="text-[11px] leading-relaxed text-amber-100/90">
+              {tabStatus.tabCapture?.trackedMediaCount
+                ? tabStatus.tabCapture.speedControlActive
+                  ? `Reverb/EQ ativos na aba e velocidade sincronizada (${tabStatus.tabCapture.trackedMediaCount} player detectado).`
+                  : `Reverb/EQ ativos na aba (${tabStatus.tabCapture.trackedMediaCount} player detectado; velocidade original).`
+                : 'Reverb e EQ ativos na aba. Dê play ou troque de faixa se a velocidade ainda não tiver aplicado.'}
+            </p>
+          </div>
+        )}
+
         {!tabStatus.supported && (
           tabStatus.drmRestricted ? (
-            <div className="space-y-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
+            <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
               <div className="font-semibold text-amber-200">
                 {tabStatus.drmRestricted.serviceName} protegido por DRM
               </div>
@@ -413,6 +475,28 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
                 quebra de DRM, use a aba <strong>Arquivo local</strong> para seus arquivos
                 ou players suportados (YouTube, SoundCloud e Bandcamp).
               </p>
+              {tabStatus.tabCapture?.available ? (
+                <div className="space-y-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleStartTabCapture()}
+                    className="w-full rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50"
+                  >
+                    Ativar Modo Compatibilidade (Beta)
+                  </button>
+                  <p className="text-[10px] leading-relaxed text-amber-100/80">
+                    Captura o áudio da aba para Reverb/EQ e tenta ajustar velocidade e
+                    tom no player, sem quebrar DRM (Chrome/Edge PC; exibe ícone de aba
+                    capturada).
+                  </p>
+                </div>
+              ) : (
+                <p className="text-[10px] text-amber-100/75">
+                  O Modo Compatibilidade por captura de aba está disponível apenas no
+                  Chrome ou Edge no computador.
+                </p>
+              )}
             </div>
           ) : tabStatus.optionalSite && !tabStatus.optionalSite.granted ? (
             <div className="space-y-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2.5 text-xs text-cyan-100">
@@ -435,9 +519,21 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
               </button>
             </div>
           ) : tabStatus.optionalSite && tabStatus.optionalSite.granted ? (
-            <div className="rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">
-              Permissão ativa em <strong>{tabStatus.optionalSite.label}</strong>. Inicie o
-              play em um áudio ou vídeo HTML5 na página para aplicar o efeito ao vivo.
+            <div className="space-y-2 rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">
+              <p>
+                Permissão ativa em <strong>{tabStatus.optionalSite.label}</strong>. Inicie o
+                play em um áudio ou vídeo HTML5 na página para aplicar o efeito ao vivo.
+              </p>
+              {tabStatus.tabCapture?.available && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleStartTabCapture()}
+                  className="w-full rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-50"
+                >
+                  Usar Modo Compatibilidade (Captura de Aba)
+                </button>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-studio-border bg-studio-card px-3 py-2.5 text-xs text-gray-300">

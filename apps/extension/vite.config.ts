@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         'local-studio': 'src/local-studio/index.html',
+        offscreen: 'src/offscreen/index.html',
       },
     },
   },

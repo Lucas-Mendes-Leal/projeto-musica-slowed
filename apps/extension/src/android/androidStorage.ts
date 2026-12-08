@@ -445,6 +445,19 @@ export function createLocalStoragePopupBridge(
           case 'OPEN_LOCAL_STUDIO': {
             return { ok: true };
           }
+          case 'START_TAB_CAPTURE': {
+            return {
+              error:
+                'Modo Compatibilidade (Captura de Aba) indisponível neste navegador. Use Chrome ou Edge no computador.',
+            };
+          }
+          case 'STOP_TAB_CAPTURE': {
+            const state = store.loadState();
+            return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
+          }
+          case 'TAB_CAPTURE_ENDED': {
+            return { ok: true };
+          }
         }
       } catch (error) {
         return {
