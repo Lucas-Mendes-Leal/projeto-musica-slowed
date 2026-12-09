@@ -1,13 +1,17 @@
 import {
+  AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
   OFFICIAL_PRESET_IDS,
+  SPEED_PRESET_IDS,
   PRESET_IDS,
   REVERB_ROOM_TYPES,
+  type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
   type OfficialPresetId,
   type PresetId,
   type ReverbRoomType,
+  type SpeedPresetId,
 } from './types.js';
 
 export const DEFAULT_AUDIO_SETTINGS: Readonly<AudioSettings> = Object.freeze({
@@ -541,3 +545,98 @@ export function getPresetById(id: PresetId): AudioPresetDefinition {
   }
   return clonePresetDefinition(found);
 }
+
+// ---------------------------------------------------------------------------
+// Fase 6 — mistura de um preset de velocidade com um preset de ambiente
+// ---------------------------------------------------------------------------
+
+/** Limites extras da mistura (além de AUDIO_LIMITS), para não embolar nem estourar. */
+export const COMBINATION_LIMITS = {
+  maxReverbWet: 0.6,
+  maxBassBoostDb: 7,
+} as const;
+
+export function isSpeedPresetId(value: unknown): value is SpeedPresetId {
+  return typeof value === 'string' && (SPEED_PRESET_IDS as readonly string[]).includes(value);
+}
+
+export function isAmbiencePresetId(value: unknown): value is AmbiencePresetId {
+  return typeof value === 'string' && (AMBIENCE_PRESET_IDS as readonly string[]).includes(value);
+}
+
+function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+/**
+ * Junta um preset de velocidade (Slowed, Nightcore...) com um de ambiente (Debaixo d'Água,
+ * Phonk...). Sem ambiente, devolve o preset de velocidade igual ao de hoje; com `normal`,
+ * devolve o ambiente sozinho, também igual ao de hoje.
+ *
+ * Regras: velocidade/tom do preset de velocidade; corte de agudos = o menor (mantém o
+ * anti-chiado do Nightcore); corte de graves e saturação = o maior; um só eco, o mais forte
+ * (sala + mistura juntos, com teto); graves = o corte do ambiente, se ele cortar, senão o maior
+ * (com teto); médios, agudos e 8D do ambiente.
+ */
+export function combinePresets(
+  speedId: SpeedPresetId | 'normal',
+  ambienceId: AmbiencePresetId | null,
+): AudioSettings {
+  if (ambienceId === null) {
+    return getPresetById(speedId).settings;
+  }
+  if (speedId === 'normal') {
+    return getPresetById(ambienceId).settings;
+  }
+  const speed = getPresetById(speedId).settings;
+  const ambience = getPresetById(ambienceId).settings;
+
+  const speedWet = speed.reverbRoom === 'none' ? 0 : speed.reverbWet;
+  const ambienceWet = ambience.reverbRoom === 'none' ? 0 : ambience.reverbWet;
+  const reverbSource = ambienceWet >= speedWet ? ambience : speed;
+  const reverbRoom: ReverbRoomType = reverbSource.reverbRoom;
+  const reverbWet =
+    reverbRoom === 'none'
+      ? 0
+      : Math.min(COMBINATION_LIMITS.maxReverbWet, Math.max(speedWet, ambienceWet));
+
+  const bassBoostDb =
+    ambience.bassBoostDb < 0
+      ? ambience.bassBoostDb
+      : Math.min(COMBINATION_LIMITS.maxBassBoostDb, Math.max(speed.bassBoostDb, ambience.bassBoostDb));
+
+  return {
+    presetId: speedId,
+    enabled: true,
+    speed: speed.speed,
+    preservePitch: speed.preservePitch,
+    pitchSemitones: speed.pitchSemitones,
+    reverbRoom,
+    reverbWet: roundTo(reverbWet, 2),
+    bassBoostDb: roundTo(bassBoostDb, 1),
+    midGainDb: ambience.midGainDb,
+    trebleGainDb: ambience.trebleGainDb,
+    highPassHz: Math.max(speed.highPassHz, ambience.highPassHz),
+    lowPassHz: Math.min(speed.lowPassHz, ambience.lowPassHz),
+    saturation: Math.max(speed.saturation, ambience.saturation),
+    pan8dEnabled: ambience.pan8dEnabled,
+    pan8dRateHz: ambience.pan8dRateHz,
+    ambienceId,
+  };
+}
+
+/** Nome para mostrar, ex.: "Nightcore + Debaixo d'Água". */
+export function combinedPresetLabel(
+  speedId: SpeedPresetId | 'normal',
+  ambienceId: AmbiencePresetId | null,
+): string {
+  if (ambienceId === null) {
+    return getPresetById(speedId).shortLabel;
+  }
+  if (speedId === 'normal') {
+    return getPresetById(ambienceId).shortLabel;
+  }
+  return `${getPresetById(speedId).shortLabel} + ${getPresetById(ambienceId).shortLabel}`;
+}
+

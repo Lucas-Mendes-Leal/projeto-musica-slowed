@@ -7,6 +7,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Adicionado
+- **Mistura velocidade + ambiente no pacote de presets (Etapa 6.1):** `combinePresets()` junta um preset de velocidade (Slowed, Nightcore, ...) com um de ambiente (Debaixo d'Água, Phonk, ...), com regras seguras (um só eco, anti-chiado do Nightcore mantido, graves até +7 dB) e nome combinado ("Nightcore + Debaixo d'Água"). Campo opcional `ambienceId` no schema, no TypeScript e no Python; dados antigos continuam válidos. A tela vem na 6.2.
 - **3 ambientes novos (Etapa 6.0):** **Shopping Vazio** (eco gigante de catedral e agudos suaves, estética vaporwave), **Show ao Vivo** (eco de salão grande) e **Phonk** (grave pesado e saturado no estilo drift phonk, com *limiter*). O catálogo passa de 13 para 16 presets na extensão, no Arquivo Local, no Estúdio V3 e no APK; teste novo garante pico abaixo de -1 dBFS.
 - **Minha Playlist · YouTube Offline no APK Android (`v0.8.1`):**
   - Download de áudio (`.m4a`) de links do YouTube, YouTube Music e Shorts direto para o armazenamento privado do app (`youtubedl-android` `0.18.1` + `ffmpeg` + QuickJS integrado), para uso pessoal e acadêmico offline, salvando também a **capa do vídeo offline** e o **nome do canal/autor** para créditos.

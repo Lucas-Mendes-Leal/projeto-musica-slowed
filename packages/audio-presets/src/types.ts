@@ -22,6 +22,31 @@ export const OFFICIAL_PRESET_IDS = [
 
 export const PRESET_IDS = [...OFFICIAL_PRESET_IDS, 'custom'] as const;
 
+/** Presets que definem a velocidade/tom (Fase 6: base da mistura). */
+export const SPEED_PRESET_IDS = [
+  'slowed-reverb',
+  'super-slowed',
+  'ultra-slowed',
+  'daycore',
+  'nightcore',
+  'sped-up',
+] as const satisfies readonly OfficialPresetIdLiteral[];
+
+/** Presets de ambiente que podem ser misturados com um preset de velocidade (Fase 6). */
+export const AMBIENCE_PRESET_IDS = [
+  'lofi',
+  'muffled',
+  'underwater',
+  'vintage-radio',
+  'bass-boost',
+  '8d-audio',
+  'empty-mall',
+  'concert-hall',
+  'phonk-drive',
+] as const satisfies readonly OfficialPresetIdLiteral[];
+
+type OfficialPresetIdLiteral = (typeof OFFICIAL_PRESET_IDS)[number];
+
 export const REVERB_ROOM_TYPES = [
   'none',
   'room',
@@ -48,6 +73,8 @@ export type PresetId = (typeof PRESET_IDS)[number];
 export type ReverbRoomType = (typeof REVERB_ROOM_TYPES)[number];
 export type PresetFamily = (typeof PRESET_FAMILIES)[number];
 export type CustomPresetFamily = (typeof CUSTOM_PRESET_FAMILIES)[number];
+export type SpeedPresetId = (typeof SPEED_PRESET_IDS)[number];
+export type AmbiencePresetId = (typeof AMBIENCE_PRESET_IDS)[number];
 
 export interface NumericLimit {
   readonly min: number;
@@ -85,6 +112,11 @@ export interface AudioSettings {
   saturation: number;
   pan8dEnabled: boolean;
   pan8dRateHz: number;
+  /**
+   * Fase 6: ambiente misturado ao preset de velocidade em `presetId`
+   * (ex.: `nightcore` + `underwater`). Ausente ou `null` = sem mistura.
+   */
+  ambienceId?: AmbiencePresetId | null;
 }
 
 export interface AutoBpmTargetRange {

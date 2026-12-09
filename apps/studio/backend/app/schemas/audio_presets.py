@@ -40,6 +40,17 @@ OFFICIAL_PRESET_IDS = (
 )
 
 PRESET_IDS = (*OFFICIAL_PRESET_IDS, "custom")
+AMBIENCE_PRESET_IDS = (
+    "lofi",
+    "muffled",
+    "underwater",
+    "vintage-radio",
+    "bass-boost",
+    "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
+)
 REVERB_ROOM_TYPES = ("none", "room", "hall", "cathedral", "dream")
 PRESET_FAMILIES = ("neutral", "slowed", "nightcore", "atmospheric")
 CUSTOM_PRESET_FAMILIES = ("slowed", "nightcore", "atmospheric")
@@ -81,6 +92,18 @@ PresetId = Literal[
     "concert-hall",
     "phonk-drive",
     "custom",
+]
+
+AmbiencePresetId = Literal[
+    "lofi",
+    "muffled",
+    "underwater",
+    "vintage-radio",
+    "bass-boost",
+    "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
 ]
 
 ReverbRoomType = Literal["none", "room", "hall", "cathedral", "dream"]
@@ -167,6 +190,11 @@ class AudioSettings(BaseModel):
     saturation: StrictJsonNumber = Field(default=0.0, ge=0, le=1)
     pan8d_enabled: StrictBool = Field(alias="pan8dEnabled")
     pan8d_rate_hz: StrictJsonNumber = Field(alias="pan8dRateHz", ge=0.05, le=0.4)
+    # Fase 6: ambiente misturado ao preset de velocidade (opcional, ausente = sem mistura).
+    # Sem mistura o campo some do JSON, igual ao TypeScript (paridade com dados antigos).
+    ambience_id: AmbiencePresetId | None = Field(
+        default=None, alias="ambienceId", exclude_if=lambda value: value is None
+    )
 
 
 class AutoBpmTargetRange(BaseModel):

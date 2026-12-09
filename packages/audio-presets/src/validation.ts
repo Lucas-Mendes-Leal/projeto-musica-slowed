@@ -57,7 +57,8 @@ export function areAudioSettingsEqual(
     numEqual(left.lowPassHz, right.lowPassHz) &&
     numEqual(left.saturation, right.saturation) &&
     left.pan8dEnabled === right.pan8dEnabled &&
-    numEqual(left.pan8dRateHz, right.pan8dRateHz)
+    numEqual(left.pan8dRateHz, right.pan8dRateHz) &&
+    (left.ambienceId ?? null) === (right.ambienceId ?? null)
   );
 }
 

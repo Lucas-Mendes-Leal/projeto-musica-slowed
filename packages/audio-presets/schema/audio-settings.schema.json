@@ -50,6 +50,20 @@
         "custom"
       ]
     },
+    "AmbiencePresetId": {
+      "type": "string",
+      "enum": [
+        "lofi",
+        "muffled",
+        "underwater",
+        "vintage-radio",
+        "bass-boost",
+        "8d-audio",
+        "empty-mall",
+        "concert-hall",
+        "phonk-drive"
+      ]
+    },
     "ReverbRoomType": {
       "type": "string",
       "enum": ["none", "room", "hall", "cathedral", "dream"]
@@ -141,6 +155,9 @@
           "type": "number",
           "minimum": 0.05,
           "maximum": 0.4
+        },
+        "ambienceId": {
+          "anyOf": [{ "$ref": "#/$defs/AmbiencePresetId" }, { "type": "null" }]
         }
       }
     },

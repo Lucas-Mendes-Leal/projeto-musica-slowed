@@ -7,6 +7,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import ValidationError
 
 from app.schemas.audio_presets import (
+    AMBIENCE_PRESET_IDS,
     APP_IDENTIFIER,
     AUDIO_LIMITS,
     OFFICIAL_PRESET_IDS,
@@ -78,6 +79,8 @@ def test_python_constants_and_limits_match_json_schema() -> None:
     assert tuple(defs["PresetId"]["enum"]) == PRESET_IDS
     assert tuple(defs["ReverbRoomType"]["enum"]) == REVERB_ROOM_TYPES
     assert len(OFFICIAL_PRESET_IDS) == 16
+    assert tuple(defs["AmbiencePresetId"]["enum"]) == AMBIENCE_PRESET_IDS
+    assert set(AMBIENCE_PRESET_IDS) <= set(OFFICIAL_PRESET_IDS)
 
     for field_name in (
         "speed",
@@ -227,3 +230,17 @@ console.log(JSON.stringify(parsed));
     assert parsed_back["presets"][0]["name"] == "Slowed Noturno TS"
     assert parsed_back["presets"][0]["family"] == "slowed"
     assert parsed_back["presets"][0]["settings"]["saturation"] == 0.25
+
+
+def test_ambience_id_is_optional_and_validated() -> None:
+    """Fase 6.1: configurações antigas (sem ambienceId) continuam válidas."""
+    validator = Draft202012Validator(_load_json_schema(), format_checker=FormatChecker())
+    old_style = _make_sample_envelope()
+    assert not list(validator.iter_errors(old_style))
+    assert AudioSettings.model_validate(_make_sample_settings()).ambience_id is None
+
+    mixed = _make_sample_settings(presetId="nightcore", ambienceId="underwater")
+    assert AudioSettings.model_validate(mixed).ambience_id == "underwater"
+    with pytest.raises(ValidationError):
+        AudioSettings.model_validate(_make_sample_settings(ambienceId="nightcore"))
+

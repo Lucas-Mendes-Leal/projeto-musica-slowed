@@ -1,8 +1,10 @@
 import {
   DEFAULT_AUDIO_SETTINGS,
   getPresetById,
+  isAmbiencePresetId,
   isPresetId,
   isReverbRoomType,
+  isSpeedPresetId,
 } from './presets.js';
 import {
   AUDIO_LIMITS,
@@ -52,6 +54,10 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
   const reverbWet =
     reverbRoom === 'none' ? 0 : clampNumeric(input.reverbWet, AUDIO_LIMITS.reverbWet, 2);
 
+  // Fase 6: o ambiente misturado só vale junto de um preset de velocidade.
+  const ambienceId =
+    isSpeedPresetId(presetId) && isAmbiencePresetId(input.ambienceId) ? input.ambienceId : null;
+
   return {
     presetId,
     enabled: typeof input.enabled === 'boolean' ? input.enabled : base.enabled,
@@ -70,6 +76,7 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
     pan8dEnabled:
       typeof input.pan8dEnabled === 'boolean' ? input.pan8dEnabled : base.pan8dEnabled,
     pan8dRateHz: clampNumeric(input.pan8dRateHz, AUDIO_LIMITS.pan8dRateHz, 2),
+    ...(ambienceId !== null ? { ambienceId } : {}),
   };
 }
 

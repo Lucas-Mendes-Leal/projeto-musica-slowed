@@ -173,7 +173,7 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 
 - **Velocidade (6 + Normal):** `slowed-reverb`, `super-slowed`, `ultra-slowed`, `daycore`, `nightcore`, `sped-up`.
 - **Ambiente (6 de hoje + 5 novos + Nenhum):** `lofi`, `muffled`, `underwater`, `vintage-radio`, `bass-boost`, `8d-audio` + os novos das Etapas 6.0 e 6.4.
-- 6 × 11 = 66 combinações. Os 13 presets de hoje continuam iguais quando usados sozinhos.
+- 6 × 9 = 54 combinações hoje (6 × 11 = 66 com Cassete e Chuva). Os 16 presets de hoje continuam iguais quando usados sozinhos.
 
 **Ambientes novos (pesquisa de 2026-12-09):** os ambientes mais famosos ("música em outro quarto", debaixo d'água, 8D, bass boosted, lo-fi, rádio/telefone) já existem. Entram os que faltam:
 
@@ -194,7 +194,7 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 | Velocidade, tom (`speed`, `preservePitch`, `pitchSemitones`) | do preset de **velocidade** | É o que define Slowed/Nightcore; a velocidade própria dos ambientes (0,92× do *Debaixo d'Água*) é ignorada. |
 | Corte de agudos (`lowPassHz`) | o **menor** dos dois | Mantém o anti-chiado do *Nightcore* (16 kHz) e o abafado do ambiente. |
 | Corte de graves (`highPassHz`), saturação | o **maior** dos dois | O efeito do ambiente (rádio, vinil) aparece por inteiro. |
-| Eco (`reverbRoom`, `reverbWet`) | sala do ambiente, se ele tiver eco; senão a da velocidade. Mistura = a **maior**, no máximo `0,6` | Evita somar dois ecos e embolar o som. |
+| Eco (`reverbRoom`, `reverbWet`) | um só eco: sala e mistura de quem tiver o eco **mais forte** (empate = ambiente), no máximo `0,6` | Evita somar dois ecos e embolar o som; o *Ultra Slowed* não perde a catedral para o quartinho do *Phonk*. |
 | Graves (`bassBoostDb`) | se o ambiente **corta** graves (rádio), vale o corte; senão o **maior**, no máximo `+7 dB` | Proteção contra distorção; o *limiter* continua no fim da cadeia. |
 | Médios, agudos, 8D | do ambiente | O ambiente define o "timbre". |
 
@@ -203,12 +203,13 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 **Interface (popup, mesma linha da [`design.md`](design.md)):** a grade dos 13 presets fica igual. Quando um preset de velocidade está ativo, aparece embaixo a fileira **"Misturar com ambiente:"** com os chips `Nenhum · Lo-Fi · Abafado · Debaixo d'Água · Rádio · Graves · 8D · Shopping Vazio · Show ao Vivo · Phonk` (e depois `Cassete · Chuva`). O selo do preset ativo mostra o nome junto (ex.: **Nightcore + Debaixo d'Água**). Escolher um ambiente direto na grade continua funcionando como hoje (sozinho).
 
 - [x] **Etapa 6.0 — 3 ambientes novos só no catálogo:** **Shopping Vazio**, **Show ao Vivo** e **Phonk** em `packages/audio-presets` (13 → 16 presets oficiais), com o espelho Python (`audio_presets.py` + paridade), o catálogo do APK (`build:android-assets`) e os textos "13 presets" atualizados. Testes: limites, pico com o *limiter*, e ajuste de ouvido no navegador. **Feito:** `empty-mall` (catedral 0,55, passa-baixa 7 kHz), `concert-hall` (salão 0,42) e `phonk-drive` (+6,5 dB de grave, saturação 0,42), velocidade 1,0× (a velocidade vem da mistura da 6.1); `official-presets.json`, schema, Python (`audio_presets.py`, descrições do Auto-BPM, teste de pico ≤ -1 dBFS), APK (catálogo e lista da Bolha → SlowCore) e resumos da grade/gaveta. Ouvido no navegador: Shopping Vazio e Phonk aprovados; Show ao Vivo aceito como está.
-- [ ] **Etapa 6.1 — Pacote `audio-presets`:**
+- [x] **Etapa 6.1 — Pacote `audio-presets`:**
   - `SPEED_PRESET_IDS`, `AMBIENCE_PRESET_IDS` e `combinePresets(speedId, ambienceId)` com as regras acima.
   - Rótulo `combinedPresetLabel()` (ex.: "Nightcore + Debaixo d'Água").
   - Campo `ambienceId` no tipo, em `clampAudioSettings`/validação, em `areAudioSettingsEqual` e em `schema/audio-settings.schema.json`.
   - Paridade Python: campo opcional em `apps/studio/backend/app/schemas/audio_presets.py` e `test_schema_parity.py`.
   - Testes Vitest: todas as combinações passam na validação; Nightcore + qualquer ambiente mantém `lowPassHz ≤ 16000`; graves nunca passam de `+7 dB`; `combinePresets(x, null)` é idêntico ao preset `x` de hoje.
+  - **Feito:** 6 velocidades × 9 ambientes = 54 combinações (`tests/combinations.test.ts`, 15 testes); `combinePresets('normal', ambiente)` devolve o ambiente sozinho; `ambienceId` só é mantido junto de um preset de velocidade e fica fora do JSON quando vazio (TS e Python, `exclude_if`), então dados antigos não mudam. O `combine_presets()` em Python fica para a 6.6.
 - [ ] **Etapa 6.2 — Popup da extensão:**
   - Fileira **Misturar com ambiente** em `PresetGrid.tsx` e `handleSelectAmbience` em `popup/App.tsx`.
   - Mensagem `SET_GLOBAL_SETTINGS` levando a combinação; `background/storage.ts` lembrando o último ambiente, a memória por música e o atalho de teclado (alternar).
