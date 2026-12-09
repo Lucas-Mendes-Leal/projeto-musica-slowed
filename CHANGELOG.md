@@ -6,6 +6,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+---
+
+## [v0.9.0-ambientes] — Fase 6: Misturar com ambiente, Fita Cassete, Chuva e Tempestade
+
 ### Adicionado
 - **Misturas e texturas no Estúdio V3 (Etapa 6.6):** o Estúdio local ganha a fileira "Misturar com ambiente" (também no lote e no modo Automático) e o motor Python passa a tocar Fita Cassete, Chuva e Tempestade iguais à extensão. As 91 misturas são idênticas no TypeScript e no Python (teste de paridade).
 - **Chuva no app Android e Bolha levando o ambiente (Etapa 6.5):** Chuva e Tempestade tocam também no APK (YouTube, YT Music, Web e Arquivo Local), com os loops entregues pelo próprio app. Na Bolha, os chips Slowed/Nightcore/Sped Up que abrem a música no SlowCore levam junto o ambiente escolhido (ex.: "Slowed + Debaixo d'Água").
@@ -22,10 +26,16 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ### Documentação
 - Spotify verificado no aparelho: Reverb/EQ da Bolha e o chip para o SlowCore funcionam; a cópia do Modo Estúdio chega 100% em silêncio, e o bloqueio continua respeitado ([pesquisa §21](docs/pesquisa-bolha-velocidade.md)).
 
----
-
 ### Corrigido
+- **Chip do ambiente escolhido na gaveta (Etapa 6.5):** na fileira "Misturar com ambiente" da gaveta flutuante (APK e computador) o ambiente escolhido não ficava roxo; agora fica, igual ao popup.
 - **Aviso de AudioContext na página de erros da extensão:** num autoplay sem clique o navegador recusava religar o áudio e o Chrome guardava o aviso "AudioContext was not allowed to start". Agora a extensão só tenta religar depois de um clique na página (o APK continua igual).
+
+### Qualidade e segurança
+- Regras de mistura e de volume das texturas em [ADR 007](docs/decisoes/007-misturas-e-texturas-de-ambiente.md). As 91 misturas são iguais no TypeScript e no Python (arquivo de paridade gerado); pior caso de pico medido -1,55 dBFS; chuva e tempestade passam pelo *limiter* e o ganho tem teto.
+- Gravações de chuva só em domínio público (CC0), com créditos; o `.gitignore` continua bloqueando áudio, com exceção só dos dois loops.
+- Extensão `0.5.0`; app Android `versionCode = 7` / `versionName = "0.9.0"`.
+
+---
 
 ## [v0.7.0-android-studio] — Fase 5C: Modo Estúdio na Bolha (tom, velocidade e Slowed de verdade sobre outros apps, sem root)
 

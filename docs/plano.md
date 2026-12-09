@@ -244,5 +244,5 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - Fita Cassete, Chuva e Tempestade no motor Python (`app/dsp/textures.py`): mesmo *wow/flutter* e chiado da extensão; chuva e tempestade com os mesmos loops CC0 (`apps/extension/public/textures`, fonte única), 14 LU abaixo do volume médio da música, antes da normalização e do limiter.
   - Fileira "Misturar com ambiente" na tela principal do Estúdio (abaixo dos presets, só com preset de velocidade) e seletor "Misturar com ambiente" no lote.
   - Prévias do motor Python (Slowed + Chuva, + Tempestade, + Fita Cassete) aprovadas de ouvido pelo usuário.
-- [ ] **Etapa 6.7 — Fechamento:** README, CHANGELOG, ADR 007 (regras de mistura), versões da extensão e do APK, tag.
+- [x] **Etapa 6.7 — Fechamento:** README, CHANGELOG (release `v0.9.0-ambientes`), [ADR 007](decisoes/007-misturas-e-texturas-de-ambiente.md) (regras de mistura e texturas), extensão/Estúdio `0.5.0`, APK `0.9.0` (`versionCode 7`), tag `v0.9.0-ambientes`.
 
