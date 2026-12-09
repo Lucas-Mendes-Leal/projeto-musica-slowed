@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import officialPresetsJson from '../schema/official-presets.json';
+import presetCombinationsJson from '../schema/preset-combinations.json';
 import {
   DEFAULT_AUDIO_SETTINGS,
   OFFICIAL_PRESETS,
@@ -9,6 +10,7 @@ import {
   isOfficialPresetId,
   isPresetId,
   isReverbRoomType,
+  buildPresetCombinations,
 } from '../src/index.js';
 
 describe('OFFICIAL_PRESETS', () => {
@@ -134,6 +136,12 @@ describe('OFFICIAL_PRESETS', () => {
     expect(isPresetId('desconhecido')).toBe(false);
     expect(isReverbRoomType('cathedral')).toBe(true);
     expect(isReverbRoomType('arena')).toBe(false);
+  });
+
+  it('mantem preset-combinations.json identico as misturas para o backend Python (Etapa 6.6)', () => {
+    const combinations = buildPresetCombinations();
+    expect(combinations).toHaveLength(7 * 13);
+    expect(presetCombinationsJson).toEqual(JSON.parse(JSON.stringify(combinations)));
   });
 
   it('mantem official-presets.json identico a OFFICIAL_PRESETS para o backend Python', () => {

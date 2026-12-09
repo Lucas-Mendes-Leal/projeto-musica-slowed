@@ -1,10 +1,15 @@
 import {
+  AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
   CUSTOM_PRESET_FAMILIES,
   OFFICIAL_PRESETS,
   REVERB_ROOM_TYPES,
+  combinedPresetLabel,
+  getPresetById,
   inferCustomPresetFamily,
+  isSpeedPresetId,
   resolveCustomPresetFamily,
+  type AmbiencePresetId,
   type AudioSettings,
   type AutoBpmRecommendation,
   type CustomPreset,
@@ -55,6 +60,8 @@ interface StudioWorkspaceProps {
   onChangeMode: (mode: JobMode) => void;
   settings: AudioSettings;
   onSelectPreset: (presetId: PresetId) => void;
+  /** Fase 6: junta um ambiente ao preset de velocidade (null = sem ambiente). */
+  onSelectAmbience?: (ambienceId: AmbiencePresetId | null) => void;
   onSelectCustomMode?: () => void;
   onUpdateManualSettings: (patch: Partial<AudioSettings>) => void;
   autoRecommendation: AutoBpmRecommendation | null;
@@ -209,6 +216,7 @@ export function StudioWorkspace({
   onChangeMode,
   settings,
   onSelectPreset,
+  onSelectAmbience,
   onSelectCustomMode,
   onUpdateManualSettings,
   autoRecommendation,
@@ -276,6 +284,9 @@ export function StudioWorkspace({
   );
   const isFreeCustomActive =
     settings.enabled && settings.presetId === 'custom' && !activeSavedPreset;
+  const speedPresetId = isSpeedPresetId(settings.presetId) ? settings.presetId : null;
+  const showMixRow = Boolean(onSelectAmbience) && settings.enabled && speedPresetId !== null;
+  const activeAmbienceId = showMixRow ? (settings.ambienceId ?? null) : null;
 
   async function handleSaveOrUpdateInlinePreset(e: React.FormEvent) {
     e.preventDefault();
@@ -607,6 +618,50 @@ export function StudioWorkspace({
               </button>
             )}
           </div>
+
+          {showMixRow && speedPresetId !== null && onSelectAmbience && (
+            <div
+              role="group"
+              aria-label="Misturar com ambiente"
+              className="mt-4 rounded-xl border border-studio-border bg-studio-bg/60 p-3"
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Misturar com ambiente
+                </h4>
+                {activeAmbienceId !== null && (
+                  <span
+                    data-testid="mix-label"
+                    className="rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-100"
+                  >
+                    {combinedPresetLabel(speedPresetId, activeAmbienceId)}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {([null, ...AMBIENCE_PRESET_IDS] as const).map((ambienceId) => {
+                  const active = ambienceId === activeAmbienceId;
+                  const preset = ambienceId === null ? null : getPresetById(ambienceId);
+                  return (
+                    <button
+                      key={ambienceId ?? 'none'}
+                      type="button"
+                      aria-pressed={active}
+                      title={preset ? preset.description : 'Sem ambiente: só a velocidade do preset'}
+                      onClick={() => onSelectAmbience(ambienceId)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? 'border-violet-400 bg-violet-500/20 text-violet-50'
+                          : 'border-studio-border bg-studio-bg text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {preset ? preset.shortLabel : 'Nenhum'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {customPresets.length > 0 && onApplyCustomPreset && (
             <div className="mt-4 border-t border-studio-border/80 pt-3.5">

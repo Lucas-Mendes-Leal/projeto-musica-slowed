@@ -43,6 +43,15 @@ OFFICIAL_PRESET_IDS = (
 )
 
 PRESET_IDS = (*OFFICIAL_PRESET_IDS, "custom")
+# Fase 6: presets de velocidade que aceitam mistura com ambiente (mesma lista do TypeScript).
+SPEED_PRESET_IDS = (
+    "slowed-reverb",
+    "super-slowed",
+    "ultra-slowed",
+    "daycore",
+    "nightcore",
+    "sped-up",
+)
 AMBIENCE_PRESET_IDS = (
     "lofi",
     "muffled",

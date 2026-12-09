@@ -2,9 +2,11 @@ import math
 from pathlib import Path
 
 from app.schemas.audio_presets import (
+    AMBIENCE_PRESET_IDS,
     AUDIO_LIMITS,
     PRESET_IDS,
     REVERB_ROOM_TYPES,
+    SPEED_PRESET_IDS,
     AudioSettings,
     OfficialPresetDefinition,
     PresetId,
@@ -72,6 +74,13 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
     pan8d_enabled = (
         data.get("pan8dEnabled") if isinstance(data.get("pan8dEnabled"), bool) else False
     )
+    # Fase 6: o ambiente misturado só vale junto de um preset de velocidade (igual ao TS).
+    raw_ambience = data.get("ambienceId")
+    ambience_id = (
+        raw_ambience
+        if preset_id in SPEED_PRESET_IDS and raw_ambience in AMBIENCE_PRESET_IDS
+        else None
+    )
 
     return AudioSettings(
         presetId=preset_id,
@@ -89,6 +98,7 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
         saturation=_clamp_numeric(data.get("saturation"), "saturation", 2),
         pan8dEnabled=pan8d_enabled,
         pan8dRateHz=_clamp_numeric(data.get("pan8dRateHz"), "pan8dRateHz", 2),
+        ambienceId=ambience_id,
         # Etapa 6.4: texturas opcionais (0 = ausente, igual ao TypeScript)
         wowFlutter=_clamp_numeric(data.get("wowFlutter"), "wowFlutter", 2),
         tapeHiss=_clamp_numeric(data.get("tapeHiss"), "tapeHiss", 2),

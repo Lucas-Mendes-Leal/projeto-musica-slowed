@@ -7,6 +7,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Adicionado
+- **Misturas e texturas no Estúdio V3 (Etapa 6.6):** o Estúdio local ganha a fileira "Misturar com ambiente" (também no lote e no modo Automático) e o motor Python passa a tocar Fita Cassete, Chuva e Tempestade iguais à extensão. As 91 misturas são idênticas no TypeScript e no Python (teste de paridade).
 - **Chuva no app Android e Bolha levando o ambiente (Etapa 6.5):** Chuva e Tempestade tocam também no APK (YouTube, YT Music, Web e Arquivo Local), com os loops entregues pelo próprio app. Na Bolha, os chips Slowed/Nightcore/Sped Up que abrem a música no SlowCore levam junto o ambiente escolhido (ex.: "Slowed + Debaixo d'Água").
 - **Fita Cassete, Chuva e Tempestade (Etapa 6.4):** três presets de ambiente novos (19 no total), que também se misturam com Slowed, Nightcore e os outros de velocidade. A Fita oscila o tom de leve e chia baixinho; Chuva e Tempestade usam gravações reais em domínio público (CC0) e acompanham o volume da música, ficando ~14 LU abaixo dela. Funciona ao vivo e no WAV do Arquivo Local. Corrigido também: a chuva não fica mais grudada ao trocar de preset.
 - **Misturar com ambiente na gaveta flutuante e no Arquivo Local (Etapa 6.3):** a fileira chega à bolha do YouTube (computador, celular e abas do APK) e à aba Arquivo Local, inclusive no modo Automático. O WAV exportado leva a mistura no nome (`musica-nightcore+underwater.wav`). As 54 misturas foram medidas abaixo de -1 dBFS.

@@ -1,7 +1,11 @@
 import {
   clampAudioSettings,
+  combinePresets,
   computeAutoSettings,
   getPresetById,
+  isSpeedPresetId,
+  mixAmbienceIntoSettings,
+  type AmbiencePresetId,
   type AudioSettings,
   type AutoBpmRecommendation,
   type CustomPreset,
@@ -166,27 +170,48 @@ export function App() {
   }, [selectedTrackId]);
 
   const recalcAutoPreset = useCallback(
-    async (presetId: PresetId, bpm: number | null) => {
+    async (presetId: PresetId, bpm: number | null, ambienceId: AmbiencePresetId | null = null) => {
+      let rec: AutoBpmRecommendation;
       try {
-        const rec = await studioClient.previewAutoSettings(presetId, bpm);
-        setAutoRecommendation(rec);
-        setSettings(rec.settings);
+        rec = await studioClient.previewAutoSettings(presetId, bpm);
       } catch {
-        const fallback = computeAutoSettings(presetId, bpm);
-        setAutoRecommendation(fallback);
-        setSettings(fallback.settings);
+        rec = computeAutoSettings(presetId, bpm);
       }
+      // Fase 6: a velocidade vem do BPM e o ambiente escolhido continua junto
+      if (ambienceId !== null && isSpeedPresetId(rec.settings.presetId)) {
+        rec = { ...rec, settings: mixAmbienceIntoSettings(rec.settings, ambienceId) };
+      }
+      setAutoRecommendation(rec);
+      setSettings(rec.settings);
     },
     [],
   );
 
+  /** Ambiente atual, mantido ao trocar de preset de velocidade (igual à extensão). */
+  const currentAmbienceId: AmbiencePresetId | null = isSpeedPresetId(settings.presetId)
+    ? (settings.ambienceId ?? null)
+    : null;
+
   function handleSelectPreset(presetId: PresetId) {
     setActiveCustomPresetId(null);
     setEditingCustomPresetId(null);
+    const keepAmbience = isSpeedPresetId(presetId) ? currentAmbienceId : null;
     if (mode === 'auto') {
-      void recalcAutoPreset(presetId, activeBpm);
+      void recalcAutoPreset(presetId, activeBpm, keepAmbience);
+    } else if (keepAmbience !== null && isSpeedPresetId(presetId)) {
+      setSettings(combinePresets(presetId, keepAmbience));
     } else {
       setSettings(getPresetById(presetId).settings);
+    }
+  }
+
+  function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
+    if (!isSpeedPresetId(settings.presetId)) return;
+    const speedId = settings.presetId;
+    if (mode === 'auto') {
+      void recalcAutoPreset(speedId, activeBpm, ambienceId);
+    } else {
+      setSettings(combinePresets(speedId, ambienceId));
     }
   }
 
@@ -210,7 +235,7 @@ export function App() {
       setActiveCustomPresetId(null);
       setEditingCustomPresetId(null);
       const targetPresetId = settings.presetId === 'custom' ? 'slowed-reverb' : settings.presetId;
-      void recalcAutoPreset(targetPresetId, activeBpm);
+      void recalcAutoPreset(targetPresetId, activeBpm, currentAmbienceId);
     }
   }
 
@@ -221,7 +246,7 @@ export function App() {
     setBpmByTrack((prev) => ({ ...prev, [selectedTrack.id]: bounded }));
     if (mode === 'auto') {
       const targetPresetId = settings.presetId === 'custom' ? 'slowed-reverb' : settings.presetId;
-      void recalcAutoPreset(targetPresetId, bounded);
+      void recalcAutoPreset(targetPresetId, bounded, currentAmbienceId);
     }
   }
 
@@ -248,7 +273,7 @@ export function App() {
       setTracks((prev) => [uploaded, ...prev.filter((t) => t.id !== uploaded.id)]);
       setSelectedTrackId(uploaded.id);
       if (mode === 'auto') {
-        void recalcAutoPreset(settings.presetId, uploaded.detectedBpm);
+        void recalcAutoPreset(settings.presetId, uploaded.detectedBpm, currentAmbienceId);
       }
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Falha ao enviar música.');
@@ -511,6 +536,7 @@ export function App() {
             onChangeMode={handleChangeMode}
             settings={settings}
             onSelectPreset={handleSelectPreset}
+            onSelectAmbience={handleSelectAmbience}
             onSelectCustomMode={handleSelectCustomMode}
             onUpdateManualSettings={handleUpdateManualSettings}
             autoRecommendation={autoRecommendation}

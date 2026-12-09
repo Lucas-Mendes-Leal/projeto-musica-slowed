@@ -537,6 +537,44 @@ describe('SlowCore Studio Frontend (V3)', () => {
     });
   });
 
+  it('mistura ambiente no preset de velocidade e manda a mistura na exportacao (Etapa 6.6)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/API conectada/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Midnight Drive').length).toBeGreaterThan(0);
+    });
+
+    const row = await screen.findByRole('group', { name: /Misturar com ambiente/i });
+    const chuva = Array.from(row.querySelectorAll('button')).find((b) => b.textContent === 'Chuva')!;
+    await user.click(chuva);
+    await waitFor(() => {
+      expect(screen.getByTestId('mix-label').textContent).toContain('Chuva');
+      expect(chuva.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    await user.click(screen.getByRole('button', { name: /Processar e salvar faixa/i }));
+    await waitFor(() => {
+      const jobCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/jobs' && (init as RequestInit | undefined)?.method === 'POST',
+      );
+      expect(jobCall).toBeDefined();
+      const body = JSON.parse(String((jobCall![1] as RequestInit).body)) as {
+        settings: { ambienceId?: string; rainLevel?: number; speed: number };
+      };
+      expect(body.settings.ambienceId).toBe('rain');
+      expect(body.settings.rainLevel).toBe(0.5);
+    });
+
+    // lote: o seletor de ambiente vai junto nas configuracoes do lote
+    await user.click(screen.getByRole('tab', { name: /Fila em Lote/i }));
+    const ambienceSelect = screen.getByLabelText(/Misturar com ambiente/i) as HTMLSelectElement;
+    expect(ambienceSelect.disabled).toBe(false);
+    await user.selectOptions(ambienceSelect, 'storm');
+    await user.selectOptions(screen.getByLabelText(/Preset do lote/i), 'lofi');
+    expect(ambienceSelect.disabled).toBe(true);
+  });
+
   it('permite escanear pasta, iniciar lote e cancelar na aba Fila em Lote', async () => {
     const user = userEvent.setup();
     render(<App />);

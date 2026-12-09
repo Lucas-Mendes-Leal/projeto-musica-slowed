@@ -238,8 +238,11 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - A Bolha (efeitos nativos sobre outros apps) continua sem Fita/Chuva: o Android não deixa somar som ao áudio de outro app.
   - **Correção junto:** o chip do ambiente escolhido na fileira "Misturar com ambiente" da gaveta (APK e computador) não ficava roxo: a regra comum `.sc-tab` vinha depois e apagava a cor. Agora `.sc-tab.sc-tab--mix-active` usa o mesmo roxo do popup.
   - Conferência no moto g05: chuva, Bolha com ambiente e chip roxo testados pelo usuário, funcionando.
-- [ ] **Etapa 6.6 — Estúdio V3:**
-  - `combine_presets()` em Python, espelhado, com teste de paridade TS × Python de todas as combinações, e Fita Cassete/Chuva no motor Python.
-  - Seletor de ambiente no `PresetsManagerPanel` e no lote.
+- [x] **Etapa 6.6 — Estúdio V3:**
+  - `combine_presets()` / `mix_ambience_into_settings()` em Python (`app/dsp/combinations.py`), espelhados. Paridade conferida contra `packages/audio-presets/schema/preset-combinations.json`, gerado pelo TypeScript (`buildPresetCombinations`, 7 × 13 = 91 misturas, todas iguais). Correção junto: o `clamp_audio_settings` do Python descartava o `ambienceId`.
+  - Modo Automático do Estúdio e do lote: a velocidade vem do BPM e o ambiente escolhido continua junto (`apply_ambience_after_auto` no `pipeline.py`).
+  - Fita Cassete, Chuva e Tempestade no motor Python (`app/dsp/textures.py`): mesmo *wow/flutter* e chiado da extensão; chuva e tempestade com os mesmos loops CC0 (`apps/extension/public/textures`, fonte única), 14 LU abaixo do volume médio da música, antes da normalização e do limiter.
+  - Fileira "Misturar com ambiente" na tela principal do Estúdio (abaixo dos presets, só com preset de velocidade) e seletor "Misturar com ambiente" no lote.
+  - Prévias do motor Python (Slowed + Chuva, + Tempestade, + Fita Cassete) aprovadas de ouvido pelo usuário.
 - [ ] **Etapa 6.7 — Fechamento:** README, CHANGELOG, ADR 007 (regras de mistura), versões da extensão e do APK, tag.
 

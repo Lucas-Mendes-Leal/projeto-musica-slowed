@@ -1,4 +1,14 @@
-import { OFFICIAL_PRESETS, type AudioSettings, type PresetId } from '@slowcore/audio-presets';
+import {
+  AMBIENCE_PRESET_IDS,
+  OFFICIAL_PRESETS,
+  combinePresets,
+  getPresetById,
+  isAmbiencePresetId,
+  isSpeedPresetId,
+  type AmbiencePresetId,
+  type AudioSettings,
+  type PresetId,
+} from '@slowcore/audio-presets';
 import {
   Ban,
   CheckCircle2,
@@ -64,10 +74,21 @@ export function BatchQueuePanel({
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('mp3');
   const [preserveMetadata, setPreserveMetadata] = useState(true);
 
-  const chosenSettings =
+  const [selectedAmbienceId, setSelectedAmbienceId] = useState<AmbiencePresetId | null>(
+    currentSettings.ambienceId ?? null,
+  );
+  // Fase 6: ambiente só combina com preset de velocidade (Slowed, Nightcore...)
+  const canMix = isSpeedPresetId(selectedPresetId);
+  const baseSettings =
     selectedPresetId === currentSettings.presetId
       ? currentSettings
       : OFFICIAL_PRESETS.find((p) => p.id === selectedPresetId)?.settings ?? currentSettings;
+  const chosenSettings =
+    canMix && selectedAmbienceId !== null
+      ? combinePresets(selectedPresetId, selectedAmbienceId)
+      : canMix && selectedPresetId === currentSettings.presetId && currentSettings.ambienceId
+        ? getPresetById(selectedPresetId).settings
+        : baseSettings;
 
   async function handleScan(e: React.FormEvent) {
     e.preventDefault();
@@ -148,6 +169,29 @@ export function BatchQueuePanel({
                 {currentSettings.presetId === 'custom' && (
                   <option value="custom">Ajuste personalizado atual</option>
                 )}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="batch-ambience" className="mb-1 block text-xs font-medium text-slate-200">
+                Misturar com ambiente
+              </label>
+              <select
+                id="batch-ambience"
+                value={canMix ? (selectedAmbienceId ?? 'none') : 'none'}
+                disabled={!canMix}
+                title={canMix ? undefined : 'Escolha um preset de velocidade (Slowed, Nightcore...) para misturar'}
+                onChange={(e) =>
+                  setSelectedAmbienceId(isAmbiencePresetId(e.target.value) ? e.target.value : null)
+                }
+                className="w-full rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-sm text-white disabled:opacity-50"
+              >
+                <option value="none">Nenhum</option>
+                {AMBIENCE_PRESET_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {getPresetById(id).label}
+                  </option>
+                ))}
               </select>
             </div>
 

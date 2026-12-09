@@ -7,6 +7,7 @@ from app.dsp.auto_bpm import (
     clamp_audio_settings,
     compute_auto_settings,
 )
+from app.dsp.combinations import apply_ambience_after_auto
 from app.dsp.effects import process_audio_array
 from app.dsp.ffmpeg_tools import decode_audio_stereo, encode_audio_file
 from app.dsp.metadata import extract_metadata_and_cover
@@ -70,7 +71,13 @@ def process_audio_file(
             raw_recommendation,
             analysis,
         )
-        effective_settings = auto_recommendation.settings
+        # Fase 6: a velocidade vem do BPM e o ambiente escolhido continua junto
+        mixed = apply_ambience_after_auto(
+            auto_recommendation.settings, effective_settings, schema_dir
+        )
+        if mixed is not auto_recommendation.settings:
+            auto_recommendation = auto_recommendation.model_copy(update={"settings": mixed})
+        effective_settings = mixed
 
     _ensure_not_cancelled(cancel_check)
     metadata = None

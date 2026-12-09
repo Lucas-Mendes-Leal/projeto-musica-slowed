@@ -747,3 +747,30 @@ function pickTextureFields(settings: AudioSettings): Partial<AudioSettings> {
   }
   return out;
 }
+
+/** Uma mistura pronta (velocidade + ambiente), para conferir a paridade com o Python. */
+export interface PresetCombinationEntry {
+  readonly speedId: SpeedPresetId | 'normal';
+  readonly ambienceId: AmbiencePresetId | null;
+  readonly label: string;
+  readonly settings: AudioSettings;
+}
+
+/**
+ * Todas as misturas possíveis (Normal e cada preset de velocidade × nenhum ou cada ambiente).
+ * Gera `schema/preset-combinations.json`, que o backend Python usa no teste de paridade.
+ */
+export function buildPresetCombinations(): PresetCombinationEntry[] {
+  const entries: PresetCombinationEntry[] = [];
+  for (const speedId of ['normal', ...SPEED_PRESET_IDS] as const) {
+    for (const ambienceId of [null, ...AMBIENCE_PRESET_IDS] as const) {
+      entries.push({
+        speedId,
+        ambienceId,
+        label: combinedPresetLabel(speedId, ambienceId),
+        settings: combinePresets(speedId, ambienceId),
+      });
+    }
+  }
+  return entries;
+}

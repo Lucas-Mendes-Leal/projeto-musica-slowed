@@ -9,6 +9,8 @@ DEFAULT_UPLOADS_DIR = REPO_ROOT / "data" / "uploads"
 DEFAULT_OUTPUTS_DIR = REPO_ROOT / "data" / "outputs"
 DEFAULT_STEMS_DIR = REPO_ROOT / "data" / "stems"
 DEFAULT_FRONTEND_DIST_DIR = REPO_ROOT / "apps" / "studio" / "frontend" / "dist"
+# Etapa 6.6: loops de chuva CC0 (mesmos da extensão, fonte única)
+DEFAULT_TEXTURES_DIR = REPO_ROOT / "apps" / "extension" / "public" / "textures"
 
 
 def default_sqlite_url() -> str:

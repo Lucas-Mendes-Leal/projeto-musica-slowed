@@ -6,6 +6,7 @@ import pedalboard
 
 from app.dsp.analyzer import measure_integrated_lufs
 from app.dsp.ffmpeg_tools import apply_time_pitch
+from app.dsp.textures import add_noise_textures, apply_wow_flutter
 from app.schemas.audio_presets import AudioSettings, ReverbRoomType
 from app.schemas.dsp import TimePitchEngine
 
@@ -249,6 +250,9 @@ def process_audio_array(
         silence = np.zeros((stretched.shape[0], tail_samples), dtype=np.float32)
         stretched = np.ascontiguousarray(np.hstack([stretched, silence]), dtype=np.float32)
 
+    # Etapa 6.6: fita oscilando entra no começo da cadeia (igual à extensão)
+    stretched = apply_wow_flutter(stretched, sample_rate, settings.wow_flutter)
+
     board = _build_pedalboard_chain(settings, deess_db=deess_db, include_reverb=False)
     working = board(stretched, float(sample_rate)) if len(board) > 0 else stretched
     working = _apply_clean_reverb(working, sample_rate, settings)
@@ -258,6 +262,9 @@ def process_audio_array(
 
     if settings.pan8d_enabled:
         working = _apply_8d_panning(working, sample_rate, settings.pan8d_rate_hz)
+
+    # Etapa 6.6: chiado de fita, chuva e tempestade antes da normalização e do limiter
+    working = add_noise_textures(working, sample_rate, settings, ffmpeg_bin=ffmpeg_bin)
 
     normalized, final_lufs, peak = normalize_loudness_and_limit(
         working,
