@@ -1,0 +1,807 @@
+# ruff: noqa: E501  (script de pesquisa com HTML da ficha embutido)
+"""Fase 9 · Etapa R0: teste de "seguir ou parar" da troca de estilo Lo-Fi.
+
+Experimentos comparados às cegas (docs/plano-pesquisa-estilo-lofi.md, §4 R0):
+
+- G0: motor de hoje (ACE-Step 1.5 Turbo, tarefa *cover*, voz original colada).
+- G1: ACE-Step 1.5 **base 2B**, tarefa **complete**, recebendo **só a voz** (RTX 3060).
+- G2: o mesmo com o modelo XL, gerado no Colab (``g2-finish`` termina aqui).
+- G3: "Lo-Fi de produtor" sem IA generativa: voz e harmonia originais + bateria Lo-Fi
+  sintetizada por código, presa à grade de batidas da música.
+
+As faixas ficam em ``data/lofi-r0/manifest.json`` (fora do Git) e aparecem só como T1…T8.
+Este script não guarda nomes de faixas.
+
+Uso (na pasta apps/studio/backend):
+    .venv/Scripts/python.exe scripts/lofi_r0.py prepare
+    .venv/Scripts/python.exe scripts/lofi_r0.py g0
+    .venv/Scripts/python.exe scripts/lofi_r0.py g1 [--seeds 3] [--steps 40]
+    .venv/Scripts/python.exe scripts/lofi_r0.py g3
+    .venv/Scripts/python.exe scripts/lofi_r0.py colab-pack   (entrada do caderno lofi_r0_colab.ipynb)
+    .venv/Scripts/python.exe scripts/lofi_r0.py g2-finish
+    .venv/Scripts/python.exe scripts/lofi_r0.py metrics
+    .venv/Scripts/python.exe scripts/lofi_r0.py blind
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+import librosa
+import numpy as np
+import pedalboard
+import soundfile as sf
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+REPO_DIR = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(BACKEND_DIR))
+
+from app.dsp.analyzer import detect_keyscale  # noqa: E402
+from app.dsp.effects import normalize_loudness_and_limit  # noqa: E402
+from app.dsp.ffmpeg_tools import decode_audio_stereo  # noqa: E402
+
+SR = 44100
+GEN_SR = 48000
+CLIP_SECONDS = 30.0
+WORK = REPO_DIR / "data" / "lofi-r0"
+CLIPS = WORK / "clips"
+OUT = WORK / "out"
+TARGET_LUFS = -14.0
+CEILING_DB = -1.0
+
+BASE_MODEL_ID = "Runware/acestep-v15-base-diffusers"
+XL_BASE_MODEL_ID = "ACE-Music/acestep-v15-xl-base-diffusers"
+LOFI_PROMPT = (
+    "lofi hip hop, chillhop, warm Rhodes electric piano, mellow jazzy seventh chords, "
+    "dusty boom bap drums with lazy swing, soft round bass, vinyl crackle, tape warmth, "
+    "relaxed, cozy, late night"
+)
+COMPLETE_TRACKS = ["drums", "bass", "keyboard"]
+
+
+# ---------------------------------------------------------------- utilidades
+
+
+def load_manifest() -> dict[str, dict]:
+    return json.loads((WORK / "manifest.json").read_text(encoding="utf-8"))
+
+
+def write_wav(path: Path, audio: np.ndarray, sr: int = SR) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(path), np.ascontiguousarray(audio.T, dtype=np.float32), sr, subtype="FLOAT")
+
+
+def read_wav(path: Path) -> np.ndarray:
+    data, sr = sf.read(str(path), dtype="float32", always_2d=True)
+    audio = np.ascontiguousarray(data.T)
+    if audio.shape[0] == 1:
+        audio = np.vstack([audio, audio])
+    if sr != SR:
+        audio = np.vstack([librosa.resample(ch, orig_sr=sr, target_sr=SR) for ch in audio])
+    return audio.astype(np.float32)
+
+
+def fit_length(audio: np.ndarray, n: int) -> np.ndarray:
+    if audio.shape[1] >= n:
+        return audio[:, :n]
+    return np.pad(audio, ((0, 0), (0, n - audio.shape[1])))
+
+
+def rms(audio: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(np.square(audio)))) if audio.size else 0.0
+
+
+def finish(audio: np.ndarray) -> tuple[np.ndarray, float | None, float]:
+    """−14 LUFS com limiter (proteção auditiva, igual ao Estúdio)."""
+    return normalize_loudness_and_limit(audio, SR, target_lufs=TARGET_LUFS, ceiling_db=CEILING_DB)
+
+
+def demucs_stems(audio: np.ndarray, sr: int = SR) -> dict[str, np.ndarray]:
+    from app.ai.gpu_runtime import resolve_compute_device
+    from app.ai.stem_separator import _demucs_separate_arrays
+
+    device = resolve_compute_device("auto")
+    return _demucs_separate_arrays(audio, sr, "htdemucs", device, 1)
+
+
+def lofi_vocal(vocals: np.ndarray) -> np.ndarray:
+    """Tratamento Lo-Fi básico da voz, o mesmo em G1, G2 e G3 (comparação justa)."""
+    board = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=150.0),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=7200.0),
+            pedalboard.Compressor(threshold_db=-20.0, ratio=3.0, attack_ms=8.0, release_ms=120.0),
+        ]
+    )
+    dry = board(vocals, SR)
+    warm = np.tanh(dry * 1.6) / np.tanh(1.6)  # saturação leve de fita
+    wet = pedalboard.Pedalboard(
+        [
+            pedalboard.Reverb(
+                room_size=0.38, damping=0.75, wet_level=1.0, dry_level=0.0, width=0.8
+            ),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=4500.0),
+        ]
+    )(warm, SR)
+    return (0.85 * warm + 0.2 * wet).astype(np.float32)
+
+
+def place_vocal(bed: np.ndarray, vocal: np.ndarray, vocal_over_bed_db: float = 2.0) -> np.ndarray:
+    """Equilibra a base para a voz ficar ~2 dB acima (em RMS) e soma."""
+    v, b = rms(vocal), rms(bed)
+    if v > 1e-5 and b > 1e-6:
+        bed = bed * ((v / (10 ** (vocal_over_bed_db / 20))) / b)
+    return (bed + vocal).astype(np.float32)
+
+
+# ------------------------------------------------------------------ prepare
+
+
+def choose_offset(vocals: np.ndarray | None, mix: np.ndarray, duration: float) -> float:
+    """Janela de 30 s com mais voz e mais energia (costuma ser o refrão)."""
+    hop = SR
+    mix_r = librosa.feature.rms(y=mix.mean(0), frame_length=hop, hop_length=hop)[0]
+    score = mix_r / (mix_r.max() + 1e-9)
+    if vocals is not None:
+        voc_r = librosa.feature.rms(y=vocals.mean(0), frame_length=hop, hop_length=hop)[0]
+        n = min(len(voc_r), len(score))
+        score = 0.4 * score[:n] + 0.6 * (voc_r[:n] / (voc_r.max() + 1e-9))
+    win = int(CLIP_SECONDS)
+    first = 15 if duration > 75 else 0
+    last = int(duration - CLIP_SECONDS - (10 if duration > 75 else 0))
+    best, best_s = first, -1.0
+    for start in range(first, max(first + 1, last)):
+        s = float(np.mean(score[start : start + win]))
+        if s > best_s:
+            best, best_s = start, s
+    return float(best)
+
+
+def cmd_prepare(_: argparse.Namespace) -> None:
+    manifest = load_manifest()
+    for code, item in manifest.items():
+        clip_dir = CLIPS / code
+        if (clip_dir / "analysis.json").is_file():
+            print(f"{code}: já preparado")
+            continue
+        t0 = time.time()
+        audio, sr = decode_audio_stereo(REPO_DIR / item["source"])
+        if sr != SR:
+            audio = np.vstack([librosa.resample(ch, orig_sr=sr, target_sr=SR) for ch in audio])
+        duration = audio.shape[1] / SR
+        stems = demucs_stems(audio)
+        vocals_full = None if item.get("instrumental") else stems["vocals"]
+        offset = float(item.get("offset") or choose_offset(vocals_full, audio, duration))
+        # alinha o começo a uma batida
+        tempo, beats = librosa.beat.beat_track(y=audio.mean(0), sr=SR, units="time")
+        later = [b for b in beats if b >= offset]
+        if later:
+            offset = float(later[0])
+        a, b = int(offset * SR), int(offset * SR) + int(CLIP_SECONDS * SR)
+        clip = {name: fit_length(arr[:, a:b], b - a) for name, arr in stems.items()}
+        clip["mix"] = fit_length(audio[:, a:b], b - a)
+        for name, arr in clip.items():
+            write_wav(clip_dir / f"{name}.wav", arr)
+        harmonic = clip["bass"] + clip["other"]
+        clip_tempo, clip_beats = librosa.beat.beat_track(y=clip["mix"].mean(0), sr=SR, units="time")
+        analysis = {
+            "offsetSeconds": round(offset, 3),
+            "bpmFull": round(float(np.atleast_1d(tempo)[0]), 2),
+            "bpmClip": round(float(np.atleast_1d(clip_tempo)[0]), 2),
+            "keyscale": detect_keyscale(harmonic, SR),
+            "beats": [round(float(x), 4) for x in clip_beats],
+            "instrumental": bool(item.get("instrumental")),
+            "peakSourceDb": round(float(20 * np.log10(np.max(np.abs(clip["mix"])) + 1e-9)), 2),
+        }
+        (clip_dir / "analysis.json").write_text(json.dumps(analysis, indent=2), encoding="utf-8")
+        print(
+            f"{code}: offset {offset:.1f}s, {analysis['bpmClip']} BPM, {analysis['keyscale']} ({time.time() - t0:.0f}s)"
+        )
+
+
+def analysis_of(code: str) -> dict:
+    return json.loads((CLIPS / code / "analysis.json").read_text(encoding="utf-8"))
+
+
+# ----------------------------------------------------------------------- G0
+
+
+def cmd_g0(_: argparse.Namespace) -> None:
+    from app.ai.style_transfer import run_style_transfer
+
+    for code in load_manifest():
+        target = OUT / "G0" / f"{code}.wav"
+        if target.is_file():
+            continue
+        t0 = time.time()
+        a = analysis_of(code)
+        result = run_style_transfer(
+            stems_dir=WORK / "work" / "g0-stems",
+            output_path=target,
+            style_id="lofi-chillhop",
+            engine="acestep-1.5",
+            source_path=CLIPS / code / "mix.wav",
+            track_id=f"r0-{code}",
+            keep_original_vocals=not a["instrumental"],
+            max_duration_seconds=CLIP_SECONDS,
+            output_format="wav",
+        )
+        log_time("G0", code, time.time() - t0, result.peak_vram_mb)
+        print(f"G0 {code}: {result.output_path} ({time.time() - t0:.0f}s)")
+
+
+# ------------------------------------------------------------------ G1 / G2
+
+
+def complete_input(code: str) -> np.ndarray:
+    """Voz sozinha; na instrumental (sem voz), a melodia ('other')."""
+    a = analysis_of(code)
+    return read_wav(CLIPS / code / ("other.wav" if a["instrumental"] else "vocals.wav"))
+
+
+def load_acestep(model_id: str):
+    import torch
+    from diffusers import AceStepPipeline
+    from transformers import AutoTokenizer
+
+    pipe = AceStepPipeline.from_pretrained(model_id, tokenizer=None, torch_dtype=torch.bfloat16)
+    tokenizer = AutoTokenizer.from_pretrained(model_id, subfolder="tokenizer", use_fast=True)
+    pipe.register_modules(tokenizer=tokenizer)
+    if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+        pipe.vae.enable_tiling()
+    pipe.enable_model_cpu_offload()
+    return pipe
+
+
+def generate_complete(pipe, code: str, seed: int, steps: int, guidance: float) -> np.ndarray:
+    import torch
+
+    a = analysis_of(code)
+    src = complete_input(code)
+    src48 = np.vstack([librosa.resample(ch, orig_sr=SR, target_sr=GEN_SR) for ch in src])
+    src48 = fit_length(src48, int(CLIP_SECONDS * GEN_SR))
+    bpm = float(a["bpmClip"]) if a["bpmClip"] else None
+    if bpm is not None and bpm > 125:
+        bpm /= 2  # meio-tempo: Lo-Fi fica entre ~60 e 95 BPM, na mesma grade da voz
+    bpm = int(round(bpm)) if bpm else None
+    out = pipe(
+        prompt=LOFI_PROMPT,
+        lyrics="",
+        audio_duration=CLIP_SECONDS,
+        num_inference_steps=steps,
+        guidance_scale=guidance,
+        bpm=bpm,
+        keyscale=a["keyscale"],
+        timesignature="4",
+        task_type="complete",
+        complete_track_classes=COMPLETE_TRACKS,
+        src_audio=torch.from_numpy(np.ascontiguousarray(src48)).float(),
+        generator=torch.Generator(device="cpu").manual_seed(seed),
+        output_type="pt",
+    )
+    gen = out.audios[0].detach().float().cpu().numpy()
+    return np.vstack([librosa.resample(ch, orig_sr=GEN_SR, target_sr=SR) for ch in gen]).astype(
+        np.float32
+    )
+
+
+def cmd_g1(args: argparse.Namespace) -> None:
+    pipe = None
+    for code in load_manifest():
+        for seed in range(args.seeds):
+            raw = OUT / "G1-raw" / f"{code}-s{seed}.wav"
+            if raw.is_file():
+                continue
+            if pipe is None:
+                t_load = time.time()
+                pipe = load_acestep(args.model)
+                print(f"modelo carregado em {time.time() - t_load:.0f}s")
+            t0 = time.time()
+            import torch
+
+            torch.cuda.reset_peak_memory_stats()
+            gen = generate_complete(pipe, code, seed, args.steps, args.guidance)
+            write_wav(raw, gen)
+            vram = torch.cuda.max_memory_allocated() / 2**20
+            log_time("G1-gen", f"{code}-s{seed}", time.time() - t0, vram)
+            print(f"G1 {code} seed {seed}: {time.time() - t0:.0f}s, pico VRAM {vram:.0f} MB")
+    del pipe
+    finish_generated("G1")
+
+
+def align_to_grid(bed: np.ndarray, beats: list[float]) -> tuple[np.ndarray, float]:
+    """Desloca a base gerada (atraso fixo) para as batidas dela caírem nas batidas da original.
+
+    A IA respeita o andamento pedido, mas não a fase: sem isso a base fica até meia batida
+    adiantada ou atrasada em relação à voz (hipótese H2).
+    """
+    if len(beats) < 4:
+        return bed, 0.0
+    hop = 512
+    env = librosa.onset.onset_strength(y=bed.mean(0), sr=SR, hop_length=hop)
+    fps = SR / hop
+    ref = np.asarray(beats)
+    beat_len = float(np.median(np.diff(ref)))
+
+    def score(lag: float) -> float:
+        idx = ((ref + lag) * fps).astype(int)
+        idx = idx[(idx >= 0) & (idx < len(env))]
+        return float(env[idx].mean()) if len(idx) else 0.0
+
+    lags = np.arange(-0.6 * beat_len, 0.6 * beat_len, 0.005)
+    best = float(lags[int(np.argmax([score(lag) for lag in lags]))])
+    shift = int(round(best * SR))
+    if shift > 0:  # base atrasada: puxa para frente
+        bed = np.pad(bed[:, shift:], ((0, 0), (0, shift)))
+    elif shift < 0:
+        bed = np.pad(bed[:, :shift], ((0, 0), (-shift, 0)))
+    return bed.astype(np.float32), best
+
+
+def finish_generated(group: str) -> None:
+    """Tira a voz que a IA recriou, escolhe a melhor semente pela harmonia e põe a voz original."""
+    report = {}
+    for code in load_manifest():
+        target = OUT / group / f"{code}.wav"
+        raws = sorted((OUT / f"{group}-raw").glob(f"{code}-s*.wav"))
+        if not raws:
+            print(f"{group} {code}: sem áudio gerado")
+            continue
+        a = analysis_of(code)
+        vocal = None if a["instrumental"] else read_wav(CLIPS / code / "vocals.wav")
+        n = int(CLIP_SECONDS * SR)
+        scored = []
+        for raw in raws:
+            gen = fit_length(read_wav(raw), n)
+            if vocal is None:
+                bed = gen
+            else:
+                stems = demucs_stems(gen)
+                bed = sum(arr for name, arr in stems.items() if name != "vocals")
+            bed, lag = align_to_grid(bed, a["beats"])
+            ref = vocal if vocal is not None else read_wav(CLIPS / code / "other.wav")
+            scored.append((harmony_agreement(ref, bed), raw.name, bed, lag))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        best_score, best_name, bed, best_lag = scored[0]
+        mixed = bed if vocal is None else place_vocal(bed, lofi_vocal(vocal))
+        final, lufs, peak = finish(mixed)
+        write_wav(target, final)
+        report[code] = {
+            "chosen": best_name,
+            "alignMs": round(best_lag * 1000),
+            "scores": {s[1]: round(s[0], 3) for s in scored},
+        }
+        print(
+            f"{group} {code}: {best_name} (harmonia {best_score:.3f}, alinhada {best_lag * 1000:+.0f} ms)"
+        )
+    (OUT / f"{group}-choice.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def cmd_colab_pack(_: argparse.Namespace) -> None:
+    """Zip com a entrada do G2 (voz ou melodia de 30 s + análise), sem nomes de faixas."""
+    import zipfile
+
+    target = WORK / "colab-entrada.zip"
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
+        for code in load_manifest():
+            a = analysis_of(code)
+            src = CLIPS / code / ("other.wav" if a["instrumental"] else "vocals.wav")
+            pcm = WORK / "work" / f"{code}-input.wav"
+            pcm.parent.mkdir(parents=True, exist_ok=True)
+            sf.write(str(pcm), read_wav(src).T, SR, subtype="PCM_16")
+            zf.write(pcm, f"clips/{code}/input.wav")
+            zf.write(CLIPS / code / "analysis.json", f"clips/{code}/analysis.json")
+    print(f"pronto: {target} ({target.stat().st_size / 2**20:.1f} MB)")
+
+
+def cmd_g2_finish(_: argparse.Namespace) -> None:
+    finish_generated("G2")
+
+
+# ----------------------------------------------------------------------- G3
+
+
+def synth_kick(vel: float) -> np.ndarray:
+    n = int(0.42 * SR)
+    t = np.arange(n) / SR
+    freq = 48 + 72 * np.exp(-t / 0.035)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    body = np.sin(phase) * np.exp(-t / 0.16)
+    click = np.random.default_rng(1).normal(0, 1, n) * np.exp(-t / 0.002) * 0.25
+    return (vel * (body + click)).astype(np.float32)
+
+
+def synth_snare(vel: float, rng: np.random.Generator) -> np.ndarray:
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    noise = rng.normal(0, 1, n).astype(np.float32)
+    noise = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=1200.0),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=6500.0),
+        ]
+    )(noise[None, :], SR)[0]
+    tone = np.sin(2 * np.pi * 185 * t) * np.exp(-t / 0.05)
+    return (vel * (0.55 * noise * np.exp(-t / 0.11) + 0.6 * tone)).astype(np.float32)
+
+
+def synth_hat(vel: float, rng: np.random.Generator) -> np.ndarray:
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    noise = rng.normal(0, 1, n).astype(np.float32)
+    noise = pedalboard.Pedalboard([pedalboard.HighpassFilter(cutoff_frequency_hz=7000.0)])(
+        noise[None, :], SR
+    )[0]
+    return (vel * 0.35 * noise * np.exp(-t / 0.018)).astype(np.float32)
+
+
+def downbeat_phase(beats: list[float], drums: np.ndarray) -> int:
+    """Qual batida (0–3) é o '1' do compasso: bumbo forte no 1 e no 3, caixa no 2 e no 4."""
+    mono = drums.mean(0)
+    low = pedalboard.Pedalboard([pedalboard.LowpassFilter(cutoff_frequency_hz=150.0)])(
+        mono[None, :], SR
+    )[0]
+    mid = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=1500.0),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=5000.0),
+        ]
+    )(mono[None, :], SR)[0]
+
+    def energy(sig: np.ndarray, t: float) -> float:
+        i = int(t * SR)
+        return float(np.sum(np.square(sig[i : i + int(0.08 * SR)])))
+
+    best, best_score = 0, -1e9
+    for phase in range(4):
+        score = 0.0
+        for i, bt in enumerate(beats):
+            pos = (i - phase) % 4
+            if pos in (0, 2):
+                score += energy(low, bt) - 0.5 * energy(mid, bt)
+            else:
+                score += energy(mid, bt) - 0.5 * energy(low, bt)
+        if score > best_score:
+            best, best_score = phase, score
+    return best
+
+
+def lofi_drums(
+    beats: list[float], bpm: float, phase: int, n: int, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Bateria boom-bap com swing na grade da música. Meio-tempo quando a música é rápida."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(n, dtype=np.float32)
+    kick_env = np.zeros(n, dtype=np.float32)
+    half = bpm > 125  # mesma regra do G1: acima de 125 BPM vira meio-tempo
+    beat_len = float(np.median(np.diff(beats))) if len(beats) > 1 else 60.0 / max(bpm, 1)
+
+    def put(sample: np.ndarray, t: float, is_kick: bool = False) -> None:
+        t += rng.normal(0, 0.006)  # humano: ±6 ms
+        i = int(max(0.0, t) * SR)
+        if i >= n:
+            return
+        m = min(len(sample), n - i)
+        out[i : i + m] += sample[:m]
+        if is_kick:
+            kick_env[i : i + min(m, int(0.18 * SR))] = 1.0
+
+    for idx, bt in enumerate(beats):
+        pos = (idx - phase) % 4
+        vel = 0.9 + rng.uniform(-0.08, 0.08)
+        if half:
+            # sensação de metade do andamento: bumbo no 1 (e um fantasma), caixa no 3
+            if pos == 0:
+                put(synth_kick(vel), bt, True)
+            if pos == 2:
+                put(synth_snare(vel, rng), bt)
+            if pos == 1 and rng.random() < 0.5:
+                put(synth_kick(0.55), bt + 0.5 * beat_len, True)
+            put(synth_hat(0.75 + rng.uniform(-0.1, 0.1), rng), bt)
+            if rng.random() < 0.7:
+                put(synth_hat(0.45, rng), bt + 0.58 * beat_len)  # swing
+        else:
+            if pos == 0:
+                put(synth_kick(vel), bt, True)
+            if pos == 1:
+                put(synth_kick(0.6), bt + 0.58 * beat_len, True)
+            if pos in (1, 3):
+                put(synth_snare(vel, rng), bt)
+            if pos == 2 and rng.random() < 0.6:
+                put(synth_kick(0.75), bt, True)
+            put(synth_hat(0.7, rng), bt)
+            put(synth_hat(0.45, rng), bt + 0.58 * beat_len)  # colcheia com swing
+    stereo = np.vstack([out, out])
+    bus = pedalboard.Pedalboard(
+        [
+            pedalboard.LowpassFilter(cutoff_frequency_hz=6000.0),
+            pedalboard.Compressor(threshold_db=-16.0, ratio=3.0, attack_ms=10.0, release_ms=90.0),
+            pedalboard.Reverb(
+                room_size=0.18, damping=0.8, wet_level=0.12, dry_level=0.9, width=0.6
+            ),
+        ]
+    )(stereo, SR)
+    bus = np.tanh(bus * 1.4) / np.tanh(1.4)
+    smooth = np.convolve(kick_env, np.ones(int(0.03 * SR)) / int(0.03 * SR), mode="same")
+    return bus.astype(np.float32), smooth.astype(np.float32)
+
+
+def vinyl(n: int, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    hiss = rng.normal(0, 0.004, n).astype(np.float32)
+    clicks = np.zeros(n, dtype=np.float32)
+    for i in rng.integers(0, n, size=int(n / SR * 9)):
+        clicks[i] = rng.uniform(-0.25, 0.25)
+    sig = np.vstack([hiss + clicks, hiss + np.roll(clicks, 7)])
+    return pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=900.0),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=8000.0),
+        ]
+    )(sig, SR)
+
+
+def tape_wow(audio: np.ndarray, rate_hz: float = 0.3, depth_ms: float = 0.6) -> np.ndarray:
+    n = audio.shape[1]
+    t = np.arange(n) / SR
+    delay = (depth_ms / 1000.0) * (1 + np.sin(2 * np.pi * rate_hz * t)) * SR
+    idx = np.clip(np.arange(n) - delay, 0, n - 1)
+    lo = np.floor(idx).astype(int)
+    hi = np.minimum(lo + 1, n - 1)
+    frac = (idx - lo).astype(np.float32)
+    return (audio[:, lo] * (1 - frac) + audio[:, hi] * frac).astype(np.float32)
+
+
+def cmd_g3(_: argparse.Namespace) -> None:
+    for i, code in enumerate(load_manifest()):
+        t0 = time.time()
+        a = analysis_of(code)
+        d = CLIPS / code
+        n = int(CLIP_SECONDS * SR)
+        bass, other, drums = (
+            read_wav(d / "bass.wav"),
+            read_wav(d / "other.wav"),
+            read_wav(d / "drums.wav"),
+        )
+        harmony_other = pedalboard.Pedalboard(
+            [
+                pedalboard.HighpassFilter(cutoff_frequency_hz=120.0),
+                pedalboard.LowpassFilter(cutoff_frequency_hz=4300.0),
+                pedalboard.Chorus(
+                    rate_hz=0.5, depth=0.12, centre_delay_ms=7.0, feedback=0.0, mix=0.2
+                ),
+                pedalboard.Reverb(
+                    room_size=0.3, damping=0.7, wet_level=0.15, dry_level=0.9, width=0.9
+                ),
+            ]
+        )(other, SR)
+        harmony_bass = pedalboard.Pedalboard([pedalboard.LowpassFilter(cutoff_frequency_hz=900.0)])(
+            bass, SR
+        )
+        harmony = tape_wow(np.tanh(1.3 * (harmony_other + 1.1 * harmony_bass)) / np.tanh(1.3))
+        beats = a["beats"]
+        phase = downbeat_phase(beats, drums)
+        drum_bus, kick_env = lofi_drums(beats, a["bpmClip"], phase, n, seed=17 + i)
+        duck = 1.0 - 0.28 * kick_env  # sidechain leve: a harmonia abre espaço pro bumbo
+        bed = harmony * duck + 0.8 * drum_bus * (rms(harmony) / (rms(drum_bus) + 1e-9))
+        bed = bed + vinyl(n, seed=5 + i)
+        if a["instrumental"]:
+            mixed = bed
+        else:
+            mixed = place_vocal(bed, lofi_vocal(read_wav(d / "vocals.wav")))
+        final, lufs, peak = finish(fit_length(mixed, n))
+        write_wav(OUT / "G3" / f"{code}.wav", final)
+        log_time("G3", code, time.time() - t0, None)
+        print(
+            f"G3 {code}: fase do compasso {phase}, {'meio-tempo' if a['bpmClip'] > 125 else 'normal'} ({time.time() - t0:.0f}s)"
+        )
+
+
+# ------------------------------------------------------------------ medidas
+
+
+def chroma_frames(audio: np.ndarray) -> np.ndarray:
+    return librosa.feature.chroma_cqt(y=audio.mean(0), sr=SR, hop_length=2048)
+
+
+def harmony_agreement(reference: np.ndarray, bed: np.ndarray) -> float:
+    """Combinação entre as notas da voz (ou melodia) e os acordes da base, quadro a quadro (0–1)."""
+    v = chroma_frames(reference)
+    b = chroma_frames(bed)
+    m = min(v.shape[1], b.shape[1])
+    v, b = v[:, :m], b[:, :m]
+    weight = librosa.feature.rms(y=reference.mean(0), frame_length=4096, hop_length=2048)[0][:m]
+    num = np.sum(v * b, axis=0)
+    den = np.linalg.norm(v, axis=0) * np.linalg.norm(b, axis=0) + 1e-9
+    cos = num / den
+    w = weight / (weight.sum() + 1e-9)
+    return float(np.sum(cos * w))
+
+
+def grid_offset_ms(beats_ref: list[float], bed: np.ndarray) -> float:
+    """Distância mediana entre as batidas da base nova e as da música original."""
+    _, beats = librosa.beat.beat_track(y=bed.mean(0), sr=SR, units="time")
+    if len(beats) == 0 or not beats_ref:
+        return float("nan")
+    ref = np.asarray(beats_ref)
+    dist = [np.min(np.abs(ref - b)) for b in beats]
+    return float(np.median(dist) * 1000)
+
+
+def cmd_metrics(_: argparse.Namespace) -> None:
+    rows = {}
+    for code in load_manifest():
+        a = analysis_of(code)
+        d = CLIPS / code
+        ref = read_wav(d / ("other.wav" if a["instrumental"] else "vocals.wav"))
+        original_bed = (
+            read_wav(d / "bass.wav") + read_wav(d / "other.wav") + read_wav(d / "drums.wav")
+        )
+        row = {"original": round(harmony_agreement(ref, original_bed), 3)}
+        for group in ("G0", "G1", "G2", "G3"):
+            f = OUT / group / f"{code}.wav"
+            if not f.is_file():
+                continue
+            audio = read_wav(f)
+            if a["instrumental"]:
+                bed = audio
+            else:
+                stems = demucs_stems(audio)
+                bed = sum(arr for name, arr in stems.items() if name != "vocals")
+            lufs, peak = measure(audio)
+            row[group] = {
+                "harmonia": round(harmony_agreement(ref, bed), 3),
+                "gradeMs": round(grid_offset_ms(a["beats"], bed), 1),
+                "lufs": lufs,
+                "picoDb": peak,
+            }
+        rows[code] = row
+        print(code, json.dumps(row))
+    (OUT / "metrics.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+
+
+def measure(audio: np.ndarray) -> tuple[float | None, float]:
+    from app.dsp.analyzer import measure_integrated_lufs
+
+    lufs = measure_integrated_lufs(audio, SR)
+    peak = 20 * np.log10(np.max(np.abs(audio)) + 1e-9)
+    return (round(lufs, 1) if lufs is not None else None), round(float(peak), 2)
+
+
+def log_time(group: str, item: str, seconds: float, vram_mb: float | None) -> None:
+    path = OUT / "tempos.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    data.setdefault(group, {})[item] = {
+        "segundos": round(seconds, 1),
+        "picoVramMb": vram_mb and round(vram_mb),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+# -------------------------------------------------------------------- blind
+
+
+def cmd_blind(args: argparse.Namespace) -> None:
+    """Pasta de escuta às cegas: nomes aleatórios por faixa + ficha HTML. A chave fica à parte."""
+    rng = random.Random(args.seed)
+    listen = WORK / "escuta"
+    listen.mkdir(parents=True, exist_ok=True)
+    for old in listen.glob("*.wav"):
+        old.unlink()
+    key: dict[str, dict[str, str]] = {}
+    items = []
+    for code in load_manifest():
+        groups = [g for g in ("G0", "G1", "G2", "G3") if (OUT / g / f"{code}.wav").is_file()]
+        rng.shuffle(groups)
+        key[code] = {}
+        versions = []
+        for letter, group in zip("ABCD", groups, strict=False):
+            name = f"{code}-{letter}.wav"
+            final, _, _ = finish(read_wav(OUT / group / f"{code}.wav"))
+            write_wav(listen / name, final)
+            key[code][letter] = group
+            versions.append(name)
+        ref, _, _ = finish(read_wav(CLIPS / code / "mix.wav"))
+        write_wav(listen / f"{code}-original.wav", ref)
+        items.append({"code": code, "versions": versions})
+    (WORK / "chave-escuta.json").write_text(json.dumps(key, indent=2), encoding="utf-8")
+    (listen / "ficha.html").write_text(listening_sheet(items), encoding="utf-8")
+    print(f"pronto: {listen / 'ficha.html'}")
+
+
+CRITERIA = [
+    ("harmonia", "Harmonia voz × base"),
+    ("encaixe", "Encaixe no ritmo"),
+    ("lofi", "Soa Lo-Fi"),
+    ("natural", "Naturalidade (sem artefatos)"),
+    ("mix", "Mixagem (voz senta na base)"),
+]
+
+
+def listening_sheet(items: list[dict]) -> str:
+    rows = []
+    for item in items:
+        blocks = []
+        for name in item["versions"]:
+            selects = "".join(
+                f'<label>{label}<select data-v="{name}" data-c="{key}"><option value="">–</option>'
+                + "".join(f"<option>{i}</option>" for i in range(1, 6))
+                + "</select></label>"
+                for key, label in CRITERIA
+            )
+            blocks.append(
+                f'<div class="v"><b>{name[:-4]}</b><audio controls preload="none" src="{name}"></audio>'
+                f'{selects}<label>Playlist?<select data-v="{name}" data-c="playlist"><option value="">–</option>'
+                f"<option>sim</option><option>não</option></select></label>"
+                f'<label class="w">Comentário<input data-v="{name}" data-c="comentario"></label></div>'
+            )
+        rows.append(
+            f"<section><h2>{item['code']}</h2><p>Referência (música original): "
+            f'<audio controls preload="none" src="{item["code"]}-original.wav"></audio></p>{"".join(blocks)}</section>'
+        )
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>R0 · escuta às cegas</title>
+<style>
+body{{font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;max-width:1100px;margin:auto;padding:16px}}
+section{{border:1px solid #374151;border-radius:10px;padding:12px;margin:14px 0}}
+.v{{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #1f2937}}
+.v b{{width:70px}} label{{font-size:13px;display:flex;flex-direction:column;gap:2px}} .w{{flex:1;min-width:200px}}
+select,input{{background:#1f2937;color:#e5e7eb;border:1px solid #4b5563;border-radius:6px;padding:4px}}
+button{{background:#7c3aed;color:white;border:0;border-radius:8px;padding:10px 16px;font-size:15px}}
+</style></head><body>
+<h1>R0 · escuta às cegas (Lo-Fi)</h1>
+<p>Para cada faixa: ouça a original de referência e depois as versões (A, B, C…; a ordem é sorteada por faixa).
+Notas de 1 (ruim) a 5 (ótimo). <b>Playlist?</b> = você poria essa versão numa playlist.
+As notas ficam salvas neste navegador; no fim, toque em <b>Salvar notas</b>.</p>
+{"".join(rows)}
+<p><button id="save">Salvar notas (arquivo notas-r0.json)</button></p>
+<script>
+const KEY='slowcore-r0-notas';
+const saved=JSON.parse(localStorage.getItem(KEY)||'{{}}');
+document.querySelectorAll('[data-v]').forEach(el=>{{
+  const id=el.dataset.v+'|'+el.dataset.c; if(saved[id]) el.value=saved[id];
+  el.addEventListener('change',()=>{{saved[id]=el.value;localStorage.setItem(KEY,JSON.stringify(saved));}});
+}});
+document.getElementById('save').onclick=()=>{{
+  const blob=new Blob([JSON.stringify(saved,null,2)],{{type:'application/json'}});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notas-r0.json';a.click();
+}};
+</script></body></html>
+"""
+
+
+# --------------------------------------------------------------------- main
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("prepare").set_defaults(func=cmd_prepare)
+    sub.add_parser("g0").set_defaults(func=cmd_g0)
+    g1 = sub.add_parser("g1")
+    g1.add_argument("--seeds", type=int, default=3)
+    g1.add_argument("--steps", type=int, default=40)
+    g1.add_argument("--guidance", type=float, default=7.0)
+    g1.add_argument("--model", default=BASE_MODEL_ID)
+    g1.set_defaults(func=cmd_g1)
+    sub.add_parser("g2-finish").set_defaults(func=cmd_g2_finish)
+    sub.add_parser("colab-pack").set_defaults(func=cmd_colab_pack)
+    sub.add_parser("g3").set_defaults(func=cmd_g3)
+    sub.add_parser("metrics").set_defaults(func=cmd_metrics)
+    blind = sub.add_parser("blind")
+    blind.add_argument("--seed", type=int, default=None)
+    blind.set_defaults(func=cmd_blind)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
