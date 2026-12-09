@@ -40,7 +40,10 @@ import com.slowcore.studio.R
 import com.slowcore.studio.audiofx.AudioEffectEngine
 import com.slowcore.studio.audiofx.AudioSessionInfo
 import com.slowcore.studio.audiofx.AudioSessionMonitor
+import com.slowcore.studio.audiofx.NativePresetSettings
 import com.slowcore.studio.audiofx.PresetCatalog
+import com.slowcore.studio.studio.StudioMode
+import com.slowcore.studio.studio.StudioModePlanner
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -70,6 +73,8 @@ class FloatingBubbleService : Service() {
     private var target: AudioSessionInfo? = null
     private var lastStatus: AudioEffectEngine.Status? = null
     private var ready = false
+    private lateinit var catalog: List<NativePresetSettings>
+    private val studioListener = StudioMode.Listener { applyEffects() }
 
     private val themedContext: Context by lazy {
         ContextThemeWrapper(this, R.style.Theme_SlowCoreStudio)
@@ -88,7 +93,8 @@ class FloatingBubbleService : Service() {
         }
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = BubblePrefs(this)
-        state = BubbleEffectState(PresetCatalog.load(this))
+        catalog = PresetCatalog.load(this)
+        state = BubbleEffectState(catalog)
         prefs.loadSnapshot()?.let { state.restore(it) }
 
         monitor = AudioSessionMonitor(
@@ -102,6 +108,7 @@ class FloatingBubbleService : Service() {
         monitor.globalMixFallback = prefs.globalMixFallback
         ready = true
         isRunning = true
+        StudioMode.addListener(studioListener)
         monitor.start()
         startAdvancedPollingIfGranted()
         showBubble()
@@ -133,6 +140,8 @@ class FloatingBubbleService : Service() {
             advancedPoller?.shutdownNow()
             advancedPoller = null
             monitor.stop()
+            StudioMode.removeListener(studioListener)
+            StudioMode.stop(this) // fechar a Bolha desliga tudo
         }
         engine.release()
         mainHandler.removeCallbacksAndMessages(null)
@@ -156,17 +165,33 @@ class FloatingBubbleService : Service() {
         if (!ready) return
         if (newTarget == target) return
         target = newTarget
+        // Modo Estúdio ligado: o app trocou de sessão, silenciar a nova (nunca a do SlowCore)
+        val studio = StudioMode.state
+        if (studio.status == StudioMode.Status.ON && newTarget != null && newTarget.sessionId != studio.outputSessionId) {
+            StudioMode.retarget(newTarget.sessionId)
+        }
         applyEffects()
     }
 
+    /**
+     * Sessão onde ficam Reverb/Graves/EQ: a do app de música (Camada A) ou, com o Modo Estúdio
+     * ligado, a do som do SlowCore (o original está mudo).
+     */
+    private fun effectSessionId(): Int? {
+        val studio = StudioMode.state
+        if (studio.status == StudioMode.Status.ON && studio.outputSessionId != null) return studio.outputSessionId
+        return target?.sessionId
+    }
+
     private fun applyEffects() {
-        val currentTarget = target
+        if (!ready) return
+        val sessionId = effectSessionId()
         val plan = state.plan()
-        lastStatus = if (currentTarget == null || !plan.active) {
+        lastStatus = if (sessionId == null || !plan.active) {
             engine.release()
             null
         } else {
-            engine.apply(currentTarget.sessionId, plan)
+            engine.apply(sessionId, plan)
         }
         refreshUi()
         updateNotification()
@@ -425,6 +450,16 @@ class FloatingBubbleService : Service() {
                 },
             )
         }
+        val studioRow = view.findViewById<LinearLayout>(R.id.studioRow)
+        StudioModePlanner.pitchChips(catalog).forEachIndexed { index, chip ->
+            studioRow.addView(
+                createStudioChip(chip),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (index > 0) marginStart = dp(6)
+                },
+            )
+        }
+        view.findViewById<TextView>(R.id.btnStudioOff).setOnClickListener { StudioMode.stop(this) }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
     }
@@ -467,6 +502,53 @@ class FloatingBubbleService : Service() {
     private fun persistAndApply() {
         prefs.saveSnapshot(state.toSnapshot())
         applyEffects()
+    }
+
+    private fun createStudioChip(chip: StudioModePlanner.PitchChip): TextView =
+        TextView(themedContext).apply {
+            tag = STUDIO_TAG_PREFIX + chip.presetId
+            text = chip.label
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(4), 0, dp(4), 0)
+            textSize = 12f
+            maxLines = 2
+            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
+            contentDescription = getString(R.string.studio_chip_a11y, chip.label)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onStudioChip(chip) }
+        }
+
+    /** Etapa 5C.4.1: com o Modo Estúdio ligado muda o tom na hora; desligado, pede para ligar. */
+    private fun onStudioChip(chip: StudioModePlanner.PitchChip) {
+        val studio = StudioMode.state
+        if (studio.status == StudioMode.Status.ON || studio.status == StudioMode.Status.STARTING) {
+            StudioMode.setPitch(chip.semitones)
+            return
+        }
+        if (studio.status == StudioMode.Status.ASKING) return
+        val current = target
+        StudioMode.request(this, current?.sessionId, current?.packageName, chip.semitones)
+        // o aviso de captura do Android aparece por cima: recolhe o card para não atrapalhar
+        if (StudioMode.state.status == StudioMode.Status.ASKING) collapse()
+    }
+
+    private fun studioStatusText(studio: StudioMode.State): String = when (studio.status) {
+        StudioMode.Status.OFF -> getString(R.string.studio_status_off)
+        StudioMode.Status.ASKING -> getString(R.string.studio_status_asking)
+        StudioMode.Status.STARTING -> getString(R.string.studio_status_starting)
+        StudioMode.Status.ON -> getString(R.string.studio_status_on, StudioModePlanner.formatSemitones(studio.semitones))
+        StudioMode.Status.DENIED -> getString(R.string.studio_status_denied)
+        StudioMode.Status.COPY_BLOCKED -> getString(R.string.studio_status_copy_blocked)
+        StudioMode.Status.BLOCKED_APP -> getString(R.string.studio_status_blocked_app, studio.appName ?: "app")
+        StudioMode.Status.NO_SESSION -> getString(
+            if (monitor.isAdvancedDetectionGranted()) R.string.studio_status_no_session else R.string.studio_status_no_session_advanced,
+        )
+        StudioMode.Status.CAPTURE_ENDED -> getString(R.string.studio_status_capture_ended)
+        StudioMode.Status.ERROR -> getString(R.string.studio_status_error)
+        StudioMode.Status.UNSUPPORTED -> getString(R.string.studio_status_unsupported)
     }
 
     private fun createHandoffChip(presetId: String, label: String): TextView =
@@ -586,6 +668,32 @@ class FloatingBubbleService : Service() {
         }
         panel.findViewById<TextView>(R.id.valueBass).text = state.bassLabel()
 
+        val studio = StudioMode.state
+        val studioOn = studio.status == StudioMode.Status.ON
+        panel.findViewById<TextView>(R.id.studioStatus).apply {
+            text = studioStatusText(studio)
+            val warn = studio.status !in setOf(StudioMode.Status.OFF, StudioMode.Status.ON, StudioMode.Status.ASKING, StudioMode.Status.STARTING)
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    when {
+                        studioOn -> R.color.studio_emerald
+                        warn -> R.color.studio_amber
+                        else -> R.color.studio_muted
+                    },
+                ),
+            )
+        }
+        val studioRow = panel.findViewById<LinearLayout>(R.id.studioRow)
+        StudioModePlanner.pitchChips(catalog).forEach { chip ->
+            studioRow.findViewWithTag<TextView>(STUDIO_TAG_PREFIX + chip.presetId)?.let { chipView ->
+                val selected = studioOn && abs(chip.semitones - studio.semitones) < 0.05f
+                chipView.isSelected = selected
+                ViewCompat.setStateDescription(chipView, if (selected) getString(R.string.bubble_chip_selected) else null)
+            }
+        }
+        panel.findViewById<TextView>(R.id.btnStudioOff).visibility = if (studio.active) View.VISIBLE else View.GONE
+
         panel.findViewById<TextView>(R.id.speedNotice).apply {
             val notice = state.ignoredFeaturesNotice()
             text = notice?.let { "⚠ $it" }
@@ -700,6 +808,7 @@ class FloatingBubbleService : Service() {
         private const val EDGE_MARGIN_DP = 8
         private const val SNAP_DURATION_MS = 220L
         private const val ADVANCED_POLL_SECONDS = 3L
+        private const val STUDIO_TAG_PREFIX = "studio:"
 
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"

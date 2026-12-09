@@ -2,8 +2,7 @@
 <!-- Spike 5C.2: laboratório de captura. Só existe na versão de teste (debug), nunca no APK final. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- RECORD_AUDIO e FOREGROUND_SERVICE_MEDIA_PROJECTION vêm do manifesto principal (Modo Estúdio) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <application>

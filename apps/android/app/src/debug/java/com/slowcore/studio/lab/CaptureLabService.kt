@@ -29,6 +29,7 @@ import androidx.core.content.IntentCompat
 import com.slowcore.studio.R
 import com.slowcore.studio.audiofx.PresetCatalog
 import com.slowcore.studio.dsp.StudioDsp
+import com.slowcore.studio.studio.SessionMuter
 import kotlin.concurrent.thread
 
 /**

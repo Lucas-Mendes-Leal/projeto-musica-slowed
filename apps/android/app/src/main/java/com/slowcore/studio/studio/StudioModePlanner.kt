@@ -1,0 +1,83 @@
+package com.slowcore.studio.studio
+
+import com.slowcore.studio.audiofx.NativePresetSettings
+import com.slowcore.studio.dsp.StudioPitch
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * Regras do Modo Estúdio (Etapa 5C.4.1), sem Android: quando dá para ligar, quais tons a Bolha
+ * oferece e o texto de cada situação.
+ */
+object StudioModePlanner {
+
+    /** Chip de tom do Modo Estúdio (vem do catálogo oficial de presets). */
+    data class PitchChip(val presetId: String, val label: String, val semitones: Float)
+
+    enum class Availability { OK, NO_SESSION, BLOCKED_APP }
+
+    /** Apps que bloqueiam a cópia do áudio (verificado no aparelho, pesquisa §8 E2). */
+    private val BLOCKED_PACKAGES = mapOf("com.spotify.music" to "Spotify")
+
+    private val PITCH_PRESETS = listOf("slowed-reverb" to "Slowed", "normal" to "Normal", "nightcore" to "Nightcore")
+
+    fun pitchChips(catalog: List<NativePresetSettings>): List<PitchChip> =
+        PITCH_PRESETS.mapNotNull { (id, name) ->
+            val preset = catalog.firstOrNull { it.id == id } ?: return@mapNotNull null
+            val semitones = StudioPitch.semitonesFor(preset)
+            // nome em cima, semitons embaixo: os 3 chips ficam com a mesma altura
+            PitchChip(id, "$name\n${formatSemitones(semitones)}", semitones)
+        }
+
+    /** "+4,3" / "−2,8" (sinal de menos tipográfico, vírgula decimal). */
+    fun formatSemitones(semitones: Float): String {
+        val text = String.format(Locale.ROOT, "%.1f", abs(semitones)).replace('.', ',')
+        return when {
+            semitones > 0.05f -> "+$text"
+            semitones < -0.05f -> "−$text"
+            else -> "0"
+        }
+    }
+
+    /**
+     * Só dá para silenciar o original com a sessão de áudio dele (> 0). A sessão 0 é o mix
+     * global e calaria o próprio SlowCore.
+     */
+    fun availability(sessionId: Int?, packageName: String?): Availability = when {
+        packageName != null && packageName in BLOCKED_PACKAGES -> Availability.BLOCKED_APP
+        sessionId == null || sessionId <= 0 -> Availability.NO_SESSION
+        else -> Availability.OK
+    }
+
+    fun blockedAppName(packageName: String?): String? = packageName?.let { BLOCKED_PACKAGES[it] }
+}
+
+/**
+ * Detecta app que bloqueia a cópia: se, desde que o Modo Estúdio ligou, só chegou silêncio por
+ * [limitMs], a cópia está vazia (o app tocando e nós sem som). Depois do primeiro som de
+ * verdade, pausas na música não contam.
+ */
+class SilenceWatchdog(private val sampleRate: Int, private val limitMs: Long = 5_000) {
+    private var silentFrames = 0L
+    var heardSound = false
+        private set
+
+    /** Retorna true quando deve desistir. */
+    fun onBlock(frames: Int, silent: Boolean): Boolean {
+        if (heardSound) return false
+        if (!silent) {
+            heardSound = true
+            return false
+        }
+        silentFrames += frames
+        return silentFrames * 1000 / sampleRate >= limitMs
+    }
+
+    companion object {
+        /** Bloco "mudo": nenhuma amostra passa de ±2 (ruído de arredondamento). */
+        fun isSilent(samples: ShortArray, length: Int): Boolean {
+            for (i in 0 until length) if (samples[i] > 2 || samples[i] < -2) return false
+            return true
+        }
+    }
+}

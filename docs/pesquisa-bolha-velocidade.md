@@ -278,3 +278,18 @@ adb shell am instrument -w -e class com.slowcore.studio.dsp.StudioDspDeviceTest 
 adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode level --ei session <id> --ei seconds 15
 adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode passthrough --ei session <id> --es steps "normal:5,nightcore:10,slowed-reverb:10,normal:5"
 ```
+
+## 17. Modo Estúdio na Bolha (Etapa 5C.4.1)
+
+Verificado no moto g05 (Android 15) com o YouTube Music:
+
+| Ponto | Resultado |
+|---|---|
+| Ligar pelo chip **Nightcore +4,3** | permissão de áudio (1ª vez) + aviso **Iniciar**; música mais aguda **sem o original por baixo** |
+| Trocar de faixa com o modo ligado | continua ligado, sem novo aviso (a sessão nova é silenciada) |
+| Desligar e ligar de novo | o Android pede **Iniciar** outra vez: regra do sistema para cada captura nova. Para trocar de tom sem aviso, mudar de chip com o modo ligado (**Normal** = 0 semitom). |
+| Sessão do YouTube Music | o app não avisa o equalizador: sem a **Detecção avançada** (`DUMP` por ADB/Shizuku) a Bolha não acha a sessão e o Modo Estúdio não liga (mensagem explica). |
+| Volume | com `PERFORMANCE_MODE_LOW_LATENCY` a cópia soava mais baixa. O `dumpsys media.audio_flinger` mostrou o motivo: o aparelho aplica um efeito global (sessão 0) só na saída de música "deep buffer", onde toca o YouTube Music, e a faixa rápida do SlowCore caía na saída primária, sem esse realce. Sem o modo de baixa latência, a cópia vai para a mesma saída e o usuário ouviu **volume igual**, sem notar atraso maior. |
+
+**Consequência para a 5C.4.4 (atraso):** baixar o atraso pela saída rápida (Oboe/AAudio) perde o realce de som do aparelho. Caminhos a medir: buffer menor na própria saída de música, ou compensar o ganho na saída rápida.
+
