@@ -24,14 +24,33 @@ private:
     float gain_ = 1.0f;
 };
 
+/** Passa-baixa de 2ª ordem (RBJ, Butterworth): o filtro anti-chiado do Nightcore. */
+class LowPass {
+public:
+    void setup(float sampleRate, float cutoffHz);
+    void reset();
+    void process(float **channels, int numChannels, int frames);
+
+private:
+    float b0_ = 1, b1_ = 0, b2_ = 0, a1_ = 0, a2_ = 0;
+    float z1_[2] = {0, 0};
+    float z2_[2] = {0, 0};
+};
+
 class StudioProcessor {
 public:
-    StudioProcessor(int sampleRate, int channels, int maxFrames);
+    /**
+     * blockMs/intervalMs <= 0: preset "mais barato" (100/40 ms, ~140 ms de atraso). Blocos
+     * menores dão menos atraso com um pouco mais de processamento (5C.4.4).
+     */
+    StudioProcessor(int sampleRate, int channels, int maxFrames, int blockMs = 0, int intervalMs = 0);
 
     /** Tom em semitons, de -12 a +12. Perto de 0 o Stretch é desligado (passagem limpa). */
     void setPitchSemitones(float semitones);
     /** Ganho de saída em dB (ajuste de volume), de -12 a +12. O limiter garante o teto. */
     void setGainDb(float gainDb);
+    /** Filtro anti-chiado (passa-baixa) em Hz; 0 desliga. */
+    void setLowPassHz(float hz);
 
     /** Processa no lugar. Retorna os quadros escritos (sempre igual a frames). */
     int process(int16_t *interleaved, int frames);
@@ -49,6 +68,9 @@ private:
     const int maxFrames_;
     std::atomic<float> targetSemitones_{0.0f};
     std::atomic<float> targetGainDb_{0.0f};
+    std::atomic<float> targetLowPassHz_{0.0f};
+    float appliedLowPassHz_ = 0.0f;
+    LowPass lowPass_;
     float appliedSemitones_ = 0.0f;
     std::atomic<bool> stretchActive_{false};
     float currentGain_ = 1.0f;

@@ -21,6 +21,11 @@ class PcmFifo(capacitySamples: Int) {
 
     val buffered: Int get() = lock.withLock { size }
 
+    /** Total jogado fora (excesso, aparas e limpezas): mantém a conta "amostra copiada → tocada". */
+    @Volatile
+    var droppedSamples = 0L
+        private set
+
     /** Guarda o que couber; retorna quantas amostras entraram (o resto é descartado). */
     fun write(src: ShortArray, length: Int): Int = lock.withLock {
         val n = minOf(length, data.size - size)
@@ -30,6 +35,7 @@ class PcmFifo(capacitySamples: Int) {
             writePos = if (writePos + 1 == data.size) 0 else writePos + 1
         }
         size += n
+        droppedSamples += length - n
         if (n > 0) notEmpty.signalAll()
         n
     }
@@ -52,6 +58,7 @@ class PcmFifo(capacitySamples: Int) {
         if (drop <= 0) return@withLock
         readPos = (readPos + drop) % data.size
         size -= drop
+        droppedSamples += drop
     }
 
     fun clear() = trimTo(0)
@@ -91,6 +98,25 @@ class BufferPump(private val highMs: Long = 6_000, private val lowMs: Long = 2_0
     }
 }
 
+/**
+ * Etapa 5C.4.4: começa a saída com um buffer pequeno (pouco atraso) e só cresce quando o
+ * Android avisa que faltou som (*underrun*), como o "latency tuner" do Oboe. Nunca encolhe.
+ */
+class OutputBufferTuner(startFrames: Int, private val stepFrames: Int, private val maxFrames: Int) {
+    var sizeFrames = startFrames.coerceIn(1, maxFrames)
+        private set
+    private var lastUnderruns: Int? = null
+
+    /** Retorna o novo tamanho se precisar crescer; null se está bom. */
+    fun onUnderruns(count: Int): Int? {
+        val previous = lastUnderruns
+        lastUnderruns = count
+        if (previous == null || count <= previous || sizeFrames >= maxFrames) return null
+        sizeFrames = (sizeFrames + stepFrames).coerceAtMost(maxFrames)
+        return sizeFrames
+    }
+}
+
 object VinylPlan {
     /** Faixa do Slowed de verdade: mais lento que isso vira outro efeito; mais rápido é impossível ao vivo. */
     const val MIN_SPEED = 0.5f
@@ -101,6 +127,14 @@ object VinylPlan {
     /** Taxa de reprodução que deixa o som mais lento e grave junto, como um disco. */
     fun playbackRateHz(sampleRate: Int, speed: Float?): Int =
         if (speed == null) sampleRate else (sampleRate * clampSpeed(speed)).roundToInt()
+
+    /**
+     * Atraso da cópia (5C.4.4): quanto tempo uma amostra leva do ponto onde o Android a copia
+     * até sair pelo SlowCore. [recFramePos] foi copiado em [recNanos]; [playedFramePos] (já
+     * convertido para a contagem da cópia) tocou em [trackNanos].
+     */
+    fun latencyMs(recFramePos: Long, recNanos: Long, playedFramePos: Long, trackNanos: Long, sampleRate: Int): Double =
+        (trackNanos - recNanos + (recFramePos - playedFramePos) * 1e9 / sampleRate) / 1e6
 
     fun samplesToMs(samples: Int, sampleRate: Int, channels: Int): Long =
         samples.toLong() * 1000 / (sampleRate.toLong() * channels)

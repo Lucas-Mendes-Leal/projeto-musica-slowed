@@ -314,3 +314,20 @@ Verificado no moto g05 (Android 15) com o YouTube Music:
 
 **Riscos ainda abertos:** apps que fazem *fade* ao pausar entram com o *fade* na fila (curto, pouco perceptível); anúncios do YouTube Music sem login também passam pela fila.
 
+## 20. Atraso e qualidade do tom (Etapa 5C.4.4)
+
+Medido dentro do app (cópia → alto-falante, por `getTimestamp`) no moto g05, Android 15:
+
+| Situação | Antes | Depois |
+|---|---|---|
+| YouTube Music, Normal | 358 ms (saída 170 ms) | ~250 ms (saída 60 ms) |
+| YouTube Music, Nightcore (blocos 100/40) | 498 ms (tom 140 ms) | ~400 ms (qualidade mantida) |
+| YouTube, Normal | — | ~260 ms |
+| YouTube, Nightcore (blocos 60/15) | — | ~270–335 ms (tom 75 ms) |
+
+- **Saída:** o buffer de 170 ms virou 40–60 ms com o ajuste adaptativo. Começar a tocar com a saída vazia gerava ~12 faltas de som e chiado; encher antes do *play* resolveu.
+- **Tom:** blocos 60/15 ms baixam o atraso do Signalsmith de 140 para 75 ms (4,6 % de carga), mas soam um pouco piores. Por isso só são usados em app de vídeo, onde o atraso aparece na boca do cantor.
+- **Chiado do Nightcore:** com o limite de tonalidade em 8 kHz (`setTransposeSemitones(st, 8000/sr)`) e o passa-baixa de 16 kHz do preset oficial, o usuário passou de “estridente e com chiado” para “sem chiado”.
+- **Visibilidade de pacotes:** sem `<queries>`, `getNameForUid` devolvia null para YouTube, YouTube Music e Spotify, e o nome do app ficava vazio no Modo Estúdio.
+- **Sobra de atraso (~190 ms):** vem da captura do Android e da própria saída de música do aparelho. Só daria para tirar pela saída rápida, que perde o realce de som (§17).
+

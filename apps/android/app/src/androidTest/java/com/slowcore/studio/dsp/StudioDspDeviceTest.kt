@@ -47,6 +47,41 @@ class StudioDspDeviceTest {
     }
 
     @Test
+    fun blocos_pequenos_tem_menos_atraso_e_mesma_afinacao() {
+        StudioDsp(rate, 2, quality = StudioDsp.Quality.LOW_LATENCY).use { dsp ->
+            dsp.setPitchSemitones(12f)
+            val audio = sine(3.0, 440.0, 0.4)
+            val start = System.nanoTime()
+            processAll(dsp, audio)
+            val loadPercent = (System.nanoTime() - start) / 1e9 / 3.0 * 100
+            val latencyMs = dsp.latencyFrames * 1000 / rate
+            val freq = frequency(audio, rate, 3 * rate)
+            Log.i(TAG, "blocos 60/15: 440 Hz +12 -> ${"%.1f".format(freq)} Hz, atraso $latencyMs ms, carga ${"%.1f".format(loadPercent)} %")
+            assertTrue("atraso $latencyMs ms", latencyMs in 1..100)
+            assertEquals(880.0, freq, 880.0 * 0.03)
+        }
+    }
+
+    @Test
+    fun anti_chiado_corta_agudos_e_deixa_o_meio() {
+        fun rmsAfter(freq: Double): Double {
+            StudioDsp(rate, 2).use { dsp ->
+                dsp.setLowPassHz(16_000f)
+                val audio = sine(1.0, freq, 0.5)
+                processAll(dsp, audio)
+                var sum = 0.0
+                for (i in rate until audio.size) sum += audio[i].toDouble() * audio[i]
+                return kotlin.math.sqrt(sum / (audio.size - rate))
+            }
+        }
+        val mid = rmsAfter(1_000.0)
+        val high = rmsAfter(20_000.0)
+        Log.i(TAG, "anti-chiado 16 kHz: 1 kHz rms ${"%.0f".format(mid)}, 20 kHz rms ${"%.0f".format(high)}")
+        assertTrue("1 kHz deve passar", mid > 0.5 * 0.7 * 32767 * 0.95)
+        assertTrue("20 kHz deve cair", high < mid * 0.5)
+    }
+
+    @Test
     fun tom_zero_eh_passagem_limpa() {
         StudioDsp(rate, 2).use { dsp ->
             val original = sine(1.0, 440.0, 0.5)

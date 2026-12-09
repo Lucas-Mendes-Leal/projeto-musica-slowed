@@ -78,6 +78,7 @@ class FloatingBubbleService : Service() {
     private val studioListener = StudioMode.Listener {
         applyEffects()
         scheduleSpeedFollow()
+        scheduleLatencyTicker()
     }
 
     /** Etapa 5C.4.2: lê a velocidade do app a cada [SPEED_POLL_MS] enquanto segue a velocidade. */
@@ -109,6 +110,7 @@ class FloatingBubbleService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = BubblePrefs(this)
         catalog = PresetCatalog.load(this)
+        StudioMode.antiHissHz = StudioModePlanner.antiHissHz(catalog)
         state = BubbleEffectState(catalog)
         prefs.loadSnapshot()?.let { state.restore(it) }
 
@@ -361,6 +363,7 @@ class FloatingBubbleService : Service() {
         // Preenche textos/avisos antes de medir: a altura depende deles
         panelView = view
         refreshUi(relayout = false)
+        scheduleLatencyTicker()
 
         val margin = dp(EDGE_MARGIN_DP)
         val panelWidth = dp(PANEL_WIDTH_DP)
@@ -593,6 +596,22 @@ class FloatingBubbleService : Service() {
         }
     }
 
+    /** 5C.4.4: com o card aberto e o Modo Estúdio ligado, atualiza o atraso medido a cada 1 s. */
+    private val latencyTicker = object : Runnable {
+        override fun run() {
+            if (!ready || panelView == null || StudioMode.state.status != StudioMode.Status.ON) return
+            refreshUi(relayout = false)
+            mainHandler.postDelayed(this, LATENCY_TICK_MS)
+        }
+    }
+
+    private fun scheduleLatencyTicker() {
+        mainHandler.removeCallbacks(latencyTicker)
+        if (ready && panelView != null && StudioMode.state.status == StudioMode.Status.ON) {
+            mainHandler.postDelayed(latencyTicker, LATENCY_TICK_MS)
+        }
+    }
+
     private fun scheduleSpeedFollow() {
         mainHandler.removeCallbacks(speedFollower)
         val studio = StudioMode.state
@@ -601,6 +620,13 @@ class FloatingBubbleService : Service() {
 
     private fun studioOnText(studio: StudioMode.State): String {
         studio.vinylSpeed?.let { return getString(R.string.studio_status_slowed_real, StudioModePlanner.formatSpeed(it)) }
+        val latency = StudioMode.stats?.latencyMs?.let {
+            " " + getString(R.string.studio_latency, StudioModePlanner.formatSeconds(it))
+        } ?: ""
+        return studioLiveText(studio) + latency
+    }
+
+    private fun studioLiveText(studio: StudioMode.State): String {
         if (!studio.followAppSpeed) {
             return getString(R.string.studio_status_on, StudioModePlanner.formatSemitones(studio.semitones))
         }
@@ -905,6 +931,7 @@ class FloatingBubbleService : Service() {
         private const val ADVANCED_POLL_SECONDS = 3L
         private const val STUDIO_TAG_PREFIX = "studio:"
         private const val SPEED_POLL_MS = 500L
+        private const val LATENCY_TICK_MS = 1_000L
 
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"

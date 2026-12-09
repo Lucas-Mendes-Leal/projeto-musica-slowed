@@ -97,7 +97,8 @@ class StudioModeService : Service() {
         watcher = sourceWatcher
         val vinyl = studio.vinylSpeed?.takeIf { sourceWatcher != null }
         if (studio.vinylSpeed != null && vinyl == null) StudioMode.update(studio.copy(vinylSpeed = null))
-        val created = StudioEngine(granted, sessionId, semitones, vinyl, sourceWatcher, object : StudioEngine.Listener {
+        val lowLatency = StudioModePlanner.prefersLowLatency(studio.targetPackage)
+        val listener = object : StudioEngine.Listener {
             override fun onStarted(outputSessionId: Int) {
                 StudioMode.update(
                     StudioMode.state.copy(status = StudioMode.Status.ON, outputSessionId = outputSessionId),
@@ -113,7 +114,17 @@ class StudioModeService : Service() {
                 }
                 main.post { finish(status) }
             }
-        })
+        }
+        val created = StudioEngine(
+            projection = granted,
+            targetSessionId = sessionId,
+            initialSemitones = semitones,
+            initialVinylSpeed = vinyl,
+            source = sourceWatcher,
+            lowLatency = lowLatency,
+            antiHissHz = StudioMode.antiHissHz,
+            listener = listener,
+        )
         engine = created
         StudioMode.engine = created
         created.start()
@@ -129,6 +140,12 @@ class StudioModeService : Service() {
         projection = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /** `adb shell dumpsys activity service com.slowcore.studio/.studio.StudioModeService` (5C.4.4). */
+    override fun dump(fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
+        writer.println("Modo Estúdio: ${StudioMode.state}")
+        writer.println("Medidas: ${engine?.stats}")
     }
 
     override fun onDestroy() {

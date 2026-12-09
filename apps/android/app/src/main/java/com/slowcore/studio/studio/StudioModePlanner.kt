@@ -61,6 +61,29 @@ object StudioModePlanner {
             ?.takeIf { it < 1f && it > 0f }
             ?.let { VinylPlan.clampSpeed(it) }
 
+    /**
+     * Filtro anti-chiado do Nightcore (regra do projeto), do preset oficial "nightcore"
+     * (`lowPassHz`, 16 kHz). Fallback 16 kHz se o catálogo não tiver.
+     */
+    fun antiHissHz(catalog: List<NativePresetSettings>): Float =
+        catalog.firstOrNull { it.id == "nightcore" }?.lowPassHz?.takeIf { it in 1_000f..19_000f } ?: 16_000f
+
+    /** Liga o anti-chiado só quando o tom sobe (Nightcore, Sped Up, velocidade > 1). */
+    fun lowPassForPitch(semitones: Float, antiHissHz: Float): Float = if (semitones > 0.05f) antiHissHz else 0f
+
+    /** Apps de vídeo: o atraso do som aparece na boca de quem canta (5C.4.4). */
+    private val VIDEO_PACKAGES = setOf(
+        "com.google.android.youtube",
+        "app.revanced.android.youtube",
+        "com.google.android.apps.youtube.kids",
+    )
+
+    /**
+     * Blocos menores no tom só para vídeo: ~75 ms de atraso em vez de ~140 ms, com qualidade um
+     * pouco menor. Em app só de música o atraso quase não importa e a qualidade vale mais.
+     */
+    fun prefersLowLatency(packageName: String?): Boolean = packageName in VIDEO_PACKAGES
+
     /** Faixa de velocidade que o YouTube oferece (0,25× a 2×). */
     const val MIN_APP_SPEED = 0.25f
     const val MAX_APP_SPEED = 2f
@@ -77,6 +100,10 @@ object StudioModePlanner {
             .toFloat()
             .coerceIn(StudioPitch.MIN_SEMITONES, StudioPitch.MAX_SEMITONES)
     }
+
+    /** 350 ms → "0,35". */
+    fun formatSeconds(ms: Int): String =
+        String.format(Locale.ROOT, "%.2f", ms / 1000f).replace('.', ',')
 
     /** "0,75×" / "1,25×". */
     fun formatSpeed(speed: Float): String =

@@ -84,4 +84,20 @@ class StudioModePlannerTest {
         assertEquals("0,75×", StudioModePlanner.formatSpeed(0.75f))
         assertEquals("1,25×", StudioModePlanner.formatSpeed(1.25f))
     }
+
+    @Test
+    fun `pouco atraso so em app de video`() {
+        assertTrue(StudioModePlanner.prefersLowLatency("com.google.android.youtube"))
+        assertFalse(StudioModePlanner.prefersLowLatency("com.google.android.apps.youtube.music"))
+        assertFalse(StudioModePlanner.prefersLowLatency(null))
+    }
+
+    @Test
+    fun `anti-chiado do Nightcore vem do catalogo e so liga com tom subindo`() {
+        val hz = StudioModePlanner.antiHissHz(catalog)
+        assertEquals(16_000f, hz, 0f)
+        assertEquals(16_000f, StudioModePlanner.lowPassForPitch(4.27f, hz), 0f)
+        assertEquals(0f, StudioModePlanner.lowPassForPitch(0f, hz), 0f)
+        assertEquals(0f, StudioModePlanner.lowPassForPitch(-2.81f, hz), 0f)
+    }
 }

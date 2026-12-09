@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.media.projection.MediaProjection
 import android.os.Build
@@ -28,6 +29,10 @@ class StudioEngine(
     initialSemitones: Float,
     initialVinylSpeed: Float?,
     private val source: SourceControl?,
+    /** 5C.4.4: blocos menores no tom (menos atraso, qualidade um pouco menor), para vídeo. */
+    private val lowLatency: Boolean,
+    /** Filtro anti-chiado do catálogo (Nightcore: 16 kHz), ligado quando o tom sobe. */
+    private val antiHissHz: Float,
     private val listener: Listener,
 ) {
     /** Pausa/retoma o app de música (MediaController). null = sem o acesso "ver a música". */
@@ -72,6 +77,24 @@ class StudioEngine(
     private val fifo = PcmFifo(SAMPLE_RATE * CHANNELS * FIFO_SECONDS)
     private val pump = BufferPump()
 
+    /** Números para a Bolha e para o `dumpsys` (5C.4.4). */
+    data class Stats(
+        /** Da cópia até o alto-falante; null no Slowed de verdade (lá o atraso é de propósito). */
+        val latencyMs: Int?,
+        val outputBufferMs: Int,
+        val stretchMs: Int,
+        val queueMs: Int,
+        val underruns: Int,
+    )
+
+    @Volatile
+    var stats: Stats? = null
+        private set
+
+    /** Quadros copiados que nunca vão tocar (silêncio do app pausado pela bomba). */
+    @Volatile
+    private var skippedFrames = 0L
+
     /** Chamar só com a permissão de áudio concedida. */
     @RequiresApi(Build.VERSION_CODES.Q)
     fun start() {
@@ -82,7 +105,12 @@ class StudioEngine(
 
     fun setPitch(value: Float) {
         semitones = value
-        dsp?.setPitchSemitones(value)
+        dsp?.let { applyPitch(it, value) }
+    }
+
+    private fun applyPitch(engine: StudioDsp, value: Float) {
+        engine.setPitchSemitones(value)
+        engine.setLowPassHz(StudioModePlanner.lowPassForPitch(value, antiHissHz))
     }
 
     /** O app de música trocou de sessão (outra faixa/app): silencia a nova e devolve a antiga. */
@@ -148,17 +176,22 @@ class StudioEngine(
         try {
             // Partes demoradas antes do som: efeito de mute pronto, motor e saída criados
             synchronized(lock) { muter = SessionMuter(targetSessionId).also { it.prepare() } }
-            engine = StudioDsp(SAMPLE_RATE, CHANNELS, BLOCK_FRAMES * 4).also { it.setPitchSemitones(semitones) }
+            val quality = if (lowLatency) StudioDsp.Quality.LOW_LATENCY else StudioDsp.Quality.CHEAPER
+            engine = StudioDsp(SAMPLE_RATE, CHANNELS, BLOCK_FRAMES * 4, quality)
+                .also { applyPitch(it, semitones) }
             dsp = engine
             record = buildRecord()
             track = buildTrack()
+            // 5C.4.4: saída começa pequena e cresce só se faltar som
+            val capacity = track.bufferCapacityInFrames
+            tuner = OutputBufferTuner(OUTPUT_START_FRAMES, OUTPUT_STEP_FRAMES, capacity)
+                .also { track.setBufferSizeInFrames(it.sizeFrames) }
             val buffer = ShortArray(BLOCK_FRAMES * CHANNELS)
             val watchdog = SilenceWatchdog(SAMPLE_RATE)
+            var blocks = 0
 
             record.startRecording()
-            track.play()
-            synchronized(lock) { muter?.mute() }
-            listener.onStarted(track.audioSessionId)
+            // a saída só começa a tocar cheia (writeLoop), e o original é silenciado nessa hora
             val output = track
             writer = thread(name = "slowcore-studio-out", priority = Thread.MAX_PRIORITY) { writeLoop(output) }
 
@@ -176,13 +209,15 @@ class StudioEngine(
                 val vinyl = vinylSpeed
                 // App pausado pela bomba: o silêncio que chega não é música, não entra na fila
                 if (vinyl != null && pump.pausedByUs && silent) {
+                    skippedFrames += read / CHANNELS
                     pumpStep()
                     continue
                 }
                 engine.process(buffer, read)
-                if (vinyl == null) fifo.trimTo(LIVE_MAX_SAMPLES - read) // ao vivo: no máximo ~0,2 s de fila
+                if (vinyl == null) fifo.trimTo(LIVE_MAX_SAMPLES - read) // ao vivo: fila bem curta
                 fifo.write(buffer, read)
                 if (vinyl != null) pumpStep()
+                if (++blocks % STATS_EVERY_BLOCKS == 0) measure(record, output, engine)
             }
         } catch (error: RuntimeException) {
             Log.w(TAG, "Modo Estúdio falhou", error)
@@ -207,6 +242,39 @@ class StudioEngine(
         }
     }
 
+    private val recTs = AudioTimestamp()
+    private val trackTs = AudioTimestamp()
+
+    private var tuner: OutputBufferTuner? = null
+
+    private fun measure(record: AudioRecord, track: AudioTrack, engine: StudioDsp) {
+        tuner?.onUnderruns(track.underrunCount)?.let { track.setBufferSizeInFrames(it) }
+        val stretchFrames = engine.latencyFrames
+        val latency = if (vinylSpeed == null &&
+            record.getTimestamp(recTs, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS &&
+            track.getTimestamp(trackTs)
+        ) {
+            // quadro tocado → quadro copiado: soma o que foi descartado e tira o atraso do tom
+            val dropped = fifo.droppedSamples / CHANNELS + skippedFrames
+            VinylPlan.latencyMs(
+                recTs.framePosition,
+                recTs.nanoTime,
+                trackTs.framePosition + dropped - stretchFrames,
+                trackTs.nanoTime,
+                SAMPLE_RATE,
+            ).toInt().takeIf { it in 0..5_000 }
+        } else {
+            null
+        }
+        stats = Stats(
+            latencyMs = latency,
+            outputBufferMs = track.bufferSizeInFrames * 1000 / SAMPLE_RATE,
+            stretchMs = stretchFrames * 1000 / SAMPLE_RATE,
+            queueMs = VinylPlan.samplesToMs(fifo.buffered, SAMPLE_RATE, CHANNELS).toInt(),
+            underruns = track.underrunCount,
+        )
+    }
+
     private fun pumpStep() {
         val bufferedMs = VinylPlan.samplesToMs(fifo.buffered, SAMPLE_RATE, CHANNELS)
         when (pump.decide(bufferedMs)) {
@@ -217,16 +285,33 @@ class StudioEngine(
     }
 
     /** Thread de saída: toca a fila no ritmo do disco (taxa menor = mais lento e mais grave). */
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun writeLoop(track: AudioTrack) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val out = ShortArray(BLOCK_FRAMES * CHANNELS)
         var appliedRate = SAMPLE_RATE
+        var playing = false
+        var queuedFrames = 0
         try {
             while (running) {
                 val rate = VinylPlan.playbackRateHz(SAMPLE_RATE, vinylSpeed)
                 if (rate != appliedRate && track.setPlaybackRate(rate) == AudioTrack.SUCCESS) appliedRate = rate
                 val n = fifo.read(out, out.size, READ_TIMEOUT_MS)
-                if (n > 0) track.write(out, 0, n, AudioTrack.WRITE_BLOCKING)
+                if (n <= 0) continue
+                if (playing) {
+                    track.write(out, 0, n, AudioTrack.WRITE_BLOCKING)
+                    continue
+                }
+                // 5C.4.4: enche a saída antes do play (sem falta de som/chiado no começo)
+                val written = track.write(out, 0, n, AudioTrack.WRITE_NON_BLOCKING).coerceAtLeast(0)
+                queuedFrames += written / CHANNELS
+                if (written < n || queuedFrames >= track.bufferSizeInFrames) {
+                    track.play()
+                    playing = true
+                    synchronized(lock) { muter?.mute() } // nosso som e o silêncio do original juntos
+                    listener.onStarted(track.audioSessionId)
+                    if (written < n) track.write(out, written, n - written, AudioTrack.WRITE_BLOCKING)
+                }
             }
         } catch (error: RuntimeException) {
             Log.w(TAG, "saída do Modo Estúdio falhou", error)
@@ -281,10 +366,13 @@ class StudioEngine(
         const val TAG = "SlowCoreStudio"
         const val SAMPLE_RATE = 48_000
         const val CHANNELS = 2
-        const val BLOCK_FRAMES = SAMPLE_RATE / 50 // 20 ms
+        const val BLOCK_FRAMES = SAMPLE_RATE / 100 // 10 ms (5C.4.4: era 20 ms)
         const val FIFO_SECONDS = 10 // a bomba segura até 6 s; o resto é folga
-        const val LIVE_MAX_SAMPLES = SAMPLE_RATE * CHANNELS / 5 // 0,2 s
+        const val LIVE_MAX_SAMPLES = SAMPLE_RATE * CHANNELS * 6 / 100 // 60 ms (era 0,2 s)
+        const val OUTPUT_START_FRAMES = SAMPLE_RATE * 40 / 1000 // 40 ms
+        const val OUTPUT_STEP_FRAMES = SAMPLE_RATE * 10 / 1000 // +10 ms a cada falta de som
         const val READ_TIMEOUT_MS = 100L
         const val WRITER_JOIN_MS = 500L
+        const val STATS_EVERY_BLOCKS = 25 // ~0,25 s
     }
 }

@@ -15,11 +15,13 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - **Modo Estúdio na Bolha (Etapa 5C.4.1, beta):** chips **Slowed −2,8**, **Normal** e **Nightcore +4,3** mudam o tom ao vivo da música de outro app (ex.: YouTube Music): o SlowCore copia o som pela captura padrão do Android (com permissão e aviso **Iniciar**), silencia o original e toca a cópia com o tom mudado e *limiter*. Nada é gravado nem enviado. Notificação **Desligar**, mensagens claras quando o app bloqueia a cópia (Spotify) e quando é preciso a Detecção avançada. Novas permissões, pedidas só ao ligar o Modo Estúdio: `RECORD_AUDIO` (o microfone não é usado) e `FOREGROUND_SERVICE_MEDIA_PROJECTION`.
 - **Seguir a velocidade do app (Etapa 5C.4.2):** no Modo Estúdio, o tom acompanha a velocidade escolhida no próprio YouTube: 0,75× vira um Slowed de verdade (tom −4,98) e 1,25× um Nightcore (+3,86), sem pausar o vídeo. Usa o acesso opcional “Permitir ver a música”.
 - **Slowed de verdade (Etapa 5C.4.3):** no Modo Estúdio, a música de outro app (ex.: YouTube Music) toca a 0,85×, mais lenta e grave como um disco. O SlowCore guarda alguns segundos em memória e pausa/retoma o app sozinho para não ficar para trás (“bomba de buffer”). Pause e troca de faixa do usuário são respeitados. Usa o acesso opcional “Permitir ver a música”.
+- **Menos atraso e Nightcore mais limpo (Etapa 5C.4.4):** o Modo Estúdio mostra o atraso do som na Bolha. Ele caiu de ~0,36 s para ~0,25 s (e de ~0,5 s para ~0,3 s com tom no YouTube, com a boca do cantor combinando), sem chiado ao ligar. O Nightcore ganhou o filtro anti-chiado do preset oficial e um ajuste do motor de tom que tira o som metálico dos agudos.
 
 ### Alterado
 - O atalho **Abrir SlowCore p/ Slowed real** da Bolha foi trocado pelos três chips acima; dentro do app, o aviso “Sair desta página?” do YouTube é confirmado automaticamente.
 
 ### Corrigido
+- A Bolha não sabia o nome do app tocando no Android 11+ (o sistema esconde os outros apps): agora os players conhecidos estão declarados no manifesto, e o aviso do Spotify e o modo de vídeo funcionam.
 - Detecção avançada da Bolha: o relatório `dumpsys audio` agora é lido até o fim. Antes, só o primeiro pedaço era lido, e às vezes o app do YouTube não era detectado.
 
 ---

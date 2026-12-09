@@ -72,6 +72,9 @@ object KnownPlayers {
         "com.motorola.motomusic" to "Moto Música",
     )
 
+    /** Pacotes conhecidos (também declarados em `<queries>` no manifesto). */
+    val packages: Set<String> get() = names.keys
+
     fun labelFor(packageName: String?): String? {
         if (packageName.isNullOrBlank()) return null
         names[packageName]?.let { return it }

@@ -69,6 +69,13 @@ object StudioMode {
     @Volatile
     internal var engine: StudioEngine? = null
 
+    /** Filtro anti-chiado do catálogo, definido pela Bolha ao abrir (5C.4.4). */
+    @Volatile
+    var antiHissHz: Float = 16_000f
+
+    /** Medidas do motor ligado (atraso etc.), ou null. */
+    val stats: StudioEngine.Stats? get() = engine?.stats
+
     fun addListener(listener: Listener) = synchronized(listeners) { listeners += listener }
 
     fun removeListener(listener: Listener) = synchronized(listeners) { listeners -= listener }

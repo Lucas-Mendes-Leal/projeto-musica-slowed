@@ -94,4 +94,33 @@ class BufferPumpTest {
         val catalog = PresetCatalog.parse(File("src/main/assets/${PresetCatalog.ASSET_NAME}").readText())
         assertEquals(0.85f, StudioModePlanner.slowedRealSpeed(catalog)!!, 0.001f)
     }
+
+    @Test
+    fun `saida comeca pequena e so cresce quando falta som`() {
+        val tuner = OutputBufferTuner(startFrames = 1920, stepFrames = 480, maxFrames = 2900)
+        assertEquals(1920, tuner.sizeFrames)
+        assertEquals(null, tuner.onUnderruns(1)) // 1ª leitura só marca a base (início sempre falha)
+        assertEquals(null, tuner.onUnderruns(1))
+        assertEquals(2400, tuner.onUnderruns(2))
+        assertEquals(2880, tuner.onUnderruns(5))
+        assertEquals(2900, tuner.onUnderruns(9)) // limite da capacidade
+        assertEquals(null, tuner.onUnderruns(12))
+        assertEquals(2900, tuner.sizeFrames)
+    }
+
+    @Test
+    fun `atraso da copia ate o alto-falante`() {
+        // quadro 48 000 copiado em t=1 s; o mesmo quadro tocou em t=1,35 s
+        assertEquals(350.0, VinylPlan.latencyMs(48_000, 1_000_000_000, 48_000, 1_350_000_000, 48_000), 0.01)
+        // tocando o quadro 33 600 em t=1,05 s enquanto o 48 000 foi copiado em t=1 s: 0,35 s
+        assertEquals(350.0, VinylPlan.latencyMs(48_000, 1_000_000_000, 33_600, 1_050_000_000, 48_000), 0.01)
+    }
+
+    @Test
+    fun `fila conta o que jogou fora`() {
+        val fifo = PcmFifo(4)
+        fifo.write(shortArrayOf(1, 2, 3, 4, 5, 6), 6)
+        fifo.trimTo(1)
+        assertEquals(5L, fifo.droppedSamples)
+    }
 }
