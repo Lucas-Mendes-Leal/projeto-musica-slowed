@@ -8,6 +8,19 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.11.0-bolha-ambientes] — Fase 8: Bolha com até 2 ambientes e chuva ao lado da música
+
+### Adicionado
+- **Chuva ao lado da música na Bolha (Etapa 8.2):** chips **Chuva** e **Tempestade**. Além do eco e da equalização no app de música, a Bolha toca o loop de chuva (o mesmo CC0 do app) como som próprio, sem pedir foco de áudio. No moto g05, Spotify, YouTube Music e YouTube continuaram tocando, sem pausar nem abaixar. A chuva pausa e volta junto com o app de música, não toca por cima do player do SlowCore e tem o controle **Volume da chuva** (0–100 %).
+- **Até 2 ambientes na Bolha (Etapa 8.1):** os chips de ambiente misturam até 2 com a mesma regra do app (tocar desmarca, mesmo grupo troca, o que não combina fica apagado e mostra o motivo dentro do painel). Chips novos **Quarto ao Lado**, **Shopping Vazio**, **Show ao Vivo** e **Phonk**; a notificação mostra o nome combinado ("Lo-Fi Vinil + Bass Boost"). Os chips Slowed/Nightcore/Sped Up levam os dois ambientes para o player do SlowCore.
+- **Regras da mistura em Kotlin (Etapa 8.0):** grupos, pares bloqueados, toque nos chips e mistura de 2 ambientes sobre Normal, conferidos no JUnit contra `bubble-ambience-mixes.json`, gerado pelo pacote de presets (fonte única).
+
+### Qualidade e segurança
+- Decisões em [ADR 009](docs/decisoes/009-bolha-dois-ambientes-e-chuva.md). A chuva da Bolha tem ganho com teto 1 (loops com pico ≤ −3,5 dBFS); eco e equalização continuam com o *limiter* do motor nativo.
+- App Android `versionCode = 9` / `versionName = "0.11.0"`. Extensão, pacote de presets e Estúdio continuam `0.6.0`: as funções novas do pacote só servem à Bolha e aos testes.
+
+---
+
 ## [v0.10.0-dois-ambientes] — Fase 7: até 2 ambientes na mistura e personalizados de velocidade
 
 ### Adicionado
