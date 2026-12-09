@@ -12,6 +12,7 @@ import {
   getPresetById,
   isAmbiencePresetId,
   isSpeedPresetId,
+  mixAmbienceIntoSettings,
 } from '../src/index.js';
 
 const ALL_COMBINATIONS = SPEED_PRESET_IDS.flatMap((speedId) =>
@@ -125,6 +126,21 @@ describe('combinePresets', () => {
     const mixed = combinePresets('sped-up', '8d-audio');
     expect(mixed.pan8dEnabled).toBe(true);
     expect(mixed.speed).toBe(1.15);
+  });
+});
+
+describe('mixAmbienceIntoSettings', () => {
+  it('mistura sobre uma base ja ajustada (ex.: modo Automatico) mantendo a velocidade dela', () => {
+    const autoBase = { ...getPresetById('slowed-reverb').settings, speed: 0.8 };
+    const mixed = mixAmbienceIntoSettings(autoBase, 'empty-mall');
+    expect(mixed.speed).toBe(0.8);
+    expect(mixed.ambienceId).toBe('empty-mall');
+    expect(mixed.reverbRoom).toBe('cathedral');
+  });
+
+  it('base que nao e de velocidade volta sem mudanca', () => {
+    const lofi = getPresetById('lofi').settings;
+    expect(mixAmbienceIntoSettings(lofi, 'underwater')).toBe(lofi);
   });
 });
 

@@ -56,7 +56,7 @@ Pensado para ser usado em 2 segundos enquanto uma música toca no YouTube ou You
 - **Lembrar nesta música:**
   - Quando marcado na faixa atual, salva a preferência no navegador; ao voltar para o mesmo vídeo no futuro, o efeito é aplicado sozinho (com opção global para desligar se desejar).
 - **16 presets, filtros por categoria e acessibilidade:**
-  - **Misturar com ambiente (Etapa 6.2, visual provisório):** com um preset de velocidade ligado, abaixo da grade aparece a fileira de chips `Nenhum` + os 9 ambientes (borda `indigo` no ativo) e o topo da seção ganha o selo com o nome combinado (ex.: **Nightcore + Debaixo d'Água**). O usuário pediu uma revisão visual mais à frente.
+  - **Misturar com ambiente (Etapa 6.2, visual provisório):** com um preset de velocidade ligado, abaixo da grade aparece a fileira de chips `Nenhum` + os 9 ambientes (borda `indigo` no ativo) e o topo da seção ganha o selo com o nome combinado (ex.: **Nightcore + Debaixo d'Água**). Na Etapa 6.3 a mesma fileira (chips `.sc-tab`, ativo com borda `indigo`) e o selo `.sc-mix-pill` foram para a gaveta flutuante, e a fileira do `PresetGrid` também aparece no Arquivo Local. O usuário pediu uma revisão visual mais à frente.
   - Abas (`Todos`, `Slowed`, `Acelerados`, `Ambiente`) organizam os 16 presets oficiais sem excesso de rolagem; os cards quebram linha limpamente em larguras estreitas sem truncar títulos ativos.
   - O painel **Ajuste fino (Manual)** inclui também **Corte de graves (`High-Pass`)**, **Calor / Vinil (`Saturation`)** e **Anti-chiado / Abafamento (`Low-Pass`)** a partir de `400 Hz`, com foco visível via teclado (`focus-visible`) e atributos ARIA em botões, sliders e waveform.
 

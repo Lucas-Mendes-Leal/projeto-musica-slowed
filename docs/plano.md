@@ -219,11 +219,13 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - `design.md` atualizado.
   - **Feito:** fileira **Misturar com ambiente** em `PresetGrid.tsx` (só com preset de velocidade ligado; selo com o nome combinado no topo), `handleSelectAmbience` e troca de velocidade mantendo o ambiente em `popup/App.tsx`; `mergeSettingsPatch` (um preset novo não herda a mistura antiga), `lastActiveAmbienceId` e atalho **Ligar** voltando na última mistura em `background/storage.ts`, `router.ts`, `content/index.ts` e no armazenamento do APK (`androidStorage.ts`, `injectEntry.ts`); lembrança por música guarda a mistura. Testes: 3 do popup e 5 do armazenamento. Testado pelo usuário no navegador: funciona.
   - **Pendência visual:** o visual da fileira precisa melhorar; fica para a revisão visual que o usuário vai fazer mais à frente.
-- [ ] **Etapa 6.3 — Gaveta flutuante e Arquivo Local:**
+- [x] **Etapa 6.3 — Gaveta flutuante e Arquivo Local:**
   - A mesma fileira na gaveta em *Shadow DOM* (`content/floatingOverlay.ts`, que também serve o `m.youtube.com` e as abas WebView do APK).
   - A mesma fileira na aba **Arquivo Local** (`LocalStudioApp.tsx`).
   - Exportação WAV com a combinação no nome do arquivo (ex.: `musica - Nightcore + Debaixo d'Agua.wav`).
   - Teste da renderização offline para medir pico ≤ -1 dBFS nas piores combinações (*Ultra Slowed + Graves*, *Nightcore + Rádio*).
+  - **Feito:** fileira e selo da mistura na gaveta (`buildMixRow` + callback opcional `onSelectAmbience`, ligado em `content/index.ts` e `android/injectEntry.ts`); regras de seleção compartilhadas em `shared/presetSelection.ts` (popup, gaveta e Arquivo Local); no Arquivo Local a mistura vale também no modo Automático (`mixAmbienceIntoSettings` no pacote, que mantém a velocidade ajustada pelo BPM). Nome do WAV no formato seguro `musica-nightcore+underwater.wav` (ids, sem acentos nem espaços). Pico medido nas 54 misturas com o motor Python, sinal de teste com grave forte: todas abaixo de -1 dBFS; a maior foi *Ultra Slowed + Áudio 8D* com -1,55 dBFS. Testado pelo usuário no navegador: funciona.
+  - **Correção junto:** o aviso "AudioContext was not allowed to start" na página de erros da extensão (autoplay sem clique) deixou de aparecer: no navegador o áudio só tenta religar sozinho depois de um clique na página; o APK continua religando sozinho (WebView libera áudio sem toque).
 - [ ] **Etapa 6.4 — Efeitos novos Fita Cassete e Chuva (extensão + Arquivo Local):**
   - Campos novos no pacote (`wowFlutter`, `tapeHiss`, `rainLevel`, com limites e padrão 0) e os presets `cassette` e `rain` (16 → 18).
   - Nós novos no `audioGraph.ts` (atraso modulado para o *wow/flutter*, ruído gerado por código para chiado e chuva) e no renderizador offline.

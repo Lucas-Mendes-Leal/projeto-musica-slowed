@@ -2,6 +2,7 @@
 import { fireEvent } from '@testing-library/react';
 import {
   OFFICIAL_PRESETS,
+  combinePresets,
   getPresetById,
   type CustomPreset,
 } from '@slowcore/audio-presets';
@@ -502,3 +503,64 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     expect(dlBtn.textContent).toBe('Baixar áudio p/ Minha Playlist');
   });
 });
+
+describe('FloatingOverlayController · misturar com ambiente (Fase 6.3)', () => {
+  let controller: FloatingOverlayController | null = null;
+
+  afterEach(() => {
+    controller?.dispose();
+    controller = null;
+    document.body.innerHTML = '';
+  });
+
+  it('mostra a fileira so com preset de velocidade ligado e marca a mistura ativa', () => {
+    const onSelectAmbience = vi.fn();
+    controller = new FloatingOverlayController({
+      callbacks: { ...createCallbacks(), onSelectAmbience },
+    });
+    controller.mount();
+    controller.update(createStatus(), { visible: true });
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const row = shadow.querySelector('[aria-label="Misturar com ambiente"]') as HTMLElement;
+    const badge = shadow.querySelector('[data-mix-badge]') as HTMLElement;
+    expect(row.hidden).toBe(true);
+    expect(row.querySelectorAll('button')).toHaveLength(10);
+
+    controller.update(createStatus({ settings: getPresetById('lofi').settings }));
+    expect(row.hidden).toBe(true);
+
+    controller.update(createStatus({ settings: combinePresets('nightcore', 'phonk-drive') }));
+    expect(row.hidden).toBe(false);
+    expect(badge.hidden).toBe(false);
+    expect(badge.textContent).toBe('Nightcore + Phonk');
+    const phonk = row.querySelector('[data-ambience-id="phonk-drive"]') as HTMLButtonElement;
+    expect(phonk.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      (row.querySelector('[data-ambience-id="none"]') as HTMLButtonElement).getAttribute(
+        'aria-pressed',
+      ),
+    ).toBe('false');
+
+    fireEvent.click(row.querySelector('[data-ambience-id="underwater"]') as HTMLButtonElement);
+    expect(onSelectAmbience).toHaveBeenCalledWith('underwater');
+    fireEvent.click(row.querySelector('[data-ambience-id="none"]') as HTMLButtonElement);
+    expect(onSelectAmbience).toHaveBeenLastCalledWith(null);
+
+    controller.update(createStatus({ settings: getPresetById('nightcore').settings }));
+    expect(badge.hidden).toBe(true);
+  });
+
+  it('sem onSelectAmbience a fileira nao existe', () => {
+    controller = new FloatingOverlayController({ callbacks: createCallbacks() });
+    controller.mount();
+    controller.update(createStatus({ settings: getPresetById('nightcore').settings }), {
+      visible: true,
+    });
+    expect(
+      controller.getShadowRoot()!.querySelector('[aria-label="Misturar com ambiente"]'),
+    ).toBeNull();
+  });
+});
+

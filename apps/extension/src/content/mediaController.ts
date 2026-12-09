@@ -15,6 +15,11 @@ export interface MediaAudioContextLike extends BaseAudioContext {
 export interface MediaControllerOptions {
   readonly createAudioContext?: () => MediaAudioContextLike;
   readonly initialSettings?: Partial<AudioSettings>;
+  /**
+   * Religar o áudio sozinho só depois de um clique na página (padrão: sim, regra do Chrome).
+   * O APK passa `false`: o WebView dele libera áudio sem toque.
+   */
+  readonly resumeOnlyAfterUserActivation?: boolean;
 }
 
 interface AttachedMediaEntry {
@@ -67,6 +72,7 @@ export class MediaController {
   private isApplyingRate = false;
   private controllingPlaybackRate = false;
   private disposed = false;
+  private readonly resumeOnlyAfterUserActivation: boolean;
 
   private readonly onPlayListener = () => {
     if (this.disposed) return;
@@ -101,6 +107,7 @@ export class MediaController {
 
   constructor(options: MediaControllerOptions = {}) {
     this.createAudioContext = options.createAudioContext ?? defaultCreateAudioContext;
+    this.resumeOnlyAfterUserActivation = options.resumeOnlyAfterUserActivation ?? true;
     this.desiredSettings = computeGraphParameters(
       options.initialSettings ?? getPresetById('normal').settings,
     ).settings;
@@ -257,7 +264,12 @@ export class MediaController {
       entry.graphController.applySettings(params.settings);
     }
 
-    if (entry && !params.isBypassed && entry.context.state === 'suspended') {
+    if (
+      entry &&
+      !params.isBypassed &&
+      entry.context.state === 'suspended' &&
+      this.canAutoResume(this.currentVideo)
+    ) {
       void entry.context.resume().catch(() => undefined);
     }
 
@@ -270,9 +282,13 @@ export class MediaController {
     if (params.isBypassed) return;
 
     const entry = this.mediaRegistry.get(this.currentVideo);
-    if (entry && entry.context.state === 'suspended') {
+    if (entry && entry.context.state === 'suspended' && this.canAutoResume(this.currentVideo)) {
       void entry.context.resume().catch(() => undefined);
     }
+  }
+
+  private canAutoResume(video: HTMLMediaElement): boolean {
+    return !this.resumeOnlyAfterUserActivation || pageHasUserActivation(video);
   }
 
   private shouldControlPlaybackRate(params: AudioGraphParameters): boolean {
@@ -321,3 +337,17 @@ export class MediaController {
     }
   }
 }
+
+/**
+ * O Chrome só deixa religar o AudioContext depois de um clique/toque na página. Num autoplay
+ * sem clique, tentar religar não adianta e deixa o aviso "AudioContext was not allowed to start"
+ * na página de erros da extensão; o áudio volta no primeiro clique (`resumeIfSuspended`).
+ * Navegadores sem `navigator.userActivation` seguem tentando, como antes.
+ */
+function pageHasUserActivation(video: HTMLMediaElement): boolean {
+  const nav = video.ownerDocument?.defaultView?.navigator as
+    | (Navigator & { readonly userActivation?: { readonly hasBeenActive: boolean } })
+    | undefined;
+  return nav?.userActivation?.hasBeenActive ?? true;
+}
+

@@ -7,6 +7,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Adicionado
+- **Misturar com ambiente na gaveta flutuante e no Arquivo Local (Etapa 6.3):** a fileira chega à bolha do YouTube (computador, celular e abas do APK) e à aba Arquivo Local, inclusive no modo Automático. O WAV exportado leva a mistura no nome (`musica-nightcore+underwater.wav`). As 54 misturas foram medidas abaixo de -1 dBFS.
 - **Misturar com ambiente no popup da extensão (Etapa 6.2):** com Slowed, Nightcore ou outro preset de velocidade ligado, a fileira **Misturar com ambiente** junta um ambiente (Debaixo d'Água, Phonk, Shopping Vazio...) e o topo mostra o nome combinado ("Nightcore + Debaixo d'Água"). Trocar de velocidade mantém o ambiente; a lembrança por música e o atalho Ligar guardam a mistura. Visual provisório.
 - **Mistura velocidade + ambiente no pacote de presets (Etapa 6.1):** `combinePresets()` junta um preset de velocidade (Slowed, Nightcore, ...) com um de ambiente (Debaixo d'Água, Phonk, ...), com regras seguras (um só eco, anti-chiado do Nightcore mantido, graves até +7 dB) e nome combinado ("Nightcore + Debaixo d'Água"). Campo opcional `ambienceId` no schema, no TypeScript e no Python; dados antigos continuam válidos. A tela vem na 6.2.
 - **3 ambientes novos (Etapa 6.0):** **Shopping Vazio** (eco gigante de catedral e agudos suaves, estética vaporwave), **Show ao Vivo** (eco de salão grande) e **Phonk** (grave pesado e saturado no estilo drift phonk, com *limiter*). O catálogo passa de 13 para 16 presets na extensão, no Arquivo Local, no Estúdio V3 e no APK; teste novo garante pico abaixo de -1 dBFS.
@@ -19,6 +20,9 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - Spotify verificado no aparelho: Reverb/EQ da Bolha e o chip para o SlowCore funcionam; a cópia do Modo Estúdio chega 100% em silêncio, e o bloqueio continua respeitado ([pesquisa §21](docs/pesquisa-bolha-velocidade.md)).
 
 ---
+
+### Corrigido
+- **Aviso de AudioContext na página de erros da extensão:** num autoplay sem clique o navegador recusava religar o áudio e o Chrome guardava o aviso "AudioContext was not allowed to start". Agora a extensão só tenta religar depois de um clique na página (o APK continua igual).
 
 ## [v0.7.0-android-studio] — Fase 5C: Modo Estúdio na Bolha (tom, velocidade e Slowed de verdade sobre outros apps, sem root)
 

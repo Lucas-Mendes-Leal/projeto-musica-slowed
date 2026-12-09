@@ -303,6 +303,48 @@ export const FLOATING_OVERLAY_CSS = `
   font-weight: 600;
 }
 
+.sc-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #262b3a;
+  background: rgba(15, 18, 26, 0.6);
+}
+
+.sc-mix[hidden] {
+  display: none;
+}
+
+.sc-mix-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d1d5db;
+}
+
+.sc-tab--mix-active {
+  border-color: #818cf8;
+  background: rgba(99, 102, 241, 0.2);
+  color: #e0e7ff;
+}
+
+.sc-mix-pill {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  background: rgba(99, 102, 241, 0.15);
+  color: #e0e7ff;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
 .sc-tabs {
   display: flex;
   flex-wrap: wrap;

@@ -267,3 +267,45 @@ describe('MediaController', () => {
     expect(video.playbackRate).toBe(2);
   });
 });
+
+describe('MediaController · religar o audio so depois de um clique', () => {
+  function videoWithActivation(hasBeenActive: boolean) {
+    const video = createMockVideoElement();
+    return Object.assign(video, {
+      ownerDocument: { defaultView: { navigator: { userActivation: { hasBeenActive } } } },
+    });
+  }
+
+  it('no autoplay sem clique nao tenta religar; depois do clique, religa', () => {
+    for (const hasBeenActive of [false, true]) {
+      const video = videoWithActivation(hasBeenActive);
+      const audioMock = createMockMediaAudioContext('suspended');
+      // o navegador recusa religar: o contexto continua suspenso
+      audioMock.resume.mockImplementation(async () => undefined);
+      const controller = new MediaController({ createAudioContext: () => audioMock.context });
+      controller.attachTarget(video as unknown as HTMLVideoElement);
+      controller.applySettings(getPresetById('slowed-reverb').settings);
+      audioMock.resume.mockClear();
+
+      video.emit('play');
+      expect(audioMock.resume.mock.calls.length > 0).toBe(hasBeenActive);
+      controller.dispose();
+    }
+  });
+
+  it('no APK (WebView libera audio sem toque) continua religando sozinho', () => {
+    const video = videoWithActivation(false);
+    const audioMock = createMockMediaAudioContext('suspended');
+    audioMock.resume.mockImplementation(async () => undefined);
+    const controller = new MediaController({
+      createAudioContext: () => audioMock.context,
+      resumeOnlyAfterUserActivation: false,
+    });
+    controller.attachTarget(video as unknown as HTMLVideoElement);
+    controller.applySettings(getPresetById('slowed-reverb').settings);
+    audioMock.resume.mockClear();
+    video.emit('play');
+    expect(audioMock.resume).toHaveBeenCalled();
+    controller.dispose();
+  });
+});

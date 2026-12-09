@@ -1,12 +1,15 @@
 import {
   clampAudioSettings,
-  getPresetById,
   type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type OfficialPresetId,
   type PresetId,
 } from '@slowcore/audio-presets';
+import {
+  selectAmbienceForCurrent,
+  selectPresetKeepingAmbience,
+} from '../shared/presetSelection.js';
 import { computeToggledSettings } from '../background/storage.js';
 import type {
   BackgroundMessage,
@@ -101,7 +104,18 @@ function computeOverlayVisibility(): boolean {
 }
 
 function applyPresetFromOverlay(presetId: OfficialPresetId): void {
-  const next = getPresetById(presetId).settings;
+  const next = selectPresetKeepingAmbience(mediaController.getStatus().settings, presetId);
+  applySettingsFromOverlay(next);
+}
+
+function applyAmbienceFromOverlay(ambienceId: AmbiencePresetId | null): void {
+  const next = selectAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
+  if (next) {
+    applySettingsFromOverlay(next);
+  }
+}
+
+function applySettingsFromOverlay(next: AudioSettings): void {
   updateLastActivePreset(next);
   rememberedForVideo = false;
   mediaController.applySettings(next);
@@ -158,6 +172,7 @@ function applyCustomPresetFromOverlay(preset: CustomPreset): void {
 const floatingOverlay = new FloatingOverlayController({
   callbacks: {
     onSelectPreset: applyPresetFromOverlay,
+    onSelectAmbience: applyAmbienceFromOverlay,
     onApplyCustomPreset: applyCustomPresetFromOverlay,
     onRequestCustomPresets() {
       void requestBackgroundState({ type: 'GET_STATE' });

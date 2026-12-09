@@ -2,8 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import {
   AUDIO_LIMITS,
   clampAudioSettings,
+  combinePresets,
   computeAutoSettings,
   getPresetById,
+  isSpeedPresetId,
+  mixAmbienceIntoSettings,
+  type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type CustomPresetFamily,
@@ -11,6 +15,7 @@ import {
   type PresetId,
   type SpectralProfile,
 } from '@slowcore/audio-presets';
+import { selectPresetKeepingAmbience } from '../shared/presetSelection';
 import {
   ArrowLeftRight,
   AudioLines,
@@ -78,6 +83,7 @@ type ProcessingMode = 'auto' | 'manual';
 export function buildExportFilename(
   originalName: string,
   presetId: PresetId,
+  ambienceId: AmbiencePresetId | null = null,
 ): string {
   const base = originalName
     .replace(/\.[^.]+$/, '')
@@ -85,7 +91,9 @@ export function buildExportFilename(
     .replace(/[<>:"/\\|?*]+/g, '-')
     .replace(/\s+/g, '-');
   const safeBase = base.length > 0 ? base : 'musica';
-  return `${safeBase}-${presetId}.wav`;
+  // Fase 6: a mistura entra no nome (ex.: musica-nightcore+underwater.wav)
+  const mix = ambienceId !== null ? `+${ambienceId}` : '';
+  return `${safeBase}-${presetId}${mix}.wav`;
 }
 
 function buildTrackDisplayFileName(track: PersonalPlaylistTrack): string {
@@ -161,6 +169,8 @@ export function LocalStudioApp({
   const [manualSettings, setManualSettings] = useState<AudioSettings>(
     getPresetById('slowed-reverb').settings,
   );
+  /** Fase 6: ambiente misturado no modo Automático (no Manual ele mora em manualSettings). */
+  const [autoAmbienceId, setAutoAmbienceId] = useState<AmbiencePresetId | null>(null);
   const [manualExpanded, setManualExpanded] = useState(true);
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
@@ -185,7 +195,11 @@ export function LocalStudioApp({
   );
 
   const activeSettings: AudioSettings =
-    mode === 'auto' ? autoRecommendation.settings : manualSettings;
+    mode === 'auto'
+      ? autoAmbienceId !== null
+        ? mixAmbienceIntoSettings(autoRecommendation.settings, autoAmbienceId)
+        : autoRecommendation.settings
+      : manualSettings;
 
   const estimatedOutputDuration = useMemo(() => {
     if (!audioBuffer) return 0;
@@ -497,13 +511,28 @@ export function LocalStudioApp({
     setActiveCustomPresetId(null);
     setEditingPresetId(null);
     setSelectedAutoPreset(presetId);
+    // Fase 6: trocar de velocidade mantém o ambiente misturado
+    const next = selectPresetKeepingAmbience(activeSettings, presetId);
+    setAutoAmbienceId(next.ambienceId ?? null);
     if (presetId === 'normal') {
       setMode('manual');
       setManualSettings(getPresetById('normal').settings);
       return;
     }
     if (mode === 'manual') {
-      setManualSettings(getPresetById(presetId).settings);
+      setManualSettings(next);
+    }
+  }
+
+  function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
+    if (!activeSettings.enabled || !isSpeedPresetId(activeSettings.presetId)) {
+      return;
+    }
+    setExportStatus(null);
+    if (mode === 'auto') {
+      setAutoAmbienceId(ambienceId);
+    } else {
+      setManualSettings(combinePresets(activeSettings.presetId, ambienceId));
     }
   }
 
@@ -678,7 +707,11 @@ export function LocalStudioApp({
     setLoadError(null);
     try {
       const result = await adapter.exportWav(audioBuffer, activeSettings);
-      const outputName = buildExportFilename(fileName, activeSettings.presetId);
+      const outputName = buildExportFilename(
+        fileName,
+        activeSettings.presetId,
+        activeSettings.ambienceId ?? null,
+      );
       adapter.downloadWav(result.wavBuffer, outputName);
       setExportStatus(
         `Arquivo "${outputName}" baixado com sucesso (${Math.round(result.durationSeconds)} s · normalizado em -1 dBTP).`,
@@ -1027,6 +1060,7 @@ export function LocalStudioApp({
                 activeSettings={activeSettings}
                 onSelectPreset={handleSelectPreset}
                 onSelectCustom={handleSelectCustom}
+                onSelectAmbience={handleSelectAmbience}
                 isCustomPresetActive={Boolean(activeCustomPreset)}
                 activeCustomPresetName={activeCustomPreset?.name ?? null}
                 columnsClassName="grid-cols-2 sm:grid-cols-3"

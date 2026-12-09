@@ -1,7 +1,12 @@
 import {
+  AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
   OFFICIAL_PRESETS,
   REVERB_ROOM_TYPES,
+  combinedPresetLabel,
+  getPresetById,
+  isSpeedPresetId,
+  type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
   type CustomPreset,
@@ -23,6 +28,8 @@ export interface FloatingOverlayVisibilityInput {
 
 export interface FloatingOverlayCallbacks {
   onSelectPreset(presetId: OfficialPresetId): void;
+  /** Fase 6: mistura um ambiente ao preset de velocidade ativo. Sem ele, a fileira não aparece. */
+  onSelectAmbience?(ambienceId: AmbiencePresetId | null): void;
   onTogglePower(): void;
   onManualChange(patch: Partial<AudioSettings>): void;
   onReset(): void;
@@ -211,6 +218,9 @@ export class FloatingOverlayController {
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
   private downloadState: FloatingOverlayDownloadState = { status: 'idle' };
   private customBadgeEl!: HTMLSpanElement;
+  private mixBadgeEl!: HTMLSpanElement;
+  private mixRowEl: HTMLDivElement | null = null;
+  private mixButtons = new Map<AmbiencePresetId | 'none', HTMLButtonElement>();
   private categoryTabs = new Map<CategoryFilter, HTMLButtonElement>();
   private presetGridEl!: HTMLDivElement;
   private presetButtons = new Map<OfficialPresetId, HTMLButtonElement>();
@@ -469,6 +479,23 @@ export class FloatingOverlayController {
         settings.enabled && settings.presetId === 'custom'
       );
 
+      // Fase 6: fileira "Misturar com ambiente" e selo com o nome da mistura
+      const showMix = settings.enabled && isSpeedPresetId(settings.presetId);
+      const activeAmbience = showMix ? settings.ambienceId ?? null : null;
+      if (this.mixRowEl) {
+        this.mixRowEl.hidden = !showMix;
+        for (const [key, chip] of this.mixButtons) {
+          const chipActive = (key === 'none' ? null : key) === activeAmbience;
+          chip.setAttribute('aria-pressed', String(chipActive));
+          chip.classList.toggle('sc-tab--mix-active', chipActive);
+        }
+      }
+      this.mixBadgeEl.hidden = activeAmbience === null;
+      this.mixBadgeEl.textContent =
+        activeAmbience !== null && isSpeedPresetId(settings.presetId)
+          ? combinedPresetLabel(settings.presetId, activeAmbience)
+          : '';
+
       for (const preset of OFFICIAL_PRESETS) {
         const btn = this.presetButtons.get(preset.id as OfficialPresetId);
         if (!btn) continue;
@@ -667,6 +694,48 @@ export class FloatingOverlayController {
       tabBtn.classList.toggle('sc-saved-pill--active', isSelected);
     }
     this.renderSavedPresets();
+  }
+
+  /** Fase 6: chips "Nenhum" + ambientes, mostrados só com preset de velocidade ligado. */
+  private buildMixRow(body: HTMLElement): void {
+    const onSelectAmbience = this.callbacks.onSelectAmbience;
+    if (!onSelectAmbience) return;
+
+    const row = this.doc.createElement('div');
+    row.className = 'sc-mix';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Misturar com ambiente');
+    row.hidden = true;
+
+    const title = this.doc.createElement('p');
+    title.className = 'sc-mix-title';
+    title.textContent = 'Misturar com ambiente:';
+    row.appendChild(title);
+
+    const chips = this.doc.createElement('div');
+    chips.className = 'sc-tabs';
+    for (const ambienceId of [null, ...AMBIENCE_PRESET_IDS] as const) {
+      const chip = this.doc.createElement('button');
+      chip.type = 'button';
+      chip.className = 'sc-tab';
+      chip.dataset.ambienceId = ambienceId ?? 'none';
+      chip.setAttribute('aria-pressed', 'false');
+      if (ambienceId === null) {
+        chip.textContent = 'Nenhum';
+        chip.title = 'Sem ambiente: só a velocidade do preset';
+      } else {
+        const preset = getPresetById(ambienceId);
+        chip.textContent = preset.shortLabel;
+        chip.title = preset.description;
+      }
+      chip.addEventListener('click', () => onSelectAmbience(ambienceId));
+      this.mixButtons.set(ambienceId ?? 'none', chip);
+      chips.appendChild(chip);
+    }
+    row.appendChild(chips);
+
+    this.mixRowEl = row;
+    body.appendChild(row);
   }
 
   private renderSavedPresets(): void {
@@ -973,8 +1042,14 @@ export class FloatingOverlayController {
     this.customBadgeEl.hidden = true;
     this.customBadgeEl.textContent = 'Personalizado';
 
+    this.mixBadgeEl = this.doc.createElement('span');
+    this.mixBadgeEl.className = 'sc-mix-pill';
+    this.mixBadgeEl.dataset.mixBadge = 'true';
+    this.mixBadgeEl.hidden = true;
+
     presetsHead.appendChild(presetsTitle);
     presetsHead.appendChild(this.customBadgeEl);
+    presetsHead.appendChild(this.mixBadgeEl);
     body.appendChild(presetsHead);
 
     const tabsEl = this.doc.createElement('div');
@@ -1073,6 +1148,10 @@ export class FloatingOverlayController {
     this.presetGridEl.appendChild(this.customCardBtn);
 
     body.appendChild(this.presetGridEl);
+
+    if (this.callbacks.onSelectAmbience) {
+      this.buildMixRow(body);
+    }
 
     // Bloco "Seus salvos" (presets personalizados) logo acima do Ajuste fino
     if (this.callbacks.onApplyCustomPreset) {

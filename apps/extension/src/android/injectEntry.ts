@@ -1,12 +1,15 @@
 import {
   clampAudioSettings,
-  getPresetById,
   type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type OfficialPresetId,
   type PresetId,
 } from '@slowcore/audio-presets';
+import {
+  selectAmbienceForCurrent,
+  selectPresetKeepingAmbience,
+} from '../shared/presetSelection.js';
 import { computeToggledSettings } from '../background/storage.js';
 import { FloatingOverlayController } from '../content/floatingOverlay.js';
 import { MediaController } from '../content/mediaController.js';
@@ -89,6 +92,8 @@ function bootstrapAndroidYouTubeInjector(): void {
 
   const mediaController = new MediaController({
     initialSettings: initialState.activeSettings,
+    // o WebView do APK libera áudio sem toque (autoplay do handoff da bolha)
+    resumeOnlyAfterUserActivation: false,
   });
   mediaController.setRateOnlyMode(initialState.rateOnlyMode);
   const playbackSync = createAndroidPlaybackSync();
@@ -129,7 +134,17 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
 
   function applyPreset(presetId: OfficialPresetId): void {
-    const next = getPresetById(presetId).settings;
+    applySettings(selectPresetKeepingAmbience(mediaController.getStatus().settings, presetId));
+  }
+
+  function applyAmbience(ambienceId: AmbiencePresetId | null): void {
+    const next = selectAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
+    if (next) {
+      applySettings(next);
+    }
+  }
+
+  function applySettings(next: AudioSettings): void {
     updateLastActivePreset(next);
     rememberedForVideo = false;
     mediaController.applySettings(next);
@@ -148,6 +163,7 @@ function bootstrapAndroidYouTubeInjector(): void {
     },
     callbacks: {
       onSelectPreset: applyPreset,
+      onSelectAmbience: applyAmbience,
       onApplyCustomPreset(preset: CustomPreset) {
         const next = clampAudioSettings({
           ...preset.settings,

@@ -589,7 +589,22 @@ export function combinePresets(
   if (speedId === 'normal') {
     return getPresetById(ambienceId).settings;
   }
-  const speed = getPresetById(speedId).settings;
+  return mixAmbienceIntoSettings(getPresetById(speedId).settings, ambienceId);
+}
+
+/**
+ * Mesma mistura de `combinePresets`, mas partindo de configurações já prontas de um preset de
+ * velocidade (ex.: o modo Automático, que ajusta a velocidade pelo BPM). Se a base não for de
+ * um preset de velocidade, ela volta sem mudança.
+ */
+export function mixAmbienceIntoSettings(
+  base: AudioSettings,
+  ambienceId: AmbiencePresetId,
+): AudioSettings {
+  if (!isSpeedPresetId(base.presetId)) {
+    return base;
+  }
+  const speed = base;
   const ambience = getPresetById(ambienceId).settings;
 
   const speedWet = speed.reverbRoom === 'none' ? 0 : speed.reverbWet;
@@ -607,7 +622,7 @@ export function combinePresets(
       : Math.min(COMBINATION_LIMITS.maxBassBoostDb, Math.max(speed.bassBoostDb, ambience.bassBoostDb));
 
   return {
-    presetId: speedId,
+    presetId: speed.presetId,
     enabled: true,
     speed: speed.speed,
     preservePitch: speed.preservePitch,

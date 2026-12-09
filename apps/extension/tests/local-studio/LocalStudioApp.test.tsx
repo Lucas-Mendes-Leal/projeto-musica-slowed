@@ -298,7 +298,7 @@ describe('LocalStudioApp', () => {
     expect(screen.getByLabelText(/Corte de graves/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ambiente' }));
-    expect(screen.getByRole('button', { name: /Lo-Fi Vinil/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lo-Fi Vinil.*Vinil quente/i })).toBeInTheDocument();
 
     const fileInput = screen.getByLabelText(/Selecionar arquivo de áudio local/i);
     fireEvent.change(fileInput, {
@@ -446,3 +446,47 @@ describe('LocalStudioApp', () => {
     expect(screen.getByText('Fila (2 faixas)')).toBeInTheDocument();
   });
 });
+
+describe('LocalStudioApp · misturar velocidade com ambiente (Fase 6.3)', () => {
+  it('mistura no modo Automatico, mantem ao trocar velocidade e poe a mistura no nome do WAV', async () => {
+    const user = userEvent.setup();
+    const { adapter, exportWav, downloadWav } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: { files: [new File(['dummy'], 'Faixa.mp3', { type: 'audio/mpeg' })] },
+    });
+    await screen.findByText('Faixa.mp3');
+
+    const row = screen.getByRole('group', { name: 'Misturar com ambiente' });
+    await user.click(within(row).getByRole('button', { name: 'Shopping Vazio' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        'Slowed + Reverb + Shopping Vazio',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Nightcore.*1\.28x/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        'Nightcore + Shopping Vazio',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: /Baixar versão pronta \(\.WAV\)/i }));
+    await waitFor(() => expect(downloadWav).toHaveBeenCalledTimes(1));
+    expect(downloadWav.mock.calls[0]?.[1]).toBe('Faixa-nightcore+empty-mall.wav');
+    const exported = exportWav.mock.calls[0]?.[1] as AudioSettings;
+    expect(exported.ambienceId).toBe('empty-mall');
+    expect(exported.reverbRoom).toBe('cathedral');
+    expect(exported.presetId).toBe('nightcore');
+  });
+
+  it('nome do WAV sem mistura continua igual', () => {
+    expect(buildExportFilename('Faixa.mp3', 'nightcore', null)).toBe('Faixa-nightcore.wav');
+    expect(buildExportFilename('Faixa.mp3', 'nightcore', 'underwater')).toBe(
+      'Faixa-nightcore+underwater.wav',
+    );
+  });
+});
+
