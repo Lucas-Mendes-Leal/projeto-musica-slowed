@@ -15,6 +15,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 - **V1 — Extensão Chrome / Edge (Manifest V3) + Aba Arquivo Local**
   - Transforma áudio ao vivo no **YouTube**, **YouTube Music** e — mediante permissão opcional por site — **SoundCloud**, **Bandcamp** e players HTML5 com **19 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio`, `Shopping Vazio`, `Show ao Vivo`, `Phonk`, `Fita Cassete`, `Chuva`, `Tempestade` e `Normal`), incluindo reverb limpo sem embolar graves (`190 Hz` na cauda) e calibração espectral automática na aba **Arquivo Local**.
   - **Misturar com ambiente** *(Fase 6)*: junta um preset de velocidade (Slowed, Nightcore, Sped Up...) com um ambiente (Debaixo d'Água, Phonk, Chuva...), por exemplo "Nightcore + Debaixo d'Água", com regras seguras (um só eco, anti-chiado do Nightcore mantido). Funciona no popup, na gaveta flutuante, no Arquivo Local, no APK e no Estúdio V3.
+  - **Até 2 ambientes** *(Fase 7)*: por exemplo "Slowed + Reverb + Bass Boosted + Chuva". Um ambiente por grupo (Timbre, Lugar, Grave, Fita, Chuva), e os pares que brigam ficam apagados com o motivo (ex.: Rádio Antigo + Bass Boosted). Um **personalizado salvo de Slowed/Nightcore** também recebe ambiente, e **Nenhum** volta a ele.
   - **Fita Cassete, Chuva e Tempestade:** a fita oscila e chia de leve; a chuva e a tempestade são gravações reais em domínio público (CC0, créditos em [`apps/extension/public/textures/CREDITOS.md`](apps/extension/public/textures/CREDITOS.md)) que acompanham o volume da música, uns 14 LU abaixo dela.
   - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves, corte de graves, abafamento/anti-chiado e calor analógico de vinil.
   - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
@@ -91,7 +92,7 @@ npm run build
 
 ### 3. Como usar no dia a dia
 - **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **19 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**). Em sites com Widevine por software no Chrome/Edge para PC (ou sites com bloqueio CORS), há ainda o botão opcional **Ativar Modo Compatibilidade (Beta)** sob demanda — veja detalhes e limitações em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
-  - **Misturar com ambiente:** com Slowed, Nightcore ou outro preset de velocidade ligado, escolha um ambiente na fileira **Misturar com ambiente** (no popup ou na gaveta). O ambiente escolhido fica roxo e o nome combinado aparece no topo.
+  - **Misturar com ambiente:** com Slowed, Nightcore ou outro preset de velocidade ligado (ou um personalizado salvo de Slowed/Nightcore), escolha **até 2 ambientes** na fileira **Misturar com ambiente** (no popup ou na gaveta). Tocar de novo desmarca; o que não combina fica apagado, com o motivo ao passar o mouse; o nome combinado aparece no topo.
   - **Atalhos padrão:** `Alt+Shift+S` liga/desliga o efeito; `Alt+Shift+N` alterna rápido entre *Slowed + Reverb* e *Nightcore* (você pode personalizar em `chrome://extensions/shortcuts`).
 - **Aba Arquivo Local (offline):** clique em **Arquivo local** no popup, arraste um áudio `.mp3`, `.wav` ou `.flac` do seu computador, ajuste o BPM (ou use `÷2`/`×2`), compare **A/B (Original vs. Com efeito)** e clique em **Baixar versão pronta (.WAV)**.
 - **Atualizar após editar o código:** execute `npm run build` novamente e clique no ícone **Recarregar (`↻`)** no card da extensão em `chrome://extensions`.
@@ -211,7 +212,7 @@ projeto-musica-slowed/
 ├── AGENTS.md                  # Regras únicas para agentes e contribuidores
 ├── CLAUDE.md                  # Ponteiro (@AGENTS.md)
 ├── CONTRIBUTING.md            # Guia completo de setup, testes, padrões e contribuição
-├── CHANGELOG.md               # Histórico de entregas e releases (v0.1.0-mvp a v0.9.0-ambientes)
+├── CHANGELOG.md               # Histórico de entregas e releases (v0.1.0-mvp a v0.10.0-dois-ambientes)
 ├── .ai-memory.toml            # Escopo persistente no ai-memory
 ├── LICENSE                    # Licença MIT
 ├── docs/
@@ -262,6 +263,7 @@ projeto-musica-slowed/
   - [ADR 005 — Android Caminho C: Bolha e AudioEffect](docs/decisoes/005-android-caminho-c-bolha-audioeffect.md)
   - [ADR 006 — Android: Modo Estúdio na Bolha](docs/decisoes/006-android-modo-estudio-captura.md)
   - [ADR 007 — Misturas de velocidade + ambiente e texturas](docs/decisoes/007-misturas-e-texturas-de-ambiente.md)
+  - [ADR 008 — Até 2 ambientes na mistura e personalizados de velocidade](docs/decisoes/008-ate-dois-ambientes-e-personalizados.md)
 
 ---
 

@@ -8,6 +8,23 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.10.0-dois-ambientes] — Fase 7: até 2 ambientes na mistura e personalizados de velocidade
+
+### Adicionado
+- **Personalizado de velocidade + ambiente (Etapa 7.7):** um preset salvo da família Slowed ou Nightcore mostra a fileira **Misturar com ambiente** (popup, gaveta, APK, Arquivo Local e Estúdio V3), com a velocidade dele e o selo "Meu Slowed + Chuva". **Nenhum** volta exatamente ao personalizado; personalizado mexido à mão ou da família Ambiente não mistura. Salvar uma mistura guarda só o som.
+- **Até 2 ambientes no Estúdio V3 e no lote (Etapa 7.6):** fileira multisseleção na tela principal e seletor "Segundo ambiente (opcional)" no lote, com as opções que não combinam desativadas; o modo Automático mantém os dois. A regra de toque nos chips passou a morar no pacote de presets, a mesma para extensão, APK e Estúdio.
+- **Até 2 ambientes no APK (Etapa 7.5):** conferido no celular, na gaveta do YouTube dentro do app ("Slowed + Reverb + Bass Boosted + Chuva" a 0,85×, com o atalho Ligar guardando os dois).
+- **Até 2 ambientes na gaveta flutuante e no Arquivo Local (Etapa 7.4):** chips que não combinam ficam apagados com o motivo; o WAV sai como `musica-slowed-reverb+bass-boost+rain.wav`.
+- **Até 2 ambientes no popup (Etapa 7.3):** tocar liga e desliga, chip do mesmo grupo troca, e o terceiro ou um par que não combina fica apagado com o motivo ("Máximo de 2 ambientes…", "Não combina: …"). A memória por música e o atalho Ligar guardam os dois.
+- **Mistura de 2 ambientes no pacote e no Python (Etapas 7.0–7.2):** grupos Timbre, Lugar, Grave, Fita e Chuva (um por grupo), 4 pares bloqueados, 51 pares liberados e 306 misturas novas, iguais no TypeScript e no Python (`preset-pair-combinations.json`). Campo opcional `secondAmbienceId`; dados antigos continuam válidos e a mistura de 1 ambiente não mudou. 7 prévias de ouvido aprovadas sem ajuste.
+
+### Qualidade e segurança
+- Regras de grupos, bloqueios, mistura e personalizados em [ADR 008](docs/decisoes/008-ate-dois-ambientes-e-personalizados.md). Saturação com teto de 0,45; as 9 piores misturas medidas entre -3,0 e -9,9 dBFS, sempre com *limiter*.
+- Observado no aparelho de teste: o Dolby (DAP) do moto g05 deixa o eco mais aparente no celular; o som do SlowCore é o mesmo do PC.
+- Extensão, pacote de presets e Estúdio `0.6.0`; app Android `versionCode = 8` / `versionName = "0.10.0"`.
+
+---
+
 ## [v0.9.0-ambientes] — Fase 6: Misturar com ambiente, Fita Cassete, Chuva e Tempestade
 
 ### Adicionado

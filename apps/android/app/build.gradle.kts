@@ -11,8 +11,8 @@ android {
         applicationId = "com.slowcore.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.9.0"
+        versionCode = 8
+        versionName = "0.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Motor nativo da Camada B (5C.3): celulares ARM + x86_64 para o emulador
