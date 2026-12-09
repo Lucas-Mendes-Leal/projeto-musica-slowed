@@ -31,6 +31,8 @@ export function buildNativePresetCatalog() {
     presets: OFFICIAL_PRESETS.map((preset) => ({
       id: preset.id,
       label: preset.label,
+      // Fase 8: nome curto para a mistura da Bolha ("Bass Boosted + Chuva")
+      shortLabel: preset.shortLabel,
       family: preset.family,
       settings: preset.settings,
     })),

@@ -30,6 +30,8 @@ data class NativePresetSettings(
     /** true = mudar a velocidade não muda o tom (só a Camada B usa, para o tom ao vivo). */
     val preservePitch: Boolean = true,
     val pitchSemitones: Float = 0f,
+    /** Nome curto do catálogo (ex.: "Bass Boosted"), usado no nome da mistura da Bolha. */
+    val shortLabel: String = label,
 )
 
 /** Parâmetros de sala para EnvironmentalReverb (com PresetReverb como plano B). */

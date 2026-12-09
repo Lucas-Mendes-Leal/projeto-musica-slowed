@@ -22,6 +22,7 @@ object PresetCatalog {
             NativePresetSettings(
                 id = item.getString("id"),
                 label = item.optString("label", item.getString("id")),
+                shortLabel = item.optString("shortLabel", item.optString("label", item.getString("id"))),
                 family = item.optString("family", "neutral"),
                 enabled = s.optBoolean("enabled", true),
                 speed = s.optDouble("speed", 1.0).toFloat(),

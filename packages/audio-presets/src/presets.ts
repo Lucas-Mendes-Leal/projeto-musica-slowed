@@ -927,6 +927,32 @@ function mixAmbiencesOnBase(speed: AudioSettings, ids: AmbiencePresetId[]): Audi
   };
 }
 
+/**
+ * Fase 8 (Bolha): 1 ou 2 ambientes **sem preset de velocidade** (sobre Normal, 1,0×), com as
+ * mesmas regras, grupos e bloqueios da Fase 7. 1 ambiente = o ambiente sozinho, como hoje; par
+ * que não combina fica só com o primeiro. Sobre outros apps a Bolha só aplica eco e equalização.
+ */
+export function combineAmbiencesForBubble(
+  ambienceId: AmbiencePresetId,
+  secondAmbienceId: AmbiencePresetId | null = null,
+): AudioSettings {
+  const ids = resolveAmbiences(ambienceId, secondAmbienceId);
+  if (ids.length === 1) {
+    return getPresetById(ambienceId).settings;
+  }
+  return mixAmbiencesOnBase(getPresetById('normal').settings, ids);
+}
+
+/** Nome da mistura da Bolha, ex.: "Bass Boosted + Chuva" (na ordem fixa dos grupos). */
+export function bubbleAmbienceLabel(
+  ambienceId: AmbiencePresetId,
+  secondAmbienceId: AmbiencePresetId | null = null,
+): string {
+  return resolveAmbiences(ambienceId, secondAmbienceId)
+    .map((id) => getPresetById(id).shortLabel)
+    .join(' + ');
+}
+
 /** Nome para mostrar, ex.: "Nightcore + Debaixo d'Água" ou "Slowed + Bass Boosted + Chuva". */
 export function combinedPresetLabel(
   speedId: SpeedPresetId | 'normal',
@@ -1009,4 +1035,61 @@ export function buildPresetPairCombinations(): PresetPairCombinationEntry[] {
     }
   }
   return entries;
+}
+
+/** Regras e misturas da Bolha (Fase 8), para o teste de paridade do Kotlin. */
+export interface BubbleAmbienceRules {
+  readonly groupOrder: readonly AmbienceGroup[];
+  readonly groups: Record<AmbiencePresetId, AmbienceGroup>;
+  readonly pairs: readonly {
+    readonly a: AmbiencePresetId;
+    readonly b: AmbiencePresetId;
+    readonly ok: boolean;
+    readonly reason: string | null;
+    readonly ordered: readonly [AmbiencePresetId, AmbiencePresetId];
+  }[];
+  readonly mixes: readonly {
+    readonly ambienceId: AmbiencePresetId;
+    readonly secondAmbienceId: AmbiencePresetId | null;
+    readonly label: string;
+    readonly settings: AudioSettings;
+  }[];
+}
+
+/**
+ * Gera `schema/bubble-ambience-mixes.json`: grupos, todos os 66 pares (com o motivo do
+ * bloqueio) e as 12 + 51 misturas sobre Normal que o motor da Bolha (Kotlin) precisa repetir.
+ */
+export function buildBubbleAmbienceRules(): BubbleAmbienceRules {
+  const groups = Object.fromEntries(
+    AMBIENCE_PRESET_IDS.map((id) => [id, getAmbienceGroup(id)]),
+  ) as Record<AmbiencePresetId, AmbienceGroup>;
+  const pairs: BubbleAmbienceRules['pairs'][number][] = [];
+  AMBIENCE_PRESET_IDS.forEach((a, i) => {
+    for (const b of AMBIENCE_PRESET_IDS.slice(i + 1)) {
+      const check = canCombineAmbiences(a, b);
+      pairs.push({
+        a,
+        b,
+        ok: check.ok,
+        reason: check.ok ? null : check.reason,
+        ordered: orderAmbiences(a, b),
+      });
+    }
+  });
+  const mixes: BubbleAmbienceRules['mixes'][number][] = [
+    ...AMBIENCE_PRESET_IDS.map((id) => ({
+      ambienceId: id,
+      secondAmbienceId: null,
+      label: bubbleAmbienceLabel(id),
+      settings: combineAmbiencesForBubble(id),
+    })),
+    ...listAllowedAmbiencePairs().map(([a, b]) => ({
+      ambienceId: a,
+      secondAmbienceId: b,
+      label: bubbleAmbienceLabel(a, b),
+      settings: combineAmbiencesForBubble(a, b),
+    })),
+  ];
+  return { groupOrder: AMBIENCE_GROUP_ORDER, groups, pairs, mixes };
 }

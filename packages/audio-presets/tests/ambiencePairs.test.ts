@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import bubbleRulesJson from '../schema/bubble-ambience-mixes.json';
 import pairCombinationsJson from '../schema/preset-pair-combinations.json';
 import {
   AMBIENCE_GROUPS,
@@ -10,9 +11,12 @@ import {
   SPEED_PRESET_IDS,
   TEXTURE_FIELDS,
   areAudioSettingsEqual,
+  bubbleAmbienceLabel,
+  buildBubbleAmbienceRules,
   buildPresetPairCombinations,
   canCombineAmbiences,
   clampAudioSettings,
+  combineAmbiencesForBubble,
   combinePresets,
   customBaseSettings,
   combinedPresetLabel,
@@ -314,5 +318,30 @@ describe('chips com personalizado de velocidade ativo (Etapa 7.7)', () => {
     expect(getCustomSelectedAmbiences(tweaked, base)).toBeNull();
     expect(toggleCustomAmbience(tweaked, base, 'lofi')).toBeNull();
     expect(getCustomSelectedAmbiences(getPresetById('nightcore').settings, base)).toBeNull();
+  });
+});
+
+describe('Bolha com ate 2 ambientes sobre Normal (Etapa 8.0)', () => {
+  it('1 ambiente fica igual ao de hoje e 2 seguem as regras sem velocidade', () => {
+    expect(combineAmbiencesForBubble('underwater')).toEqual(getPresetById('underwater').settings);
+    const mix = combineAmbiencesForBubble('rain', 'bass-boost');
+    expect(mix.speed).toBe(1);
+    expect(mix.pitchSemitones).toBe(0);
+    expect(mix.bassBoostDb).toBe(7);
+    expect(mix.ambienceId).toBe('bass-boost');
+    expect(mix.secondAmbienceId).toBe('rain');
+    expect(bubbleAmbienceLabel('rain', 'bass-boost')).toBe('Bass Boosted + Chuva');
+    // par bloqueado fica so com o primeiro
+    expect(combineAmbiencesForBubble('vintage-radio', 'bass-boost')).toEqual(
+      getPresetById('vintage-radio').settings,
+    );
+  });
+
+  it('mantem bubble-ambience-mixes.json identico para o Kotlin da Bolha', () => {
+    const rules = buildBubbleAmbienceRules();
+    expect(rules.pairs).toHaveLength(66);
+    expect(rules.pairs.filter((p) => p.ok)).toHaveLength(51);
+    expect(rules.mixes).toHaveLength(12 + 51);
+    expect(bubbleRulesJson).toEqual(JSON.parse(JSON.stringify(rules)));
   });
 });

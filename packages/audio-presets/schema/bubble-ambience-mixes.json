@@ -1,0 +1,2219 @@
+{
+  "groupOrder": [
+    "timbre",
+    "place",
+    "bass",
+    "tape",
+    "rain"
+  ],
+  "groups": {
+    "lofi": "timbre",
+    "muffled": "timbre",
+    "underwater": "timbre",
+    "vintage-radio": "timbre",
+    "bass-boost": "bass",
+    "8d-audio": "place",
+    "empty-mall": "place",
+    "concert-hall": "place",
+    "phonk-drive": "bass",
+    "cassette": "tape",
+    "rain": "rain",
+    "storm": "rain"
+  },
+  "pairs": [
+    {
+      "a": "lofi",
+      "b": "muffled",
+      "ok": false,
+      "reason": "Lo-Fi Vinil e Quarto ao Lado são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "lofi",
+        "muffled"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "underwater",
+      "ok": false,
+      "reason": "Lo-Fi Vinil e Debaixo d'Água são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "lofi",
+        "underwater"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "vintage-radio",
+      "ok": false,
+      "reason": "Lo-Fi Vinil e Rádio Antigo são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "lofi",
+        "vintage-radio"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "bass-boost",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "8d-audio",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "8d-audio"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "empty-mall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "empty-mall"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "concert-hall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "cassette"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "rain"
+      ]
+    },
+    {
+      "a": "lofi",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "lofi",
+        "storm"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "underwater",
+      "ok": false,
+      "reason": "Quarto ao Lado e Debaixo d'Água são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "muffled",
+        "underwater"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "vintage-radio",
+      "ok": false,
+      "reason": "Quarto ao Lado e Rádio Antigo são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "muffled",
+        "vintage-radio"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "bass-boost",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "8d-audio",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "8d-audio"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "empty-mall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "empty-mall"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "concert-hall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "cassette"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "rain"
+      ]
+    },
+    {
+      "a": "muffled",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "muffled",
+        "storm"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "vintage-radio",
+      "ok": false,
+      "reason": "Debaixo d'Água e Rádio Antigo são do mesmo grupo (Timbre): escolha um só.",
+      "ordered": [
+        "underwater",
+        "vintage-radio"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "bass-boost",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "8d-audio",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "8d-audio"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "empty-mall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "empty-mall"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "concert-hall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "underwater",
+        "cassette"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "rain",
+      "ok": false,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada.",
+      "ordered": [
+        "underwater",
+        "rain"
+      ]
+    },
+    {
+      "a": "underwater",
+      "b": "storm",
+      "ok": false,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada.",
+      "ordered": [
+        "underwater",
+        "storm"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "bass-boost",
+      "ok": false,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta.",
+      "ordered": [
+        "vintage-radio",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "8d-audio",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "8d-audio"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "empty-mall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "empty-mall"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "concert-hall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "phonk-drive",
+      "ok": false,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais.",
+      "ordered": [
+        "vintage-radio",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "cassette"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "rain"
+      ]
+    },
+    {
+      "a": "vintage-radio",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "vintage-radio",
+        "storm"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "8d-audio",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "8d-audio",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "empty-mall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "empty-mall",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "concert-hall",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "concert-hall",
+        "bass-boost"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "phonk-drive",
+      "ok": false,
+      "reason": "Bass Boosted e Phonk são do mesmo grupo (Grave): escolha um só.",
+      "ordered": [
+        "bass-boost",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "bass-boost",
+        "cassette"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "bass-boost",
+        "rain"
+      ]
+    },
+    {
+      "a": "bass-boost",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "bass-boost",
+        "storm"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "empty-mall",
+      "ok": false,
+      "reason": "8D Audio e Shopping Vazio são do mesmo grupo (Lugar): escolha um só.",
+      "ordered": [
+        "8d-audio",
+        "empty-mall"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "concert-hall",
+      "ok": false,
+      "reason": "8D Audio e Show ao Vivo são do mesmo grupo (Lugar): escolha um só.",
+      "ordered": [
+        "8d-audio",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "8d-audio",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "8d-audio",
+        "cassette"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "8d-audio",
+        "rain"
+      ]
+    },
+    {
+      "a": "8d-audio",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "8d-audio",
+        "storm"
+      ]
+    },
+    {
+      "a": "empty-mall",
+      "b": "concert-hall",
+      "ok": false,
+      "reason": "Shopping Vazio e Show ao Vivo são do mesmo grupo (Lugar): escolha um só.",
+      "ordered": [
+        "empty-mall",
+        "concert-hall"
+      ]
+    },
+    {
+      "a": "empty-mall",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "empty-mall",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "empty-mall",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "empty-mall",
+        "cassette"
+      ]
+    },
+    {
+      "a": "empty-mall",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "empty-mall",
+        "rain"
+      ]
+    },
+    {
+      "a": "empty-mall",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "empty-mall",
+        "storm"
+      ]
+    },
+    {
+      "a": "concert-hall",
+      "b": "phonk-drive",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "concert-hall",
+        "phonk-drive"
+      ]
+    },
+    {
+      "a": "concert-hall",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "concert-hall",
+        "cassette"
+      ]
+    },
+    {
+      "a": "concert-hall",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "concert-hall",
+        "rain"
+      ]
+    },
+    {
+      "a": "concert-hall",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "concert-hall",
+        "storm"
+      ]
+    },
+    {
+      "a": "phonk-drive",
+      "b": "cassette",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "phonk-drive",
+        "cassette"
+      ]
+    },
+    {
+      "a": "phonk-drive",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "phonk-drive",
+        "rain"
+      ]
+    },
+    {
+      "a": "phonk-drive",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "phonk-drive",
+        "storm"
+      ]
+    },
+    {
+      "a": "cassette",
+      "b": "rain",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "cassette",
+        "rain"
+      ]
+    },
+    {
+      "a": "cassette",
+      "b": "storm",
+      "ok": true,
+      "reason": null,
+      "ordered": [
+        "cassette",
+        "storm"
+      ]
+    },
+    {
+      "a": "rain",
+      "b": "storm",
+      "ok": false,
+      "reason": "Chuva e Tempestade são do mesmo grupo (Chuva): escolha um só.",
+      "ordered": [
+        "rain",
+        "storm"
+      ]
+    }
+  ],
+  "mixes": [
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": null,
+      "label": "Lo-Fi Vinil",
+      "settings": {
+        "presetId": "lofi",
+        "enabled": true,
+        "speed": 0.95,
+        "preservePitch": false,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": null,
+      "label": "Quarto ao Lado",
+      "settings": {
+        "presetId": "muffled",
+        "enabled": true,
+        "speed": 0.98,
+        "preservePitch": false,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": null,
+      "label": "Debaixo d'Água",
+      "settings": {
+        "presetId": "underwater",
+        "enabled": true,
+        "speed": 0.92,
+        "preservePitch": false,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 2.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 30,
+        "lowPassHz": 520,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": null,
+      "label": "Rádio Antigo",
+      "settings": {
+        "presetId": "vintage-radio",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "none",
+        "reverbWet": 0,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "bass-boost",
+      "secondAmbienceId": null,
+      "label": "Bass Boosted",
+      "settings": {
+        "presetId": "bass-boost",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "none",
+        "reverbWet": 0,
+        "bassBoostDb": 7,
+        "midGainDb": -0.5,
+        "trebleGainDb": 0.5,
+        "highPassHz": 20,
+        "lowPassHz": 20000,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": null,
+      "label": "8D Audio",
+      "settings": {
+        "presetId": "8d-audio",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 1,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 20,
+        "lowPassHz": 18000,
+        "saturation": 0,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": null,
+      "label": "Shopping Vazio",
+      "settings": {
+        "presetId": "empty-mall",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.04,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": null,
+      "label": "Show ao Vivo",
+      "settings": {
+        "presetId": "concert-hall",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 40,
+        "lowPassHz": 15000,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "phonk-drive",
+      "secondAmbienceId": null,
+      "label": "Phonk",
+      "settings": {
+        "presetId": "phonk-drive",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.08,
+        "bassBoostDb": 6.5,
+        "midGainDb": -1.5,
+        "trebleGainDb": 0,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14
+      }
+    },
+    {
+      "ambienceId": "cassette",
+      "secondAmbienceId": null,
+      "label": "Fita Cassete",
+      "settings": {
+        "presetId": "cassette",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.06,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -3,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "rain",
+      "secondAmbienceId": null,
+      "label": "Chuva",
+      "settings": {
+        "presetId": "rain",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 0.5,
+        "midGainDb": 0,
+        "trebleGainDb": -2,
+        "highPassHz": 30,
+        "lowPassHz": 10000,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "storm",
+      "secondAmbienceId": null,
+      "label": "Tempestade",
+      "settings": {
+        "presetId": "storm",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.12,
+        "bassBoostDb": 1,
+        "midGainDb": 0,
+        "trebleGainDb": -1.5,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "bass-boost",
+      "label": "Lo-Fi Vinil + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 7,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "8d-audio",
+      "label": "Lo-Fi Vinil + 8D Audio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "8d-audio"
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "empty-mall",
+      "label": "Lo-Fi Vinil + Shopping Vazio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "empty-mall"
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "concert-hall",
+      "label": "Lo-Fi Vinil + Show ao Vivo",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "concert-hall"
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "phonk-drive",
+      "label": "Lo-Fi Vinil + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 6.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "cassette",
+      "label": "Lo-Fi Vinil + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "rain",
+      "label": "Lo-Fi Vinil + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "lofi",
+      "secondAmbienceId": "storm",
+      "label": "Lo-Fi Vinil + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -2.5,
+        "highPassHz": 120,
+        "lowPassHz": 4500,
+        "saturation": 0.22,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "lofi",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "bass-boost",
+      "label": "Quarto ao Lado + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 7,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "8d-audio",
+      "label": "Quarto ao Lado + 8D Audio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "8d-audio"
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "empty-mall",
+      "label": "Quarto ao Lado + Shopping Vazio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 60,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "empty-mall"
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "concert-hall",
+      "label": "Quarto ao Lado + Show ao Vivo",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "concert-hall"
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "phonk-drive",
+      "label": "Quarto ao Lado + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 6.5,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "cassette",
+      "label": "Quarto ao Lado + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 45,
+        "lowPassHz": 950,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "rain",
+      "label": "Quarto ao Lado + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "muffled",
+      "secondAmbienceId": "storm",
+      "label": "Quarto ao Lado + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.24,
+        "bassBoostDb": 2,
+        "midGainDb": -2.5,
+        "trebleGainDb": -5,
+        "highPassHz": 40,
+        "lowPassHz": 950,
+        "saturation": 0.05,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "muffled",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "bass-boost",
+      "label": "Debaixo d'Água + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 7,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 30,
+        "lowPassHz": 520,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "8d-audio",
+      "label": "Debaixo d'Água + 8D Audio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 2.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 30,
+        "lowPassHz": 520,
+        "saturation": 0,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "8d-audio"
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "empty-mall",
+      "label": "Debaixo d'Água + Shopping Vazio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 60,
+        "lowPassHz": 520,
+        "saturation": 0.04,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "empty-mall"
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "concert-hall",
+      "label": "Debaixo d'Água + Show ao Vivo",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 2.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 40,
+        "lowPassHz": 520,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "concert-hall"
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "phonk-drive",
+      "label": "Debaixo d'Água + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 6.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 30,
+        "lowPassHz": 520,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "underwater",
+      "secondAmbienceId": "cassette",
+      "label": "Debaixo d'Água + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.45,
+        "bassBoostDb": 2.5,
+        "midGainDb": -3,
+        "trebleGainDb": -6,
+        "highPassHz": 45,
+        "lowPassHz": 520,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "underwater",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "8d-audio",
+      "label": "Rádio Antigo + 8D Audio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "8d-audio"
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "empty-mall",
+      "label": "Rádio Antigo + Shopping Vazio",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "empty-mall"
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "concert-hall",
+      "label": "Rádio Antigo + Show ao Vivo",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "concert-hall"
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "cassette",
+      "label": "Rádio Antigo + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.06,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "rain",
+      "label": "Rádio Antigo + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "vintage-radio",
+      "secondAmbienceId": "storm",
+      "label": "Rádio Antigo + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.12,
+        "bassBoostDb": -5.5,
+        "midGainDb": 4,
+        "trebleGainDb": -4.5,
+        "highPassHz": 380,
+        "lowPassHz": 3000,
+        "saturation": 0.45,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "vintage-radio",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": "bass-boost",
+      "label": "8D Audio + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 7,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 20,
+        "lowPassHz": 18000,
+        "saturation": 0.1,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "8d-audio",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": "bass-boost",
+      "label": "Shopping Vazio + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 7,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "empty-mall",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": "bass-boost",
+      "label": "Show ao Vivo + Bass Boosted",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 7,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 40,
+        "lowPassHz": 15000,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "concert-hall",
+        "secondAmbienceId": "bass-boost"
+      }
+    },
+    {
+      "ambienceId": "bass-boost",
+      "secondAmbienceId": "cassette",
+      "label": "Bass Boosted + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.06,
+        "bassBoostDb": 7,
+        "midGainDb": -0.5,
+        "trebleGainDb": 0.5,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "bass-boost",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "bass-boost",
+      "secondAmbienceId": "rain",
+      "label": "Bass Boosted + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 7,
+        "midGainDb": -0.5,
+        "trebleGainDb": 0.5,
+        "highPassHz": 30,
+        "lowPassHz": 10000,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "bass-boost",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "bass-boost",
+      "secondAmbienceId": "storm",
+      "label": "Bass Boosted + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.12,
+        "bassBoostDb": 7,
+        "midGainDb": -0.5,
+        "trebleGainDb": 0.5,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0.1,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "bass-boost",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": "phonk-drive",
+      "label": "8D Audio + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 6.5,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0.42,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "8d-audio",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": "cassette",
+      "label": "8D Audio + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "8d-audio",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": "rain",
+      "label": "8D Audio + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 1,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 30,
+        "lowPassHz": 10000,
+        "saturation": 0,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "8d-audio",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "8d-audio",
+      "secondAmbienceId": "storm",
+      "label": "8D Audio + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "dream",
+        "reverbWet": 0.35,
+        "bassBoostDb": 1,
+        "midGainDb": 0,
+        "trebleGainDb": 0,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0,
+        "pan8dEnabled": true,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "8d-audio",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": "phonk-drive",
+      "label": "Shopping Vazio + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 6.5,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "empty-mall",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": "cassette",
+      "label": "Shopping Vazio + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "empty-mall",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": "rain",
+      "label": "Shopping Vazio + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.04,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "empty-mall",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "empty-mall",
+      "secondAmbienceId": "storm",
+      "label": "Shopping Vazio + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "cathedral",
+        "reverbWet": 0.55,
+        "bassBoostDb": 2.5,
+        "midGainDb": -1,
+        "trebleGainDb": -2.5,
+        "highPassHz": 60,
+        "lowPassHz": 7000,
+        "saturation": 0.04,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "empty-mall",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": "phonk-drive",
+      "label": "Show ao Vivo + Phonk",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 6.5,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 40,
+        "lowPassHz": 12000,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "concert-hall",
+        "secondAmbienceId": "phonk-drive"
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": "cassette",
+      "label": "Show ao Vivo + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "concert-hall",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": "rain",
+      "label": "Show ao Vivo + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 40,
+        "lowPassHz": 10000,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "concert-hall",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "concert-hall",
+      "secondAmbienceId": "storm",
+      "label": "Show ao Vivo + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "hall",
+        "reverbWet": 0.42,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0,
+        "trebleGainDb": -1,
+        "highPassHz": 40,
+        "lowPassHz": 12000,
+        "saturation": 0,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "concert-hall",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "phonk-drive",
+      "secondAmbienceId": "cassette",
+      "label": "Phonk + Fita Cassete",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.08,
+        "bassBoostDb": 6.5,
+        "midGainDb": -1.5,
+        "trebleGainDb": 0,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "phonk-drive",
+        "secondAmbienceId": "cassette",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45
+      }
+    },
+    {
+      "ambienceId": "phonk-drive",
+      "secondAmbienceId": "rain",
+      "label": "Phonk + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 6.5,
+        "midGainDb": -1.5,
+        "trebleGainDb": 0,
+        "highPassHz": 30,
+        "lowPassHz": 10000,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "phonk-drive",
+        "secondAmbienceId": "rain",
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "phonk-drive",
+      "secondAmbienceId": "storm",
+      "label": "Phonk + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.12,
+        "bassBoostDb": 6.5,
+        "midGainDb": -1.5,
+        "trebleGainDb": 0,
+        "highPassHz": 25,
+        "lowPassHz": 12000,
+        "saturation": 0.42,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "phonk-drive",
+        "secondAmbienceId": "storm",
+        "stormLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "cassette",
+      "secondAmbienceId": "rain",
+      "label": "Fita Cassete + Chuva",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.18,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -3,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "cassette",
+        "secondAmbienceId": "rain",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45,
+        "rainLevel": 0.5
+      }
+    },
+    {
+      "ambienceId": "cassette",
+      "secondAmbienceId": "storm",
+      "label": "Fita Cassete + Tempestade",
+      "settings": {
+        "presetId": "normal",
+        "enabled": true,
+        "speed": 1,
+        "preservePitch": true,
+        "pitchSemitones": 0,
+        "reverbRoom": "room",
+        "reverbWet": 0.12,
+        "bassBoostDb": 1.5,
+        "midGainDb": 0.5,
+        "trebleGainDb": -3,
+        "highPassHz": 45,
+        "lowPassHz": 9500,
+        "saturation": 0.18,
+        "pan8dEnabled": false,
+        "pan8dRateHz": 0.14,
+        "ambienceId": "cassette",
+        "secondAmbienceId": "storm",
+        "wowFlutter": 0.5,
+        "tapeHiss": 0.45,
+        "stormLevel": 0.5
+      }
+    }
+  ]
+}
