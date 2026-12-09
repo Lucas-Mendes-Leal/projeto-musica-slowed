@@ -18,6 +18,9 @@ export const OFFICIAL_PRESET_IDS = [
   'empty-mall',
   'concert-hall',
   'phonk-drive',
+  'cassette',
+  'rain',
+  'storm',
 ] as const;
 
 export const PRESET_IDS = [...OFFICIAL_PRESET_IDS, 'custom'] as const;
@@ -43,6 +46,9 @@ export const AMBIENCE_PRESET_IDS = [
   'empty-mall',
   'concert-hall',
   'phonk-drive',
+  'cassette',
+  'rain',
+  'storm',
 ] as const satisfies readonly OfficialPresetIdLiteral[];
 
 type OfficialPresetIdLiteral = (typeof OFFICIAL_PRESET_IDS)[number];
@@ -93,6 +99,10 @@ export const AUDIO_LIMITS = {
   lowPassHz: { min: 400, max: 20000, default: 20000 },
   saturation: { min: 0, max: 1, default: 0 },
   pan8dRateHz: { min: 0.05, max: 0.4, default: 0.14 },
+  wowFlutter: { min: 0, max: 1, default: 0 },
+  tapeHiss: { min: 0, max: 1, default: 0 },
+  rainLevel: { min: 0, max: 1, default: 0 },
+  stormLevel: { min: 0, max: 1, default: 0 },
   bpm: { min: 40, max: 240 },
 } as const satisfies Record<string, NumericLimit | { readonly min: number; readonly max: number }>;
 
@@ -117,7 +127,21 @@ export interface AudioSettings {
    * (ex.: `nightcore` + `underwater`). Ausente ou `null` = sem mistura.
    */
   ambienceId?: AmbiencePresetId | null;
+  /**
+   * Etapa 6.4 (opcionais, ausente = 0): oscilação de fita (*wow/flutter*, 0–1), chiado de fita
+   * (0–1), chuva calma e tempestade (0–1; gravações CC0 que acompanham o volume da música,
+   * 0,5 ≈ 14 LU abaixo dela). Só existem nos presets Fita Cassete, Chuva e Tempestade e nas
+   * misturas com eles; dados antigos continuam válidos.
+   */
+  wowFlutter?: number;
+  tapeHiss?: number;
+  rainLevel?: number;
+  stormLevel?: number;
 }
+
+/** Campos de textura da Etapa 6.4 (opcionais, omitidos quando valem 0). */
+export const TEXTURE_FIELDS = ['wowFlutter', 'tapeHiss', 'rainLevel', 'stormLevel'] as const;
+export type TextureField = (typeof TEXTURE_FIELDS)[number];
 
 export interface AutoBpmTargetRange {
   direction: 'slow' | 'fast';

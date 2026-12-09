@@ -47,6 +47,9 @@
         "empty-mall",
         "concert-hall",
         "phonk-drive",
+        "cassette",
+        "rain",
+        "storm",
         "custom"
       ]
     },
@@ -61,7 +64,10 @@
         "8d-audio",
         "empty-mall",
         "concert-hall",
-        "phonk-drive"
+        "phonk-drive",
+        "cassette",
+        "rain",
+        "storm"
       ]
     },
     "ReverbRoomType": {
@@ -158,6 +164,26 @@
         },
         "ambienceId": {
           "anyOf": [{ "$ref": "#/$defs/AmbiencePresetId" }, { "type": "null" }]
+        },
+        "wowFlutter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "tapeHiss": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rainLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "stormLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

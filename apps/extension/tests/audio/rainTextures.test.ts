@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  RAIN_TEXTURES,
+  computeRainGain,
+  getLoadedRainTexture,
+  loadRainTexture,
+  measureLoudnessLufs,
+  smoothMusicLoudness,
+  setRainTextureUrlResolver,
+} from '../../src/audio/rainTextures.js';
+
+interface FsLike {
+  existsSync(path: URL): boolean;
+  statSync(path: URL): { size: number };
+  readFileSync(path: URL, encoding: 'utf8'): string;
+}
+const publicFile = (path: string) => new URL(`../../public/${path}`, import.meta.url);
+
+afterEach(() => {
+  setRainTextureUrlResolver(null);
+  vi.unstubAllGlobals();
+});
+
+describe('chuva gravada (Etapa 6.4)', () => {
+  it('nivel 0,5 deixa a chuva 14 LU abaixo da musica; cada dobro soma 6 dB', () => {
+    // chuva calma padronizada em -20 LUFS, musica a -16 LUFS -> chuva a -30 LUFS
+    expect(20 * Math.log10(computeRainGain('rain', 0.5, -16))).toBeCloseTo(-10, 6);
+    // tempestade padronizada em -24 LUFS -> mesmo lugar em relacao a musica
+    expect(20 * Math.log10(computeRainGain('storm', 0.5, -16))).toBeCloseTo(-6, 6);
+    expect(20 * Math.log10(computeRainGain('rain', 1, -16))).toBeCloseTo(-10 + 6.02, 2);
+    expect(computeRainGain('rain', 0, -16)).toBe(0);
+  });
+
+  it('volume da musica fora da faixa e limitado (chuva nunca explode nem some)', () => {
+    expect(computeRainGain('rain', 0.5, 5)).toBe(computeRainGain('rain', 0.5, -6));
+    expect(computeRainGain('rain', 0.5, -90)).toBe(computeRainGain('rain', 0.5, -40));
+    expect(computeRainGain('rain', 0.5, Number.NaN)).toBe(computeRainGain('rain', 0.5, -16));
+    // pior caso (nivel 1, musica no maximo): ganho com teto, o pico do loop (0,7) nao estoura
+    expect(computeRainGain('storm', 1, -6)).toBe(1);
+  });
+
+  it('media do volume: primeira medida vale direto, desce rapido e sobe devagar', () => {
+    expect(smoothMusicLoudness(null, -30, 0.2)).toBe(-30);
+    const up = smoothMusicLoudness(-30, -16, 0.2) - -30;
+    const down = -16 - smoothMusicLoudness(-16, -30, 0.2);
+    expect(up).toBeGreaterThan(0);
+    expect(down).toBeGreaterThan(up * 2.5);
+  });
+
+  it('mede o volume percebido (LUFS) de um tom de 1 kHz', () => {
+    const sampleRate = 48000;
+    const tone = new Float32Array(sampleRate);
+    for (let i = 0; i < tone.length; i++) tone[i] = 0.5 * Math.sin((2 * Math.PI * 997 * i) / sampleRate);
+    // 2 canais de seno com pico 0,5 -> cerca de -6 LUFS
+    expect(measureLoudnessLufs([tone, tone], sampleRate)).toBeCloseTo(-6, 0);
+    expect(measureLoudnessLufs([new Float32Array(100)], sampleRate)).toBe(-40);
+  });
+
+  it('baixa o arquivo uma vez so e tenta de novo se falhar', async () => {
+    const decoded = { duration: 1 } as AudioBuffer;
+    const context = { decodeAudioData: vi.fn(async () => decoded) } as unknown as BaseAudioContext;
+    let ok = false;
+    const fetchMock = vi.fn(async () => ({ ok, status: ok ? 200 : 404, arrayBuffer: async () => new ArrayBuffer(4) }));
+    vi.stubGlobal('fetch', fetchMock);
+    setRainTextureUrlResolver((path) => `ext://${path}`);
+
+    expect(await loadRainTexture(context, 'storm')).toBeNull();
+    ok = true;
+    const [a, b] = await Promise.all([loadRainTexture(context, 'storm'), loadRainTexture(context, 'storm')]);
+    expect(a).toBe(decoded);
+    expect(b).toBe(decoded);
+    expect(getLoadedRainTexture('storm')).toBe(decoded);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith('ext://textures/rain-storm.ogg');
+  });
+
+  it('sem endereco da extensao (ex.: APK), a chuva so fica em silencio', async () => {
+    setRainTextureUrlResolver(() => null);
+    const context = { decodeAudioData: vi.fn() } as unknown as BaseAudioContext;
+    expect(await loadRainTexture(context, 'rain')).toBeNull();
+  });
+
+  it('os loops CC0 existem, sao compactos e tem credito registrado', async () => {
+    const { existsSync, statSync, readFileSync } = await vi.importActual<FsLike>('node:fs');
+    for (const { path } of Object.values(RAIN_TEXTURES)) {
+      const file = publicFile(path);
+      expect(existsSync(file)).toBe(true);
+      expect(statSync(file).size).toBeLessThan(400 * 1024);
+    }
+    const credits = readFileSync(publicFile('textures/CREDITOS.md'), 'utf8');
+    for (const name of ['rain-calm.ogg', 'rain-storm.ogg', 'Ylmir', 'kindland', 'CC0']) {
+      expect(credits).toContain(name);
+    }
+  });
+});

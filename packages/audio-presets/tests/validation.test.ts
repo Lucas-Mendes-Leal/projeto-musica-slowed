@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import schema from '../schema/audio-settings.schema.json';
 import {
   APP_IDENTIFIER,
+  AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
   CUSTOM_PRESET_FAMILIES,
   PRESET_IDS,
@@ -169,6 +170,11 @@ describe('serializePresetJson e parsePresetJson', () => {
     expect(props.saturation.maximum).toBe(AUDIO_LIMITS.saturation.max);
     expect(props.pan8dRateHz.minimum).toBe(AUDIO_LIMITS.pan8dRateHz.min);
     expect(props.pan8dRateHz.maximum).toBe(AUDIO_LIMITS.pan8dRateHz.max);
+    for (const field of ['wowFlutter', 'tapeHiss', 'rainLevel', 'stormLevel'] as const) {
+      expect(props[field].minimum).toBe(AUDIO_LIMITS[field].min);
+      expect(props[field].maximum).toBe(AUDIO_LIMITS[field].max);
+    }
+    expect(defs.AmbiencePresetId.enum).toEqual([...AMBIENCE_PRESET_IDS]);
     expect(defs.CustomPresetFamily.enum).toEqual([...CUSTOM_PRESET_FAMILIES]);
   });
 

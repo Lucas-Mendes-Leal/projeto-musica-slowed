@@ -1,6 +1,7 @@
 import {
   AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
+  TEXTURE_FIELDS,
   OFFICIAL_PRESET_IDS,
   SPEED_PRESET_IDS,
   PRESET_IDS,
@@ -495,6 +496,85 @@ export const OFFICIAL_PRESETS: readonly AudioPresetDefinition[] = [
     },
     autoBpm: null,
   },
+  {
+    id: 'cassette',
+    label: 'Fita Cassete',
+    shortLabel: 'Fita Cassete',
+    description: 'Fita K7 antiga: som que oscila de leve, chiado de fita e agudos gastos.',
+    family: 'atmospheric',
+    settings: {
+      presetId: 'cassette',
+      enabled: true,
+      speed: 1.0,
+      preservePitch: true,
+      pitchSemitones: 0,
+      reverbRoom: 'room',
+      reverbWet: 0.06,
+      bassBoostDb: 1.5,
+      midGainDb: 0.5,
+      trebleGainDb: -3,
+      highPassHz: 45,
+      lowPassHz: 9500,
+      saturation: 0.18,
+      pan8dEnabled: false,
+      pan8dRateHz: 0.14,
+      wowFlutter: 0.5,
+      tapeHiss: 0.45,
+    },
+    autoBpm: null,
+  },
+  {
+    id: 'rain',
+    label: 'Chuva',
+    shortLabel: 'Chuva',
+    description: 'Chuva calma de verdade ao fundo (gravação CC0), acompanhando o volume da música.',
+    family: 'atmospheric',
+    settings: {
+      presetId: 'rain',
+      enabled: true,
+      speed: 1.0,
+      preservePitch: true,
+      pitchSemitones: 0,
+      reverbRoom: 'room',
+      reverbWet: 0.18,
+      bassBoostDb: 0.5,
+      midGainDb: 0,
+      trebleGainDb: -2,
+      highPassHz: 30,
+      lowPassHz: 10000,
+      saturation: 0,
+      pan8dEnabled: false,
+      pan8dRateHz: 0.14,
+      rainLevel: 0.5,
+    },
+    autoBpm: null,
+  },
+  {
+    id: 'storm',
+    label: 'Tempestade',
+    shortLabel: 'Tempestade',
+    description: 'Chuva forte com trovões ao fundo (gravação CC0), acompanhando o volume da música.',
+    family: 'atmospheric',
+    settings: {
+      presetId: 'storm',
+      enabled: true,
+      speed: 1.0,
+      preservePitch: true,
+      pitchSemitones: 0,
+      reverbRoom: 'room',
+      reverbWet: 0.12,
+      bassBoostDb: 1,
+      midGainDb: 0,
+      trebleGainDb: -1.5,
+      highPassHz: 25,
+      lowPassHz: 12000,
+      saturation: 0,
+      pan8dEnabled: false,
+      pan8dRateHz: 0.14,
+      stormLevel: 0.5,
+    },
+    autoBpm: null,
+  },
 ];
 
 const CUSTOM_PRESET_TEMPLATE: AudioPresetDefinition = {
@@ -638,6 +718,8 @@ export function mixAmbienceIntoSettings(
     pan8dEnabled: ambience.pan8dEnabled,
     pan8dRateHz: ambience.pan8dRateHz,
     ambienceId,
+    // Etapa 6.4: fita e chuva vêm do ambiente (presets de velocidade não têm textura)
+    ...pickTextureFields(ambience),
   };
 }
 
@@ -655,3 +737,13 @@ export function combinedPresetLabel(
   return `${getPresetById(speedId).shortLabel} + ${getPresetById(ambienceId).shortLabel}`;
 }
 
+function pickTextureFields(settings: AudioSettings): Partial<AudioSettings> {
+  const out: Partial<AudioSettings> = {};
+  for (const field of TEXTURE_FIELDS) {
+    const value = settings[field] ?? 0;
+    if (value > 0) {
+      out[field] = value;
+    }
+  }
+  return out;
+}

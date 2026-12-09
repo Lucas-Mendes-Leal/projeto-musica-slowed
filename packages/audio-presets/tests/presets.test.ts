@@ -12,11 +12,11 @@ import {
 } from '../src/index.js';
 
 describe('OFFICIAL_PRESETS', () => {
-  it('contem os 16 presets oficiais com IDs unicos e textos preenchidos', () => {
-    expect(OFFICIAL_PRESETS).toHaveLength(16);
+  it('contem os 19 presets oficiais com IDs unicos e textos preenchidos', () => {
+    expect(OFFICIAL_PRESETS).toHaveLength(19);
 
     const ids = OFFICIAL_PRESETS.map((preset) => preset.id);
-    expect(new Set(ids).size).toBe(16);
+    expect(new Set(ids).size).toBe(19);
     expect(ids).toEqual([...OFFICIAL_PRESET_IDS]);
 
     for (const preset of OFFICIAL_PRESETS) {

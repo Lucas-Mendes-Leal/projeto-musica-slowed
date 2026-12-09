@@ -9,6 +9,13 @@ import {
   computeLowPassQ,
   createSaturationCurve,
 } from '../../src/audio/audioGraph.js';
+import { TEXTURE_CONFIG, generateHissSamples } from '../../src/audio/textureNoise.js';
+import {
+  RAIN_LEVEL_CONFIG,
+  computeRainGain,
+  setRainTextureUrlResolver,
+} from '../../src/audio/rainTextures.js';
+import { combinePresets } from '@slowcore/audio-presets';
 
 interface MockParam {
   value: number;
@@ -35,6 +42,8 @@ interface MockNode {
   release?: MockParam;
   start?: ReturnType<typeof vi.fn>;
   stop?: ReturnType<typeof vi.fn>;
+  delayTime?: MockParam;
+  loop?: boolean;
 }
 
 function createParam(initial = 0): MockParam {
@@ -124,6 +133,21 @@ function createMockAudioContext() {
       });
       createdNodes.push(node);
       return node as unknown as DynamicsCompressorNode;
+    }),
+    createDelay: vi.fn(() => {
+      const node = createMockNode('delay', { delayTime: createParam(0) });
+      createdNodes.push(node);
+      return node as unknown as DelayNode;
+    }),
+    createBufferSource: vi.fn(() => {
+      const node = createMockNode('bufferSource', {
+        buffer: null,
+        loop: false,
+        start: vi.fn(),
+        stop: vi.fn(),
+      });
+      createdNodes.push(node);
+      return node as unknown as AudioBufferSourceNode;
     }),
     createBuffer: vi.fn((channels: number, length: number, sampleRate: number) => {
       createBufferCalls.push({ channels, length, sampleRate });
@@ -312,5 +336,199 @@ describe('AudioGraphController', () => {
     expect(lowPass.Q?.value).toBeGreaterThan(2.0);
 
     controller.dispose();
+  });
+});
+
+describe('texturas Fita Cassete, Chuva e Tempestade (Etapa 6.4)', () => {
+  const peakOf = (channels: readonly Float32Array[]) =>
+    Math.max(...channels.map((c) => c.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+
+  it('chiado gerado tem nivel maximo conhecido, e sempre o mesmo e nunca estoura', () => {
+    const hiss = generateHissSamples(44100);
+    expect(peakOf(hiss)).toBeLessThanOrEqual(0.43);
+    expect(0.43 * TEXTURE_CONFIG.tapeHissMaxGain).toBeLessThan(0.01);
+    expect(generateHissSamples(1000)[0]).toEqual(generateHissSamples(1000)[0]);
+    for (const data of hiss) {
+      expect(data.every((v) => Number.isFinite(v))).toBe(true);
+    }
+  });
+
+  it('parametros: textura so com efeito ligado', () => {
+    const cassette = computeGraphParameters(getPresetById('cassette').settings);
+    expect(cassette.wowFlutter).toBe(0.5);
+    expect(cassette.tapeHissGain).toBeCloseTo(0.45 * TEXTURE_CONFIG.tapeHissMaxGain, 6);
+    expect(cassette.rainLevel).toBe(0);
+
+    expect(computeGraphParameters(getPresetById('rain').settings).rainLevel).toBe(0.5);
+    expect(computeGraphParameters(getPresetById('storm').settings).stormLevel).toBe(0.5);
+    const rainOff = computeGraphParameters({ ...getPresetById('rain').settings, enabled: false });
+    expect(rainOff.rainLevel).toBe(0);
+    expect(computeGraphParameters(getPresetById('nightcore').settings).wowFlutter).toBe(0);
+  });
+
+  it('fita cria atraso e chiado so quando preciso, silencia na pausa e limpa no dispose', () => {
+    const mock = createMockAudioContext();
+    const controller = new AudioGraphController(
+      mock.context,
+      mock.sourceNode as unknown as AudioNode,
+      mock.destination as unknown as AudioNode,
+      getPresetById('nightcore').settings,
+    );
+    expect(mock.rawContext.createDelay).not.toHaveBeenCalled();
+    expect(mock.rawContext.createBufferSource).not.toHaveBeenCalled();
+
+    controller.applySettings(combinePresets('slowed-reverb', 'cassette'));
+    expect(mock.rawContext.createDelay).toHaveBeenCalledTimes(1);
+    const sources = mock.createdNodes.filter((n) => n.kind === 'bufferSource');
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.loop).toBe(true);
+
+    const limiter = mock.createdNodes.find((n) => n.kind === 'compressor')!;
+    const hissGain = mock.createdNodes.find(
+      (n) => n.kind === 'gain' && n.connections.includes(limiter),
+    )!;
+    const hissLevel = 0.45 * TEXTURE_CONFIG.tapeHissMaxGain;
+    expect(hissGain.gain!.value).toBeCloseTo(hissLevel, 6);
+
+    controller.setSourcePlaying(false);
+    expect(hissGain.gain!.value).toBe(0);
+    controller.setSourcePlaying(true);
+    expect(hissGain.gain!.value).toBeCloseTo(hissLevel, 6);
+
+    controller.applySettings({ ...getPresetById('cassette').settings, enabled: false });
+    expect(hissGain.gain!.value).toBe(0);
+    expect(mock.rawContext.createDelay).toHaveBeenCalledTimes(1);
+
+    controller.dispose();
+    expect(sources[0]!.stop!.mock.calls.length).toBe(1);
+  });
+
+  it('chuva gravada: carrega o loop, toca no volume certo, silencia na pausa e limpa', async () => {
+    const decoded = { duration: 43, length: 43, numberOfChannels: 2 } as unknown as AudioBuffer;
+    const fetchMock = vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
+    vi.stubGlobal('fetch', fetchMock);
+    setRainTextureUrlResolver((path) => `ext://${path}`);
+    try {
+      const mock = createMockAudioContext();
+      Object.assign(mock.rawContext, { decodeAudioData: vi.fn(async () => decoded) });
+      const controller = new AudioGraphController(
+        mock.context,
+        mock.sourceNode as unknown as AudioNode,
+        mock.destination as unknown as AudioNode,
+        combinePresets('slowed-reverb', 'rain'),
+      );
+      // chuva nao usa a fita
+      expect(mock.rawContext.createDelay).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(mock.rawContext.createBufferSource).toHaveBeenCalledTimes(1));
+      expect(fetchMock).toHaveBeenCalledWith('ext://textures/rain-calm.ogg');
+
+      const source = mock.createdNodes.find((n) => n.kind === 'bufferSource')!;
+      expect(source.buffer).toBe(decoded);
+      expect(source.loop).toBe(true);
+      expect(source.start).toHaveBeenCalledTimes(1);
+
+      const limiter = mock.createdNodes.find((n) => n.kind === 'compressor')!;
+      const rainGain = mock.createdNodes.find(
+        (n) => n.kind === 'gain' && n.connections.includes(limiter),
+      )!;
+      expect(source.connections).toContain(rainGain);
+      expect(rainGain.gain!.value).toBeCloseTo(computeRainGain('rain', 0.5, -16), 6);
+
+      // a exportacao informa o volume da musica: musica mais alta, chuva mais alta junto
+      controller.setMusicLoudness(-10);
+      expect(rainGain.gain!.value).toBeCloseTo(computeRainGain('rain', 0.5, -10), 6);
+
+      controller.setSourcePlaying(false);
+      expect(rainGain.gain!.value).toBe(0);
+      controller.setSourcePlaying(true);
+
+      // trocar para um preset sem chuva zera a camada (nao fica grudada)
+      controller.applySettings(getPresetById('nightcore').settings);
+      expect(rainGain.gain!.value).toBe(0);
+
+      controller.dispose();
+      expect(source.stop).toHaveBeenCalledTimes(1);
+    } finally {
+      setRainTextureUrlResolver(null);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('ao vivo, mede a musica e a chuva acompanha o volume dela', async () => {
+    vi.useFakeTimers();
+    setRainTextureUrlResolver(() => null);
+    try {
+      const mock = createMockAudioContext();
+      let level = 0.1;
+      Object.assign(mock.rawContext, {
+        createAnalyser: vi.fn(() => {
+          const node = createMockNode('analyser', {
+            fftSize: 2048,
+            getFloatTimeDomainData: (out: Float32Array) => out.fill(level),
+          });
+          mock.createdNodes.push(node);
+          return node as unknown as AnalyserNode;
+        }),
+      });
+      const controller = new AudioGraphController(
+        mock.context,
+        mock.sourceNode as unknown as AudioNode,
+        mock.destination as unknown as AudioNode,
+        getPresetById('storm').settings,
+      );
+      const limiter = mock.createdNodes.find((n) => n.kind === 'compressor')!;
+      const stormGain = mock.createdNodes.find(
+        (n) => n.kind === 'gain' && n.connections.includes(limiter),
+      )!;
+      const lufsOf = (amp: number) => -0.691 + 10 * Math.log10(2 * amp * amp);
+      const gainDbAt = (lufs: number) => 20 * Math.log10(computeRainGain('storm', 0.5, lufs));
+      const currentDb = () => 20 * Math.log10(stormGain.gain!.value);
+
+      // antes da primeira medida a chuva espera em silencio (nada de chutar o volume)
+      expect(stormGain.gain!.value).toBe(0);
+      // musica calma: a primeira medida ja vale, sem partir de um volume alto
+      level = 0.02;
+      vi.advanceTimersByTime(RAIN_LEVEL_CONFIG.meterIntervalMs);
+      expect(currentDb()).toBeCloseTo(gainDbAt(lufsOf(0.02)), 3);
+
+      // a musica estoura (+14 dB): a chuva sobe com calma, sem pular na hora
+      level = 0.1;
+      vi.advanceTimersByTime(1000);
+      const afterOneSecond = currentDb() - gainDbAt(lufsOf(0.02));
+      expect(afterOneSecond).toBeGreaterThan(3);
+      expect(afterOneSecond).toBeLessThan(9);
+      vi.advanceTimersByTime(15_000);
+      expect(currentDb()).toBeCloseTo(gainDbAt(lufsOf(0.1)), 1);
+
+      // a musica acalma de novo (-14 dB): em 4 s a chuva ja desceu junto
+      level = 0.02;
+      vi.advanceTimersByTime(4000);
+      expect(Math.abs(currentDb() - gainDbAt(lufsOf(0.02)))).toBeLessThan(0.1);
+
+      // usuario baixa o volume do player pela metade: a chuva cai na hora (-6 dB)...
+      const beforeVolume = stormGain.gain!.value;
+      controller.setSourceVolume(0.5);
+      expect(stormGain.gain!.value).toBeCloseTo(beforeVolume * 0.5, 6);
+      // ...e o medidor nao confunde isso com a musica acalmando
+      level = 0.01;
+      vi.advanceTimersByTime(5000);
+      expect(Math.abs(20 * Math.log10(stormGain.gain!.value / (beforeVolume * 0.5)))).toBeLessThan(0.2);
+      controller.setSourceVolume(0);
+      expect(stormGain.gain!.value).toBe(0);
+      controller.setSourceVolume(1);
+      level = 0.02;
+
+      // silencio (pausa ou fim) nao derruba a medida
+      const before = stormGain.gain!.value;
+      level = 0;
+      vi.advanceTimersByTime(10_000);
+      expect(stormGain.gain!.value).toBeCloseTo(before, 6);
+
+      controller.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      setRainTextureUrlResolver(null);
+      vi.useRealTimers();
+    }
   });
 });

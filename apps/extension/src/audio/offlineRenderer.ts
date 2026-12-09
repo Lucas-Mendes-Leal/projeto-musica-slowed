@@ -5,6 +5,7 @@ import {
   type AudioGraphParameters,
 } from './audioGraph.js';
 import { getReverbTailSeconds } from './impulseResponse.js';
+import { loadRainTexture, measureLoudnessLufs } from './rainTextures.js';
 import {
   TARGET_PEAK_LINEAR,
   encodeWavFromAudioBuffer,
@@ -94,6 +95,11 @@ export async function renderAudioOffline(
     ? options.createOfflineContext(outputChannels, frameCount, inputBuffer.sampleRate)
     : new OfflineAudioContext(outputChannels, frameCount, inputBuffer.sampleRate);
 
+  // Etapa 6.4: a chuva gravada precisa estar carregada antes de renderizar (sem rede no meio).
+  const wantsRain = params.rainLevel > 0 || params.stormLevel > 0;
+  if (params.rainLevel > 0) await loadRainTexture(offlineCtx, 'rain');
+  if (params.stormLevel > 0) await loadRainTexture(offlineCtx, 'storm');
+
   const source = offlineCtx.createBufferSource();
   source.buffer = inputBuffer;
   source.playbackRate.value = params.playbackRate;
@@ -105,6 +111,12 @@ export async function renderAudioOffline(
     offlineCtx.destination,
     params.settings,
   );
+  if (wantsRain) {
+    // Sem tocar ao vivo, a chuva segue o volume médio da música inteira.
+    controller.setMusicLoudness(
+      measureLoudnessLufs(extractChannelsFromBuffer(inputBuffer), inputBuffer.sampleRate),
+    );
+  }
 
   source.start(0);
   let renderedBuffer: AudioBuffer;

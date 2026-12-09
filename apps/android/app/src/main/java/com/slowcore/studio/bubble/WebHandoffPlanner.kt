@@ -50,7 +50,7 @@ object WebHandoffPlanner {
     private val ALLOWED_PRESETS: Set<String> = setOf(
         "slowed-reverb", "super-slowed", "ultra-slowed", "daycore", "nightcore", "sped-up",
         "lofi", "muffled", "underwater", "vintage-radio", "bass-boost", "8d-audio",
-        "empty-mall", "concert-hall", "phonk-drive",
+        "empty-mall", "concert-hall", "phonk-drive", "cassette", "rain", "storm",
     )
 
     private const val MAX_QUERY_LENGTH = 120

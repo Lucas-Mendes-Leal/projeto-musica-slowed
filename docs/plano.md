@@ -183,7 +183,7 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 | **Show ao Vivo** (`concert-hall`) | *Concert hall* das extensões de efeito | Eco de salão grande, leve corte de graves embaixo | 6.0 (só catálogo) |
 | **Phonk** (`phonk-drive`) | O som do *phonk*/*drift phonk*: grave pesado e saturado | Graves fortes + saturação alta (curva `tanh` que já existe) + agudos levemente cortados, sempre com o *limiter*. Não cria cowbell nem 808: isso seria troca de estilo por IA (V4, ACE-Step) | 6.0 (só catálogo) |
 | **Fita Cassete** (`cassette`) | Apps de lo-fi (fita, VHS) | Efeito novo: oscilação lenta do tom (*wow/flutter*) + chiado de fita gerado por código + saturação leve | 6.4 (efeito novo) |
-| **Chuva lá fora** (`rain`) | Camadas de chuva dos apps de slowed | Efeito novo: chuva sintetizada por código (ruído filtrado + gotas), volume baixo sob a música; nada de gravação de terceiros | 6.4 (efeito novo) |
+| **Chuva** (`rain`) e **Tempestade** (`storm`) | Versões *slowed + rain* do YouTube | Efeito novo: gravação real de chuva em domínio público (CC0), filtrada e em loop, com volume que acompanha a música (~14 LU abaixo). A chuva gerada por código foi descartada no teste de ouvido (soava como chiado) | 6.4 (efeito novo) |
 
 Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase igual ao Rádio Antigo) e *earrape* (volume estourado, contra a proteção auditiva).
 
@@ -226,11 +226,11 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - Teste da renderização offline para medir pico ≤ -1 dBFS nas piores combinações (*Ultra Slowed + Graves*, *Nightcore + Rádio*).
   - **Feito:** fileira e selo da mistura na gaveta (`buildMixRow` + callback opcional `onSelectAmbience`, ligado em `content/index.ts` e `android/injectEntry.ts`); regras de seleção compartilhadas em `shared/presetSelection.ts` (popup, gaveta e Arquivo Local); no Arquivo Local a mistura vale também no modo Automático (`mixAmbienceIntoSettings` no pacote, que mantém a velocidade ajustada pelo BPM). Nome do WAV no formato seguro `musica-nightcore+underwater.wav` (ids, sem acentos nem espaços). Pico medido nas 54 misturas com o motor Python, sinal de teste com grave forte: todas abaixo de -1 dBFS; a maior foi *Ultra Slowed + Áudio 8D* com -1,55 dBFS. Testado pelo usuário no navegador: funciona.
   - **Correção junto:** o aviso "AudioContext was not allowed to start" na página de erros da extensão (autoplay sem clique) deixou de aparecer: no navegador o áudio só tenta religar sozinho depois de um clique na página; o APK continua religando sozinho (WebView libera áudio sem toque).
-- [ ] **Etapa 6.4 — Efeitos novos Fita Cassete e Chuva (extensão + Arquivo Local):**
-  - Campos novos no pacote (`wowFlutter`, `tapeHiss`, `rainLevel`, com limites e padrão 0) e os presets `cassette` e `rain` (16 → 18).
-  - Nós novos no `audioGraph.ts` (atraso modulado para o *wow/flutter*, ruído gerado por código para chiado e chuva) e no renderizador offline.
-  - Testes do ruído (nível máximo, sem estouro) e teste de ouvido.
-  - Limite conhecido: a Bolha do APK (efeitos do Android) não consegue fazer *wow/flutter* nem chuva; nela esses dois não aparecem.
+- [x] **Etapa 6.4 — Efeitos novos Fita Cassete, Chuva e Tempestade (extensão + Arquivo Local):**
+  - Campos novos no pacote (`wowFlutter`, `tapeHiss`, `rainLevel`, `stormLevel`, com limites e padrão 0) e os presets `cassette`, `rain` e `storm` (16 → 19). Trocar de preset limpa a textura do anterior (a chuva não "gruda").
+  - Fita: atraso modulado (*wow* ~1,6 % + *flutter*) e chiado gerado por código bem baixo, que some na pausa.
+  - Chuva/Tempestade: análise das versões *rain* de referência (separação de voz com Demucs na GPU): a chuva fica 19–37 LU abaixo da música, com graves cortados e agudos suaves. Prévias A/B aprovadas de ouvido: **14 LU abaixo da música, sem abaixar nos picos**. Loops CC0 (Ylmir e kindland, créditos em `apps/extension/public/textures/CREDITOS.md`) gerados por `apps/extension/scripts/build_rain_textures.py` (corte < 250 Hz e > 10 kHz, emenda de 2 s, Opus 64 kbps, ~550 KB juntos). Ao vivo um medidor acompanha o volume da música: a primeira medida já vale, a chuva desce rápido quando a música acalma (~0,8 s) e sobe com calma quando ela cresce (~2,5 s), e segue na hora o volume/mudo do player (correção do teste de ouvido: a média lenta de 4 s deixava a chuva alta por ~18 s depois de um refrão). No WAV exportado vale o volume médio da faixa. Testado pelo usuário na extensão: ficou bom.
+  - Limites conhecidos: no APK (Arquivo Local e Bolha) a chuva ainda não toca, fica para a 6.5; no Modo Compatibilidade (*tabCapture*) o chiado/chuva continua com o vídeo pausado; o motor Python ganha as texturas na 6.6.
 - [ ] **Etapa 6.5 — APK:**
   - `npm run build:android-assets` levando o catálogo novo.
   - Chips da Bolha (*Slowed/Nightcore → abre no SlowCore*) levando o ambiente já escolhido na Bolha (`handoffPreset.ts`).

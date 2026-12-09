@@ -83,6 +83,12 @@ function formatPresetSummary(preset: AudioPresetDefinition): string {
       return 'Salão · Arena';
     case 'phonk-drive':
       return '+6.5 dB · Saturado';
+    case 'cassette':
+      return 'Fita K7 · Chiado';
+    case 'rain':
+      return 'Chuva · Quarto';
+    case 'storm':
+      return 'Tempestade · Trovões';
     default:
       return `${preset.settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[preset.settings.reverbRoom]}`;
   }

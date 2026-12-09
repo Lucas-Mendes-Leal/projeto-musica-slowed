@@ -31,7 +31,7 @@ class AudioEffectPresetMapperTest {
                 "normal", "slowed-reverb", "super-slowed", "ultra-slowed", "daycore",
                 "nightcore", "sped-up", "lofi", "muffled", "underwater",
                 "vintage-radio", "bass-boost", "8d-audio",
-                "empty-mall", "concert-hall", "phonk-drive",
+                "empty-mall", "concert-hall", "phonk-drive", "cassette", "rain", "storm",
             ),
             catalog.map { it.id },
         )

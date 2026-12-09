@@ -8,6 +8,7 @@ import {
 } from './presets.js';
 import {
   AUDIO_LIMITS,
+  TEXTURE_FIELDS,
   type AudioSettings,
   type AutoBpmRecommendation,
   type PresetId,
@@ -77,7 +78,20 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
       typeof input.pan8dEnabled === 'boolean' ? input.pan8dEnabled : base.pan8dEnabled,
     pan8dRateHz: clampNumeric(input.pan8dRateHz, AUDIO_LIMITS.pan8dRateHz, 2),
     ...(ambienceId !== null ? { ambienceId } : {}),
+    ...clampTextureFields(input),
   };
+}
+
+/** Etapa 6.4: campos de textura só aparecem quando valem mais que 0. */
+function clampTextureFields(input: Partial<AudioSettings>): Partial<AudioSettings> {
+  const out: Partial<AudioSettings> = {};
+  for (const field of TEXTURE_FIELDS) {
+    const value = clampNumeric(input[field], AUDIO_LIMITS[field], 2);
+    if (value > 0) {
+      out[field] = value;
+    }
+  }
+  return out;
 }
 
 function normalizeDetectedBpm(detectedBpm: number | null): number | null {
@@ -113,6 +127,12 @@ function describeStaticPreset(presetId: PresetId): string {
       return 'Show ao Vivo mantém a velocidade original com eco de Salão grande, como numa arena.';
     case 'phonk-drive':
       return 'Phonk mantém a velocidade original com graves fortes (+6.5 dB) e saturação pesada, com limiter anti-estouro.';
+    case 'cassette':
+      return 'Fita Cassete mantém a velocidade original e imita uma fita K7: oscilação leve, chiado de fita e agudos gastos.';
+    case 'rain':
+      return 'Chuva mantém a velocidade original e junta uma chuva calma de verdade ao fundo, com eco leve de quarto.';
+    case 'storm':
+      return 'Tempestade mantém a velocidade original e junta chuva forte com trovões ao fundo.';
     default:
       return 'Modo personalizado usa os ajustes manuais escolhidos por você.';
   }

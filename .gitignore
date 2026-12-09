@@ -6,6 +6,8 @@
 *.m4a
 *.aac
 *.opus
+# Exceção: texturas de chuva CC0 da extensão (créditos em apps/extension/public/textures/CREDITOS.md)
+!apps/extension/public/textures/*.ogg
 *.mp4
 *.mkv
 *.mov

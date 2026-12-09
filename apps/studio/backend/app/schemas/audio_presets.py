@@ -37,6 +37,9 @@ OFFICIAL_PRESET_IDS = (
     "empty-mall",
     "concert-hall",
     "phonk-drive",
+    "cassette",
+    "rain",
+    "storm",
 )
 
 PRESET_IDS = (*OFFICIAL_PRESET_IDS, "custom")
@@ -50,6 +53,9 @@ AMBIENCE_PRESET_IDS = (
     "empty-mall",
     "concert-hall",
     "phonk-drive",
+    "cassette",
+    "rain",
+    "storm",
 )
 REVERB_ROOM_TYPES = ("none", "room", "hall", "cathedral", "dream")
 PRESET_FAMILIES = ("neutral", "slowed", "nightcore", "atmospheric")
@@ -72,6 +78,9 @@ OfficialPresetId = Literal[
     "empty-mall",
     "concert-hall",
     "phonk-drive",
+    "cassette",
+    "rain",
+    "storm",
 ]
 
 PresetId = Literal[
@@ -91,6 +100,9 @@ PresetId = Literal[
     "empty-mall",
     "concert-hall",
     "phonk-drive",
+    "cassette",
+    "rain",
+    "storm",
     "custom",
 ]
 
@@ -104,6 +116,9 @@ AmbiencePresetId = Literal[
     "empty-mall",
     "concert-hall",
     "phonk-drive",
+    "cassette",
+    "rain",
+    "storm",
 ]
 
 ReverbRoomType = Literal["none", "room", "hall", "cathedral", "dream"]
@@ -121,6 +136,10 @@ AUDIO_LIMITS: dict[str, dict[str, float]] = {
     "lowPassHz": {"min": 400.0, "max": 20000.0, "default": 20000.0},
     "saturation": {"min": 0.0, "max": 1.0, "default": 0.0},
     "pan8dRateHz": {"min": 0.05, "max": 0.4, "default": 0.14},
+    "wowFlutter": {"min": 0.0, "max": 1.0, "default": 0.0},
+    "tapeHiss": {"min": 0.0, "max": 1.0, "default": 0.0},
+    "rainLevel": {"min": 0.0, "max": 1.0, "default": 0.0},
+    "stormLevel": {"min": 0.0, "max": 1.0, "default": 0.0},
     "bpm": {"min": 40.0, "max": 240.0},
 }
 
@@ -194,6 +213,20 @@ class AudioSettings(BaseModel):
     # Sem mistura o campo some do JSON, igual ao TypeScript (paridade com dados antigos).
     ambience_id: AmbiencePresetId | None = Field(
         default=None, alias="ambienceId", exclude_if=lambda value: value is None
+    )
+    # Etapa 6.4: texturas opcionais (fita cassete, chuva e tempestade). Valendo 0 somem do
+    # JSON, igual ao TypeScript. O som delas no motor Python chega na Etapa 6.6.
+    wow_flutter: StrictJsonNumber = Field(
+        default=0.0, alias="wowFlutter", ge=0, le=1, exclude_if=lambda value: value == 0
+    )
+    tape_hiss: StrictJsonNumber = Field(
+        default=0.0, alias="tapeHiss", ge=0, le=1, exclude_if=lambda value: value == 0
+    )
+    rain_level: StrictJsonNumber = Field(
+        default=0.0, alias="rainLevel", ge=0, le=1, exclude_if=lambda value: value == 0
+    )
+    storm_level: StrictJsonNumber = Field(
+        default=0.0, alias="stormLevel", ge=0, le=1, exclude_if=lambda value: value == 0
     )
 
 

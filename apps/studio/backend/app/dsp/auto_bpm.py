@@ -89,6 +89,11 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
         saturation=_clamp_numeric(data.get("saturation"), "saturation", 2),
         pan8dEnabled=pan8d_enabled,
         pan8dRateHz=_clamp_numeric(data.get("pan8dRateHz"), "pan8dRateHz", 2),
+        # Etapa 6.4: texturas opcionais (0 = ausente, igual ao TypeScript)
+        wowFlutter=_clamp_numeric(data.get("wowFlutter"), "wowFlutter", 2),
+        tapeHiss=_clamp_numeric(data.get("tapeHiss"), "tapeHiss", 2),
+        rainLevel=_clamp_numeric(data.get("rainLevel"), "rainLevel", 2),
+        stormLevel=_clamp_numeric(data.get("stormLevel"), "stormLevel", 2),
     )
 
 
@@ -137,6 +142,17 @@ def _describe_static_preset(preset_id: PresetId) -> str:
         "phonk-drive": (
             "Phonk mantém a velocidade original com graves fortes (+6.5 dB) e saturação pesada, "
             "com limiter anti-estouro."
+        ),
+        "cassette": (
+            "Fita Cassete mantém a velocidade original e imita uma fita K7: oscilação leve, "
+            "chiado de fita e agudos gastos."
+        ),
+        "rain": (
+            "Chuva mantém a velocidade original e junta uma chuva calma de verdade ao fundo, "
+            "com eco leve de quarto."
+        ),
+        "storm": (
+            "Tempestade mantém a velocidade original e junta chuva forte com trovões ao fundo."
         ),
     }
     return descriptions.get(

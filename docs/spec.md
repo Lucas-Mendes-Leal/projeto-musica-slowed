@@ -76,7 +76,7 @@ O **Modo Automático** resolve isso em três passos:
 
 ### V1 — Extensão Chrome / Edge (MV3) + Aba Arquivo Local
 - **Player ao vivo (YouTube e YouTube Music):**
-  - 16 presets 1-clique com filtros por categoria (`Normal`, `Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio`).
+  - 19 presets 1-clique com filtros por categoria (`Normal`, `Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio`).
   - Modo Manual completo (velocidade `0.50x` a `1.50x`, tom acoplado ou independente, escolha de sala de reverb, intensidade *wet*, EQ 3 bandas, filtro anti-chiado / abafamento de `400 Hz` a `20 kHz`, corte de graves `20–1200 Hz`, calor analógico / vinil e rotação 8D).
   - Botão **Lembrar nesta música** (salva configuração por vídeo/faixa no `chrome.storage.local`) e lista de presets customizados.
   - Atalhos de teclado (ligar/desligar efeito e alternar último preset).
@@ -91,7 +91,7 @@ O **Modo Automático** resolve isso em três passos:
 ### V2 — SlowCore Studio Mobile (Android)
 - **YouTube Mobile (`m.youtube.com`) e YouTube Music no navegador Android:**
   - Suporte completo à interface móvel do YouTube em navegadores compatíveis com extensões (**Edge Canary / Quetta** via `.crx` e **Firefox Android / Nightly** via `.xpi`).
-  - **Botão flutuante lateral + gaveta *touch* em *Shadow DOM*:** aparece discretamente na borda lateral da tela sobre o player móvel para alternar os **16 presets**, filtros por categoria e ajuste fino com 1 toque sem atrapalhar o vídeo.
+  - **Botão flutuante lateral + gaveta *touch* em *Shadow DOM*:** aparece discretamente na borda lateral da tela sobre o player móvel para alternar os **19 presets**, filtros por categoria e ajuste fino com 1 toque sem atrapalhar o vídeo.
 - **PWA Offline (Arquivo Local no Celular):**
   - Aba Arquivo Local instalável na tela inicial do Android para músicas armazenadas no celular (`.mp3`, `.wav`, `.flac`), com Auto-BPM, comparação A/B, exportação `.wav` e controles na barra de notificação (*Media Session API*).
   - Importação/exportação de `slowcore-presets.json` entre PC e celular.

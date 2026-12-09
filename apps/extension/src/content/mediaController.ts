@@ -80,6 +80,20 @@ export class MediaController {
     this.resumeCurrentEntryIfNeeded();
   };
 
+  /** Etapa 6.4: pausado ou no fim, o chiado de fita e a chuva param junto com a música. */
+  private readonly onPauseListener = () => {
+    if (this.disposed || !this.currentVideo) return;
+    this.mediaRegistry.get(this.currentVideo)?.graphController.setSourcePlaying(false);
+  };
+
+  /** Etapa 6.4: a chuva acompanha na hora o volume (e o mudo) do player. */
+  private readonly onVolumeChangeListener = () => {
+    if (this.disposed || !this.currentVideo) return;
+    this.mediaRegistry
+      .get(this.currentVideo)
+      ?.graphController.setSourceVolume(readElementVolume(this.currentVideo));
+  };
+
   private readonly onLoadedMetadataListener = () => {
     if (this.disposed) return;
     const params = this.getEffectiveParameters();
@@ -220,15 +234,21 @@ export class MediaController {
 
   private attachVideoListeners(video: HTMLMediaElement): void {
     video.addEventListener('play', this.onPlayListener);
+    video.addEventListener('pause', this.onPauseListener);
+    video.addEventListener('ended', this.onPauseListener);
     video.addEventListener('loadedmetadata', this.onLoadedMetadataListener);
     video.addEventListener('ratechange', this.onRateChangeListener);
+    video.addEventListener('volumechange', this.onVolumeChangeListener);
   }
 
   private detachVideoListeners(video: HTMLMediaElement | null): void {
     if (!video) return;
     video.removeEventListener('play', this.onPlayListener);
+    video.removeEventListener('pause', this.onPauseListener);
+    video.removeEventListener('ended', this.onPauseListener);
     video.removeEventListener('loadedmetadata', this.onLoadedMetadataListener);
     video.removeEventListener('ratechange', this.onRateChangeListener);
+    video.removeEventListener('volumechange', this.onVolumeChangeListener);
   }
 
   private syncCurrentVideo(): void {
@@ -263,6 +283,9 @@ export class MediaController {
     } else if (entry) {
       entry.graphController.applySettings(params.settings);
     }
+    // vídeo sem `paused` (mocks) conta como tocando
+    entry?.graphController.setSourcePlaying(this.currentVideo.paused !== true);
+    entry?.graphController.setSourceVolume(readElementVolume(this.currentVideo));
 
     if (
       entry &&
@@ -351,3 +374,8 @@ function pageHasUserActivation(video: HTMLMediaElement): boolean {
   return nav?.userActivation?.hasBeenActive ?? true;
 }
 
+/** Volume efetivo do elemento (mudo = 0); mocks sem `volume` contam como volume máximo. */
+function readElementVolume(media: HTMLMediaElement): number {
+  if (media.muted === true) return 0;
+  return typeof media.volume === 'number' && Number.isFinite(media.volume) ? media.volume : 1;
+}

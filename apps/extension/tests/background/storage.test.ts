@@ -236,6 +236,17 @@ describe('mistura velocidade + ambiente no armazenamento (Fase 6.2)', () => {
     expect(next.ambienceId).toBeUndefined();
   });
 
+  it('chuva e fita nao grudam no proximo preset (bug da Etapa 6.4)', () => {
+    const rain = getPresetById('rain').settings;
+    const next = mergeSettingsPatch(rain, getPresetById('nightcore').settings);
+    expect(next).toEqual(getPresetById('nightcore').settings);
+    expect(next).not.toHaveProperty('rainLevel');
+    const afterTape = mergeSettingsPatch(combinePresets('slowed-reverb', 'cassette'), getPresetById('lofi').settings);
+    expect(afterTape).toEqual(getPresetById('lofi').settings);
+    // ajuste parcial mantem a textura
+    expect(mergeSettingsPatch(rain, { enabled: false }).rainLevel).toBe(0.5);
+  });
+
   it('um ajuste parcial (ex.: desligar) mantem a mistura', () => {
     const off = mergeSettingsPatch(mixed, { enabled: false });
     expect(off.ambienceId).toBe('underwater');

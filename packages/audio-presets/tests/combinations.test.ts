@@ -176,3 +176,34 @@ describe('ambienceId na validacao', () => {
     expect(areAudioSettingsEqual(base, mixedFlag)).toBe(false);
   });
 });
+
+describe('texturas Fita Cassete e Chuva (Etapa 6.4)', () => {
+  it('campos de textura sao opcionais, limitados e somem quando valem 0', () => {
+    const base = getPresetById('cassette').settings;
+    expect(base.wowFlutter).toBe(0.5);
+    expect(base.tapeHiss).toBe(0.45);
+    expect(getPresetById('nightcore').settings).not.toHaveProperty('wowFlutter');
+
+    const clamped = clampAudioSettings({ ...base, wowFlutter: 7, tapeHiss: -1, rainLevel: 0 });
+    expect(clamped.wowFlutter).toBe(1);
+    expect(clamped).not.toHaveProperty('tapeHiss');
+    expect(clamped).not.toHaveProperty('rainLevel');
+  });
+
+  it('mistura leva a textura do ambiente', () => {
+    const mixed = combinePresets('slowed-reverb', 'cassette');
+    expect(mixed.speed).toBe(getPresetById('slowed-reverb').settings.speed);
+    expect(mixed.wowFlutter).toBe(0.5);
+    expect(mixed.tapeHiss).toBe(0.45);
+    expect(combinePresets('nightcore', 'rain').rainLevel).toBe(0.5);
+    expect(combinePresets('slowed-reverb', 'storm').stormLevel).toBe(0.5);
+    expect(combinePresets('nightcore', 'lofi')).not.toHaveProperty('rainLevel');
+    expect(combinedPresetLabel('slowed-reverb', 'rain')).toBe('Slowed + Reverb + Chuva');
+  });
+
+  it('comparacao de settings enxerga a textura', () => {
+    const rain = getPresetById('rain').settings;
+    expect(areAudioSettingsEqual(rain, { ...rain, rainLevel: 0.6 })).toBe(false);
+    expect(areAudioSettingsEqual({ ...rain, rainLevel: 0 }, { ...rain, rainLevel: undefined })).toBe(true);
+  });
+});

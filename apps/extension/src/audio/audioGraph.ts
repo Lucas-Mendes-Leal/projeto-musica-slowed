@@ -3,6 +3,15 @@ import {
   createImpulseResponseBuffer,
   type ActiveReverbRoomType,
 } from './impulseResponse.js';
+import {
+  RAIN_LEVEL_CONFIG,
+  computeRainGain,
+  getLoadedRainTexture,
+  loadRainTexture,
+  smoothMusicLoudness,
+  type RainTextureKind,
+} from './rainTextures.js';
+import { TEXTURE_CONFIG, createStereoBuffer, generateHissSamples } from './textureNoise.js';
 
 export const EQ_FREQUENCIES = {
   highPassQ: 0.707,
@@ -39,6 +48,38 @@ export interface AudioGraphParameters {
   readonly playbackRate: number;
   readonly preservePitch: boolean;
   readonly detuneCents: number;
+  /** Etapa 6.4: oscilação de fita (0–1), ganho do chiado e níveis da chuva/tempestade (0 = desligado). */
+  readonly wowFlutter: number;
+  readonly tapeHissGain: number;
+  readonly rainLevel: number;
+  readonly stormLevel: number;
+}
+
+interface RainLayer {
+  readonly gain: GainNode;
+  source: AudioBufferSourceNode | null;
+}
+
+/** Mede o volume da música (filtro K aproximado) para a chuva acompanhar. Só ao vivo. */
+interface LoudnessMeter {
+  readonly highPass: BiquadFilterNode;
+  readonly shelf: BiquadFilterNode;
+  readonly analyser: AnalyserNode;
+  readonly sink: GainNode;
+  readonly samples: Float32Array<ArrayBuffer>;
+  timer: ReturnType<typeof setInterval> | null;
+}
+
+interface TextureNodes {
+  readonly delay: DelayNode;
+  readonly wowOscillator: OscillatorNode;
+  readonly wowDepth: GainNode;
+  readonly flutterOscillator: OscillatorNode;
+  readonly flutterDepth: GainNode;
+  readonly hissSource: AudioBufferSourceNode;
+  readonly hissHighPass: BiquadFilterNode;
+  readonly hissLowPass: BiquadFilterNode;
+  readonly hissGain: GainNode;
 }
 
 export function computeLowPassQ(lowPassHz: number): number {
@@ -107,6 +148,10 @@ export function computeGraphParameters(
     playbackRate: isBypassed ? 1 : settings.speed,
     preservePitch: isBypassed ? true : settings.preservePitch,
     detuneCents: isBypassed ? 0 : settings.pitchSemitones * 100,
+    wowFlutter: isBypassed ? 0 : settings.wowFlutter ?? 0,
+    tapeHissGain: isBypassed ? 0 : (settings.tapeHiss ?? 0) * TEXTURE_CONFIG.tapeHissMaxGain,
+    rainLevel: isBypassed ? 0 : settings.rainLevel ?? 0,
+    stormLevel: isBypassed ? 0 : settings.stormLevel ?? 0,
   };
 }
 
@@ -114,6 +159,15 @@ function setAudioParam(param: AudioParam, value: number, currentTime: number): v
   param.value = value;
   if (typeof param.setValueAtTime === 'function') {
     param.setValueAtTime(value, currentTime);
+  }
+}
+
+/** Muda o volume do ruído em ~50 ms, sem estalo ao pausar/voltar. */
+function glideAudioParam(param: AudioParam, value: number, currentTime: number): void {
+  if (typeof param.setTargetAtTime === 'function') {
+    param.setTargetAtTime(value, currentTime, 0.05);
+  } else {
+    param.value = value;
   }
 }
 
@@ -141,6 +195,19 @@ export class AudioGraphController {
   private readonly limiterNode: DynamicsCompressorNode;
 
   private readonly irCache = new Map<ActiveReverbRoomType, AudioBuffer>();
+  /** Etapa 6.4: nós de fita/chuva, criados só quando um preset usa textura. */
+  private texture: TextureNodes | null = null;
+  /** Ruído (chiado/chuva) só toca com a música tocando: o vídeo pausado silencia a textura. */
+  private sourcePlaying = true;
+  /** Etapa 6.4: chuva e tempestade gravadas (uma camada por tipo, criada sob demanda). */
+  private readonly rainLayers = new Map<RainTextureKind, RainLayer>();
+  private meter: LoudnessMeter | null = null;
+  /** Volume atual da música (LUFS); ao vivo vem do medidor, na exportação de setMusicLoudness. */
+  private musicLufs: number = RAIN_LEVEL_CONFIG.initialMusicLufs;
+  /** Ao vivo: false até a primeira medida (a chuva espera em silêncio, sem chutar o volume). */
+  private musicMeasured = false;
+  /** Volume do player (0–1, mudo = 0). A chuva acompanha na hora. */
+  private sourceVolume = 1;
   private currentParameters: AudioGraphParameters;
   private lastSaturationAmount = -1;
   private disposed = false;
@@ -296,7 +363,240 @@ export class AudioGraphController {
     setAudioParam(this.lfoOscillator.frequency, settings.pan8dRateHz, now);
     setAudioParam(this.lfoDepthGain.gain, params.pan8dDepth, now);
 
+    const needsTape = params.wowFlutter > 0 || params.tapeHissGain > 0;
+    if (!this.texture && needsTape) {
+      this.texture = this.createTextureNodes(now);
+    }
+    for (const kind of ['rain', 'storm'] as const) {
+      if (!this.rainLayers.has(kind) && this.rainLevelOf(kind) > 0) {
+        this.createRainLayer(kind, now);
+      }
+    }
+    this.applyTextureLevels(now);
+
     return params;
+  }
+
+  /**
+   * Exportação WAV: informa o volume da música (LUFS) de uma vez, já que lá não dá para medir
+   * enquanto toca. Ao vivo o medidor faz isso sozinho.
+   */
+  setMusicLoudness(lufs: number): void {
+    if (!Number.isFinite(lufs)) return;
+    this.musicLufs = lufs;
+    if (!this.disposed) {
+      const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      this.applyTextureLevels(now);
+    }
+  }
+
+  private rainLevelOf(kind: RainTextureKind): number {
+    return kind === 'rain' ? this.currentParameters.rainLevel : this.currentParameters.stormLevel;
+  }
+
+  /** Cria a camada de chuva; o loop gravado entra assim que terminar de carregar. */
+  private createRainLayer(kind: RainTextureKind, now: number): void {
+    const gain = this.context.createGain();
+    setAudioParam(gain.gain, 0, now);
+    gain.connect(this.limiterNode);
+    const layer: RainLayer = { gain, source: null };
+    this.rainLayers.set(kind, layer);
+
+    const attach = (buffer: AudioBuffer | null) => {
+      if (!buffer || this.disposed || layer.source) return;
+      const source = this.context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain);
+      try {
+        source.start(0);
+      } catch {
+        // Ja iniciado
+      }
+      layer.source = source;
+    };
+    const ready = getLoadedRainTexture(kind);
+    if (ready) {
+      attach(ready);
+    } else {
+      void loadRainTexture(this.context, kind).then(attach);
+    }
+    this.ensureLoudnessMeter(now);
+  }
+
+  /**
+   * Volume do player (o controle de volume do YouTube, 0–1; mudo = 0). O áudio do vídeo já
+   * chega com esse volume, então a chuva acompanha na hora e o medidor desconta o volume para
+   * não confundir "usuário baixou o som" com "a música acalmou".
+   */
+  setSourceVolume(volume: number): void {
+    const next = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+    if (next === this.sourceVolume) return;
+    this.sourceVolume = next;
+    if (!this.disposed) {
+      const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      this.applyRainLevels(now);
+    }
+  }
+
+  /** Ao vivo, mede a música a cada 200 ms e ajusta a chuva (sobe devagar, desce rápido). */
+  private ensureLoudnessMeter(now: number): void {
+    if (this.meter || isOfflineContext(this.context) || typeof setInterval !== 'function') return;
+    const ctx = this.context;
+    if (typeof ctx.createAnalyser !== 'function') return;
+    const highPass = ctx.createBiquadFilter();
+    highPass.type = 'highpass';
+    setAudioParam(highPass.frequency, 38, now);
+    setAudioParam(highPass.Q, 0.5, now);
+    const shelf = ctx.createBiquadFilter();
+    shelf.type = 'highshelf';
+    setAudioParam(shelf.frequency, 1500, now);
+    setAudioParam(shelf.gain, 4, now);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = RAIN_LEVEL_CONFIG.meterWindowSize;
+    const sink = ctx.createGain();
+    setAudioParam(sink.gain, 0, now);
+    // Mede a música já com os efeitos (antes da chuva e do limiter)
+    this.stereoPannerNode.connect(highPass);
+    highPass.connect(shelf);
+    shelf.connect(analyser);
+    analyser.connect(sink);
+    sink.connect(this.outputNode);
+
+    const meter: LoudnessMeter = {
+      highPass,
+      shelf,
+      analyser,
+      sink,
+      samples: new Float32Array(analyser.fftSize),
+      timer: null,
+    };
+    const step = RAIN_LEVEL_CONFIG.meterIntervalMs / 1000;
+    meter.timer = setInterval(() => {
+      if (this.disposed || !this.sourcePlaying || this.sourceVolume < 0.01) return;
+      analyser.getFloatTimeDomainData(meter.samples);
+      let sum = 0;
+      for (const v of meter.samples) sum += v * v;
+      // desconta o volume do player: mede a música como se estivesse no volume máximo
+      const power = sum / meter.samples.length / (this.sourceVolume * this.sourceVolume);
+      if (power < 1e-9) return; // silêncio (pausa, fim): mantém a última medida
+      // mono somado dos 2 canais ≈ +3 dB (LUFS soma os canais)
+      const measured = -0.691 + 10 * Math.log10(2 * power);
+      this.musicLufs = smoothMusicLoudness(
+        this.musicMeasured ? this.musicLufs : null,
+        measured,
+        step,
+      );
+      this.musicMeasured = true;
+      const t = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      this.applyRainLevels(t);
+    }, RAIN_LEVEL_CONFIG.meterIntervalMs);
+    this.meter = meter;
+  }
+
+  private applyRainLevels(now: number): void {
+    const waitingFirstMeasure = this.meter !== null && !this.musicMeasured;
+    const noiseOn = this.sourcePlaying && !waitingFirstMeasure ? this.sourceVolume : 0;
+    for (const [kind, layer] of this.rainLayers) {
+      const target = computeRainGain(kind, this.rainLevelOf(kind), this.musicLufs) * noiseOn;
+      glideAudioParam(layer.gain.gain, target, now);
+    }
+  }
+
+  /**
+   * Avisa se a música está tocando. Pausado, o chiado e a chuva somem (senão a chuva
+   * continuaria com o vídeo parado). Não muda os outros efeitos.
+   */
+  setSourcePlaying(playing: boolean): void {
+    if (this.sourcePlaying === playing) return;
+    this.sourcePlaying = playing;
+    if (!this.disposed) {
+      const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      this.applyTextureLevels(now);
+    }
+  }
+
+  private applyTextureLevels(now: number): void {
+    this.applyRainLevels(now);
+    const texture = this.texture;
+    if (!texture) return;
+    const params = this.currentParameters;
+    setAudioParam(texture.wowDepth.gain, params.wowFlutter * TEXTURE_CONFIG.wowDepthSeconds, now);
+    setAudioParam(
+      texture.flutterDepth.gain,
+      params.wowFlutter * TEXTURE_CONFIG.flutterDepthSeconds,
+      now,
+    );
+    const noiseOn = this.sourcePlaying ? 1 : 0;
+    glideAudioParam(texture.hissGain.gain, params.tapeHissGain * noiseOn, now);
+  }
+
+  /**
+   * Monta a fita (atraso oscilando na entrada da cadeia de efeitos) e o ruído gerado por código
+   * (somado antes do limiter, que segura o pico final).
+   */
+  private createTextureNodes(now: number): TextureNodes {
+    const ctx = this.context;
+
+    const delay = ctx.createDelay(0.05);
+    setAudioParam(delay.delayTime, TEXTURE_CONFIG.wowBaseDelaySeconds, now);
+    const wowOscillator = ctx.createOscillator();
+    wowOscillator.type = 'sine';
+    setAudioParam(wowOscillator.frequency, TEXTURE_CONFIG.wowRateHz, now);
+    const wowDepth = ctx.createGain();
+    setAudioParam(wowDepth.gain, 0, now);
+    const flutterOscillator = ctx.createOscillator();
+    flutterOscillator.type = 'sine';
+    setAudioParam(flutterOscillator.frequency, TEXTURE_CONFIG.flutterRateHz, now);
+    const flutterDepth = ctx.createGain();
+    setAudioParam(flutterDepth.gain, 0, now);
+    wowOscillator.connect(wowDepth);
+    wowDepth.connect(delay.delayTime);
+    flutterOscillator.connect(flutterDepth);
+    flutterDepth.connect(delay.delayTime);
+
+    // Encaixa o atraso entre a entrada da cadeia e o primeiro filtro
+    this.activeGainNode.disconnect(this.highPassFilter);
+    this.activeGainNode.connect(delay);
+    delay.connect(this.highPassFilter);
+
+    const frames = Math.max(1, Math.round(ctx.sampleRate * TEXTURE_CONFIG.loopSeconds));
+
+    const hissSource = ctx.createBufferSource();
+    hissSource.buffer = createStereoBuffer(ctx, generateHissSamples(frames));
+    hissSource.loop = true;
+    const hissHighPass = ctx.createBiquadFilter();
+    hissHighPass.type = 'highpass';
+    setAudioParam(hissHighPass.frequency, TEXTURE_CONFIG.tapeHissHighPassHz, now);
+    const hissLowPass = ctx.createBiquadFilter();
+    hissLowPass.type = 'lowpass';
+    setAudioParam(hissLowPass.frequency, TEXTURE_CONFIG.tapeHissLowPassHz, now);
+    const hissGain = ctx.createGain();
+    setAudioParam(hissGain.gain, 0, now);
+    hissSource.connect(hissHighPass);
+    hissHighPass.connect(hissLowPass);
+    hissLowPass.connect(hissGain);
+    hissGain.connect(this.limiterNode);
+
+    for (const node of [wowOscillator, flutterOscillator, hissSource]) {
+      try {
+        node.start(0);
+      } catch {
+        // Ja iniciado
+      }
+    }
+
+    return {
+      delay,
+      wowOscillator,
+      wowDepth,
+      flutterOscillator,
+      flutterDepth,
+      hissSource,
+      hissHighPass,
+      hissLowPass,
+      hissGain,
+    };
   }
 
   getSettings(): AudioSettings {
@@ -321,6 +621,57 @@ export class AudioGraphController {
     } catch {
       // Ignora caso LFO ja tenha parado
     }
+
+    const texture = this.texture;
+    this.texture = null;
+    if (texture) {
+      for (const node of [
+        texture.wowOscillator,
+        texture.flutterOscillator,
+        texture.hissSource,
+      ]) {
+        try {
+          node.stop();
+        } catch {
+          // Ja parado
+        }
+      }
+      for (const node of Object.values(texture) as AudioNode[]) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignora erro ao desconectar no dispose
+        }
+      }
+    }
+
+    const meter = this.meter;
+    this.meter = null;
+    if (meter) {
+      if (meter.timer !== null) clearInterval(meter.timer);
+      for (const node of [meter.highPass, meter.shelf, meter.analyser, meter.sink]) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ja desconectado
+        }
+      }
+    }
+    for (const layer of this.rainLayers.values()) {
+      try {
+        layer.source?.stop();
+      } catch {
+        // Ja parado
+      }
+      for (const node of [layer.source, layer.gain]) {
+        try {
+          node?.disconnect();
+        } catch {
+          // Ja desconectado
+        }
+      }
+    }
+    this.rainLayers.clear();
 
     const nodesToDisconnect: AudioNode[] = [
       this.bypassGainNode,
@@ -374,3 +725,8 @@ export class AudioGraphController {
     return created;
   }
 }
+
+function isOfflineContext(context: BaseAudioContext): boolean {
+  return typeof (context as Partial<OfflineAudioContext>).startRendering === 'function';
+}
+

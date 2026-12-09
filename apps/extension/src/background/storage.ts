@@ -1,5 +1,6 @@
 import {
   clampAudioSettings,
+  TEXTURE_FIELDS,
   combinePresets,
   getPresetById,
   isAmbiencePresetId,
@@ -79,8 +80,13 @@ export function mergeSettingsPatch(
   patch: Partial<AudioSettings>,
 ): AudioSettings {
   const merged: Partial<AudioSettings> = { ...current, ...patch };
-  if (patch.presetId !== undefined && !('ambienceId' in patch)) {
-    merged.ambienceId = null;
+  // Um preset novo chega inteiro: campos opcionais que ele não traz (mistura, fita, chuva)
+  // não podem sobrar do preset anterior.
+  if (patch.presetId !== undefined) {
+    if (!('ambienceId' in patch)) merged.ambienceId = null;
+    for (const field of TEXTURE_FIELDS) {
+      if (!(field in patch)) delete merged[field];
+    }
   }
   return clampAudioSettings(merged);
 }

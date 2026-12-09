@@ -152,7 +152,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     expect(document.getElementById(FLOATING_OVERLAY_HOST_ID)).toBeNull();
   });
 
-  it('renderiza os 16 presets, filtra categorias e dispara acoes rapidas e manuais', () => {
+  it('renderiza os 19 presets, filtra categorias e dispara acoes rapidas e manuais', () => {
     const callbacks = createCallbacks();
     controller = new FloatingOverlayController({ callbacks });
     controller.mount();
@@ -177,7 +177,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
       'YouTube Mobile · Faixa Teste Mobile',
     );
 
-    // Todos os 16 presets presentes e Slowed + Reverb marcado como Ativo
+    // Todos os 19 presets presentes e Slowed + Reverb marcado como Ativo
     const presetButtons = shadow.querySelectorAll('[data-preset-id]');
     expect(presetButtons).toHaveLength(OFFICIAL_PRESETS.length);
     const slowedBtn = shadow.querySelector(
@@ -526,7 +526,7 @@ describe('FloatingOverlayController · misturar com ambiente (Fase 6.3)', () => 
     const row = shadow.querySelector('[aria-label="Misturar com ambiente"]') as HTMLElement;
     const badge = shadow.querySelector('[data-mix-badge]') as HTMLElement;
     expect(row.hidden).toBe(true);
-    expect(row.querySelectorAll('button')).toHaveLength(10);
+    expect(row.querySelectorAll('button')).toHaveLength(13);
 
     controller.update(createStatus({ settings: getPresetById('lofi').settings }));
     expect(row.hidden).toBe(true);

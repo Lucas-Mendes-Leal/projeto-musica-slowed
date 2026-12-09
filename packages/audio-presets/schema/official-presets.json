@@ -461,5 +461,84 @@
       "pan8dRateHz": 0.14
     },
     "autoBpm": null
+  },
+  {
+    "id": "cassette",
+    "label": "Fita Cassete",
+    "shortLabel": "Fita Cassete",
+    "description": "Fita K7 antiga: som que oscila de leve, chiado de fita e agudos gastos.",
+    "family": "atmospheric",
+    "settings": {
+      "presetId": "cassette",
+      "enabled": true,
+      "speed": 1,
+      "preservePitch": true,
+      "pitchSemitones": 0,
+      "reverbRoom": "room",
+      "reverbWet": 0.06,
+      "bassBoostDb": 1.5,
+      "midGainDb": 0.5,
+      "trebleGainDb": -3,
+      "highPassHz": 45,
+      "lowPassHz": 9500,
+      "saturation": 0.18,
+      "pan8dEnabled": false,
+      "pan8dRateHz": 0.14,
+      "wowFlutter": 0.5,
+      "tapeHiss": 0.45
+    },
+    "autoBpm": null
+  },
+  {
+    "id": "rain",
+    "label": "Chuva",
+    "shortLabel": "Chuva",
+    "description": "Chuva calma de verdade ao fundo (gravação CC0), acompanhando o volume da música.",
+    "family": "atmospheric",
+    "settings": {
+      "presetId": "rain",
+      "enabled": true,
+      "speed": 1,
+      "preservePitch": true,
+      "pitchSemitones": 0,
+      "reverbRoom": "room",
+      "reverbWet": 0.18,
+      "bassBoostDb": 0.5,
+      "midGainDb": 0,
+      "trebleGainDb": -2,
+      "highPassHz": 30,
+      "lowPassHz": 10000,
+      "saturation": 0,
+      "pan8dEnabled": false,
+      "pan8dRateHz": 0.14,
+      "rainLevel": 0.5
+    },
+    "autoBpm": null
+  },
+  {
+    "id": "storm",
+    "label": "Tempestade",
+    "shortLabel": "Tempestade",
+    "description": "Chuva forte com trovões ao fundo (gravação CC0), acompanhando o volume da música.",
+    "family": "atmospheric",
+    "settings": {
+      "presetId": "storm",
+      "enabled": true,
+      "speed": 1,
+      "preservePitch": true,
+      "pitchSemitones": 0,
+      "reverbRoom": "room",
+      "reverbWet": 0.12,
+      "bassBoostDb": 1,
+      "midGainDb": 0,
+      "trebleGainDb": -1.5,
+      "highPassHz": 25,
+      "lowPassHz": 12000,
+      "saturation": 0,
+      "pan8dEnabled": false,
+      "pan8dRateHz": 0.14,
+      "stormLevel": 0.5
+    },
+    "autoBpm": null
   }
 ]

@@ -78,7 +78,7 @@ def test_python_constants_and_limits_match_json_schema() -> None:
     assert props["app"]["const"] == APP_IDENTIFIER
     assert tuple(defs["PresetId"]["enum"]) == PRESET_IDS
     assert tuple(defs["ReverbRoomType"]["enum"]) == REVERB_ROOM_TYPES
-    assert len(OFFICIAL_PRESET_IDS) == 16
+    assert len(OFFICIAL_PRESET_IDS) == 19
     assert tuple(defs["AmbiencePresetId"]["enum"]) == AMBIENCE_PRESET_IDS
     assert set(AMBIENCE_PRESET_IDS) <= set(OFFICIAL_PRESET_IDS)
 
@@ -93,6 +93,10 @@ def test_python_constants_and_limits_match_json_schema() -> None:
         "lowPassHz",
         "saturation",
         "pan8dRateHz",
+        "wowFlutter",
+        "tapeHiss",
+        "rainLevel",
+        "stormLevel",
     ):
         schema_bounds = settings_props[field_name]
         py_bounds = AUDIO_LIMITS[field_name]
@@ -244,3 +248,17 @@ def test_ambience_id_is_optional_and_validated() -> None:
     with pytest.raises(ValidationError):
         AudioSettings.model_validate(_make_sample_settings(ambienceId="nightcore"))
 
+
+
+def test_texture_fields_are_optional_and_validated() -> None:
+    """Etapa 6.4: fita/chuva são opcionais, limitadas a 0–1 e somem do JSON valendo 0."""
+    plain = AudioSettings.model_validate(_make_sample_settings())
+    assert plain.rain_level == 0
+    assert "rainLevel" not in plain.model_dump(by_alias=True)
+
+    tape = AudioSettings.model_validate(_make_sample_settings(wowFlutter=0.5, tapeHiss=0.45))
+    dumped = tape.model_dump(by_alias=True)
+    assert dumped["wowFlutter"] == 0.5
+    assert dumped["tapeHiss"] == 0.45
+    with pytest.raises(ValidationError):
+        AudioSettings.model_validate(_make_sample_settings(rainLevel=1.5))

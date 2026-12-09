@@ -123,6 +123,9 @@ def test_auto_bpm_parity_cross_runtime_typescript_and_python() -> None:
         "empty-mall",
         "concert-hall",
         "phonk-drive",
+        "cassette",
+        "rain",
+        "storm",
     ]
     test_bpms: list[float | None] = [None, 72, 105, 130, 160]
 
