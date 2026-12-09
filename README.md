@@ -184,7 +184,7 @@ Consulte o guia completo dos estilos em [`docs/troca-de-estilo-gpu.md`](docs/tro
 
 1. **Custo zero e 100% local:** nenhum serviço pago, nenhuma assinatura obrigatória e nenhum upload das suas músicas para servidores externos.
 2. **Repositório seguro e dentro da lei:**
-   - O projeto **não** inclui burla de DRM (como *Widevine* no Spotify Web) nem ferramentas de download para extrair áudio protegido de terceiros.
+   - O projeto **não** inclui burla de DRM (como *Widevine* no Spotify Web).
    - A extensão opera exclusivamente sobre APIs padrão do navegador em players compatíveis; o Estúdio trabalha apenas com arquivos locais fornecidos pelo usuário.
    - **Nota sobre o Spotify e outros serviços com DRM:** serviços protegidos por DRM (*Encrypted Media Extensions*, como Spotify Web, Apple Music, TIDAL e Deezer) impedem leitura direta via `Web Audio API`. A extensão nunca quebra nem descriptografa DRM; no Chrome e Edge para computador, oferece opcionalmente o **Modo Compatibilidade (Beta)** ativado por clique manual (`chrome.tabCapture` + alteração padrão de `playbackRate` quando o player permite), cujos limites no PC e no Android estão documentados em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) e [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md).
 3. **Preservação da qualidade:** toda cadeia de áudio conta com *limiter* para evitar clipping e ajustes calibrados pelo ritmo da música.

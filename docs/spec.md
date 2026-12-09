@@ -125,11 +125,9 @@ O **Modo Automático** resolve isso em três passos:
 1. **Por que não há suporte ao Spotify na V1 (e como ele pode entrar no futuro):**
    - O **Spotify Web Player** utiliza proteção anticópia (**Widevine DRM / EME**), que faz o próprio navegador bloquear o acesso da *Web Audio API* aos dados do áudio. O **SlowCore Studio** nunca implementará contorno de DRM.
    - No **Spotify Desktop (Windows)**, mesmo capturando a saída de áudio do sistema (loopback WASAPI), é fisicamente possível aplicar **Reverb, Bass Boost e EQ** em tempo real, mas **não é possível acelerar** uma música para *Nightcore* ao vivo (pois o sistema precisaria adiantar trechos da faixa que o Spotify ainda não reproduziu). Um módulo futuro de efeito ao vivo para áudio do sistema só cobriria filtros/reverb em tempo real ou controle de outros players web abertos.
-2. **Zero downloaders piratas:**
-   - O repositório público nunca conterá scripts ou dependências para baixar áudio do YouTube, Spotify ou serviços protegidos. A transformação de arquivos parte sempre de arquivos que o próprio usuário possui em seu aparelho.
-3. **Uso responsável no YouTube (Content ID):**
+2. **Uso responsável no YouTube (Content ID):**
    - Ao publicar remixes no YouTube na V3, o Content ID pode reivindicar direitos autorais para o detentor original da faixa. O gerador de vídeo incluirá um campo opcional para créditos do artista/música original na descrição, sem prometer isenção de reivindicação.
-4. **Por que "Versão Jazz / Remix" não entra na V1/V2 ao vivo:**
+3. **Por que "Versão Jazz / Remix" não entra na V1/V2 ao vivo:**
    - Filtros de áudio (*Web Audio API*) alteram velocidade, tom e frequências da gravação original, mas não conseguem inventar instrumentos novos (piano de jazz, saxofone ou bateria acústica). Reimaginar o gênero musical exige IA generativa local na GPU (planejada na V4 para arquivos locais).
-5. **Por que no celular não alteramos o aplicativo oficial do YouTube por fora:**
+4. **Por que no celular não alteramos o aplicativo oficial do YouTube por fora:**
    - No Android (sem *root*), aplicativos ficam isolados em suas próprias caixas de segurança. Mesmo usando captura interna de áudio (`AudioPlaybackCapture`), é impossível acelerar um som antes de ele tocar (*Nightcore*), e aplicativos comuns não conseguem silenciar o app oficial do YouTube — fazendo o som original e o modificado tocarem juntos fora de sincronia. Por isso, a V2 usa o **YouTube Mobile (`m.youtube.com`)** dentro de navegadores com suporte a extensões + **botão flutuante lateral** para controle completo e instantâneo.

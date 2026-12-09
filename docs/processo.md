@@ -53,7 +53,7 @@ Como este projeto é destinado ao **GitHub público**, antes de **qualquer `git 
    - e-mails pessoais, telefones, chaves de API ou `.env`;
    - caminho com nome de usuário do Windows (`C:\Users\<usuario>\...` — usar `%LOCALAPPDATA%` ou caminho relativo);
    - menções acidentais a dados do usuário em screenshots ou exemplos.
-3. **Zero código de contorno de DRM ou downloader:** confirmar que não há bibliotecas de extração de streams protegidos nem scripts que violem proteção Widevine/EME.
+3. **Zero código de contorno de DRM:** confirmar que não há scripts que violem proteção Widevine/EME.
 4. **Licenciamento limpo:** qualquer código ou recurso de terceiros adicionado deve ter licença compatível com `MIT` (nunca inserir áudio ou IR proprietária sem licença livre comprovada).
 
 ---

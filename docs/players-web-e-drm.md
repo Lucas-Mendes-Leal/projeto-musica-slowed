@@ -34,7 +34,7 @@ Serviços comerciais de assinatura por streaming — como **Spotify Web**, **App
 
 1. **Bloqueio por especificação da W3C:** quando uma mídia está protegida por DRM no navegador, a especificação EME impede intencionalmente que qualquer extensão leia ou modifique as amostras PCM via `Web Audio API`.
 2. **Impossibilidade física em *Nightcore* / *Sped Up* ao vivo:** mesmo em softwares desktop externos que capturam áudio após a saída do sistema operacional, não é possível acelerar uma música ao vivo porque os trechos futuros ainda não foram reproduzidos pelo servidor de streaming.
-3. **Compromisso do projeto:** o **SlowCore Studio** nunca quebra nem descriptografa DRM, nem embute downloaders de plataformas protegidas. Por padrão, domínios com DRM conhecidos não recebem injeção automática de conteúdo.
+3. **Compromisso do projeto:** o **SlowCore Studio** nunca quebra nem descriptografa DRM. Por padrão, domínios com DRM conhecidos não recebem injeção automática de conteúdo.
 
 ---
 

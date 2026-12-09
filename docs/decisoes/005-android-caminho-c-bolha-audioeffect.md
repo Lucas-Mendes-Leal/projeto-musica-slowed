@@ -9,7 +9,7 @@
 
 ## Contexto
 
-Depois da `v0.4.0-gpu`, o objetivo passou a ser usar o SlowCore no celular com a mesma praticidade dos apps oficiais (YouTube, YouTube Music, Spotify), **sem root**, **sem quebrar DRM** e **sem extrair streams**. O ADR 004 já registrava o limite principal: uma bolha de outro app não consegue mudar a velocidade (`playbackRate`) dentro do app oficial.
+Depois da `v0.4.0-gpu`, o objetivo passou a ser usar o SlowCore no celular com a mesma praticidade dos apps oficiais (YouTube, YouTube Music, Spotify), **sem root** e **sem quebrar DRM**. O ADR 004 já registrava o limite principal: uma bolha de outro app não consegue mudar a velocidade (`playbackRate`) dentro do app oficial.
 
 ## Decisões
 

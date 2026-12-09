@@ -9,7 +9,7 @@
 
 ## Contexto
 
-O ADR 005 aceitou que, fora do player SlowCore, a Bolha só aplicaria ambiente e equalização: sem root, nenhum app muda a velocidade de outro (`MediaController.setPlaybackSpeed` é ignorado por YouTube, YouTube Music e Spotify). Mesmo assim, o objetivo do projeto é ouvir *Slowed* e *Nightcore* **por cima** dos apps oficiais. A Fase 5C investigou o que dá para fazer só com APIs públicas do Android, sem DRM e sem *downloader*.
+O ADR 005 aceitou que, fora do player SlowCore, a Bolha só aplicaria ambiente e equalização: sem root, nenhum app muda a velocidade de outro (`MediaController.setPlaybackSpeed` é ignorado por YouTube, YouTube Music e Spotify). Mesmo assim, o objetivo do projeto é ouvir *Slowed* e *Nightcore* **por cima** dos apps oficiais. A Fase 5C investigou o que dá para fazer só com APIs públicas do Android, sem contornar DRM.
 
 ## Decisões
 
@@ -33,7 +33,7 @@ O ADR 005 aceitou que, fora do player SlowCore, a Bolha só aplicaria ambiente e
 ### 4. Velocidade sem mudar o app
 - **YouTube:** o próprio app muda a velocidade mantendo o tom (*time-stretch*). O SlowCore lê `PlaybackState.speed` e soma `12·log2(v)` semitons; o resultado é o disco mais lento ou mais rápido de verdade, sem pausar o vídeo.
 - **YouTube Music e outros:** *Slowed de verdade* com `AudioTrack.setPlaybackRate` (0,85×). Como a cópia chega a 1×, ela entra numa fila; acima de 6 s o SlowCore **pausa** o app, abaixo de 2 s **retoma**, e só retoma o que ele mesmo pausou. Pause e troca de faixa do usuário são respeitados.
-- **Nightcore de verdade sobre apps sem controle de velocidade é impossível** sem root: exigiria o áudio “do futuro”, que só se obtém baixando a música (proibido, ADR 001). Nesses apps o Modo Estúdio entrega só o tom, e a Bolha oferece levar a música para o player do SlowCore.
+- **Nightcore de verdade sobre apps sem controle de velocidade é impossível** sem root: exigiria o áudio “do futuro”, que a captura ao vivo não entrega. Nesses apps o Modo Estúdio entrega só o tom, e a Bolha oferece levar a música para o player do SlowCore.
 
 ### 5. Saída pelo caminho normal de música
 - A saída de baixa latência pulava o realce de som global do aparelho (moto g05: efeito na sessão 0 só na saída de música), e a cópia soava mais baixa. O SlowCore usa a mesma saída do original.
@@ -46,7 +46,7 @@ O ADR 005 aceitou que, fora do player SlowCore, a Bolha só aplicaria ambiente e
 
 ## Consequências
 
-- **Positivas:** *Slowed* e *Nightcore* audíveis por cima do YouTube e do YouTube Music sem root, sem DRM e sem *downloader*; mesmo catálogo de presets; proteção auditiva pelo *limiter*.
+- **Positivas:** *Slowed* e *Nightcore* audíveis por cima do YouTube e do YouTube Music sem root e sem contornar DRM; mesmo catálogo de presets; proteção auditiva pelo *limiter*.
 - **Limites aceitos:**
   - O Android pede **Iniciar** a cada vez que a captura liga, e não dá para pular.
   - O app de música precisa ser detectado com sessão de áudio; o YouTube Music pede a Detecção avançada (`DUMP` via ADB/Shizuku).

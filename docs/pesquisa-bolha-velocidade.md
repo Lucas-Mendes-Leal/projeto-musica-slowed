@@ -77,7 +77,7 @@ O mesmo cálculo serve para o Slowed no YouTube: velocidade 0,75 no YouTube comb
 - Latência de cerca de 100–200 ms: ótimo para música, mas a boca sai levemente fora de sincronia em vídeo.
 - Mais bateria, e não convive com outros apps de efeito.
 - Permissões novas: `RECORD_AUDIO` e `FOREGROUND_SERVICE_MEDIA_PROJECTION`.
-- Regra de legalidade: o áudio capturado **só é processado e tocado ao vivo**. Nunca é gravado em arquivo, nunca é enviado a lugar nenhum e não há downloader. É uma API padrão que os próprios apps permitem pelo manifesto.
+- Regra de legalidade: o áudio capturado **só é processado e tocado ao vivo**. Nunca é gravado em arquivo, nunca é enviado a lugar nenhum. É uma API padrão que os próprios apps permitem pelo manifesto.
 
 ## 5. Próximos passos sugeridos (micro-etapas)
 1. **5C.1 — Spike de captura:** copiar o áudio, silenciar o original e devolver sem efeito no YouTube Music e no Spotify. Medir latência, confirmar que o Spotify (AAudio) é capturável e conferir se o silenciamento não silencia a cópia.

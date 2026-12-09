@@ -4,6 +4,8 @@
 **Data:** 2026-12-07
 
 > **Nota de evolução:** a partir da [ADR 004](004-v2-mobile-android-e-reordenacao-fases.md), o roadmap passou para 4 fases com a entrada da **V2 — Mobile Android**, deslocando o Estúdio Web Local para **V3** e a IA na GPU para **V4**.
+>
+> **Atualização (2026-12-09):** a proibição de *downloaders* foi retirada pelo dono do projeto. A proibição de contornar DRM continua.
 
 ---
 
@@ -33,10 +35,9 @@ O usuário deseja criar um projeto pessoal — também publicado no GitHub como 
 - Na V1, o reverb usa *Impulse Responses* geradas matematicamente em memória (`impulseResponse.ts`) para os ambientes `room`, `hall`, `cathedral` e `dream`.
 - Nenhum arquivo de áudio comercial ou *Impulse Response* proprietária entra no repositório.
 
-### 3. Limites Técnicos e Legais Transparentes (Spotify, DRM e Downloaders)
+### 3. Limites Técnicos e Legais Transparentes (Spotify e DRM)
 - **Proibido contorno de DRM:** o Spotify Web Player usa **Widevine DRM (EME)** e o Chrome Manifest V3 ainda restringe `chrome.tabCapture` em *offscreen documents*. O projeto nunca incluirá truques ou scripts para quebrar DRM ou extrair áudio protegido.
 - **Limite físico no áudio ao vivo de apps externos (Spotify Desktop):** mesmo se capturarmos o som de saída do Windows no futuro, é possível aplicar filtros e reverb em tempo real, mas é **fisicamente impossível acelerar** uma música para *Nightcore* ao vivo sem controlar o player de origem. Por isso, o suporte inicial foca onde há controle completo e legítimo: **YouTube, YouTube Music e arquivos locais**, expandindo na V3 para players web sem DRM.
-- **Proibido embutir downloaders:** o repositório não incluirá ferramentas para baixar áudio protegido de plataformas de streaming.
 
 ---
 

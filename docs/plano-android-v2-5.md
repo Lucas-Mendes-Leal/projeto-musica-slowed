@@ -22,7 +22,7 @@ Pesquisas em projetos open-source reais do ecossistema Android (**Wavelet**, **R
    - **Etapa 5B (Praticidade sobre qualquer app):** quando o usuário não quiser sair do app oficial (YouTube, Spotify, etc.), liga a **Bolha Flutuante** estilo *Auto Clicker* para aplicar **Reverb, Bass Boost, Lo-Fi, Rádio Antigo, Debaixo d'Água e Limiter** via `AudioEffect` oficial do Android.
 
 ### Regras invioláveis aplicáveis
-- **Zero quebra de DRM e zero downloader:** nunca contornar Widevine/EME e nunca embutir extração/download de faixas de plataformas de streaming.
+- **Zero quebra de DRM:** nunca contornar Widevine/EME.
 - **Zero modificação em APKs de terceiros:** nunca usar patches, *hooks* ou injeção em outros apps instalados.
 - **Proteção auditiva:** manter limitador/normalização ativa tanto na Web Audio API quanto nos efeitos nativos Android (`DynamicsProcessing` / `AudioEffect`).
 - **Português claro e transparência:** deixar visível na interface da Bolha que ela aplica **ambiente e equalização** em outros apps, enquanto **Slowed + Reverb / Nightcore reais** rodam dentro do **SlowCore Studio**.

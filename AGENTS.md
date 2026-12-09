@@ -18,7 +18,7 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 
 ## Regras invioláveis do projeto
 - **Custo zero e 100% local:** zero APIs pagas ou servidores pagos obrigatórios. A V1 (Desktop) e a V2 (Mobile/PWA) rodam inteiramente no navegador (*Web Audio API*); a V3 roda localmente em `Python` + `FFmpeg` + `pedalboard` + `librosa`; a V4 usa `Demucs` e modelos musicais open-source localmente na GPU NVIDIA RTX 3060 (12 GB VRAM).
-- **Legalidade e segurança para repositório público:** nunca incluir contorno ou quebra de DRM (ex.: Widevine no Spotify Web), nem embutir *downloaders* para extrair áudio protegido de plataformas de terceiros. Processar apenas:
+- **Legalidade e segurança para repositório público:** nunca incluir contorno ou quebra de DRM (ex.: Widevine no Spotify Web). Processar apenas:
   1. Áudio ao vivo dentro das APIs padrão do navegador;
   2. Arquivos locais fornecidos pelo próprio usuário.
   Usar apenas simulações de sala (*Impulse Responses*) geradas por código ou com licença livre (`CC0` / `MIT`) devidamente atribuída.
