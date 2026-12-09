@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Download,
   ListMusic,
+  Music,
   Play,
   Plus,
   RefreshCw,
@@ -42,6 +43,39 @@ function formatSizeMb(sizeBytes: number): string {
   if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) return '';
   const mb = sizeBytes / (1024 * 1024);
   return `${mb < 1 ? mb.toFixed(1) : mb.toFixed(1)} MB`;
+}
+
+function resolveCoverUrl(track: PersonalPlaylistTrack): string {
+  if (track.thumbnailUrl) return track.thumbnailUrl;
+  if (track.videoId) return `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`;
+  return '';
+}
+
+function TrackThumbnail({ track }: { readonly track: PersonalPlaylistTrack }) {
+  const [failed, setFailed] = useState(false);
+  const coverUrl = resolveCoverUrl(track);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [coverUrl]);
+
+  if (!coverUrl || failed) {
+    return (
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-studio-border bg-studio-bg text-violet-300">
+        <Music className="h-5 w-5" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={coverUrl}
+      alt={`Capa de ${track.title}`}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className="h-12 w-12 shrink-0 rounded-lg border border-studio-border object-cover bg-studio-bg"
+    />
+  );
 }
 
 const iconActionClass =
@@ -307,8 +341,8 @@ export function PersonalPlaylistCard({
           <ol className="space-y-1.5" aria-label="Músicas salvas na Minha Playlist">
             {tracks.map((track, index) => {
               const sizeText = formatSizeMb(track.sizeBytes);
+              const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';
               const metaParts = [
-                track.author || null,
                 formatDuration(track.durationSeconds),
                 sizeText || null,
               ].filter(Boolean);
@@ -322,14 +356,20 @@ export function PersonalPlaylistCard({
                     type="button"
                     disabled={busy}
                     onClick={() => onPlayTracks(tracks, index)}
-                    className="flex min-h-[44px] min-w-[55%] flex-1 basis-0 flex-col justify-center rounded-lg px-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
+                    className="flex min-h-[52px] min-w-[55%] flex-1 basis-0 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50"
                   >
-                    <span className="truncate text-xs font-semibold text-gray-100">
-                      {index + 1}. {track.title}
-                    </span>
-                    <span className="truncate text-[11px] text-gray-400">
-                      {metaParts.join(' · ')}
-                    </span>
+                    <TrackThumbnail track={track} />
+                    <div className="flex min-w-0 flex-1 flex-col justify-center">
+                      <span className="truncate text-xs font-semibold text-gray-100">
+                        {index + 1}. {track.title}
+                      </span>
+                      <span className="truncate text-[11px] font-medium text-violet-200/90">
+                        {channelLabel}
+                      </span>
+                      <span className="truncate text-[11px] text-gray-400">
+                        {metaParts.join(' · ')}
+                      </span>
+                    </div>
                   </button>
 
                   {organizing ? (

@@ -150,6 +150,7 @@ describe('androidBridge', () => {
             title: 'Teste',
             fileName: 'yt_1.m4a',
             audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
+            thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_1.jpg',
             durationSeconds: 120.4,
           },
           { id: 'incompleta' },
@@ -168,6 +169,7 @@ describe('androidBridge', () => {
         sizeBytes: 0,
         addedAtMs: 0,
         audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
+        thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_1.jpg',
       },
     ]);
 

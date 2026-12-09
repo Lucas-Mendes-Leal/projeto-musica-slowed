@@ -14,13 +14,38 @@ import {
   type YouTubeSessionSnapshot,
 } from '../content/youtubeObserver.js';
 import type { TabMediaStatus } from '../shared/messages.js';
-import { getAndroidBridge } from './androidBridge.js';
+import {
+  getAndroidBridge,
+  parseYoutubeDownloadStatusJson,
+  type AndroidBridgeGlobalScope,
+} from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
 import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
 import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
 
 interface AndroidInjectedWindow extends Window {
   __SLOWCORE_ANDROID_INJECTED__?: boolean;
+}
+
+function extractYouTubeVideoId(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    const v = parsed.searchParams.get('v');
+    if (v) return v;
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (
+      parts.length >= 2 &&
+      ['shorts', 'embed', 'live', 'v'].includes(parts[0]!.toLowerCase())
+    ) {
+      return parts[1] ?? null;
+    }
+    if (parsed.hostname === 'youtu.be' && parts[0]) {
+      return parts[0];
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function bootstrapAndroidYouTubeInjector(): void {
@@ -196,10 +221,69 @@ function bootstrapAndroidYouTubeInjector(): void {
       onDownloadToPlaylist: androidBridge?.startYoutubeAudioDownload
         ? (videoUrl, trackTitle) => {
             androidBridge.startYoutubeAudioDownload?.(videoUrl, trackTitle ?? '');
+            syncDownloadButtonState();
           }
         : undefined,
     },
   });
+
+  function syncDownloadButtonState(): void {
+    if (!androidBridge?.startYoutubeAudioDownload) return;
+    const href = win.location.href;
+    const currentId = extractYouTubeVideoId(href);
+    const status = parseYoutubeDownloadStatusJson(
+      androidBridge.getYoutubeDownloadStatusJson?.(),
+    );
+    const statusId = status.sourceUrl ? extractYouTubeVideoId(status.sourceUrl) : null;
+    const matchesCurrent = Boolean(currentId && statusId && currentId === statusId);
+    const inPlaylist = Boolean(
+      currentId && androidBridge.isYoutubeVideoInPlaylist?.(href),
+    );
+
+    if (status.busy) {
+      if (matchesCurrent) {
+        const label =
+          status.stage === 'CONVERTING'
+            ? 'Convertendo áudio...'
+            : status.progressPercent > 0
+              ? `Baixando áudio (${status.progressPercent}%)...`
+              : 'Preparando download...';
+        overlay.setDownloadState({ status: 'busy', label });
+      } else {
+        overlay.setDownloadState({
+          status: 'busy',
+          label: 'Outro download em andamento...',
+        });
+      }
+      return;
+    }
+
+    if (inPlaylist) {
+      const label =
+        matchesCurrent && status.stage === 'DONE'
+          ? '✓ Baixado com sucesso'
+          : '✓ Já na Minha Playlist';
+      overlay.setDownloadState({ status: 'done', label });
+      return;
+    }
+
+    if (matchesCurrent && status.stage === 'ERROR') {
+      overlay.setDownloadState({
+        status: 'error',
+        label: 'Erro ao baixar · Tentar novamente',
+      });
+      return;
+    }
+
+    overlay.setDownloadState({ status: 'idle' });
+  }
+
+  if (androidBridge?.startYoutubeAudioDownload) {
+    (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_PLAYLIST_UPDATED__ =
+      () => {
+        syncDownloadButtonState();
+      };
+  }
 
   function syncSavedPresets(state: AndroidStorageState): void {
     overlay.setCustomPresets(state.customPresets, state.activeCustomPresetId ?? null);
@@ -240,11 +324,13 @@ function bootstrapAndroidYouTubeInjector(): void {
 
       updateResume();
       syncOverlay();
+      syncDownloadButtonState();
     },
   });
 
   observer.start();
   syncOverlay();
+  syncDownloadButtonState();
 }
 
 bootstrapAndroidYouTubeInjector();

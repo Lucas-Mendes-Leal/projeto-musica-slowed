@@ -15,6 +15,7 @@ data class PersonalPlaylistTrack(
     val mimeType: String,
     val sizeBytes: Long,
     val addedAtMs: Long,
+    val thumbnailFileName: String = "",
 )
 
 class PersonalPlaylistStore(private val rootDir: File) {
@@ -64,6 +65,9 @@ class PersonalPlaylistStore(private val rootDir: File) {
         val removed = current.removeAt(idx)
         writeTracksInternal(current)
         deleteAudioFileSafely(removed.fileName)
+        if (removed.thumbnailFileName.isNotBlank()) {
+            deleteAudioFileSafely(removed.thumbnailFileName)
+        }
         return true
     }
 
@@ -198,10 +202,19 @@ class PersonalPlaylistStore(private val rootDir: File) {
             mimeType = obj.optString("mimeType", "audio/mp4").ifBlank { "audio/mp4" },
             sizeBytes = obj.optLong("sizeBytes", 0L).coerceAtLeast(0L),
             addedAtMs = obj.optLong("addedAtMs", 0L).coerceAtLeast(0L),
+            thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
         )
     }
 
     private fun trackToJson(track: PersonalPlaylistTrack): JSONObject {
+        val thumbUrl = if (
+            track.thumbnailFileName.isNotEmpty() &&
+            resolveTrackFile(track.thumbnailFileName) != null
+        ) {
+            "$PLAYLIST_URL_PREFIX${track.thumbnailFileName}"
+        } else {
+            ""
+        }
         return JSONObject().apply {
             put("id", track.id)
             put("title", track.title)
@@ -214,6 +227,8 @@ class PersonalPlaylistStore(private val rootDir: File) {
             put("sizeBytes", track.sizeBytes)
             put("addedAtMs", track.addedAtMs)
             put("audioUrl", "$PLAYLIST_URL_PREFIX${track.fileName}")
+            put("thumbnailFileName", track.thumbnailFileName)
+            put("thumbnailUrl", thumbUrl)
         }
     }
 

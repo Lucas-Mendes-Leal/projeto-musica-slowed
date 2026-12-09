@@ -101,6 +101,9 @@ function buildTrackDisplayFileName(track: PersonalPlaylistTrack): string {
 
 function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
   const displayFileName = buildTrackDisplayFileName(track);
+  const resolvedThumb =
+    track.thumbnailUrl ||
+    (track.videoId ? `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg` : '');
   return createLazyQueueItem(
     `playlist-${track.id}-${Date.now()}`,
     displayFileName,
@@ -114,6 +117,10 @@ function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
       return new File([blob], displayFileName, {
         type: track.mimeType || blob.type || 'audio/mp4',
       });
+    },
+    {
+      author: track.author || undefined,
+      thumbnailUrl: resolvedThumb || undefined,
     },
   );
 }
@@ -139,6 +146,8 @@ export function LocalStudioApp({
   const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
+  const [activeTrackAuthor, setActiveTrackAuthor] = useState<string | null>(null);
+  const [activeTrackThumbnail, setActiveTrackThumbnail] = useState<string | null>(null);
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
   const [detectedBpm, setDetectedBpm] = useState<number | null>(null);
@@ -309,6 +318,13 @@ export function LocalStudioApp({
       const peaks = adapter.extractWaveform(decoded, 100);
 
       setFileName(file.name);
+      if (source instanceof File) {
+        setActiveTrackAuthor(null);
+        setActiveTrackThumbnail(null);
+      } else {
+        setActiveTrackAuthor(source.author ?? null);
+        setActiveTrackThumbnail(source.thumbnailUrl ?? null);
+      }
       setAudioBuffer(decoded);
       setWaveformPeaks(peaks);
       setDetectedBpm(bpmResult.bpm);
@@ -753,23 +769,39 @@ export function LocalStudioApp({
         ) : (
           <section className="space-y-4 rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <FileAudio
-                    className="h-4 w-4 shrink-0 text-violet-300"
-                    aria-hidden="true"
+              <div className="flex min-w-0 items-center gap-3">
+                {activeTrackThumbnail ? (
+                  <img
+                    src={activeTrackThumbnail}
+                    alt={`Capa de ${fileName ?? 'faixa'}`}
+                    className="h-12 w-12 shrink-0 rounded-xl border border-studio-border object-cover bg-studio-bg"
                   />
-                  <h2
-                    className="truncate text-sm font-semibold text-gray-100 sm:text-base"
-                    title={fileName ?? undefined}
-                  >
-                    {fileName}
-                  </h2>
+                ) : null}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    {!activeTrackThumbnail && (
+                      <FileAudio
+                        className="h-4 w-4 shrink-0 text-violet-300"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <h2
+                      className="truncate text-sm font-semibold text-gray-100 sm:text-base"
+                      title={fileName ?? undefined}
+                    >
+                      {fileName}
+                    </h2>
+                  </div>
+                  {activeTrackAuthor && (
+                    <p className="mt-0.5 truncate text-xs font-medium text-violet-200">
+                      Canal: {activeTrackAuthor}
+                    </p>
+                  )}
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    Taxa: {(audioBuffer.sampleRate / 1000).toFixed(1)} kHz ·{' '}
+                    {audioBuffer.numberOfChannels} canais
+                  </p>
                 </div>
-                <p className="mt-0.5 text-xs text-gray-400">
-                  Taxa: {(audioBuffer.sampleRate / 1000).toFixed(1)} kHz ·{' '}
-                  {audioBuffer.numberOfChannels} canais
-                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

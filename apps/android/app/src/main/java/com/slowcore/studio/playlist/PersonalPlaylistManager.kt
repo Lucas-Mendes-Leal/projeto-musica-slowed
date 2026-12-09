@@ -6,6 +6,8 @@ import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
@@ -50,6 +52,12 @@ object PersonalPlaylistManager {
     }
 
     fun getState(): DownloadProgressState = currentState
+
+    fun isVideoInPlaylist(context: Context, rawUrl: String): Boolean {
+        val valid = YouTubeUrlValidator.validate(rawUrl) as? YouTubeValidationResult.Valid
+            ?: return false
+        return getStore(context).findByVideoId(valid.videoId) != null
+    }
 
     fun addListener(listener: () -> Unit) {
         listeners.add(listener)
@@ -242,6 +250,7 @@ object PersonalPlaylistManager {
                 addOption("--audio-format", "m4a")
                 addOption("--audio-quality", "0")
                 addOption("--write-info-json")
+                addOption("--write-thumbnail")
                 addOption("--no-mtime")
                 addOption("--no-warnings")
                 addOption("-o", outputTemplate)
@@ -299,6 +308,12 @@ object PersonalPlaylistManager {
             }
 
             val metadata = readMetadata(tempDir, preferredTitle, videoId)
+            val thumbnailFileName = saveThumbnailOffline(
+                tempDir = tempDir,
+                rootDir = rootDir,
+                videoId = videoId,
+                fallbackUrl = metadata.thumbnailUrl,
+            )
             val track = PersonalPlaylistTrack(
                 id = "yt-$videoId",
                 title = metadata.title,
@@ -310,6 +325,7 @@ object PersonalPlaylistManager {
                 mimeType = mimeTypeForExtension(ext),
                 sizeBytes = finalFile.length(),
                 addedAtMs = System.currentTimeMillis(),
+                thumbnailFileName = thumbnailFileName,
             )
             store.addOrUpdate(track)
 
@@ -386,7 +402,19 @@ object PersonalPlaylistManager {
         val title: String,
         val author: String,
         val durationSeconds: Int,
+        val thumbnailUrl: String,
     )
+
+    private fun firstNonBlankJsonString(json: JSONObject, vararg keys: String): String {
+        for (key in keys) {
+            if (!json.has(key) || json.isNull(key)) continue
+            val value = json.optString(key, "").trim()
+            if (value.isNotEmpty() && !value.equals("null", ignoreCase = true)) {
+                return value
+            }
+        }
+        return ""
+    }
 
     private fun readMetadata(
         tempDir: File,
@@ -398,23 +426,99 @@ object PersonalPlaylistManager {
         }
         val fallbackTitle = YouTubeUrlValidator.sanitizeTitle(preferredTitle, "YouTube ($videoId)")
         if (infoFile == null) {
-            return ParsedMetadata(title = fallbackTitle, author = "", durationSeconds = 0)
+            return ParsedMetadata(
+                title = fallbackTitle,
+                author = "",
+                durationSeconds = 0,
+                thumbnailUrl = "",
+            )
         }
         return try {
             val json = JSONObject(infoFile.readText(Charsets.UTF_8))
             val title = YouTubeUrlValidator.sanitizeTitle(
-                json.optString("title", ""),
+                firstNonBlankJsonString(json, "title"),
                 fallbackTitle,
             )
             val author = YouTubeUrlValidator.sanitizeTitle(
-                json.optString("uploader", json.optString("channel", "")),
+                firstNonBlankJsonString(json, "channel", "uploader", "artist", "creator", "uploader_id"),
                 "",
             )
             val duration = json.optDouble("duration", 0.0).toInt().coerceAtLeast(0)
-            ParsedMetadata(title = title, author = author, durationSeconds = duration)
+            val thumbUrl = firstNonBlankJsonString(json, "thumbnail")
+            ParsedMetadata(
+                title = title,
+                author = author,
+                durationSeconds = duration,
+                thumbnailUrl = thumbUrl,
+            )
         } catch (_: Exception) {
-            ParsedMetadata(title = fallbackTitle, author = "", durationSeconds = 0)
+            ParsedMetadata(
+                title = fallbackTitle,
+                author = "",
+                durationSeconds = 0,
+                thumbnailUrl = "",
+            )
         }
+    }
+
+    private fun saveThumbnailOffline(
+        tempDir: File,
+        rootDir: File,
+        videoId: String,
+        fallbackUrl: String,
+    ): String {
+        val imageExts = setOf("jpg", "jpeg", "webp", "png")
+        val localThumb = tempDir.listFiles()
+            ?.filter { it.isFile && it.extension.lowercase() in imageExts }
+            ?.maxByOrNull { it.length() }
+
+        if (localThumb != null) {
+            val ext = localThumb.extension.lowercase()
+            val safeName = YouTubeUrlValidator.buildSafeThumbnailFileName(videoId, ext)
+            val target = File(rootDir, safeName)
+            val saved = runCatching {
+                if (target.exists()) target.delete()
+                if (!localThumb.renameTo(target)) {
+                    localThumb.copyTo(target, overwrite = true)
+                }
+                target.isFile && target.length() > 0
+            }.getOrDefault(false)
+            if (saved) return safeName
+        }
+
+        val candidateUrl = fallbackUrl.takeIf { it.startsWith("https://") }
+            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+        val fallbackName = YouTubeUrlValidator.buildSafeThumbnailFileName(videoId, "jpg")
+        val target = File(rootDir, fallbackName)
+        val fetched = runCatching {
+            val conn = (URL(candidateUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                instanceFollowRedirects = true
+            }
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching false
+                conn.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    val maxBytes = 2 * 1024 * 1024
+                    while (total < maxBytes) {
+                        val read = input.read(buf, 0, minOf(buf.size, maxBytes - total))
+                        if (read <= 0) break
+                        out.write(buf, 0, read)
+                        total += read
+                    }
+                    val bytes = out.toByteArray()
+                    if (bytes.isEmpty()) return@runCatching false
+                    target.writeBytes(bytes)
+                    true
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(false)
+        return if (fetched) fallbackName else ""
     }
 
     private fun mimeTypeForExtension(ext: String): String {

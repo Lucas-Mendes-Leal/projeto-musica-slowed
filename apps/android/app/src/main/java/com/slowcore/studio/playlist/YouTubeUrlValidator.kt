@@ -16,6 +16,7 @@ object YouTubeUrlValidator {
 
     private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{6,32}$")
     private val ALLOWED_EXT_REGEX = Regex("^[a-z0-9]{2,5}$")
+    private val ALLOWED_IMAGE_EXTS = setOf("jpg", "jpeg", "webp", "png")
 
     fun validate(rawInput: String?): YouTubeValidationResult {
         val target = SharedUrlParser.parseUserInput(rawInput)
@@ -45,6 +46,13 @@ object YouTubeUrlValidator {
         val cleanExt = extension.trim().lowercase().removePrefix(".")
             .takeIf { ALLOWED_EXT_REGEX.matches(it) } ?: "m4a"
         return "yt_${cleanId}.$cleanExt"
+    }
+
+    fun buildSafeThumbnailFileName(videoId: String, extension: String = "jpg"): String {
+        val cleanId = videoId.trim().takeIf { VIDEO_ID_REGEX.matches(it) } ?: "audio"
+        val cleanExt = extension.trim().lowercase().removePrefix(".")
+            .takeIf { it in ALLOWED_IMAGE_EXTS } ?: "jpg"
+        return "thumb_${cleanId}.$cleanExt"
     }
 
     private fun validateNormalizedYouTubeUrl(normalizedUrl: String): YouTubeValidationResult {

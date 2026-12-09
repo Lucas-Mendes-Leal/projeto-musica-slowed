@@ -212,6 +212,34 @@ export const FLOATING_OVERLAY_CSS = `
   color: #fef3c7;
 }
 
+.sc-btn--download-busy {
+  border-color: rgba(139, 92, 246, 0.75);
+  background: rgba(139, 92, 246, 0.2);
+  color: #ede9fe;
+}
+
+.sc-btn--download-busy:disabled {
+  opacity: 0.92;
+  cursor: wait;
+}
+
+.sc-btn--download-done {
+  border-color: rgba(16, 185, 129, 0.75);
+  background: rgba(16, 185, 129, 0.22);
+  color: #d1fae5;
+}
+
+.sc-btn--download-done:disabled {
+  opacity: 0.96;
+  cursor: default;
+}
+
+.sc-btn--download-error {
+  border-color: rgba(244, 63, 94, 0.65);
+  background: rgba(244, 63, 94, 0.16);
+  color: #ffe4e6;
+}
+
 .sc-btn--icon {
   width: 40px;
   padding: 0;

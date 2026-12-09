@@ -44,6 +44,7 @@ import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.NowPlayingReader
 import com.slowcore.studio.bubble.WebHandoffPlanner
+import com.slowcore.studio.playlist.DownloadStage
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.playlist.YouTubeUrlValidator
 import com.slowcore.studio.playlist.YouTubeValidationResult
@@ -68,6 +69,8 @@ class MainActivity : AppCompatActivity() {
     private var notificationPermissionRequested = false
     private var hasActiveMediaSession = false
     private var lastPlayingSource: String? = null
+    @Volatile
+    private var lastNotifiedDoneKey: String? = null
 
     private val mediaCommandListener: (String) -> Unit = { command ->
         runOnUiThread {
@@ -78,6 +81,15 @@ class MainActivity : AppCompatActivity() {
     private val playlistUpdateListener: () -> Unit = {
         runOnUiThread {
             localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            youtubeWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            val state = PersonalPlaylistManager.getState()
+            if (state.stage == DownloadStage.DONE && !state.trackId.isNullOrBlank()) {
+                val key = "${state.trackId}:${state.message}"
+                if (activeTab != R.id.nav_local && lastNotifiedDoneKey != key) {
+                    lastNotifiedDoneKey = key
+                    Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 
@@ -884,8 +896,14 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getYoutubeDownloadStatusJson(): String {
-            if (source != SOURCE_LOCAL) return ""
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return ""
             return PersonalPlaylistManager.getState().toJsonString()
+        }
+
+        @JavascriptInterface
+        fun isYoutubeVideoInPlaylist(url: String): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            return PersonalPlaylistManager.isVideoInPlaylist(this@MainActivity, url)
         }
 
         @JavascriptInterface

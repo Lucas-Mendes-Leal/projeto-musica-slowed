@@ -41,6 +41,11 @@ export interface FloatingOverlayCompatModeOption {
   readonly onToggle: (next: boolean) => void;
 }
 
+export interface FloatingOverlayDownloadState {
+  readonly status: 'idle' | 'busy' | 'done' | 'error';
+  readonly label?: string;
+}
+
 export interface FloatingOverlayControllerOptions {
   readonly doc?: Document;
   readonly win?: Window;
@@ -198,6 +203,7 @@ export class FloatingOverlayController {
   private rememberBtn!: HTMLButtonElement;
   private localStudioBtn!: HTMLButtonElement;
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
+  private downloadState: FloatingOverlayDownloadState = { status: 'idle' };
   private customBadgeEl!: HTMLSpanElement;
   private categoryTabs = new Map<CategoryFilter, HTMLButtonElement>();
   private presetGridEl!: HTMLDivElement;
@@ -451,13 +457,7 @@ export class FloatingOverlayController {
         ? 'Lembrado'
         : 'Lembrar música';
 
-      if (this.downloadPlaylistBtn) {
-        const canDownload =
-          status.supported &&
-          (status.platform === 'youtube-mobile' || status.platform === 'youtube-music') &&
-          Boolean(status.videoKey);
-        this.downloadPlaylistBtn.disabled = !canDownload;
-      }
+      this.syncDownloadButtonUi();
 
       this.customBadgeEl.hidden = !(
         settings.enabled && settings.presetId === 'custom'
@@ -544,6 +544,12 @@ export class FloatingOverlayController {
     }
   }
 
+  setDownloadState(state: FloatingOverlayDownloadState): void {
+    if (this.disposed) return;
+    this.downloadState = state;
+    this.syncDownloadButtonUi();
+  }
+
   getShadowRoot(): ShadowRoot | null {
     return this.shadowRoot;
   }
@@ -571,6 +577,48 @@ export class FloatingOverlayController {
     this.savedFilterTabs.clear();
     this.savedSectionEl = null;
     this.lastSavedRenderKey = null;
+  }
+
+  private syncDownloadButtonUi(): void {
+    const btn = this.downloadPlaylistBtn;
+    if (!btn) return;
+    const status = this.currentStatus;
+    const canDownload = Boolean(
+      status?.supported &&
+        (status.platform === 'youtube-mobile' || status.platform === 'youtube-music') &&
+        status.videoKey,
+    );
+
+    btn.classList.remove(
+      'sc-btn--download-busy',
+      'sc-btn--download-done',
+      'sc-btn--download-error',
+    );
+
+    switch (this.downloadState.status) {
+      case 'busy':
+        btn.classList.add('sc-btn--download-busy');
+        btn.textContent = this.downloadState.label ?? 'Baixando áudio...';
+        btn.disabled = true;
+        break;
+      case 'done':
+        btn.classList.add('sc-btn--download-done');
+        btn.textContent = this.downloadState.label ?? '✓ Baixado com sucesso';
+        btn.disabled = true;
+        break;
+      case 'error':
+        btn.classList.add('sc-btn--download-error');
+        btn.textContent =
+          this.downloadState.label ?? 'Erro ao baixar · Tentar novamente';
+        btn.disabled = !canDownload;
+        break;
+      case 'idle':
+      default:
+        btn.textContent =
+          this.downloadState.label ?? 'Baixar áudio p/ Minha Playlist';
+        btn.disabled = !canDownload;
+        break;
+    }
   }
 
   private syncOpenState(): void {

@@ -93,5 +93,13 @@ class YouTubeUrlValidatorTest {
             "yt_audio.m4a",
             YouTubeUrlValidator.buildSafeAudioFileName("../../evil", "../sh"),
         )
+        assertEquals(
+            "thumb_abc-123_XYZ.webp",
+            YouTubeUrlValidator.buildSafeThumbnailFileName("abc-123_XYZ", "WEBP"),
+        )
+        assertEquals(
+            "thumb_audio.jpg",
+            YouTubeUrlValidator.buildSafeThumbnailFileName("../../evil", "exe"),
+        )
     }
 }

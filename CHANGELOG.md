@@ -7,10 +7,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Adicionado
-- **Minha Playlist · YouTube Offline no APK Android (`v0.8.0`):**
-  - Download de áudio (`.m4a`) de links do YouTube, YouTube Music e Shorts direto para o armazenamento privado do app (`youtubedl-android` `0.18.1` + `ffmpeg` + QuickJS integrado), para uso pessoal e acadêmico offline.
+- **Minha Playlist · YouTube Offline no APK Android (`v0.8.1`):**
+  - Download de áudio (`.m4a`) de links do YouTube, YouTube Music e Shorts direto para o armazenamento privado do app (`youtubedl-android` `0.18.1` + `ffmpeg` + QuickJS integrado), para uso pessoal e acadêmico offline, salvando também a **capa do vídeo offline** e o **nome do canal/autor** para créditos.
   - Card **Minha Playlist · YouTube Offline** na aba **Arquivo Local** para colar links, acompanhar progresso, cancelar, atualizar o extrator (`yt-dlp`), reordenar, remover, salvar cópia em `Downloads` e tocar toda a playlist em fila com qualquer preset (*Slowed + Reverb*, *Nightcore*, etc.) sem conversão Base64 (`WebViewAssetLoader`).
-  - Botão **Baixar áudio p/ Minha Playlist** na gaveta lateral sobre o YouTube / YT Music no APK e opção **Baixar p/ Minha Playlist** ao usar **Compartilhar → SlowCore Studio** no Android.
+  - Botão **Baixar áudio p/ Minha Playlist** na gaveta lateral sobre o YouTube / YT Music no APK com progresso em tempo real e destaque verde (**`✓ Baixado com sucesso`** / **`✓ Já na Minha Playlist`**) + opção **Baixar p/ Minha Playlist** ao usar **Compartilhar → SlowCore Studio** no Android.
 
 ### Documentação
 - Spotify verificado no aparelho: Reverb/EQ da Bolha e o chip para o SlowCore funcionam; a cópia do Modo Estúdio chega 100% em silêncio, e o bloqueio continua respeitado ([pesquisa §21](docs/pesquisa-bolha-velocidade.md)).

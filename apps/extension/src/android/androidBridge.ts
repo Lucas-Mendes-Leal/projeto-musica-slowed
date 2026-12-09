@@ -12,6 +12,7 @@ export interface PersonalPlaylistTrack {
   readonly sizeBytes: number;
   readonly addedAtMs: number;
   readonly audioUrl: string;
+  readonly thumbnailUrl: string;
 }
 
 export type YoutubeDownloadStage =
@@ -73,6 +74,7 @@ export interface SlowCoreAndroidBridge {
   movePersonalPlaylistTrack?(trackId: string, direction: number): boolean;
   exportPersonalPlaylistTrackToDownloads?(trackId: string): boolean;
   updateYoutubeDownloaderEngine?(): boolean;
+  isYoutubeVideoInPlaylist?(url: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -210,6 +212,7 @@ export function parsePersonalPlaylistJson(raw: string | undefined | null): Perso
             ? Math.max(0, obj.addedAtMs)
             : 0,
         audioUrl,
+        thumbnailUrl: typeof obj.thumbnailUrl === 'string' ? obj.thumbnailUrl : '',
       });
     }
     return tracks;

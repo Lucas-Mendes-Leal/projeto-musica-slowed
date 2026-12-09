@@ -474,5 +474,31 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
       createStatus({ platform: 'soundcloud', videoKey: 'soundcloud:1' }),
     );
     expect(dlBtn.disabled).toBe(true);
+
+    // Feedback visual de download em andamento, concluido (verde) e erro
+    controller.update(
+      createStatus({
+        platform: 'youtube-mobile',
+        videoKey: 'youtube:abc123',
+        trackTitle: 'Musica Ao Vivo',
+      }),
+    );
+    controller.setDownloadState({ status: 'busy', label: 'Baixando áudio (60%)...' });
+    expect(dlBtn.disabled).toBe(true);
+    expect(dlBtn.classList.contains('sc-btn--download-busy')).toBe(true);
+    expect(dlBtn.textContent).toBe('Baixando áudio (60%)...');
+
+    controller.setDownloadState({ status: 'done', label: '✓ Baixado com sucesso' });
+    expect(dlBtn.disabled).toBe(true);
+    expect(dlBtn.classList.contains('sc-btn--download-done')).toBe(true);
+    expect(dlBtn.textContent).toBe('✓ Baixado com sucesso');
+
+    controller.setDownloadState({ status: 'error', label: 'Erro ao baixar · Tentar novamente' });
+    expect(dlBtn.disabled).toBe(false);
+    expect(dlBtn.classList.contains('sc-btn--download-error')).toBe(true);
+
+    controller.setDownloadState({ status: 'idle' });
+    expect(dlBtn.disabled).toBe(false);
+    expect(dlBtn.textContent).toBe('Baixar áudio p/ Minha Playlist');
   });
 });
