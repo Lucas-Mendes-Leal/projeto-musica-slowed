@@ -47,6 +47,10 @@ object StudioMode {
         val followAppSpeed: Boolean = false,
         /** Última velocidade lida do app (null = ainda não leu). */
         val appSpeed: Float? = null,
+        /** Etapa 5C.4.3: Slowed de verdade (mais lento e grave) com a bomba de buffer; null = desligado. */
+        val vinylSpeed: Float? = null,
+        /** App de música alvo (para pausar/retomar na bomba de buffer). */
+        val targetPackage: String? = null,
     ) {
         val active: Boolean get() = status == Status.ON || status == Status.STARTING || status == Status.ASKING
     }
@@ -80,6 +84,7 @@ object StudioMode {
         semitones: Float,
         followAppSpeed: Boolean = false,
         appSpeed: Float? = null,
+        vinylSpeed: Float? = null,
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             update(State(Status.UNSUPPORTED, semitones))
@@ -96,7 +101,16 @@ object StudioMode {
             }
             StudioModePlanner.Availability.OK -> Unit
         }
-        update(State(Status.ASKING, semitones, followAppSpeed = followAppSpeed, appSpeed = appSpeed))
+        update(
+            State(
+                Status.ASKING,
+                semitones,
+                followAppSpeed = followAppSpeed,
+                appSpeed = appSpeed,
+                vinylSpeed = vinylSpeed,
+                targetPackage = packageName,
+            ),
+        )
         val intent = Intent(context, StudioConsentActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             .putExtra(EXTRA_SESSION, sessionId ?: 0)
@@ -109,8 +123,20 @@ object StudioMode {
 
     /** Muda o tom ao vivo (ou só guarda, se ainda estiver ligando). Desliga o "seguir velocidade". */
     fun setPitch(semitones: Float) {
+        engine?.setVinyl(null)
         engine?.setPitch(semitones)
-        update(state.copy(semitones = semitones, followAppSpeed = false))
+        update(state.copy(semitones = semitones, followAppSpeed = false, vinylSpeed = null))
+    }
+
+    /**
+     * Etapa 5C.4.3: Slowed de verdade, mais lento e mais grave juntos (como um disco). O tom vem
+     * da própria velocidade, então o motor de tom fica em 0.
+     */
+    fun slowedReal(speed: Float) {
+        val running = engine
+        if (running != null && !running.setVinyl(speed)) return // sem controle do app
+        running?.setPitch(0f)
+        update(state.copy(semitones = 0f, followAppSpeed = false, vinylSpeed = VinylPlan.clampSpeed(speed)))
     }
 
     /**
@@ -120,8 +146,9 @@ object StudioMode {
     fun followAppSpeed(speed: Float?) {
         val known = speed ?: state.appSpeed
         val semitones = StudioModePlanner.semitonesForAppSpeed(known) ?: 0f
+        engine?.setVinyl(null)
         engine?.setPitch(semitones)
-        update(state.copy(semitones = semitones, followAppSpeed = true, appSpeed = known))
+        update(state.copy(semitones = semitones, followAppSpeed = true, appSpeed = known, vinylSpeed = null))
     }
 
     /** O app de música trocou de sessão enquanto o Modo Estúdio está ligado. */

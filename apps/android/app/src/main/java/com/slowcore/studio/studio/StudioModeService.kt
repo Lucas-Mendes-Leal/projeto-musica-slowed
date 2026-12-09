@@ -32,6 +32,7 @@ class StudioModeService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var projection: MediaProjection? = null
     private var engine: StudioEngine? = null
+    private var watcher: SourceSessionWatcher? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -76,7 +77,27 @@ class StudioModeService : Service() {
                 engine?.stop(StudioEngine.StopReason.CAPTURE_ENDED)
             }
         }, main)
-        val created = StudioEngine(granted, sessionId, semitones, object : StudioEngine.Listener {
+        // Etapa 5C.4.3: controle do app (bomba de buffer) e avisos de pause/troca de faixa do usuário
+        val studio = StudioMode.state
+        val sourceEvents = object : SourceSessionWatcher.Events {
+            override fun onUserPaused() {
+                engine?.onUserPaused()
+            }
+
+            override fun onUserPlayed() {
+                engine?.onUserPlayed()
+            }
+
+            override fun onTrackChanged(naturalEnd: Boolean) {
+                engine?.onTrackChanged(naturalEnd)
+            }
+        }
+        val sourceWatcher = SourceSessionWatcher(this, studio.targetPackage, main, sourceEvents)
+            .takeIf { it.attach() }
+        watcher = sourceWatcher
+        val vinyl = studio.vinylSpeed?.takeIf { sourceWatcher != null }
+        if (studio.vinylSpeed != null && vinyl == null) StudioMode.update(studio.copy(vinylSpeed = null))
+        val created = StudioEngine(granted, sessionId, semitones, vinyl, sourceWatcher, object : StudioEngine.Listener {
             override fun onStarted(outputSessionId: Int) {
                 StudioMode.update(
                     StudioMode.state.copy(status = StudioMode.Status.ON, outputSessionId = outputSessionId),
@@ -101,6 +122,8 @@ class StudioModeService : Service() {
     private fun finish(status: StudioMode.Status) {
         StudioMode.engine = null
         engine = null
+        watcher?.detach()
+        watcher = null
         StudioMode.update(StudioMode.state.copy(status = status, outputSessionId = null))
         projection?.let { runCatching { it.stop() } }
         projection = null

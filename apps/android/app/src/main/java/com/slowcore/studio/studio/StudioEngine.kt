@@ -18,13 +18,25 @@ import kotlin.concurrent.thread
  * Camada B ao vivo (Etapa 5C.4.1): copia o som dos apps de mídia (API padrão de captura, com
  * o consentimento do usuário), silencia o original na sessão dele, muda o tom no motor nativo
  * (com limiter) e toca pelo AudioTrack do SlowCore. Nada é gravado em arquivo nem enviado.
+ *
+ * Camada C (Etapa 5C.4.3): no Slowed de verdade a saída toca mais devagar que a cópia chega;
+ * a diferença fica numa fila em memória ([PcmFifo]) e a [BufferPump] pausa/retoma o app.
  */
 class StudioEngine(
     private val projection: MediaProjection,
     private val targetSessionId: Int,
     initialSemitones: Float,
+    initialVinylSpeed: Float?,
+    private val source: SourceControl?,
     private val listener: Listener,
 ) {
+    /** Pausa/retoma o app de música (MediaController). null = sem o acesso "ver a música". */
+    interface SourceControl {
+        fun pause()
+
+        fun play()
+    }
+
     enum class StopReason { USER, COPY_BLOCKED, CAPTURE_ENDED, ERROR }
 
     interface Listener {
@@ -52,6 +64,14 @@ class StudioEngine(
     @Volatile
     private var dsp: StudioDsp? = null
 
+    /** Velocidade do Slowed de verdade (null = ao vivo, só tom). */
+    @Volatile
+    var vinylSpeed: Float? = initialVinylSpeed?.takeIf { source != null }?.let { VinylPlan.clampSpeed(it) }
+        private set
+
+    private val fifo = PcmFifo(SAMPLE_RATE * CHANNELS * FIFO_SECONDS)
+    private val pump = BufferPump()
+
     /** Chamar só com a permissão de áudio concedida. */
     @RequiresApi(Build.VERSION_CODES.Q)
     fun start() {
@@ -77,6 +97,42 @@ class StudioEngine(
         }
     }
 
+    /**
+     * Liga (velocidade) ou desliga (null) o Slowed de verdade. Desligar volta a tocar ao vivo.
+     * Sem controle do app não liga (a fila só cresceria): retorna false.
+     */
+    fun setVinyl(speed: Float?): Boolean {
+        val next = speed?.let { VinylPlan.clampSpeed(it) }
+        if (next != null && source == null) return false
+        if (next == vinylSpeed) return true
+        vinylSpeed = next
+        if (next == null) {
+            fifo.clear()
+            resumeIfPausedByUs()
+        }
+        return true
+    }
+
+    /** O usuário pausou no app: para de tocar o que sobrou na fila (resposta imediata). */
+    fun onUserPaused() {
+        pump.forget()
+        if (vinylSpeed != null) fifo.clear()
+    }
+
+    /** O usuário deu play no app enquanto a bomba segurava: ela deixa de segurar. */
+    fun onUserPlayed() = pump.forget()
+
+    /** Faixa nova. Pulada pelo usuário: descarta a fila; fim natural: deixa o final tocar. */
+    fun onTrackChanged(naturalEnd: Boolean) {
+        if (vinylSpeed != null && !naturalEnd) fifo.clear()
+    }
+
+    private fun resumeIfPausedByUs() {
+        if (!pump.pausedByUs) return
+        pump.forget()
+        runCatching { source?.play() }.onFailure { Log.w(TAG, "não deu para retomar o app", it) }
+    }
+
     fun stop(reason: StopReason = StopReason.USER) {
         stopReason = reason
         running = false
@@ -88,6 +144,7 @@ class StudioEngine(
         var record: AudioRecord? = null
         var track: AudioTrack? = null
         var engine: StudioDsp? = null
+        var writer: Thread? = null
         try {
             // Partes demoradas antes do som: efeito de mute pronto, motor e saída criados
             synchronized(lock) { muter = SessionMuter(targetSessionId).also { it.prepare() } }
@@ -102,6 +159,8 @@ class StudioEngine(
             track.play()
             synchronized(lock) { muter?.mute() }
             listener.onStarted(track.audioSessionId)
+            val output = track
+            writer = thread(name = "slowcore-studio-out", priority = Thread.MAX_PRIORITY) { writeLoop(output) }
 
             while (running) {
                 val read = record.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
@@ -109,17 +168,29 @@ class StudioEngine(
                     stop(StopReason.CAPTURE_ENDED)
                     break
                 }
-                if (watchdog.onBlock(read / CHANNELS, SilenceWatchdog.isSilent(buffer, read))) {
+                val silent = SilenceWatchdog.isSilent(buffer, read)
+                if (watchdog.onBlock(read / CHANNELS, silent)) {
                     stop(StopReason.COPY_BLOCKED)
                     break
                 }
+                val vinyl = vinylSpeed
+                // App pausado pela bomba: o silêncio que chega não é música, não entra na fila
+                if (vinyl != null && pump.pausedByUs && silent) {
+                    pumpStep()
+                    continue
+                }
                 engine.process(buffer, read)
-                track.write(buffer, 0, read, AudioTrack.WRITE_BLOCKING)
+                if (vinyl == null) fifo.trimTo(LIVE_MAX_SAMPLES - read) // ao vivo: no máximo ~0,2 s de fila
+                fifo.write(buffer, read)
+                if (vinyl != null) pumpStep()
             }
         } catch (error: RuntimeException) {
             Log.w(TAG, "Modo Estúdio falhou", error)
             stopReason = StopReason.ERROR
         } finally {
+            running = false
+            runCatching { writer?.join(WRITER_JOIN_MS) }
+            resumeIfPausedByUs()
             // Devolve o som original primeiro, depois cala o nosso (sem silêncio no meio)
             synchronized(lock) {
                 muter?.release()
@@ -133,6 +204,33 @@ class StudioEngine(
             engine?.close()
             running = false
             listener.onStopped(stopReason)
+        }
+    }
+
+    private fun pumpStep() {
+        val bufferedMs = VinylPlan.samplesToMs(fifo.buffered, SAMPLE_RATE, CHANNELS)
+        when (pump.decide(bufferedMs)) {
+            BufferPump.Action.PAUSE_SOURCE -> runCatching { source?.pause() }
+            BufferPump.Action.PLAY_SOURCE -> runCatching { source?.play() }
+            BufferPump.Action.NONE -> Unit
+        }
+    }
+
+    /** Thread de saída: toca a fila no ritmo do disco (taxa menor = mais lento e mais grave). */
+    private fun writeLoop(track: AudioTrack) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val out = ShortArray(BLOCK_FRAMES * CHANNELS)
+        var appliedRate = SAMPLE_RATE
+        try {
+            while (running) {
+                val rate = VinylPlan.playbackRateHz(SAMPLE_RATE, vinylSpeed)
+                if (rate != appliedRate && track.setPlaybackRate(rate) == AudioTrack.SUCCESS) appliedRate = rate
+                val n = fifo.read(out, out.size, READ_TIMEOUT_MS)
+                if (n > 0) track.write(out, 0, n, AudioTrack.WRITE_BLOCKING)
+            }
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "saída do Modo Estúdio falhou", error)
+            stop(StopReason.ERROR)
         }
     }
 
@@ -184,5 +282,9 @@ class StudioEngine(
         const val SAMPLE_RATE = 48_000
         const val CHANNELS = 2
         const val BLOCK_FRAMES = SAMPLE_RATE / 50 // 20 ms
+        const val FIFO_SECONDS = 10 // a bomba segura até 6 s; o resto é folga
+        const val LIVE_MAX_SAMPLES = SAMPLE_RATE * CHANNELS / 5 // 0,2 s
+        const val READ_TIMEOUT_MS = 100L
+        const val WRITER_JOIN_MS = 500L
     }
 }

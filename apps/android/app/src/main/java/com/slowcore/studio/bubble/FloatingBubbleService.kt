@@ -31,6 +31,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -474,6 +475,15 @@ class FloatingBubbleService : Service() {
             )
         }
         view.findViewById<TextView>(R.id.btnStudioFollow).setOnClickListener { onStudioFollow() }
+        val slowedReal = StudioModePlanner.slowedRealSpeed(catalog)
+        view.findViewById<TextView>(R.id.btnStudioSlowedReal).apply {
+            if (slowedReal == null) {
+                visibility = View.GONE
+            } else {
+                text = getString(R.string.studio_slowed_real_button, StudioModePlanner.formatSpeed(slowedReal))
+                setOnClickListener { onStudioSlowedReal(slowedReal) }
+            }
+        }
         view.findViewById<TextView>(R.id.btnStudioOff).setOnClickListener { StudioMode.stop(this) }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
@@ -566,6 +576,23 @@ class FloatingBubbleService : Service() {
         }
     }
 
+    /** Etapa 5C.4.3: Slowed de verdade. Precisa do acesso "ver a música" para pausar/retomar o app. */
+    private fun onStudioSlowedReal(speed: Float) {
+        if (!NowPlayingReader.hasAccess(this)) {
+            Toast.makeText(this, R.string.studio_slowed_real_needs_access, Toast.LENGTH_LONG).show()
+            return
+        }
+        val current = target
+        when (StudioMode.state.status) {
+            StudioMode.Status.ON, StudioMode.Status.STARTING -> StudioMode.slowedReal(speed)
+            StudioMode.Status.ASKING -> Unit
+            else -> {
+                StudioMode.request(this, current?.sessionId, current?.packageName, 0f, vinylSpeed = speed)
+                if (StudioMode.state.status == StudioMode.Status.ASKING) collapse()
+            }
+        }
+    }
+
     private fun scheduleSpeedFollow() {
         mainHandler.removeCallbacks(speedFollower)
         val studio = StudioMode.state
@@ -573,6 +600,7 @@ class FloatingBubbleService : Service() {
     }
 
     private fun studioOnText(studio: StudioMode.State): String {
+        studio.vinylSpeed?.let { return getString(R.string.studio_status_slowed_real, StudioModePlanner.formatSpeed(it)) }
         if (!studio.followAppSpeed) {
             return getString(R.string.studio_status_on, StudioModePlanner.formatSemitones(studio.semitones))
         }
@@ -740,7 +768,8 @@ class FloatingBubbleService : Service() {
         val studioRow = panel.findViewById<LinearLayout>(R.id.studioRow)
         StudioModePlanner.pitchChips(catalog).forEach { chip ->
             studioRow.findViewWithTag<TextView>(STUDIO_TAG_PREFIX + chip.presetId)?.let { chipView ->
-                val selected = studioOn && !studio.followAppSpeed && abs(chip.semitones - studio.semitones) < 0.05f
+                val selected = studioOn && !studio.followAppSpeed && studio.vinylSpeed == null &&
+                    abs(chip.semitones - studio.semitones) < 0.05f
                 chipView.isSelected = selected
                 ViewCompat.setStateDescription(chipView, if (selected) getString(R.string.bubble_chip_selected) else null)
             }
@@ -752,6 +781,11 @@ class FloatingBubbleService : Service() {
                 ?.let { getString(R.string.studio_follow_button_speed, StudioModePlanner.formatSpeed(it)) }
                 ?: getString(R.string.studio_follow_button)
             ViewCompat.setStateDescription(this, if (following) getString(R.string.bubble_chip_selected) else null)
+        }
+        panel.findViewById<TextView>(R.id.btnStudioSlowedReal).apply {
+            val vinylOn = studioOn && studio.vinylSpeed != null
+            isSelected = vinylOn
+            ViewCompat.setStateDescription(this, if (vinylOn) getString(R.string.bubble_chip_selected) else null)
         }
         panel.findViewById<TextView>(R.id.btnStudioOff).visibility = if (studio.active) View.VISIBLE else View.GONE
 

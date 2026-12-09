@@ -54,6 +54,9 @@
     <string name="studio_status_error">Não deu para ligar o Modo Estúdio neste aparelho.</string>
     <string name="studio_status_unsupported">O Modo Estúdio precisa do Android 10 ou mais novo.</string>
     <string name="studio_off_button">Desligar</string>
+    <string name="studio_slowed_real_button">Slowed de verdade · %1$s (mais lento e grave)</string>
+    <string name="studio_status_slowed_real">Ligado: Slowed de verdade, %1$s. O SlowCore guarda alguns segundos da música e pausa o app de vez em quando para não ficar para trás.</string>
+    <string name="studio_slowed_real_needs_access">Para o Slowed de verdade, permita “ver a música” nas Opções avançadas da Bolha: o SlowCore precisa pausar e retomar o app.</string>
     <string name="studio_follow_button">Seguir a velocidade do app (ex.: YouTube)</string>
     <string name="studio_follow_button_speed">Seguir a velocidade do app · %1$s</string>
     <string name="studio_status_following">Ligado: seguindo a velocidade do app, %1$s → tom %2$s semitons. Mude a velocidade no próprio YouTube.</string>

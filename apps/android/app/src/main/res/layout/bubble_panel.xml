@@ -216,6 +216,21 @@
             android:textColor="@color/studio_text"
             android:textSize="12sp" />
 
+        <!-- Etapa 5C.4.3: Slowed de verdade (mais lento e grave) com a bomba de buffer -->
+        <TextView
+            android:id="@+id/btnStudioSlowedReal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_bubble_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingHorizontal="6dp"
+            android:textColor="@color/studio_text"
+            android:textSize="12sp" />
+
         <TextView
             android:id="@+id/btnStudioOff"
             android:layout_width="match_parent"

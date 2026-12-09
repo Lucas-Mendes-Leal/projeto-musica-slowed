@@ -51,6 +51,16 @@ object StudioModePlanner {
 
     fun blockedAppName(packageName: String?): String? = packageName?.let { BLOCKED_PACKAGES[it] }
 
+    /**
+     * Etapa 5C.4.3: velocidade do Slowed de verdade, do preset oficial "slowed-reverb" (0,85×).
+     * null se o catálogo não tiver o preset ou ele não for mais lento.
+     */
+    fun slowedRealSpeed(catalog: List<NativePresetSettings>): Float? =
+        catalog.firstOrNull { it.id == "slowed-reverb" && it.enabled }
+            ?.speed
+            ?.takeIf { it < 1f && it > 0f }
+            ?.let { VinylPlan.clampSpeed(it) }
+
     /** Faixa de velocidade que o YouTube oferece (0,25× a 2×). */
     const val MIN_APP_SPEED = 0.25f
     const val MAX_APP_SPEED = 2f

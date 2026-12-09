@@ -302,3 +302,15 @@ Verificado no moto g05 (Android 15) com o YouTube Music:
 | Detecção do YouTube | falhava às vezes: a Detecção avançada lia o `dumpsys audio` com um único `read()`, que devolve só o que já chegou pelo pipe; a seção de players fica a ~25 mil caracteres. Corrigido lendo até o fim (limite de 512 mil). |
 | Atraso | o som do SlowCore fica ~0,4 s atrás da imagem; tratar na 5C.4.4. |
 
+## 19. Bomba de buffer do Slowed (Etapa 5C.4.3)
+
+| Ponto | Resultado (moto g05, Android 15, YouTube Music) |
+|---|---|
+| Slowed de verdade 0,85× | saída por `AudioTrack.setPlaybackRate(40 800)`: mais lento e grave juntos, **contínuo, sem cortes**. |
+| Bomba (6 s / 2 s) | o app aparece pausado por alguns segundos a cada ~30 s e volta sozinho; o som não para. |
+| Pular faixa / pausar no app | a música nova entra logo; o pause do usuário para o som na hora; ao dar play, volta ao normal da bomba. |
+| Desligar o Slowed de verdade | volta ao vivo descartando a fila: a música salta até o ponto real do app (o usuário sentiu ~1 s; pode chegar a 6 s). |
+| Memória | fila de até 10 s (≈ 1,9 MB) só em memória; nada vai para arquivo. |
+
+**Riscos ainda abertos:** apps que fazem *fade* ao pausar entram com o *fade* na fila (curto, pouco perceptível); anúncios do YouTube Music sem login também passam pela fila.
+
