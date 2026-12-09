@@ -37,6 +37,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import com.slowcore.studio.MainActivity
+import com.slowcore.studio.MediaPlaybackService
 import com.slowcore.studio.R
 import com.slowcore.studio.audiofx.AudioEffectEngine
 import com.slowcore.studio.audiofx.AudioSessionInfo
@@ -65,6 +66,9 @@ class FloatingBubbleService : Service() {
     private val engine = AudioEffectEngine()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var advancedPoller: ScheduledExecutorService? = null
+    private lateinit var rainPlayer: RainLoopPlayer
+    private lateinit var mediaWatcher: MediaActivityWatcher
+    private var activeMediaPlayers = 0
 
     private var bubbleView: View? = null
     private var panelView: View? = null
@@ -123,10 +127,13 @@ class FloatingBubbleService : Service() {
             },
         )
         monitor.globalMixFallback = prefs.globalMixFallback
+        rainPlayer = RainLoopPlayer(this)
+        mediaWatcher = MediaActivityWatcher(this) { count -> onMediaActivity(count) }
         ready = true
         isRunning = true
         StudioMode.addListener(studioListener)
         monitor.start()
+        mediaWatcher.start(mainHandler)
         startAdvancedPollingIfGranted()
         showBubble()
         applyEffects()
@@ -157,6 +164,8 @@ class FloatingBubbleService : Service() {
             advancedPoller?.shutdownNow()
             advancedPoller = null
             monitor.stop()
+            mediaWatcher.stop()
+            rainPlayer.release()
             StudioMode.removeListener(studioListener)
             StudioMode.stop(this) // fechar a Bolha desliga tudo
         }
@@ -210,8 +219,38 @@ class FloatingBubbleService : Service() {
         } else {
             engine.apply(sessionId, plan)
         }
+        updateRain()
         refreshUi()
         updateNotification()
+    }
+
+    // ---------- Chuva ao lado da música (Etapa 8.2) ----------
+
+    private fun onMediaActivity(count: Int) {
+        if (!ready) return
+        activeMediaPlayers = count
+        updateRain()
+        refreshUi(relayout = false)
+        // O player do SlowCore avisa o próprio estado um pouco depois do som parar: confere de novo.
+        mainHandler.removeCallbacks(rainRecheck)
+        mainHandler.postDelayed(rainRecheck, RAIN_RECHECK_MS)
+    }
+
+    private val rainRecheck = Runnable {
+        if (!ready) return@Runnable
+        activeMediaPlayers = mediaWatcher.current()
+        updateRain()
+        refreshUi(relayout = false)
+    }
+
+    private fun otherMediaPlaying(): Boolean =
+        RainLoop.otherMediaPlaying(activeMediaPlayers, MediaPlaybackService.isAppPlaying)
+
+    private fun updateRain() {
+        if (!ready) return
+        val loop = state.rainLoop()
+        val play = RainLoop.shouldPlay(loop, state.enabled, state.rainLevel, otherMediaPlaying())
+        rainPlayer.update(loop, state.rainGain(), play)
     }
 
     private fun startAdvancedPollingIfGranted() {
@@ -459,6 +498,12 @@ class FloatingBubbleService : Service() {
         view.findViewById<SeekBar>(R.id.sliderBass).setOnSeekBarChangeListener(
             sliderListener { progress -> state.setBassDb(progress / 2f + BubbleEffectState.MIN_BASS_DB) },
         )
+        view.findViewById<SeekBar>(R.id.sliderRain).apply {
+            max = RainLoop.LEVEL_STEPS
+            setOnSeekBarChangeListener(
+                sliderListener { progress -> state.setRainPercent(progress * 100 / RainLoop.LEVEL_STEPS) },
+            )
+        }
         val handoffRow = view.findViewById<LinearLayout>(R.id.handoffRow)
         WebHandoffPlanner.HANDOFF_PRESETS.forEachIndexed { index, (presetId, label) ->
             handoffRow.addView(
@@ -815,6 +860,29 @@ class FloatingBubbleService : Service() {
         }
         panel.findViewById<TextView>(R.id.valueBass).text = state.bassLabel()
 
+        val rainLoop = state.rainLoop()
+        panel.findViewById<View>(R.id.rainRow).visibility = if (rainLoop == null) View.GONE else View.VISIBLE
+        panel.findViewById<TextView>(R.id.rainHint).apply {
+            visibility = if (rainLoop == null) View.GONE else View.VISIBLE
+            setText(
+                when {
+                    rainPlayer.isPlaying -> R.string.bubble_rain_playing
+                    MediaPlaybackService.isAppPlaying -> R.string.bubble_rain_in_app
+                    else -> R.string.bubble_rain_waiting
+                },
+            )
+        }
+        if (rainLoop != null) {
+            panel.findViewById<TextView>(R.id.labelRain).setText(
+                if (rainLoop.presetId == "storm") R.string.bubble_storm_label else R.string.bubble_rain_label,
+            )
+            panel.findViewById<SeekBar>(R.id.sliderRain).apply {
+                progress = state.rainPercent * RainLoop.LEVEL_STEPS / 100
+                ViewCompat.setStateDescription(this, state.rainLabel())
+            }
+            panel.findViewById<TextView>(R.id.valueRain).text = state.rainLabel()
+        }
+
         val studio = StudioMode.state
         val studioOn = studio.status == StudioMode.Status.ON
         panel.findViewById<TextView>(R.id.studioStatus).apply {
@@ -976,6 +1044,7 @@ class FloatingBubbleService : Service() {
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"
         private const val CHIP_REASON_MS = 4_000L
+        private const val RAIN_RECHECK_MS = 700L
         const val ACTION_REFRESH_OPTIONS = "com.slowcore.studio.bubble.REFRESH_OPTIONS"
 
         /** true enquanto a Bolha estiver na tela. */

@@ -86,6 +86,12 @@
     <string name="bubble_a11y_off">desligado</string>
     <string name="bubble_chip_selected">selecionado</string>
     <string name="bubble_chips_hint">Ambientes: toque para misturar até 2</string>
+    <string name="bubble_rain_label">Chuva</string>
+    <string name="bubble_storm_label">Tempestade</string>
+    <string name="bubble_rain_volume">Volume da chuva</string>
+    <string name="bubble_rain_playing">🌧 A chuva do SlowCore toca junto com a música (volume fixo: ajuste aqui).</string>
+    <string name="bubble_rain_waiting">A chuva toca quando o app de música tocar.</string>
+    <string name="bubble_rain_in_app">O player do SlowCore já tem a chuva dele: a Bolha não toca por cima.</string>
     <string name="bubble_chip_unavailable">indisponível: %1$s</string>
     <string name="bubble_notif_channel">Bolha flutuante</string>
     <string name="bubble_notif_title">Bolha SlowCore ativa</string>

@@ -251,6 +251,10 @@ class MediaPlaybackService : Service() {
         /** Serviço em execução (acessado só na thread principal). */
         private var activeInstance: MediaPlaybackService? = null
 
+        /** Etapa 8.2: o player do próprio SlowCore está tocando? (a Bolha não chove por cima). */
+        val isAppPlaying: Boolean
+            get() = activeInstance?.currentIsPlaying == true
+
         /**
          * Inicia o serviço de mídia ou atualiza o que já está rodando.
          * Com o serviço ativo (ex.: troca de faixa da fila com a tela desligada),

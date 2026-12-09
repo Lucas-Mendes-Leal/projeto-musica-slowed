@@ -50,6 +50,13 @@ class BubbleEffectState(
 
     private var settings: NativePresetSettings
 
+    /** Etapa 8.2: volume da chuva da Bolha (0–1, passo de 5 %). */
+    var rainLevel: Float = RainLoop.DEFAULT_LEVEL
+        private set
+
+    /** Chuva que continua tocando depois de mexer nos sliders (o chip deixa de ficar marcado). */
+    private var manualRainId: String? = null
+
     init {
         require(presets.containsKey("normal")) { "Catálogo sem o preset Normal" }
         val start = presets[initialPresetId] ?: presets.getValue(DEFAULT_PRESET_ID.takeIf { it in presets } ?: "normal")
@@ -65,6 +72,7 @@ class BubbleEffectState(
     }
 
     fun selectPreset(presetId: String): Boolean {
+        manualRainId = null
         val ids = presetId.split('+')
         if (ids.size == 2) {
             // Fase 8: mistura de 2 ambientes (só par que combina)
@@ -111,6 +119,7 @@ class BubbleEffectState(
             settings.reverbRoom == "none" -> "room"
             else -> settings.reverbRoom
         }
+        keepRainForManual()
         settings = settings.copy(id = CUSTOM_ID, enabled = true, reverbWet = wet, reverbRoom = room)
         selectedPresetId = null
     }
@@ -118,9 +127,31 @@ class BubbleEffectState(
     /** Slider "Graves": -6 a +10 dB (limite seguro de packages/audio-presets). */
     fun setBassDb(db: Float) {
         val clamped = ((db.coerceIn(MIN_BASS_DB, MAX_BASS_DB)) * 2f).roundToInt() / 2f
+        keepRainForManual()
         settings = settings.copy(id = CUSTOM_ID, enabled = true, bassBoostDb = clamped)
         selectedPresetId = null
     }
+
+    private fun keepRainForManual() {
+        if (selectedPresetId != null) manualRainId = RainLoop.loopFor(selectedAmbiences)?.presetId
+    }
+
+    /** Etapa 8.2: loop de chuva escolhido agora (chip Chuva/Tempestade), ou null. */
+    fun rainLoop(): RainLoop.Loop? =
+        if (selectedPresetId == null) RainLoop.loopById(manualRainId) else RainLoop.loopFor(selectedAmbiences)
+
+    val rainPercent: Int get() = (rainLevel * 100f).roundToInt()
+
+    /** Controle "Volume da chuva": 0–100 % em passos de 5 %. */
+    fun setRainPercent(percent: Int) {
+        val step = 100 / RainLoop.LEVEL_STEPS
+        rainLevel = ((percent.coerceIn(0, 100) + step / 2) / step * step) / 100f
+    }
+
+    /** Ganho do loop agora (0 quando não há chuva). */
+    fun rainGain(): Float = rainLoop()?.let { RainLoop.gain(it, rainLevel) } ?: 0f
+
+    fun rainLabel(): String = "$rainPercent%"
 
     fun plan(): NativeEffectPlan =
         AudioEffectPresetMapper.map(settings.copy(enabled = enabled && settings.enabled))
@@ -165,16 +196,20 @@ class BubbleEffectState(
         enabled = enabled,
         echoPercent = echoPercent,
         bassDb = bassDb,
+        rainLevel = rainLevel,
+        manualRainId = manualRainId,
     )
 
     /** Restaura o que o usuário deixou da última vez. */
     fun restore(snapshot: Snapshot) {
         enabled = snapshot.enabled
+        setRainPercent((snapshot.rainLevel * 100f).roundToInt())
         val preset = snapshot.presetId
         if (preset != null && selectPreset(preset)) return
         if (preset == null) {
             setEchoPercent(snapshot.echoPercent)
             setBassDb(snapshot.bassDb)
+            manualRainId = RainLoop.loopById(snapshot.manualRainId)?.presetId
         }
     }
 
@@ -183,6 +218,8 @@ class BubbleEffectState(
         val enabled: Boolean,
         val echoPercent: Int,
         val bassDb: Float,
+        val rainLevel: Float = RainLoop.DEFAULT_LEVEL,
+        val manualRainId: String? = null,
     )
 
     companion object {
@@ -194,7 +231,8 @@ class BubbleEffectState(
 
         /**
          * Fase 8: Reverb Sala e Normal entram sozinhos; os ambientes misturam até 2. Só os que
-         * cabem sobre outros apps (eco + equalização): Fita e 8D ficam no app; Chuva na 8.2.
+         * cabem sobre outros apps (eco + equalização): Fita e 8D ficam no app. Etapa 8.2: Chuva e
+         * Tempestade usam eco + equalização e a Bolha toca o loop ao lado da música.
          */
         val CHIP_DEFINITIONS = listOf(
             BubbleChip("slowed-reverb", "Reverb Sala"),
@@ -207,6 +245,8 @@ class BubbleEffectState(
             BubbleChip("concert-hall", "Show ao Vivo"),
             BubbleChip("bass-boost", "Bass Boost"),
             BubbleChip("phonk-drive", "Phonk"),
+            BubbleChip("rain", "Chuva"),
+            BubbleChip("storm", "Tempestade"),
         )
     }
 }

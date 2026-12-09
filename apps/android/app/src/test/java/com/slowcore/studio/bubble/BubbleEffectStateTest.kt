@@ -23,7 +23,7 @@ class BubbleEffectStateTest {
         assertEquals(
             listOf(
                 "Reverb Sala", "Normal", "Lo-Fi Vinil", "Quarto ao Lado", "Debaixo d'Água", "Rádio Antigo",
-                "Shopping Vazio", "Show ao Vivo", "Bass Boost", "Phonk",
+                "Shopping Vazio", "Show ao Vivo", "Bass Boost", "Phonk", "Chuva", "Tempestade",
             ),
             state.chips.map { it.label },
         )
@@ -85,6 +85,52 @@ class BubbleEffectStateTest {
         val restored = BubbleEffectState(catalog).apply { restore(state.toSnapshot()) }
         assertEquals("muffled+phonk-drive", restored.selectedPresetId)
         assertFalse(restored.selectPreset("vintage-radio+bass-boost"))
+    }
+
+    @Test
+    fun rainChipsPlayTheLoopBesideTheMusicAndKeepItAfterSliders() {
+        val state = BubbleEffectState(catalog)
+        assertNull(state.rainLoop())
+        assertEquals(0f, state.rainGain(), 0f)
+
+        assertNull(state.toggleAmbience("bass-boost"))
+        assertNull(state.toggleAmbience("rain"))
+        assertEquals("bass-boost+rain", state.selectedPresetId)
+        assertEquals("Bass Boost + Chuva", state.currentLabel())
+        assertEquals("rain", state.rainLoop()?.presetId)
+        // nível padrão 0,5: chuva calma 8 dB abaixo do arquivo
+        assertEquals(0.398f, state.rainGain(), 0.001f)
+
+        // mesmo grupo troca; Debaixo d'Água não combina com chuva
+        assertNull(state.toggleAmbience("storm"))
+        assertEquals("storm", state.rainLoop()?.presetId)
+        assertTrue(state.chipStatus(state.chips.first { it.presetId == "underwater" }).disabled)
+
+        // volume em passos de 5 %, de 0 a 100 %
+        state.setRainPercent(73)
+        assertEquals(75, state.rainPercent)
+        assertEquals("75%", state.rainLabel())
+        state.setRainPercent(140)
+        assertEquals(1f, state.rainLevel, 0f)
+        assertEquals("teto: nunca acima do arquivo", 1f, state.rainGain(), 0f)
+        state.setRainPercent(0)
+        assertEquals(0f, state.rainGain(), 0f)
+        state.setRainPercent(40)
+
+        // mexer no eco deixa de marcar o chip, mas a chuva continua (e volta ao reabrir)
+        state.setEchoPercent(30)
+        assertNull(state.selectedPresetId)
+        assertEquals("storm", state.rainLoop()?.presetId)
+        val restored = BubbleEffectState(catalog).apply { restore(state.toSnapshot()) }
+        assertEquals("storm", restored.rainLoop()?.presetId)
+        assertEquals(40, restored.rainPercent)
+        assertEquals(30, restored.echoPercent)
+
+        // escolher outro chip sem chuva desliga o loop
+        restored.selectPreset("slowed-reverb")
+        assertNull(restored.rainLoop())
+        state.toggleAmbience("lofi")
+        assertNull(state.rainLoop())
     }
 
     @Test

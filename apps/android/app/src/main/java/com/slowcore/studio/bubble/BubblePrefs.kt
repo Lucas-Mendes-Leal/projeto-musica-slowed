@@ -17,6 +17,8 @@ class BubblePrefs(context: Context) {
             enabled = prefs.getBoolean(KEY_ENABLED, true),
             echoPercent = prefs.getInt(KEY_ECHO, 0),
             bassDb = prefs.getFloat(KEY_BASS, 0f),
+            rainLevel = prefs.getFloat(KEY_RAIN_LEVEL, RainLoop.DEFAULT_LEVEL),
+            manualRainId = prefs.getString(KEY_MANUAL_RAIN, null),
         )
     }
 
@@ -26,6 +28,8 @@ class BubblePrefs(context: Context) {
             .putBoolean(KEY_ENABLED, snapshot.enabled)
             .putInt(KEY_ECHO, snapshot.echoPercent)
             .putFloat(KEY_BASS, snapshot.bassDb)
+            .putFloat(KEY_RAIN_LEVEL, snapshot.rainLevel)
+            .putString(KEY_MANUAL_RAIN, snapshot.manualRainId)
             .apply()
     }
 
@@ -45,6 +49,8 @@ class BubblePrefs(context: Context) {
         const val KEY_ENABLED = "enabled"
         const val KEY_ECHO = "echo_percent"
         const val KEY_BASS = "bass_db"
+        const val KEY_RAIN_LEVEL = "rain_level"
+        const val KEY_MANUAL_RAIN = "manual_rain_id"
         const val KEY_X = "bubble_x"
         const val KEY_Y = "bubble_y"
     }
