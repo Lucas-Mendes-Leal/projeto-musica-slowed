@@ -164,3 +164,56 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
   - [x] **5C.4.3 — Bomba de buffer do Slowed:** botão **Slowed de verdade · 0,85×** (velocidade do preset oficial `slowed-reverb`) no Modo Estúdio. `StudioEngine` passa a ter duas threads: a cópia entra numa fila só em memória (`PcmFifo`, até 10 s) e a saída toca no ritmo do disco (`AudioTrack.setPlaybackRate`, mais lento e grave juntos). A `BufferPump` pausa o app quando a fila passa de 6 s e retoma abaixo de 2 s, só o que ela mesma pausou; o silêncio do app pausado não entra na fila. `SourceSessionWatcher` (acesso opcional **Permitir ver a música**) manda pause/play e separa os comandos do SlowCore dos do usuário: pause do usuário para o som na hora, play do usuário libera a bomba, faixa pulada descarta a fila e fim natural deixa o final tocar (`VinylPlan.isNaturalEnd`). Ao vivo (tom), a fila fica em no máximo 0,2 s. Desligar volta ao vivo descartando a fila (a música salta até o ponto real do app). Testes: JUnit (`BufferPumpTest`); verificado no moto g05 (Android 15) com YouTube Music: lento e contínuo, app pausando e voltando sozinho, pular e pausar respondendo na hora.
   - [x] **5C.4.4 — Redução do atraso e qualidade do tom:** medidor dentro do app (`AudioRecord`/`AudioTrack.getTimestamp`, mostrado na Bolha como “Atraso do som: ~0,25 s” e no `dumpsys activity service …StudioModeService`). Cortes, mantendo a saída de música (com o realce de som do aparelho): buffer de saída adaptativo (`OutputBufferTuner`: começa em 40 ms e cresce 10 ms a cada falta de som), saída cheia antes do *play* com o mute do original no mesmo instante (sem chiado ao ligar), blocos de leitura de 10 ms, fila ao vivo ≤ 60 ms e, só em app de vídeo (YouTube), tom com blocos 60/15 ms (`StudioDsp.Quality.LOW_LATENCY`, 75 ms em vez de 140). Medido no moto g05: YouTube Music 358 → ~250 ms (Normal); YouTube 498 → ~270–335 ms (Nightcore), boca do cantor combinando. Qualidade: limite de tonalidade de 8 kHz no Signalsmith e filtro anti-chiado do Nightcore (passa-baixa de 16 kHz do preset oficial, ligado quando o tom sobe) — o usuário ouviu “sem chiado”. Correção: `<queries>` com os players conhecidos (no Android 11+ o nome do app ficava oculto, então nem o aviso do Spotify nem o modo de vídeo funcionavam). Testes: JUnit (`BufferPumpTest`, `StudioModePlannerTest`, `KnownPlayersManifestTest`) + aparelho (`StudioDspDeviceTest`: 75 ms, anti-chiado).
 - [x] **Etapa 5C.5:** Fechamento da Fase 5C: `versionCode = 4` / `versionName = "0.7.0"`, `README.md` e `CHANGELOG.md` atualizados, ADR [`006`](decisoes/006-android-modo-estudio-captura.md) no Git e no `ai-memory` e tag `v0.7.0-android-studio`.
+
+---
+
+## Fase 6 — Combinações: Velocidade + Ambiente (ex.: *Nightcore + Debaixo d'Água*)
+
+**Objetivo:** juntar um preset de **velocidade** com um preset de **ambiente**, como a Bolha do APK já permite, criando combinações novas sem duplicar o catálogo. Hoje os dois tipos são excludentes: escolher *Debaixo d'Água* tira o *Nightcore*. Começa pela extensão do navegador; depois Arquivo Local, gaveta do celular/APK e Estúdio V3.
+
+- **Velocidade (6 + Normal):** `slowed-reverb`, `super-slowed`, `ultra-slowed`, `daycore`, `nightcore`, `sped-up`.
+- **Ambiente (6 + Nenhum):** `lofi`, `muffled`, `underwater`, `vintage-radio`, `bass-boost`, `8d-audio`.
+- 36 combinações novas. Os 13 presets continuam iguais quando usados sozinhos.
+
+**Regras de mistura (fonte única em `packages/audio-presets`):**
+
+| Ajuste | Regra | Por quê |
+|---|---|---|
+| Velocidade, tom (`speed`, `preservePitch`, `pitchSemitones`) | do preset de **velocidade** | É o que define Slowed/Nightcore; a velocidade própria dos ambientes (0,92× do *Debaixo d'Água*) é ignorada. |
+| Corte de agudos (`lowPassHz`) | o **menor** dos dois | Mantém o anti-chiado do *Nightcore* (16 kHz) e o abafado do ambiente. |
+| Corte de graves (`highPassHz`), saturação | o **maior** dos dois | O efeito do ambiente (rádio, vinil) aparece por inteiro. |
+| Eco (`reverbRoom`, `reverbWet`) | sala do ambiente, se ele tiver eco; senão a da velocidade. Mistura = a **maior**, no máximo `0,6` | Evita somar dois ecos e embolar o som. |
+| Graves (`bassBoostDb`) | se o ambiente **corta** graves (rádio), vale o corte; senão o **maior**, no máximo `+7 dB` | Proteção contra distorção; o *limiter* continua no fim da cadeia. |
+| Médios, agudos, 8D | do ambiente | O ambiente define o "timbre". |
+
+**Dados:** novo campo opcional `ambienceId` (`null` por padrão) em `AudioSettings`. O `presetId` continua sendo o de velocidade. Configurações antigas (sem o campo) continuam válidas. A memória por música, os presets personalizados e o JSON de exportação guardam a combinação.
+
+**Interface (popup, mesma linha da [`design.md`](design.md)):** a grade dos 13 presets fica igual. Quando um preset de velocidade está ativo, aparece embaixo a fileira **"Misturar com ambiente:"** com os chips `Nenhum · Lo-Fi · Abafado · Debaixo d'Água · Rádio · Graves · 8D`. O selo do preset ativo mostra o nome junto (ex.: **Nightcore + Debaixo d'Água**). Escolher um ambiente direto na grade continua funcionando como hoje (sozinho).
+
+- [ ] **Etapa 6.1 — Pacote `audio-presets`:**
+  - `SPEED_PRESET_IDS`, `AMBIENCE_PRESET_IDS` e `combinePresets(speedId, ambienceId)` com as regras acima.
+  - Rótulo `combinedPresetLabel()` (ex.: "Nightcore + Debaixo d'Água").
+  - Campo `ambienceId` no tipo, em `clampAudioSettings`/validação, em `areAudioSettingsEqual` e em `schema/audio-settings.schema.json`.
+  - Paridade Python: campo opcional em `apps/studio/backend/app/schemas/audio_presets.py` e `test_schema_parity.py`.
+  - Testes Vitest: as 36 combinações passam na validação; Nightcore + qualquer ambiente mantém `lowPassHz ≤ 16000`; graves nunca passam de `+7 dB`; `combinePresets(x, null)` é idêntico ao preset `x` de hoje.
+- [ ] **Etapa 6.2 — Popup da extensão:**
+  - Fileira **Misturar com ambiente** em `PresetGrid.tsx` e `handleSelectAmbience` em `popup/App.tsx`.
+  - Mensagem `SET_GLOBAL_SETTINGS` levando a combinação; `background/storage.ts` lembrando o último ambiente, a memória por música e o atalho de teclado (alternar).
+  - "Salvar como personalizado" partindo da combinação.
+  - Testes Vitest (seleção, troca, memória por música, compatibilidade com dados antigos).
+  - Teste manual no YouTube e YouTube Music no Chrome/Edge.
+  - `design.md` atualizado.
+- [ ] **Etapa 6.3 — Gaveta flutuante e Arquivo Local:**
+  - A mesma fileira na gaveta em *Shadow DOM* (`content/floatingOverlay.ts`, que também serve o `m.youtube.com` e as abas WebView do APK).
+  - A mesma fileira na aba **Arquivo Local** (`LocalStudioApp.tsx`).
+  - Exportação WAV com a combinação no nome do arquivo (ex.: `musica - Nightcore + Debaixo d'Agua.wav`).
+  - Teste da renderização offline para medir pico ≤ -1 dBFS nas piores combinações (*Ultra Slowed + Graves*, *Nightcore + Rádio*).
+- [ ] **Etapa 6.4 — APK:**
+  - `npm run build:android-assets` levando o catálogo novo.
+  - Chips da Bolha (*Slowed/Nightcore → abre no SlowCore*) levando o ambiente já escolhido na Bolha (`handoffPreset.ts`).
+  - Conferência no moto g05.
+- [ ] **Etapa 6.5 — Estúdio V3:**
+  - `combine_presets()` em Python, espelhado, com teste de paridade TS × Python das 36 combinações.
+  - Seletor de ambiente no `PresetsManagerPanel` e no lote.
+- [ ] **Etapa 6.6 — Fechamento:** README, CHANGELOG, ADR 007 (regras de mistura), versões da extensão e do APK, tag.
+
