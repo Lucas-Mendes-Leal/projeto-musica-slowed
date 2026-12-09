@@ -53,6 +53,30 @@ export const AMBIENCE_PRESET_IDS = [
 
 type OfficialPresetIdLiteral = (typeof OFFICIAL_PRESET_IDS)[number];
 
+/**
+ * Fase 7: grupos de ambiente. Na mistura vale **um ambiente por grupo**, no máximo 2 ambientes.
+ * A ordem dos grupos aqui é a ordem fixa da mistura (o primeiro define médios e agudos).
+ */
+export const AMBIENCE_GROUPS = {
+  timbre: ['lofi', 'muffled', 'underwater', 'vintage-radio'],
+  place: ['empty-mall', 'concert-hall', '8d-audio'],
+  bass: ['bass-boost', 'phonk-drive'],
+  tape: ['cassette'],
+  rain: ['rain', 'storm'],
+} as const satisfies Record<string, readonly (typeof AMBIENCE_PRESET_IDS)[number][]>;
+
+export type AmbienceGroup = keyof typeof AMBIENCE_GROUPS;
+
+export const AMBIENCE_GROUP_ORDER = ['timbre', 'place', 'bass', 'tape', 'rain'] as const satisfies readonly AmbienceGroup[];
+
+export const AMBIENCE_GROUP_LABELS: Record<AmbienceGroup, string> = {
+  timbre: 'Timbre',
+  place: 'Lugar',
+  bass: 'Grave',
+  tape: 'Fita',
+  rain: 'Chuva',
+};
+
 export const REVERB_ROOM_TYPES = [
   'none',
   'room',
@@ -127,6 +151,12 @@ export interface AudioSettings {
    * (ex.: `nightcore` + `underwater`). Ausente ou `null` = sem mistura.
    */
   ambienceId?: AmbiencePresetId | null;
+  /**
+   * Fase 7: segundo ambiente da mistura (outro grupo, par liberado). Sempre guardado na ordem
+   * fixa dos grupos, então "Bass + Chuva" e "Chuva + Bass" geram o mesmo dado. Só vale junto de
+   * `ambienceId`; ausente = um ambiente só.
+   */
+  secondAmbienceId?: AmbiencePresetId | null;
   /**
    * Etapa 6.4 (opcionais, ausente = 0): oscilação de fita (*wow/flutter*, 0–1), chiado de fita
    * (0–1), chuva calma e tempestade (0–1; gravações CC0 que acompanham o volume da música,

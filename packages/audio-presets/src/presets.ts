@@ -1,4 +1,7 @@
 import {
+  AMBIENCE_GROUPS,
+  AMBIENCE_GROUP_LABELS,
+  AMBIENCE_GROUP_ORDER,
   AMBIENCE_PRESET_IDS,
   AUDIO_LIMITS,
   TEXTURE_FIELDS,
@@ -6,6 +9,7 @@ import {
   SPEED_PRESET_IDS,
   PRESET_IDS,
   REVERB_ROOM_TYPES,
+  type AmbienceGroup,
   type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
@@ -627,14 +631,28 @@ export function getPresetById(id: PresetId): AudioPresetDefinition {
 }
 
 // ---------------------------------------------------------------------------
-// Fase 6 — mistura de um preset de velocidade com um preset de ambiente
+// Fases 6 e 7 — mistura de um preset de velocidade com 1 ou 2 presets de ambiente
 // ---------------------------------------------------------------------------
 
 /** Limites extras da mistura (além de AUDIO_LIMITS), para não embolar nem estourar. */
 export const COMBINATION_LIMITS = {
   maxReverbWet: 0.6,
   maxBassBoostDb: 7,
+  /** Fase 7: teto da saturação somada (o maior preset sozinho, Rádio Antigo, já usa 0,45). */
+  maxSaturation: 0.45,
 } as const;
+
+/**
+ * Fase 7: pares de grupos diferentes que mesmo assim não combinam, com o motivo em português.
+ * Rádio Antigo corta grave (380 Hz, −5,5 dB) e os de Grave somam: sobra só distorção.
+ * Debaixo d'Água abafa tudo, mas a chuva entra depois dos filtros e ficaria nítida por cima.
+ */
+export const BLOCKED_AMBIENCE_PAIRS: readonly (readonly [AmbiencePresetId, AmbiencePresetId, string])[] = [
+  ['vintage-radio', 'bass-boost', 'o Rádio Antigo corta os graves que o Bass Boosted aumenta'],
+  ['vintage-radio', 'phonk-drive', 'o Rádio Antigo corta os graves e os dois juntos distorcem demais'],
+  ['underwater', 'rain', 'debaixo d’água a chuva ficaria nítida por cima da música abafada'],
+  ['underwater', 'storm', 'debaixo d’água a tempestade ficaria nítida por cima da música abafada'],
+];
 
 export function isSpeedPresetId(value: unknown): value is SpeedPresetId {
   return typeof value === 'string' && (SPEED_PRESET_IDS as readonly string[]).includes(value);
@@ -644,24 +662,100 @@ export function isAmbiencePresetId(value: unknown): value is AmbiencePresetId {
   return typeof value === 'string' && (AMBIENCE_PRESET_IDS as readonly string[]).includes(value);
 }
 
+/** Grupo do ambiente (Timbre, Lugar, Grave, Fita ou Chuva). */
+export function getAmbienceGroup(ambienceId: AmbiencePresetId): AmbienceGroup {
+  for (const group of AMBIENCE_GROUP_ORDER) {
+    if ((AMBIENCE_GROUPS[group] as readonly string[]).includes(ambienceId)) {
+      return group;
+    }
+  }
+  throw new RangeError(`Ambiente sem grupo: ${ambienceId}`);
+}
+
+export type AmbienceCombination =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+
+/** Pode juntar estes dois ambientes? Se não, devolve o motivo para mostrar na tela. */
+export function canCombineAmbiences(a: AmbiencePresetId, b: AmbiencePresetId): AmbienceCombination {
+  if (a === b) {
+    return { ok: false, reason: 'É o mesmo ambiente.' };
+  }
+  const groupA = getAmbienceGroup(a);
+  if (groupA === getAmbienceGroup(b)) {
+    return {
+      ok: false,
+      reason: `${getPresetById(a).shortLabel} e ${getPresetById(b).shortLabel} são do mesmo grupo (${AMBIENCE_GROUP_LABELS[groupA]}): escolha um só.`,
+    };
+  }
+  const blocked = BLOCKED_AMBIENCE_PAIRS.find(
+    ([x, y]) => (x === a && y === b) || (x === b && y === a),
+  );
+  if (blocked) {
+    return { ok: false, reason: `Não combina: ${blocked[2]}.` };
+  }
+  return { ok: true };
+}
+
+/** Os dois ambientes na ordem fixa dos grupos (a ordem dos cliques não muda o resultado). */
+export function orderAmbiences(
+  a: AmbiencePresetId,
+  b: AmbiencePresetId,
+): [AmbiencePresetId, AmbiencePresetId] {
+  const rank = (id: AmbiencePresetId) => AMBIENCE_GROUP_ORDER.indexOf(getAmbienceGroup(id));
+  return rank(a) <= rank(b) ? [a, b] : [b, a];
+}
+
+/** Todos os pares liberados, já na ordem fixa (51 hoje). */
+export function listAllowedAmbiencePairs(): [AmbiencePresetId, AmbiencePresetId][] {
+  const pairs: [AmbiencePresetId, AmbiencePresetId][] = [];
+  AMBIENCE_PRESET_IDS.forEach((a, i) => {
+    for (const b of AMBIENCE_PRESET_IDS.slice(i + 1)) {
+      if (canCombineAmbiences(a, b).ok) {
+        pairs.push(orderAmbiences(a, b));
+      }
+    }
+  });
+  return pairs;
+}
+
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
 }
 
+/** Lista de ambientes da mistura, na ordem fixa; segundo inválido ou bloqueado é ignorado. */
+function resolveAmbiences(
+  ambienceId: AmbiencePresetId,
+  secondAmbienceId: AmbiencePresetId | null | undefined,
+): AmbiencePresetId[] {
+  if (
+    secondAmbienceId === null ||
+    secondAmbienceId === undefined ||
+    !isAmbiencePresetId(secondAmbienceId) ||
+    !canCombineAmbiences(ambienceId, secondAmbienceId).ok
+  ) {
+    return [ambienceId];
+  }
+  return orderAmbiences(ambienceId, secondAmbienceId);
+}
+
 /**
- * Junta um preset de velocidade (Slowed, Nightcore...) com um de ambiente (Debaixo d'Água,
- * Phonk...). Sem ambiente, devolve o preset de velocidade igual ao de hoje; com `normal`,
- * devolve o ambiente sozinho, também igual ao de hoje.
+ * Junta um preset de velocidade (Slowed, Nightcore...) com 1 ou 2 ambientes (Debaixo d'Água,
+ * Chuva...). Sem ambiente, devolve o preset de velocidade igual ao de hoje; com `normal`,
+ * devolve o primeiro ambiente sozinho, também igual ao de hoje (a mistura dupla só existe com
+ * preset de velocidade, que é quando a fileira aparece na tela).
  *
  * Regras: velocidade/tom do preset de velocidade; corte de agudos = o menor (mantém o
- * anti-chiado do Nightcore); corte de graves e saturação = o maior; um só eco, o mais forte
- * (sala + mistura juntos, com teto); graves = o corte do ambiente, se ele cortar, senão o maior
- * (com teto); médios, agudos e 8D do ambiente.
+ * anti-chiado do Nightcore); corte de graves e saturação = o maior (saturação com teto); um só
+ * eco, o mais forte (com teto); graves = o corte de um ambiente que corte, senão o maior (com
+ * teto); médios e agudos do primeiro ambiente na ordem fixa (Timbre primeiro); 8D se algum
+ * ambiente liga; texturas dos dois.
  */
 export function combinePresets(
   speedId: SpeedPresetId | 'normal',
   ambienceId: AmbiencePresetId | null,
+  secondAmbienceId: AmbiencePresetId | null = null,
 ): AudioSettings {
   if (ambienceId === null) {
     return getPresetById(speedId).settings;
@@ -669,7 +763,7 @@ export function combinePresets(
   if (speedId === 'normal') {
     return getPresetById(ambienceId).settings;
   }
-  return mixAmbienceIntoSettings(getPresetById(speedId).settings, ambienceId);
+  return mixAmbienceIntoSettings(getPresetById(speedId).settings, ambienceId, secondAmbienceId);
 }
 
 /**
@@ -680,26 +774,40 @@ export function combinePresets(
 export function mixAmbienceIntoSettings(
   base: AudioSettings,
   ambienceId: AmbiencePresetId,
+  secondAmbienceId: AmbiencePresetId | null = null,
 ): AudioSettings {
   if (!isSpeedPresetId(base.presetId)) {
     return base;
   }
   const speed = base;
-  const ambience = getPresetById(ambienceId).settings;
+  const ids = resolveAmbiences(ambienceId, secondAmbienceId);
+  const ambiences = ids.map((id) => getPresetById(id).settings);
+  const lead = ambiences[0]!;
 
-  const speedWet = speed.reverbRoom === 'none' ? 0 : speed.reverbWet;
-  const ambienceWet = ambience.reverbRoom === 'none' ? 0 : ambience.reverbWet;
-  const reverbSource = ambienceWet >= speedWet ? ambience : speed;
+  // Um só eco: o mais forte (empate fica com o ambiente que vem depois)
+  const wetOf = (s: AudioSettings) => (s.reverbRoom === 'none' ? 0 : s.reverbWet);
+  let reverbSource = speed;
+  for (const ambience of ambiences) {
+    if (wetOf(ambience) >= wetOf(reverbSource)) {
+      reverbSource = ambience;
+    }
+  }
   const reverbRoom: ReverbRoomType = reverbSource.reverbRoom;
   const reverbWet =
     reverbRoom === 'none'
       ? 0
-      : Math.min(COMBINATION_LIMITS.maxReverbWet, Math.max(speedWet, ambienceWet));
+      : Math.min(COMBINATION_LIMITS.maxReverbWet, Math.max(wetOf(speed), ...ambiences.map(wetOf)));
 
+  const bassCuts = ambiences.map((a) => a.bassBoostDb).filter((db) => db < 0);
   const bassBoostDb =
-    ambience.bassBoostDb < 0
-      ? ambience.bassBoostDb
-      : Math.min(COMBINATION_LIMITS.maxBassBoostDb, Math.max(speed.bassBoostDb, ambience.bassBoostDb));
+    bassCuts.length > 0
+      ? Math.min(...bassCuts)
+      : Math.min(
+          COMBINATION_LIMITS.maxBassBoostDb,
+          Math.max(speed.bassBoostDb, ...ambiences.map((a) => a.bassBoostDb)),
+        );
+
+  const panSource = ambiences.find((a) => a.pan8dEnabled) ?? lead;
 
   return {
     presetId: speed.presetId,
@@ -710,23 +818,28 @@ export function mixAmbienceIntoSettings(
     reverbRoom,
     reverbWet: roundTo(reverbWet, 2),
     bassBoostDb: roundTo(bassBoostDb, 1),
-    midGainDb: ambience.midGainDb,
-    trebleGainDb: ambience.trebleGainDb,
-    highPassHz: Math.max(speed.highPassHz, ambience.highPassHz),
-    lowPassHz: Math.min(speed.lowPassHz, ambience.lowPassHz),
-    saturation: Math.max(speed.saturation, ambience.saturation),
-    pan8dEnabled: ambience.pan8dEnabled,
-    pan8dRateHz: ambience.pan8dRateHz,
-    ambienceId,
-    // Etapa 6.4: fita e chuva vêm do ambiente (presets de velocidade não têm textura)
-    ...pickTextureFields(ambience),
+    midGainDb: lead.midGainDb,
+    trebleGainDb: lead.trebleGainDb,
+    highPassHz: Math.max(speed.highPassHz, ...ambiences.map((a) => a.highPassHz)),
+    lowPassHz: Math.min(speed.lowPassHz, ...ambiences.map((a) => a.lowPassHz)),
+    saturation: Math.min(
+      COMBINATION_LIMITS.maxSaturation,
+      Math.max(speed.saturation, ...ambiences.map((a) => a.saturation)),
+    ),
+    pan8dEnabled: panSource.pan8dEnabled,
+    pan8dRateHz: panSource.pan8dRateHz,
+    ambienceId: ids[0]!,
+    ...(ids[1] !== undefined ? { secondAmbienceId: ids[1] } : {}),
+    // Etapa 6.4: fita e chuva vêm dos ambientes (presets de velocidade não têm textura)
+    ...pickTextureFields(ambiences),
   };
 }
 
-/** Nome para mostrar, ex.: "Nightcore + Debaixo d'Água". */
+/** Nome para mostrar, ex.: "Nightcore + Debaixo d'Água" ou "Slowed + Bass Boosted + Chuva". */
 export function combinedPresetLabel(
   speedId: SpeedPresetId | 'normal',
   ambienceId: AmbiencePresetId | null,
+  secondAmbienceId: AmbiencePresetId | null = null,
 ): string {
   if (ambienceId === null) {
     return getPresetById(speedId).shortLabel;
@@ -734,13 +847,16 @@ export function combinedPresetLabel(
   if (speedId === 'normal') {
     return getPresetById(ambienceId).shortLabel;
   }
-  return `${getPresetById(speedId).shortLabel} + ${getPresetById(ambienceId).shortLabel}`;
+  const names = resolveAmbiences(ambienceId, secondAmbienceId).map(
+    (id) => getPresetById(id).shortLabel,
+  );
+  return [getPresetById(speedId).shortLabel, ...names].join(' + ');
 }
 
-function pickTextureFields(settings: AudioSettings): Partial<AudioSettings> {
+function pickTextureFields(sources: readonly AudioSettings[]): Partial<AudioSettings> {
   const out: Partial<AudioSettings> = {};
   for (const field of TEXTURE_FIELDS) {
-    const value = settings[field] ?? 0;
+    const value = Math.max(0, ...sources.map((s) => s[field] ?? 0));
     if (value > 0) {
       out[field] = value;
     }
@@ -748,7 +864,7 @@ function pickTextureFields(settings: AudioSettings): Partial<AudioSettings> {
   return out;
 }
 
-/** Uma mistura pronta (velocidade + ambiente), para conferir a paridade com o Python. */
+/** Uma mistura pronta (velocidade + ambientes), para conferir a paridade com o Python. */
 export interface PresetCombinationEntry {
   readonly speedId: SpeedPresetId | 'normal';
   readonly ambienceId: AmbiencePresetId | null;
@@ -756,9 +872,17 @@ export interface PresetCombinationEntry {
   readonly settings: AudioSettings;
 }
 
+export interface PresetPairCombinationEntry {
+  readonly speedId: SpeedPresetId;
+  readonly ambienceId: AmbiencePresetId;
+  readonly secondAmbienceId: AmbiencePresetId;
+  readonly label: string;
+  readonly settings: AudioSettings;
+}
+
 /**
- * Todas as misturas possíveis (Normal e cada preset de velocidade × nenhum ou cada ambiente).
- * Gera `schema/preset-combinations.json`, que o backend Python usa no teste de paridade.
+ * Todas as misturas de 1 ambiente (Normal e cada preset de velocidade × nenhum ou cada
+ * ambiente). Gera `schema/preset-combinations.json` (paridade com o Python).
  */
 export function buildPresetCombinations(): PresetCombinationEntry[] {
   const entries: PresetCombinationEntry[] = [];
@@ -769,6 +893,26 @@ export function buildPresetCombinations(): PresetCombinationEntry[] {
         ambienceId,
         label: combinedPresetLabel(speedId, ambienceId),
         settings: combinePresets(speedId, ambienceId),
+      });
+    }
+  }
+  return entries;
+}
+
+/**
+ * Fase 7: todas as misturas de 2 ambientes (cada preset de velocidade × cada par liberado).
+ * Gera `schema/preset-pair-combinations.json` (paridade com o Python na Etapa 7.1).
+ */
+export function buildPresetPairCombinations(): PresetPairCombinationEntry[] {
+  const entries: PresetPairCombinationEntry[] = [];
+  for (const speedId of SPEED_PRESET_IDS) {
+    for (const [ambienceId, secondAmbienceId] of listAllowedAmbiencePairs()) {
+      entries.push({
+        speedId,
+        ambienceId,
+        secondAmbienceId,
+        label: combinedPresetLabel(speedId, ambienceId, secondAmbienceId),
+        settings: combinePresets(speedId, ambienceId, secondAmbienceId),
       });
     }
   }

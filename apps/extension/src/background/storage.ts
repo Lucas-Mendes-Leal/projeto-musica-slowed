@@ -84,6 +84,7 @@ export function mergeSettingsPatch(
   // não podem sobrar do preset anterior.
   if (patch.presetId !== undefined) {
     if (!('ambienceId' in patch)) merged.ambienceId = null;
+    if (!('secondAmbienceId' in patch)) merged.secondAmbienceId = null;
     for (const field of TEXTURE_FIELDS) {
       if (!(field in patch)) delete merged[field];
     }

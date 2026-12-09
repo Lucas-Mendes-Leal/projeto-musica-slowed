@@ -165,6 +165,9 @@
         "ambienceId": {
           "anyOf": [{ "$ref": "#/$defs/AmbiencePresetId" }, { "type": "null" }]
         },
+        "secondAmbienceId": {
+          "anyOf": [{ "$ref": "#/$defs/AmbiencePresetId" }, { "type": "null" }]
+        },
         "wowFlutter": {
           "type": "number",
           "minimum": 0,

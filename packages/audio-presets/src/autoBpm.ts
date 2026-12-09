@@ -1,14 +1,17 @@
 import {
   DEFAULT_AUDIO_SETTINGS,
+  canCombineAmbiences,
   getPresetById,
   isAmbiencePresetId,
   isPresetId,
   isReverbRoomType,
   isSpeedPresetId,
+  orderAmbiences,
 } from './presets.js';
 import {
   AUDIO_LIMITS,
   TEXTURE_FIELDS,
+  type AmbiencePresetId,
   type AudioSettings,
   type AutoBpmRecommendation,
   type PresetId,
@@ -56,8 +59,18 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
     reverbRoom === 'none' ? 0 : clampNumeric(input.reverbWet, AUDIO_LIMITS.reverbWet, 2);
 
   // Fase 6: o ambiente misturado só vale junto de um preset de velocidade.
-  const ambienceId =
+  // Fase 7: o segundo ambiente só vale junto do primeiro, de outro grupo e em par liberado,
+  // e os dois ficam sempre na ordem fixa dos grupos.
+  let ambienceId =
     isSpeedPresetId(presetId) && isAmbiencePresetId(input.ambienceId) ? input.ambienceId : null;
+  let secondAmbienceId: AmbiencePresetId | null = null;
+  if (
+    ambienceId !== null &&
+    isAmbiencePresetId(input.secondAmbienceId) &&
+    canCombineAmbiences(ambienceId, input.secondAmbienceId).ok
+  ) {
+    [ambienceId, secondAmbienceId] = orderAmbiences(ambienceId, input.secondAmbienceId);
+  }
 
   return {
     presetId,
@@ -78,6 +91,7 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
       typeof input.pan8dEnabled === 'boolean' ? input.pan8dEnabled : base.pan8dEnabled,
     pan8dRateHz: clampNumeric(input.pan8dRateHz, AUDIO_LIMITS.pan8dRateHz, 2),
     ...(ambienceId !== null ? { ambienceId } : {}),
+    ...(secondAmbienceId !== null ? { secondAmbienceId } : {}),
     ...clampTextureFields(input),
   };
 }

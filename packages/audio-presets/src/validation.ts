@@ -59,6 +59,7 @@ export function areAudioSettingsEqual(
     left.pan8dEnabled === right.pan8dEnabled &&
     numEqual(left.pan8dRateHz, right.pan8dRateHz) &&
     (left.ambienceId ?? null) === (right.ambienceId ?? null) &&
+    (left.secondAmbienceId ?? null) === (right.secondAmbienceId ?? null) &&
     numEqual(left.wowFlutter ?? 0, right.wowFlutter ?? 0) &&
     numEqual(left.tapeHiss ?? 0, right.tapeHiss ?? 0) &&
     numEqual(left.rainLevel ?? 0, right.rainLevel ?? 0) &&

@@ -285,7 +285,7 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 
 **Fora desta fase:** 3 ou mais ambientes, ambiente **personalizado** como chip da mistura e controles de Chuva/Fita no Ajuste fino (precisam de decisões próprias: o personalizado tem velocidade própria, mora em 3 lugares diferentes e pode ser apagado).
 
-- [ ] **Etapa 7.0 — Pacote `audio-presets`:**
+- [x] **Etapa 7.0 — Pacote `audio-presets`:** (pares no `schema/preset-pair-combinations.json`, 306 misturas; teto de saturação `0,45`)
   - `AMBIENCE_GROUPS`, `BLOCKED_AMBIENCE_PAIRS`, `canCombineAmbiences(a, b)` com o motivo do bloqueio.
   - `combinePresets(speedId, ambienceId, secondAmbienceId?)` e `mixAmbienceIntoSettings` com 2 ambientes, ordem fixa e as regras acima; `combinedPresetLabel` com 2 ambientes.
   - Campo `secondAmbienceId` no tipo, *clamp* (só vale com o primeiro, de outro grupo e par liberado), `areAudioSettingsEqual`, schema e `mergeSettingsPatch` (preset inteiro limpa os dois).
