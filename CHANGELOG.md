@@ -6,7 +6,8 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
-_Nada ainda._
+### Documentação
+- Spotify verificado no aparelho: Reverb/EQ da Bolha e o chip para o SlowCore funcionam; a cópia do Modo Estúdio chega 100% em silêncio, e o bloqueio continua respeitado ([pesquisa §21](docs/pesquisa-bolha-velocidade.md)).
 
 ---
 

@@ -22,7 +22,7 @@ O ADR 005 aceitou que, fora do player SlowCore, a Bolha só aplicaria ambiente e
 - A cópia pega os usos de mídia (`USAGE_MEDIA`, `GAME`, `UNKNOWN`) e **exclui o próprio SlowCore** (`excludeUid`). A saída do SlowCore usa `ALLOW_CAPTURE_BY_NONE`.
 - O original é silenciado com `DynamicsProcessing` a **-200 dB** na sessão dele (prioridade máxima). A cópia é tirada **antes** dos efeitos e fica intacta. A sessão 0 (mix global) é recusada, porque calaria o próprio SlowCore.
 - Tudo fica em memória: fila de no máximo 10 s, nunca em arquivo, nada enviado. Notificação própria com **Desligar**; fechar a Bolha desliga tudo.
-- **Spotify bloqueia a cópia** (ela chega muda): o app avisa e não tenta contornar. Se só chega silêncio por 5 s, o Modo Estúdio desliga sozinho.
+- **Spotify bloqueia a cópia** (ela chega muda; reverificado com o Spotify 9.2.6, que entrega 100% de silêncio, enquanto Reverb/EQ e o chip para o SlowCore funcionam — [pesquisa §21](../pesquisa-bolha-velocidade.md)): o app avisa e não tenta contornar. Se só chega silêncio por 5 s, o Modo Estúdio desliga sozinho.
 
 ### 3. Motor nativo de tom
 - `libslowcore_dsp` (NDK, C++) com **Signalsmith Stretch** (MIT, atribuído em `cpp/third_party/`), ganho em rampa e *limiter* a -1 dBFS.

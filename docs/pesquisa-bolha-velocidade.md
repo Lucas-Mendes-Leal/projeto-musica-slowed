@@ -206,7 +206,7 @@ O laboratório existe **só na versão de teste** (`apps/android/app/src/debug/.
 - **Atraso:** é praticamente o mesmo nos dois caminhos, então vem da **nossa saída** e não da cópia. O `AudioTrack` aceita o modo baixa latência, mas fica com buffer de 170 ms (entrada de 200 ms) e não aceitou encolher para 40 ms. O próximo passo é Oboe/AAudio com buffer pequeno na 5C.3. Para música, 0,3 s não atrapalha; para vídeo, a boca sai levemente fora de sincronia.
 - **Volume:** o usuário notou a cópia **um pouco mais baixa** que o original. A cópia sai do jeito que o app entrega o áudio, antes do ajuste de volume dele. A saída de baixa latência também pode passar por um processamento de alto-falante diferente do caminho normal. A 5C.3 deve igualar o nível (medir pelo microfone, como no S1, e compensar com o limiter garantindo o teto).
 - **Aviso do mixer:** depois de parar a captura, o AudioFlinger seguiu registrando `PatchRecord ... dropping frames` por cerca de 2 min, até o app de música recriar a faixa. Isso não teve efeito audível (é só a cópia que ninguém lê), mas a 5C.3 deve liberar `AudioRecord` → `MediaProjection` nessa ordem e conferir se o aviso some.
-- **Spotify:** não foi retestado. Continua valendo o E2 (§8): ele bloqueia a cópia, e o projeto respeita o bloqueio.
+- **Spotify:** retestado na §21 (Spotify 9.2.6): a cópia chega 100% em silêncio, e o projeto respeita o bloqueio.
 
 ## 15. Conclusão do spike
 
@@ -330,4 +330,16 @@ Medido dentro do app (cópia → alto-falante, por `getTimestamp`) no moto g05, 
 - **Chiado do Nightcore:** com o limite de tonalidade em 8 kHz (`setTransposeSemitones(st, 8000/sr)`) e o passa-baixa de 16 kHz do preset oficial, o usuário passou de “estridente e com chiado” para “sem chiado”.
 - **Visibilidade de pacotes:** sem `<queries>`, `getNameForUid` devolvia null para YouTube, YouTube Music e Spotify, e o nome do app ficava vazio no Modo Estúdio.
 - **Sobra de atraso (~190 ms):** vem da captura do Android e da própria saída de música do aparelho. Só daria para tirar pela saída rápida, que perde o realce de som (§17).
+
+## 21. Spotify verificado no aparelho (2026-12-09)
+
+Spotify 9.2.6 no moto g05 (Android 15), com uma música tocando:
+
+| Teste | Resultado |
+|---|---|
+| **Cópia** (laboratório `mode=copy`, 10 s) | **100% silêncio (-120 dBFS, zeros exatos)**, com o player em `state:started`. O app tem `ALLOW_AUDIO_PLAYBACK_CAPTURE` no manifesto, o player AAudio mostra `flags=0x0` no `dumpsys audio` e a lista "allowed capture policies" está vazia. Mesmo assim, o mixer tira o Spotify da cópia: o bloqueio vem do próprio stream nativo e é aplicado pelo Android, não pelo SlowCore. Sem root não há como mudar isso, e o projeto não contorna (proteção anticópia). |
+| **Reverb/EQ (Camada A)** | **Funciona.** A Detecção avançada acha a sessão do Spotify (`sessionId` do player AAudio), e o `AudioFlinger` registra `DynamicsProcessing` e `Environmental Reverb` nessa sessão; o usuário ouviu a diferença com "Debaixo d'Água". |
+| **Chip Nightcore → SlowCore (5C.1)** | **Funciona:** o Spotify pausa e a mesma música abre no player do SlowCore (YouTube Music) com Nightcore. |
+
+Conclusão: no Spotify, a Bolha entrega Reverb/EQ por cima e a velocidade de verdade pelo player do SlowCore. O Modo Estúdio segue bloqueado com aviso honesto.
 
