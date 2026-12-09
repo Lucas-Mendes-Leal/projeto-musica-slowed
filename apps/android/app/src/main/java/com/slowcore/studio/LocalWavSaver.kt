@@ -7,7 +7,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 
 object LocalWavSaver {
 
@@ -24,7 +27,9 @@ object LocalWavSaver {
         return try {
             val cleanName = sanitizeFileName(fileName, "slowcore-musica.wav")
             val bytes = Base64.decode(base64Data, Base64.DEFAULT)
-            writeBytesToDownloads(context, bytes, cleanName, "audio/wav")
+            writeStreamToDownloads(context, cleanName, "audio/wav") { output ->
+                output.write(bytes)
+            }
         } catch (_: Exception) {
             false
         }
@@ -34,17 +39,49 @@ object LocalWavSaver {
         return try {
             val cleanName = sanitizeFileName(fileName, "slowcore-presets.json")
             val bytes = jsonText.toByteArray(Charsets.UTF_8)
-            writeBytesToDownloads(context, bytes, cleanName, "application/json")
+            writeStreamToDownloads(context, cleanName, "application/json") { output ->
+                output.write(bytes)
+            }
         } catch (_: Exception) {
             false
         }
     }
 
-    private fun writeBytesToDownloads(
+    fun copyFileToDownloads(
         context: Context,
-        bytes: ByteArray,
+        sourceFile: File,
         displayName: String,
         mimeType: String,
+    ): Boolean {
+        if (!sourceFile.isFile) {
+            return false
+        }
+        return try {
+            val cleanName = sanitizeFileName(displayName, sourceFile.name)
+            FileInputStream(sourceFile).use { input ->
+                writeStreamToDownloads(context, cleanName, mimeType) { output ->
+                    copyStream(input, output)
+                }
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun copyStream(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            output.write(buffer, 0, read)
+        }
+    }
+
+    private fun writeStreamToDownloads(
+        context: Context,
+        displayName: String,
+        mimeType: String,
+        writer: (OutputStream) -> Unit,
     ): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
@@ -64,7 +101,7 @@ object LocalWavSaver {
                         return false
                     }
                 stream.use { output ->
-                    output.write(bytes)
+                    writer(output)
                     output.flush()
                 }
                 values.clear()
@@ -82,7 +119,7 @@ object LocalWavSaver {
         targetDir.mkdirs()
         val outFile = File(targetDir, displayName)
         FileOutputStream(outFile).use { output ->
-            output.write(bytes)
+            writer(output)
             output.flush()
         }
         return true

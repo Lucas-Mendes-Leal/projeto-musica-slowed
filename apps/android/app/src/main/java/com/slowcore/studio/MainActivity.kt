@@ -44,6 +44,9 @@ import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.NowPlayingReader
 import com.slowcore.studio.bubble.WebHandoffPlanner
+import com.slowcore.studio.playlist.PersonalPlaylistManager
+import com.slowcore.studio.playlist.YouTubeUrlValidator
+import com.slowcore.studio.playlist.YouTubeValidationResult
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
@@ -69,6 +72,12 @@ class MainActivity : AppCompatActivity() {
     private val mediaCommandListener: (String) -> Unit = { command ->
         runOnUiThread {
             handleMediaControlCommand(command)
+        }
+    }
+
+    private val playlistUpdateListener: () -> Unit = {
+        runOnUiThread {
+            localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
         }
     }
 
@@ -126,6 +135,7 @@ class MainActivity : AppCompatActivity() {
         btnShortcutBandcamp = findViewById(R.id.btnShortcutBandcamp)
 
         MediaControlBridge.register(mediaCommandListener)
+        PersonalPlaylistManager.addListener(playlistUpdateListener)
 
         // Só no APK de teste (debug): permite inspecionar os WebViews pelo
         // chrome://inspect com o celular no cabo. O APK de release fica fechado.
@@ -156,8 +166,10 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupLocalWebView() {
+        val playlistDir = PersonalPlaylistManager.playlistDir(this)
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/playlist/", WebViewAssetLoader.InternalStoragePathHandler(this, playlistDir))
             .build()
 
         localWebView.settings.apply {
@@ -396,10 +408,18 @@ class MainActivity : AppCompatActivity() {
 
         when (val target = SharedUrlParser.parse(sharedText)) {
             is SharedTarget.YouTubeMobile -> {
-                openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+                if (YouTubeUrlValidator.validate(target.url) is YouTubeValidationResult.Valid) {
+                    showYouTubeShareDialog(target)
+                } else {
+                    openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+                }
             }
             is SharedTarget.YouTubeMusic -> {
-                openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+                if (YouTubeUrlValidator.validate(target.url) is YouTubeValidationResult.Valid) {
+                    showYouTubeShareDialog(target)
+                } else {
+                    openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+                }
             }
             is SharedTarget.WebPlayer -> {
                 Toast.makeText(
@@ -460,6 +480,32 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.handoff_opening_query, query, label)
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun showYouTubeShareDialog(target: SharedTarget) {
+        val (tabId, hostMarker, url) = when (target) {
+            is SharedTarget.YouTubeMobile -> Triple(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+            is SharedTarget.YouTubeMusic -> Triple(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+            else -> return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.share_yt_title)
+            .setMessage(R.string.share_yt_message)
+            .setPositiveButton(R.string.share_yt_action_play) { _, _ ->
+                openWebUrl(tabId, hostMarker, url)
+            }
+            .setNeutralButton(R.string.share_yt_action_download) { _, _ ->
+                showLocalTab()
+                val started = PersonalPlaylistManager.startDownload(this, url)
+                val msgRes = if (started) {
+                    R.string.playlist_download_started
+                } else {
+                    R.string.playlist_download_busy
+                }
+                Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.share_yt_action_cancel, null)
+            .show()
     }
 
     private fun showDrmShareNotice(serviceName: String) {
@@ -707,6 +753,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        PersonalPlaylistManager.removeListener(playlistUpdateListener)
         MediaControlBridge.unregister(mediaCommandListener)
         if (isFinishing) {
             MediaPlaybackService.stop(this)
@@ -828,6 +875,89 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isFloatingBubbleRunning(): Boolean =
             source == SOURCE_LOCAL && FloatingBubbleService.isRunning
+
+        @JavascriptInterface
+        fun getPersonalPlaylistJson(): String {
+            if (source != SOURCE_LOCAL) return "[]"
+            return PersonalPlaylistManager.getStore(this@MainActivity).toJsonArrayString()
+        }
+
+        @JavascriptInterface
+        fun getYoutubeDownloadStatusJson(): String {
+            if (source != SOURCE_LOCAL) return ""
+            return PersonalPlaylistManager.getState().toJsonString()
+        }
+
+        @JavascriptInterface
+        fun startYoutubeAudioDownload(url: String, preferredTitle: String): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            val started = PersonalPlaylistManager.startDownload(
+                this@MainActivity,
+                url,
+                preferredTitle,
+            )
+            if (source == SOURCE_WEB) {
+                runOnUiThread {
+                    val msgRes = if (started) {
+                        R.string.playlist_download_started
+                    } else {
+                        R.string.playlist_download_busy
+                    }
+                    Toast.makeText(this@MainActivity, msgRes, Toast.LENGTH_SHORT).show()
+                }
+            }
+            return started
+        }
+
+        @JavascriptInterface
+        fun cancelYoutubeAudioDownload(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.cancelDownload()
+        }
+
+        @JavascriptInterface
+        fun removePersonalPlaylistTrack(trackId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.getStore(this@MainActivity).remove(trackId)
+        }
+
+        @JavascriptInterface
+        fun movePersonalPlaylistTrack(trackId: String, direction: Int): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            PersonalPlaylistManager.getStore(this@MainActivity).move(trackId, direction)
+            return true
+        }
+
+        @JavascriptInterface
+        fun exportPersonalPlaylistTrackToDownloads(trackId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val store = PersonalPlaylistManager.getStore(this@MainActivity)
+            val track = store.findById(trackId) ?: return false
+            val audioFile = store.getAudioFile(trackId) ?: return false
+            val ext = audioFile.extension.ifBlank { "m4a" }
+            val displayName = LocalWavSaver.sanitizeFileName("${track.title}.$ext", audioFile.name)
+            val saved = LocalWavSaver.copyFileToDownloads(
+                this@MainActivity,
+                audioFile,
+                displayName,
+                track.mimeType,
+            )
+            runOnUiThread {
+                val message = if (saved) {
+                    getString(R.string.playlist_export_ok, displayName)
+                } else {
+                    getString(R.string.playlist_export_fail)
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+            }
+            return saved
+        }
+
+        @JavascriptInterface
+        fun updateYoutubeDownloaderEngine(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.updateEngine(this@MainActivity)
+        }
 
         @JavascriptInterface
         fun switchTab(tab: String) {

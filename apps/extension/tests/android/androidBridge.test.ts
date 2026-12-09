@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  IDLE_YOUTUBE_DOWNLOAD_STATUS,
   arrayBufferToBase64,
   getAndroidBridge,
+  parsePersonalPlaylistJson,
+  parseYoutubeDownloadStatusJson,
   registerAndroidMediaControl,
   saveJsonWithFallback,
   saveWavWithFallback,
@@ -134,5 +137,59 @@ describe('androidBridge', () => {
 
     sync.dispose();
     expect(scope.__SLOWCORE_ANDROID_CONTROL__).toBeUndefined();
+  });
+
+  it('faz parse seguro do JSON da Minha Playlist e do status de download', () => {
+    expect(parsePersonalPlaylistJson('')).toEqual([]);
+    expect(parsePersonalPlaylistJson('invalido')).toEqual([]);
+    expect(
+      parsePersonalPlaylistJson(
+        JSON.stringify([
+          {
+            id: 'yt-1',
+            title: 'Teste',
+            fileName: 'yt_1.m4a',
+            audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
+            durationSeconds: 120.4,
+          },
+          { id: 'incompleta' },
+        ]),
+      ),
+    ).toEqual([
+      {
+        id: 'yt-1',
+        title: 'Teste',
+        author: '',
+        durationSeconds: 120,
+        sourceUrl: '',
+        videoId: '',
+        fileName: 'yt_1.m4a',
+        mimeType: 'audio/mp4',
+        sizeBytes: 0,
+        addedAtMs: 0,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
+      },
+    ]);
+
+    expect(parseYoutubeDownloadStatusJson('invalido')).toEqual(
+      IDLE_YOUTUBE_DOWNLOAD_STATUS,
+    );
+    expect(
+      parseYoutubeDownloadStatusJson(
+        JSON.stringify({
+          stage: 'DOWNLOADING',
+          progressPercent: 150,
+          etaSeconds: 12,
+          message: 'Baixando...',
+          busy: true,
+        }),
+      ),
+    ).toMatchObject({
+      stage: 'DOWNLOADING',
+      progressPercent: 100,
+      etaSeconds: 12,
+      message: 'Baixando...',
+      busy: true,
+    });
   });
 });

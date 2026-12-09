@@ -27,6 +27,7 @@ import {
   getAndroidBridge,
   registerAndroidMediaControl,
   unregisterAndroidMediaControl,
+  type PersonalPlaylistTrack,
 } from '../android/androidBridge.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
@@ -47,20 +48,24 @@ import {
   type LocalStudioAudioAdapter,
 } from './localPlayer';
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
+import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
 import { PresetJsonTools } from './components/PresetJsonTools';
 import { WaveformView } from './components/WaveformView';
 import {
   EMPTY_QUEUE,
   appendToQueue,
+  createLazyQueueItem,
   createQueueItems,
   getCurrentItem,
   hasNext,
   moveItem,
   removeItem,
   replaceQueue,
+  resolveQueueItemFile,
   selectIndex,
   type PlaylistQueueState,
+  type QueueItem,
 } from './playlistQueue';
 
 interface LocalStudioAppProps {
@@ -81,6 +86,36 @@ export function buildExportFilename(
     .replace(/\s+/g, '-');
   const safeBase = base.length > 0 ? base : 'musica';
   return `${safeBase}-${presetId}.wav`;
+}
+
+function buildTrackDisplayFileName(track: PersonalPlaylistTrack): string {
+  const extMatch = /\.([A-Za-z0-9]{2,5})$/.exec(track.fileName);
+  const ext = extMatch ? extMatch[1] : 'm4a';
+  const cleanTitle = track.title
+    .trim()
+    .replace(/[<>:"/\\|?*]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .slice(0, 90);
+  return `${cleanTitle || track.videoId || 'musica'}.${ext}`;
+}
+
+function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
+  const displayFileName = buildTrackDisplayFileName(track);
+  return createLazyQueueItem(
+    `playlist-${track.id}-${Date.now()}`,
+    displayFileName,
+    track.mimeType,
+    async () => {
+      const response = await fetch(track.audioUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const blob = await response.blob();
+      return new File([blob], displayFileName, {
+        type: track.mimeType || blob.type || 'audio/mp4',
+      });
+    },
+  );
 }
 
 export function LocalStudioApp({
@@ -259,12 +294,14 @@ export function LocalStudioApp({
     setQueueState(next);
   }
 
-  async function loadAudioFile(file: File, autoPlay = false): Promise<void> {
+  async function loadAudioFile(source: File | QueueItem, autoPlay = false): Promise<void> {
     const token = ++loadTokenRef.current;
     setDecoding(true);
     setLoadError(null);
     setExportStatus(null);
     try {
+      const file = source instanceof File ? source : await resolveQueueItemFile(source);
+      if (token !== loadTokenRef.current) return;
       const decoded = await adapter.decodeAudioFile(file);
       if (token !== loadTokenRef.current) return;
       const bpmResult = adapter.estimateBpm(decoded);
@@ -310,7 +347,7 @@ export function LocalStudioApp({
     }
     const next = replaceQueue(items);
     setQueue(next);
-    void loadAudioFile(items[0]!.file);
+    void loadAudioFile(items[0]!);
   }
 
   /** Acrescenta faixas no fim da fila sem interromper a faixa atual. */
@@ -335,7 +372,33 @@ export function LocalStudioApp({
     const item = getCurrentItem(next);
     if (!item || next === queueRef.current) return;
     setQueue(next);
-    void loadAudioFile(item.file, autoPlay);
+    void loadAudioFile(item, autoPlay);
+  }
+
+  function handlePlayPersonalPlaylist(
+    tracks: readonly PersonalPlaylistTrack[],
+    startIndex: number,
+  ): void {
+    if (tracks.length === 0) return;
+    const items = tracks.map(trackToLazyQueueItem);
+    const safeIndex = Math.min(Math.max(0, startIndex), items.length - 1);
+    const next = selectIndex(replaceQueue(items), safeIndex);
+    setQueue(next);
+    const selected = getCurrentItem(next);
+    if (selected) {
+      void loadAudioFile(selected, true);
+    }
+  }
+
+  function handleAddPersonalTrackToQueue(track: PersonalPlaylistTrack): void {
+    const item = trackToLazyQueueItem(track);
+    if (queueRef.current.items.length === 0) {
+      const next = replaceQueue([item]);
+      setQueue(next);
+      void loadAudioFile(item, false);
+      return;
+    }
+    setQueue(appendToQueue(queueRef.current, [item]));
   }
 
   advanceOnEndRef.current = () => {
@@ -847,6 +910,13 @@ export function LocalStudioApp({
             )}
           </section>
         )}
+
+        {/* Minha Playlist offline do YouTube (só aparece no APK Android) */}
+        <PersonalPlaylistCard
+          busy={decoding}
+          onPlayTracks={handlePlayPersonalPlaylist}
+          onAddTrackToQueue={handleAddPersonalTrackToQueue}
+        />
 
         <input
           ref={fileInputRef}

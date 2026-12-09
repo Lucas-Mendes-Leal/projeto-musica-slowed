@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EMPTY_QUEUE,
   appendToQueue,
+  createLazyQueueItem,
   createQueueItems,
   getCurrentItem,
   hasNext,
@@ -10,6 +11,7 @@ import {
   moveItem,
   removeItem,
   replaceQueue,
+  resolveQueueItemFile,
   selectIndex,
 } from '../../src/local-studio/playlistQueue';
 
@@ -83,5 +85,21 @@ describe('playlistQueue', () => {
     queue = removeItem(queue, 1);
     expect(getCurrentItem(queue)?.file.name).toBe('3.mp3');
     expect(removeItem(queue, 0)).toEqual(EMPTY_QUEUE);
+  });
+
+  it('resolve itens preguicosos (lazy) da Minha Playlist sob demanda', async () => {
+    const realFile = makeFile('baixada.m4a', 'audio/mp4');
+    const loader = vi.fn(async () => realFile);
+    const lazyItem = createLazyQueueItem('yt-1', 'baixada.m4a', 'audio/mp4', loader);
+
+    expect(lazyItem.file.name).toBe('baixada.m4a');
+    expect(loader).not.toHaveBeenCalled();
+
+    const resolved = await resolveQueueItemFile(lazyItem);
+    expect(loader).toHaveBeenCalledTimes(1);
+    expect(resolved).toBe(realFile);
+
+    const directItem = createQueueItems([makeFile('direta.mp3')], sequentialIds())[0]!;
+    expect((await resolveQueueItemFile(directItem)).name).toBe('direta.mp3');
   });
 });

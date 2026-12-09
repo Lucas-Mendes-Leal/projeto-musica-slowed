@@ -32,6 +32,8 @@ export interface FloatingOverlayCallbacks {
   onApplyCustomPreset?(preset: CustomPreset): void;
   /** Pede ao host a lista atualizada de presets salvos (chamado ao abrir a gaveta). */
   onRequestCustomPresets?(): void;
+  /** Baixa o audio do video atual para a Minha Playlist (disponivel no APK Android). */
+  onDownloadToPlaylist?(videoUrl: string, trackTitle: string | null): void;
 }
 
 export interface FloatingOverlayCompatModeOption {
@@ -195,6 +197,7 @@ export class FloatingOverlayController {
   private adBannerEl!: HTMLDivElement;
   private rememberBtn!: HTMLButtonElement;
   private localStudioBtn!: HTMLButtonElement;
+  private downloadPlaylistBtn: HTMLButtonElement | null = null;
   private customBadgeEl!: HTMLSpanElement;
   private categoryTabs = new Map<CategoryFilter, HTMLButtonElement>();
   private presetGridEl!: HTMLDivElement;
@@ -447,6 +450,14 @@ export class FloatingOverlayController {
       this.rememberBtn.textContent = status.rememberedForVideo
         ? 'Lembrado'
         : 'Lembrar música';
+
+      if (this.downloadPlaylistBtn) {
+        const canDownload =
+          status.supported &&
+          (status.platform === 'youtube-mobile' || status.platform === 'youtube-music') &&
+          Boolean(status.videoKey);
+        this.downloadPlaylistBtn.disabled = !canDownload;
+      }
 
       this.customBadgeEl.hidden = !(
         settings.enabled && settings.presetId === 'custom'
@@ -875,6 +886,24 @@ export class FloatingOverlayController {
 
     quickActions.appendChild(this.rememberBtn);
     quickActions.appendChild(this.localStudioBtn);
+
+    if (this.callbacks.onDownloadToPlaylist) {
+      const dlBtn = this.doc.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'sc-btn';
+      dlBtn.style.gridColumn = '1 / -1';
+      dlBtn.textContent = 'Baixar áudio p/ Minha Playlist';
+      dlBtn.addEventListener('click', () => {
+        const href = this.win.location?.href ?? '';
+        this.callbacks.onDownloadToPlaylist?.(
+          href,
+          this.currentStatus?.trackTitle ?? null,
+        );
+      });
+      this.downloadPlaylistBtn = dlBtn;
+      quickActions.appendChild(dlBtn);
+    }
+
     body.appendChild(quickActions);
 
     // Secao de presets + abas de categoria

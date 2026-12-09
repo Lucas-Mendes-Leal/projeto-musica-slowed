@@ -11,8 +11,8 @@ android {
         applicationId = "com.slowcore.studio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.7.0"
+        versionCode = 5
+        versionName = "0.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Motor nativo da Camada B (5C.3): celulares ARM + x86_64 para o emulador
@@ -52,15 +52,24 @@ android {
     androidResources {
         noCompress += listOf("js", "html", "css", "wav")
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
+    val youtubedlAndroidVersion = "0.18.1"
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.media:media:1.7.0")
+    implementation("io.github.junkfood02.youtubedl-android:library:$youtubedlAndroidVersion")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedlAndroidVersion")
     testImplementation("junit:junit:4.13.2")
     // org.json real nos testes JVM (o android.jar só traz stubs)
     testImplementation("org.json:json:20240303")

@@ -8,6 +8,27 @@
 export interface QueueItem {
   readonly id: string;
   readonly file: File;
+  readonly loadFile?: () => Promise<File>;
+}
+
+export function createLazyQueueItem(
+  id: string,
+  fileName: string,
+  mimeType: string,
+  loadFile: () => Promise<File>,
+): QueueItem {
+  return {
+    id,
+    file: new File([], fileName, { type: mimeType || 'audio/mp4' }),
+    loadFile,
+  };
+}
+
+export async function resolveQueueItemFile(item: QueueItem): Promise<File> {
+  if (item.loadFile) {
+    return item.loadFile();
+  }
+  return item.file;
 }
 
 export interface PlaylistQueueState {

@@ -427,4 +427,52 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     controller.mount();
     expect(controller.getShadowRoot()!.querySelector('.sc-saved')).toBeNull();
   });
+
+  it('exibe botao de baixar para Minha Playlist somente quando callback e fornecido', () => {
+    controller = new FloatingOverlayController({ callbacks: createCallbacks() });
+    controller.mount();
+    const shadowWithout = controller.getShadowRoot()!;
+    expect(
+      Array.from(shadowWithout.querySelectorAll('.sc-btn')).some((btn) =>
+        btn.textContent?.includes('Baixar áudio p/ Minha Playlist'),
+      ),
+    ).toBe(false);
+    controller.dispose();
+
+    const onDownloadToPlaylist = vi.fn();
+    controller = new FloatingOverlayController({
+      callbacks: {
+        ...createCallbacks(),
+        onDownloadToPlaylist,
+      },
+    });
+    controller.mount();
+    controller.update(
+      createStatus({
+        platform: 'youtube-mobile',
+        videoKey: 'youtube:abc123',
+        trackTitle: 'Musica Ao Vivo',
+      }),
+      { visible: true },
+    );
+    controller.open();
+
+    const shadowWith = controller.getShadowRoot()!;
+    const dlBtn = Array.from(shadowWith.querySelectorAll('.sc-btn')).find((btn) =>
+      btn.textContent?.includes('Baixar áudio p/ Minha Playlist'),
+    ) as HTMLButtonElement;
+    expect(dlBtn).toBeDefined();
+    expect(dlBtn.disabled).toBe(false);
+    fireEvent.click(dlBtn);
+    expect(onDownloadToPlaylist).toHaveBeenCalledWith(
+      window.location.href,
+      'Musica Ao Vivo',
+    );
+
+    // Desabilita em plataformas nao-YouTube ou sem video ativo
+    controller.update(
+      createStatus({ platform: 'soundcloud', videoKey: 'soundcloud:1' }),
+    );
+    expect(dlBtn.disabled).toBe(true);
+  });
 });

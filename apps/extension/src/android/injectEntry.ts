@@ -31,9 +31,10 @@ function bootstrapAndroidYouTubeInjector(): void {
   win.__SLOWCORE_ANDROID_INJECTED__ = true;
 
   const store = new AndroidLocalStorageStore();
+  const androidBridge = getAndroidBridge();
   // Bolha Flutuante → "Slowed/Nightcore/Sped Up completo": vira o efeito ativo desta página,
   // toca o primeiro resultado da busca e continua do ponto em que a música estava
-  const handoff = consumeHandoff(getAndroidBridge());
+  const handoff = consumeHandoff(androidBridge);
   if (handoff) {
     store.setActiveSettings(handoff.settings);
     if (handoff.autoplayFirstResult) {
@@ -192,6 +193,11 @@ function bootstrapAndroidYouTubeInjector(): void {
       onOpenLocalStudio() {
         getAndroidBridge()?.switchTab?.('local');
       },
+      onDownloadToPlaylist: androidBridge?.startYoutubeAudioDownload
+        ? (videoUrl, trackTitle) => {
+            androidBridge.startYoutubeAudioDownload?.(videoUrl, trackTitle ?? '');
+          }
+        : undefined,
     },
   });
 

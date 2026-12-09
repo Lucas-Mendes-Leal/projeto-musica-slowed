@@ -22,6 +22,15 @@
     <string name="share_drm_message">Serviços com DRM bloqueiam controle de velocidade por fora sem quebrar a proteção.\n\n• Para Slowed + Reverb ou Nightcore reais, use a aba Arquivo Local ou compartilhe links do YouTube, YouTube Music, SoundCloud ou Bandcamp.</string>
     <string name="share_drm_action_local">Ir para Arquivo Local</string>
     <string name="share_drm_action_close">Entendi</string>
+    <string name="share_yt_title">Link do YouTube recebido</string>
+    <string name="share_yt_message">Quer ouvir agora no player do SlowCore ou baixar o áudio para sua Minha Playlist offline?</string>
+    <string name="share_yt_action_play">Abrir no player</string>
+    <string name="share_yt_action_download">Baixar p/ Minha Playlist</string>
+    <string name="share_yt_action_cancel">Cancelar</string>
+    <string name="playlist_download_started">Baixando áudio para Minha Playlist...</string>
+    <string name="playlist_download_busy">Já existe um download em andamento na Minha Playlist.</string>
+    <string name="playlist_export_ok">Áudio salvo em Downloads: %1$s</string>
+    <string name="playlist_export_fail">Não foi possível salvar o áudio em Downloads.</string>
     <!-- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.3 e 6.4) -->
     <string name="bubble_logo">SC</string>
     <string name="bubble_on_short">ON</string>

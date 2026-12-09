@@ -1,0 +1,187 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type {
+  AndroidBridgeGlobalScope,
+  PersonalPlaylistTrack,
+  SlowCoreAndroidBridge,
+} from '../../src/android/androidBridge';
+import { PersonalPlaylistCard } from '../../src/local-studio/components/PersonalPlaylistCard';
+
+function sampleTracks(): PersonalPlaylistTrack[] {
+  return [
+    {
+      id: 'yt-abc1234',
+      title: 'Tema Acústico Teste',
+      author: 'Canal Demo',
+      durationSeconds: 185,
+      sourceUrl: 'https://www.youtube.com/watch?v=abc1234',
+      videoId: 'abc1234',
+      fileName: 'yt_abc1234.m4a',
+      mimeType: 'audio/mp4',
+      sizeBytes: 2_621_440,
+      addedAtMs: 1_700_000_000_000,
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_abc1234.m4a',
+    },
+    {
+      id: 'yt-xyz9876',
+      title: 'Segunda Faixa',
+      author: 'Outro Canal',
+      durationSeconds: 92,
+      sourceUrl: 'https://www.youtube.com/watch?v=xyz9876',
+      videoId: 'xyz9876',
+      fileName: 'yt_xyz9876.m4a',
+      mimeType: 'audio/mp4',
+      sizeBytes: 1_048_576,
+      addedAtMs: 1_700_000_001_000,
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_xyz9876.m4a',
+    },
+  ];
+}
+
+describe('PersonalPlaylistCard', () => {
+  it('nao aparece fora do APK Android (extensao no PC)', () => {
+    const { container } = render(
+      <PersonalPlaylistCard
+        bridge={null}
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('baixa link do YouTube, exibe progresso em tempo real e permite cancelar', () => {
+    let statusJson = JSON.stringify({
+      stage: 'IDLE',
+      progressPercent: 0,
+      etaSeconds: -1,
+      message: '',
+      sourceUrl: '',
+      trackId: null,
+      errorMessage: null,
+      busy: false,
+    });
+    const startYoutubeAudioDownload = vi.fn(() => {
+      statusJson = JSON.stringify({
+        stage: 'DOWNLOADING',
+        progressPercent: 45,
+        etaSeconds: 3,
+        message: 'Baixando áudio (45%)...',
+        sourceUrl: 'https://youtu.be/demo12345',
+        trackId: null,
+        errorMessage: null,
+        busy: true,
+      });
+      return true;
+    });
+    const cancelYoutubeAudioDownload = vi.fn(() => {
+      statusJson = JSON.stringify({
+        stage: 'CANCELLED',
+        progressPercent: 0,
+        etaSeconds: -1,
+        message: 'Download cancelado.',
+        sourceUrl: '',
+        trackId: null,
+        errorMessage: null,
+        busy: false,
+      });
+      return true;
+    });
+
+    const bridge: SlowCoreAndroidBridge = {
+      getPersonalPlaylistJson: vi.fn(() => '[]'),
+      getYoutubeDownloadStatusJson: vi.fn(() => statusJson),
+      startYoutubeAudioDownload,
+      cancelYoutubeAudioDownload,
+      updateYoutubeDownloaderEngine: vi.fn(() => true),
+    };
+
+    render(
+      <PersonalPlaylistCard
+        bridge={bridge}
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+      />,
+    );
+
+    const input = screen.getByLabelText('Link do vídeo do YouTube');
+    fireEvent.change(input, { target: { value: 'https://youtu.be/demo12345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar áudio' }));
+
+    expect(startYoutubeAudioDownload).toHaveBeenCalledWith('https://youtu.be/demo12345', '');
+    expect(screen.getByText('Baixando áudio (45%)...')).toBeInTheDocument();
+    expect(screen.getByText('45%')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(cancelYoutubeAudioDownload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Download cancelado.')).toBeInTheDocument();
+  });
+
+  it('toca, adiciona a fila, reordena, salva em Downloads e remove faixas via bridge', () => {
+    let tracks = sampleTracks();
+    const bridge: SlowCoreAndroidBridge = {
+      getPersonalPlaylistJson: vi.fn(() => JSON.stringify(tracks)),
+      getYoutubeDownloadStatusJson: vi.fn(() => ''),
+      startYoutubeAudioDownload: vi.fn(() => true),
+      removePersonalPlaylistTrack: vi.fn((id: string) => {
+        tracks = tracks.filter((t) => t.id !== id);
+        return true;
+      }),
+      movePersonalPlaylistTrack: vi.fn((id: string, dir: number) => {
+        const idx = tracks.findIndex((t) => t.id === id);
+        const target = idx + dir;
+        if (idx >= 0 && target >= 0 && target < tracks.length) {
+          const copy = [...tracks];
+          const [moved] = copy.splice(idx, 1);
+          copy.splice(target, 0, moved!);
+          tracks = copy;
+        }
+        return true;
+      }),
+      exportPersonalPlaylistTrackToDownloads: vi.fn(() => true),
+      updateYoutubeDownloaderEngine: vi.fn(() => true),
+    };
+
+    const onPlayTracks = vi.fn();
+    const onAddTrackToQueue = vi.fn();
+
+    render(
+      <PersonalPlaylistCard
+        bridge={bridge}
+        onPlayTracks={onPlayTracks}
+        onAddTrackToQueue={onAddTrackToQueue}
+      />,
+    );
+
+    expect(screen.getByText('Salvas no aparelho (2 faixas)')).toBeInTheDocument();
+    expect(screen.getByText(/Tema Acústico Teste/)).toBeInTheDocument();
+    expect(screen.getByText(/Canal Demo · 03:05 · 2\.5 MB/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tocar playlist' }));
+    expect(onPlayTracks).toHaveBeenCalledWith(tracks, 0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar Segunda Faixa à fila' }));
+    expect(onAddTrackToQueue).toHaveBeenCalledWith(tracks[1]);
+
+    // Atualiza reatividade pelo hook global disparado pelo MainActivity
+    act(() => {
+      (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_PLAYLIST_UPDATED__?.();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subir Segunda Faixa' }));
+    expect(bridge.movePersonalPlaylistTrack).toHaveBeenCalledWith('yt-xyz9876', -1);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Salvar Tema Acústico Teste em Downloads' }),
+    );
+    expect(bridge.exportPersonalPlaylistTrackToDownloads).toHaveBeenCalledWith('yt-abc1234');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Tema Acústico Teste' }));
+    expect(bridge.removePersonalPlaylistTrack).toHaveBeenCalledWith('yt-abc1234');
+    expect(screen.getByText('Salvas no aparelho (1 faixa)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar motor' }));
+    expect(bridge.updateYoutubeDownloaderEngine).toHaveBeenCalledTimes(1);
+  });
+});
