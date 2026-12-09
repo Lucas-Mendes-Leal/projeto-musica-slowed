@@ -373,6 +373,12 @@ export const FLOATING_OVERLAY_CSS = `
   color: #ede9fe;
 }
 
+/* Fase 7: ambiente que não combina com os escolhidos (ou já tem 2): apagado, motivo no título */
+.sc-tab.sc-tab--mix-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .sc-saved {
   display: flex;
   flex-direction: column;

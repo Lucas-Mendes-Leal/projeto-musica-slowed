@@ -7,7 +7,7 @@ import {
   type PresetId,
 } from '@slowcore/audio-presets';
 import {
-  selectAmbienceForCurrent,
+  toggleAmbienceForCurrent,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection.js';
 import { computeToggledSettings } from '../background/storage.js';
@@ -111,7 +111,7 @@ function applyPresetFromOverlay(presetId: OfficialPresetId): void {
 }
 
 function applyAmbienceFromOverlay(ambienceId: AmbiencePresetId | null): void {
-  const next = selectAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
+  const next = toggleAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
   if (next) {
     applySettingsFromOverlay(next);
   }

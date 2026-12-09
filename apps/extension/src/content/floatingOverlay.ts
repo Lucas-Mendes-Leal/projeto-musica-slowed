@@ -14,6 +14,7 @@ import {
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
 import type { SupportedPlatform, TabMediaStatus } from '../shared/messages.js';
+import { getAmbienceChipState } from '../shared/presetSelection.js';
 import { formatPlatformDisplayName } from '../shared/siteSupport.js';
 import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
 
@@ -490,17 +491,34 @@ export class FloatingOverlayController {
       const activeAmbience = showMix ? settings.ambienceId ?? null : null;
       if (this.mixRowEl) {
         this.mixRowEl.hidden = !showMix;
+        // Fase 7: até 2 ambientes; chip que não combina fica apagado com o motivo no título
         for (const [key, chip] of this.mixButtons) {
-          const chipActive = (key === 'none' ? null : key) === activeAmbience;
-          chip.setAttribute('aria-pressed', String(chipActive));
-          chip.classList.toggle('sc-tab--mix-active', chipActive);
+          const state =
+            key === 'none'
+              ? { active: activeAmbience === null, disabled: false, reason: null }
+              : getAmbienceChipState(settings, key);
+          chip.setAttribute('aria-pressed', String(state.active));
+          chip.classList.toggle('sc-tab--mix-active', state.active);
+          chip.classList.toggle('sc-tab--mix-disabled', state.disabled);
+          if (state.disabled) {
+            chip.setAttribute('aria-disabled', 'true');
+          } else {
+            chip.removeAttribute('aria-disabled');
+          }
+          chip.title = state.reason ?? chip.dataset.defaultTitle ?? '';
         }
       }
-      this.mixBadgeEl.hidden = activeAmbience === null;
-      this.mixBadgeEl.textContent =
+      const mixLabel =
         activeAmbience !== null && isSpeedPresetId(settings.presetId)
-          ? combinedPresetLabel(settings.presetId, activeAmbience)
+          ? combinedPresetLabel(
+              settings.presetId,
+              activeAmbience,
+              settings.secondAmbienceId ?? null,
+            )
           : '';
+      this.mixBadgeEl.hidden = activeAmbience === null;
+      this.mixBadgeEl.textContent = mixLabel;
+      this.mixBadgeEl.title = mixLabel;
 
       for (const preset of OFFICIAL_PRESETS) {
         const btn = this.presetButtons.get(preset.id as OfficialPresetId);
@@ -715,7 +733,7 @@ export class FloatingOverlayController {
 
     const title = this.doc.createElement('p');
     title.className = 'sc-mix-title';
-    title.textContent = 'Misturar com ambiente:';
+    title.textContent = 'Misturar com ambiente (até 2):';
     row.appendChild(title);
 
     const chips = this.doc.createElement('div');
@@ -734,7 +752,11 @@ export class FloatingOverlayController {
         chip.textContent = preset.shortLabel;
         chip.title = preset.description;
       }
-      chip.addEventListener('click', () => onSelectAmbience(ambienceId));
+      chip.dataset.defaultTitle = chip.title;
+      chip.addEventListener('click', () => {
+        if (chip.getAttribute('aria-disabled') === 'true') return;
+        onSelectAmbience(ambienceId);
+      });
       this.mixButtons.set(ambienceId ?? 'none', chip);
       chips.appendChild(chip);
     }

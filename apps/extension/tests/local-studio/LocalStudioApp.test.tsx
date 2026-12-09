@@ -482,10 +482,46 @@ describe('LocalStudioApp · misturar velocidade com ambiente (Fase 6.3)', () => 
     expect(exported.presetId).toBe('nightcore');
   });
 
+  it('Automatico com 2 ambientes: Bass Boosted + Chuva, com os dois no nome do WAV (Fase 7.4)', async () => {
+    const user = userEvent.setup();
+    const { adapter, exportWav, downloadWav } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: { files: [new File(['dummy'], 'Faixa.mp3', { type: 'audio/mpeg' })] },
+    });
+    await screen.findByText('Faixa.mp3');
+
+    const row = screen.getByRole('group', { name: 'Misturar com ambiente' });
+    await user.click(within(row).getByRole('button', { name: 'Chuva' }));
+    await user.click(within(row).getByRole('button', { name: 'Bass Boosted' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        'Slowed + Reverb + Bass Boosted + Chuva',
+      );
+    });
+    expect(within(row).getByRole('button', { name: 'Fita Cassete' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: /Baixar versão pronta \(\.WAV\)/i }));
+    await waitFor(() => expect(downloadWav).toHaveBeenCalledTimes(1));
+    expect(downloadWav.mock.calls[0]?.[1]).toBe('Faixa-slowed-reverb+bass-boost+rain.wav');
+    const exported = exportWav.mock.calls[0]?.[1] as AudioSettings;
+    expect(exported.ambienceId).toBe('bass-boost');
+    expect(exported.secondAmbienceId).toBe('rain');
+    expect(exported.rainLevel).toBeGreaterThan(0);
+    expect(exported.bassBoostDb).toBe(7);
+  });
+
   it('nome do WAV sem mistura continua igual', () => {
     expect(buildExportFilename('Faixa.mp3', 'nightcore', null)).toBe('Faixa-nightcore.wav');
     expect(buildExportFilename('Faixa.mp3', 'nightcore', 'underwater')).toBe(
       'Faixa-nightcore+underwater.wav',
+    );
+    expect(buildExportFilename('Faixa.mp3', 'slowed-reverb', 'lofi', 'rain')).toBe(
+      'Faixa-slowed-reverb+lofi+rain.wav',
     );
   });
 });

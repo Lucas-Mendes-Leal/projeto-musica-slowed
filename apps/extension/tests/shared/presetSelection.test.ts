@@ -3,7 +3,6 @@ import { combinePresets, getPresetById } from '@slowcore/audio-presets';
 import {
   currentAmbiences,
   getAmbienceChipState,
-  selectAmbienceForCurrent,
   selectPresetKeepingAmbience,
   toggleAmbienceForCurrent,
 } from '../../src/shared/presetSelection';
@@ -32,12 +31,12 @@ describe('selecao de presets com mistura (Fase 6)', () => {
 
   it('chip de ambiente so vale com preset de velocidade ligado', () => {
     const nightcore = getPresetById('nightcore').settings;
-    expect(selectAmbienceForCurrent(nightcore, 'phonk-drive')).toEqual(
+    expect(toggleAmbienceForCurrent(nightcore, 'phonk-drive')).toEqual(
       combinePresets('nightcore', 'phonk-drive'),
     );
-    expect(selectAmbienceForCurrent(mixed, null)).toEqual(nightcore);
-    expect(selectAmbienceForCurrent(getPresetById('lofi').settings, 'underwater')).toBeNull();
-    expect(selectAmbienceForCurrent({ ...nightcore, enabled: false }, 'underwater')).toBeNull();
+    expect(toggleAmbienceForCurrent(mixed, null)).toEqual(nightcore);
+    expect(toggleAmbienceForCurrent(getPresetById('lofi').settings, 'underwater')).toBeNull();
+    expect(toggleAmbienceForCurrent({ ...nightcore, enabled: false }, 'underwater')).toBeNull();
   });
 });
 

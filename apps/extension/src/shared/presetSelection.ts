@@ -25,20 +25,6 @@ export function selectPresetKeepingAmbience(
   return getPresetById(presetId).settings;
 }
 
-/**
- * Fase 6: escolher um chip da fileira "Misturar com ambiente". Só vale com um preset de
- * velocidade ativo; fora disso devolve `null` (nada muda).
- */
-export function selectAmbienceForCurrent(
-  current: AudioSettings,
-  ambienceId: AmbiencePresetId | null,
-): AudioSettings | null {
-  if (!current.enabled || !isSpeedPresetId(current.presetId)) {
-    return null;
-  }
-  return combinePresets(current.presetId, ambienceId);
-}
-
 /** Ambientes misturados agora (0, 1 ou 2), na ordem fixa dos grupos. */
 export function currentAmbiences(current: AudioSettings): AmbiencePresetId[] {
   if (!current.enabled || !isSpeedPresetId(current.presetId) || !current.ambienceId) {

@@ -15,7 +15,10 @@ import {
   type PresetId,
   type SpectralProfile,
 } from '@slowcore/audio-presets';
-import { selectPresetKeepingAmbience } from '../shared/presetSelection';
+import {
+  selectPresetKeepingAmbience,
+  toggleAmbienceForCurrent,
+} from '../shared/presetSelection';
 import {
   ArrowLeftRight,
   AudioLines,
@@ -84,6 +87,7 @@ export function buildExportFilename(
   originalName: string,
   presetId: PresetId,
   ambienceId: AmbiencePresetId | null = null,
+  secondAmbienceId: AmbiencePresetId | null = null,
 ): string {
   const base = originalName
     .replace(/\.[^.]+$/, '')
@@ -91,8 +95,11 @@ export function buildExportFilename(
     .replace(/[<>:"/\\|?*]+/g, '-')
     .replace(/\s+/g, '-');
   const safeBase = base.length > 0 ? base : 'musica';
-  // Fase 6: a mistura entra no nome (ex.: musica-nightcore+underwater.wav)
-  const mix = ambienceId !== null ? `+${ambienceId}` : '';
+  // Fases 6 e 7: a mistura entra no nome (ex.: musica-slowed-reverb+bass-boost+rain.wav)
+  const mix = [ambienceId, secondAmbienceId]
+    .filter((id): id is AmbiencePresetId => id !== null)
+    .map((id) => `+${id}`)
+    .join('');
   return `${safeBase}-${presetId}${mix}.wav`;
 }
 
@@ -171,6 +178,9 @@ export function LocalStudioApp({
   );
   /** Fase 6: ambiente misturado no modo Automático (no Manual ele mora em manualSettings). */
   const [autoAmbienceId, setAutoAmbienceId] = useState<AmbiencePresetId | null>(null);
+  const [autoSecondAmbienceId, setAutoSecondAmbienceId] = useState<AmbiencePresetId | null>(
+    null,
+  );
   const [manualExpanded, setManualExpanded] = useState(true);
   const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
@@ -197,7 +207,11 @@ export function LocalStudioApp({
   const activeSettings: AudioSettings =
     mode === 'auto'
       ? autoAmbienceId !== null
-        ? mixAmbienceIntoSettings(autoRecommendation.settings, autoAmbienceId)
+        ? mixAmbienceIntoSettings(
+            autoRecommendation.settings,
+            autoAmbienceId,
+            autoSecondAmbienceId,
+          )
         : autoRecommendation.settings
       : manualSettings;
 
@@ -514,6 +528,7 @@ export function LocalStudioApp({
     // Fase 6: trocar de velocidade mantém o ambiente misturado
     const next = selectPresetKeepingAmbience(activeSettings, presetId);
     setAutoAmbienceId(next.ambienceId ?? null);
+    setAutoSecondAmbienceId(next.secondAmbienceId ?? null);
     if (presetId === 'normal') {
       setMode('manual');
       setManualSettings(getPresetById('normal').settings);
@@ -525,14 +540,18 @@ export function LocalStudioApp({
   }
 
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
-    if (!activeSettings.enabled || !isSpeedPresetId(activeSettings.presetId)) {
+    // Fase 7: liga/desliga o ambiente (até 2); chip bloqueado não muda nada
+    const next = toggleAmbienceForCurrent(activeSettings, ambienceId);
+    if (next === null) {
       return;
     }
     setExportStatus(null);
     if (mode === 'auto') {
-      setAutoAmbienceId(ambienceId);
+      // no Automático a velocidade continua vindo do BPM; só os ambientes mudam
+      setAutoAmbienceId(next.ambienceId ?? null);
+      setAutoSecondAmbienceId(next.secondAmbienceId ?? null);
     } else {
-      setManualSettings(combinePresets(activeSettings.presetId, ambienceId));
+      setManualSettings(next);
     }
   }
 
@@ -711,6 +730,7 @@ export function LocalStudioApp({
         fileName,
         activeSettings.presetId,
         activeSettings.ambienceId ?? null,
+        activeSettings.secondAmbienceId ?? null,
       );
       adapter.downloadWav(result.wavBuffer, outputName);
       setExportStatus(

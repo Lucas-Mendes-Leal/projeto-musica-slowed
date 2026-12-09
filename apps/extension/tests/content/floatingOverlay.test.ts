@@ -571,3 +571,55 @@ describe('FloatingOverlayController · misturar com ambiente (Fase 6.3)', () => 
   });
 });
 
+
+describe('FloatingOverlayController · ate 2 ambientes (Fase 7.4)', () => {
+  let controller: FloatingOverlayController | null = null;
+
+  afterEach(() => {
+    controller?.dispose();
+    controller = null;
+    document.body.innerHTML = '';
+  });
+
+  it('marca os dois, apaga o que nao combina e nao chama o clique do chip apagado', () => {
+    const onSelectAmbience = vi.fn();
+    controller = new FloatingOverlayController({
+      callbacks: { ...createCallbacks(), onSelectAmbience },
+    });
+    controller.mount();
+    controller.update(
+      createStatus({ settings: combinePresets('slowed-reverb', 'bass-boost', 'rain') }),
+      { visible: true },
+    );
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const row = shadow.querySelector('[aria-label="Misturar com ambiente"]') as HTMLElement;
+    const chip = (id: string) =>
+      row.querySelector(`[data-ambience-id="${id}"]`) as HTMLButtonElement;
+    const badge = shadow.querySelector('[data-mix-badge]') as HTMLElement;
+
+    expect(badge.textContent).toBe('Slowed + Reverb + Bass Boosted + Chuva');
+    expect(badge.title).toBe('Slowed + Reverb + Bass Boosted + Chuva');
+    for (const id of ['bass-boost', 'rain']) {
+      expect(chip(id).getAttribute('aria-pressed')).toBe('true');
+      expect(chip(id).classList.contains('sc-tab--mix-active')).toBe(true);
+    }
+    // mesmo grupo continua liberado (troca); outro grupo com 2 escolhidos fica apagado
+    expect(chip('storm').getAttribute('aria-disabled')).toBeNull();
+    expect(chip('cassette').getAttribute('aria-disabled')).toBe('true');
+    expect(chip('cassette').classList.contains('sc-tab--mix-disabled')).toBe(true);
+    expect(chip('cassette').title).toContain('Máximo de 2');
+    expect(FLOATING_OVERLAY_CSS).toContain('.sc-tab.sc-tab--mix-disabled');
+
+    fireEvent.click(chip('cassette'));
+    expect(onSelectAmbience).not.toHaveBeenCalled();
+
+    // com um ambiente so, o par bloqueado mostra o motivo; ao sair do bloqueio volta a descricao
+    controller.update(createStatus({ settings: combinePresets('slowed-reverb', 'bass-boost') }));
+    expect(chip('vintage-radio').getAttribute('aria-disabled')).toBe('true');
+    expect(chip('vintage-radio').title).toContain('Rádio Antigo');
+    expect(chip('cassette').getAttribute('aria-disabled')).toBeNull();
+    expect(chip('cassette').title).toBe(getPresetById('cassette').description);
+  });
+});
