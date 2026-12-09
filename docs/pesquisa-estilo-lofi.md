@@ -86,8 +86,53 @@ Todos saem em −14 LUFS, com pico entre −1 e −4,8 dBTP.
 
 #### Escuta às cegas
 
-*(a preencher: notas da ficha, depois a chave)*
+O usuário ouviu 7 das 8 faixas (a T3 ficou de fora). Notas de 1 a 5; 3 é "meio-termo" e 5 é "bem melhor que os outros", não "perfeito". A chave foi aberta só depois das notas.
+
+| Exp. | Harmonia | Encaixe | Soa Lo-Fi | "Playlist: sim" |
+|---|---|---|---|---|
+| G0 (motor de hoje) | 3,3 | 3,4 | **3,9** | 1 de 6 |
+| G1 (IA "complete", 2B) | 1,0 | 1,0 | 1,0 | 0 de 6 |
+| G3 (produtor, sem IA) | 3,3 | **3,7** | 2,4 | 2 de 7 |
+
+Os dois "sim" do G3 foram em T1 e T7; o do G0, em T7. A T7 tem bateria marcada na original e foi a melhor faixa para os dois.
+
+**O que o usuário ouviu, em resumo:**
+- **G1:** "chiado", "meus ouvidos doem", "apaga". Saiu da lista.
+- **G0:** é o que mais soa Lo-Fi e o mais "autêntico" para cada música. Mas a voz parece estar **em outra música**, com eco ou com o ritmo da original ainda dentro dela. A base às vezes acompanha a voz, às vezes não. Numa faixa a voz trava no fim.
+- **G3:** a bateria encaixa no ritmo da maioria das faixas. Mas soa pouco Lo-Fi, e a bateria é **sempre a mesma**, sem altos e baixos e sem acompanhar a música, "parece um *loop* colado". Na instrumental (T8) se perde.
+
+#### Por que o G1 falhou
+
+O espectro da saída bruta do G1 mostra o desenho da própria voz cercado de ruído em rajadas, sem notas de verdade. Um teste de controle com o **mesmo modelo** separou as causas:
+- só com texto (`text2music`), ele gera música normal, com notas sustentadas e bateria;
+- na tarefa `complete` o resultado é sempre ruído, com qualquer ajuste: força do texto 3, 60 passos com `shift` 1, sem lista de instrumentos, e também na tarefa `lego`.
+
+A falha está na tarefa `complete` da versão `diffusers` (uma conversão não oficial), não no modelo. A ideia "IA cria a base em volta da voz" **não foi testada de verdade**. Para isso seria preciso o código oficial do ACE-Step 1.5.
+
+**A medida automática de harmonia enganou.** Ela deu nota alta ao G1 porque compara notas, e o ruído do G1 seguia o desenho da voz. Medidas assim só servem junto com a escuta, nunca sozinhas.
+
+#### Hipóteses H1–H6
+
+| Hipótese | Situação |
+|---|---|
+| H1 — só tom global, sem acordes por compasso | Em aberto: o G1, que testaria isso, falhou. A harmonia do G0 ficou em 3,3 |
+| H2 — base sem trava na grade de batidas | **Confirmada.** O G3, montado na grade, ganhou em encaixe. Na medida, o G0 erra a batida em 4 de 8 faixas (35 a 255 ms) |
+| H3 — voz sem tratamento Lo-Fi adequado | **Confirmada.** "A voz parece de outra música": ela ainda traz o eco e os restos da música original |
+| H4 — artefatos de separação dupla | Provável: a voz trava no fim de uma faixa do G0 |
+| H5 — Turbo com 8 passos | Não testada (depende de um G1 que funcione) |
+| H6 — ideia-base errada | Em parte. A base gerada pelo G0 soa Lo-Fi e autêntica; o que falha é o encaixe com a voz e com a batida |
+
+#### Tempo e custo
+
+- Colab: 0 unidades, porque o G2 não rodou. Ele só faria sentido com um G1 funcionando.
+- Escuta: ~12 min.
 
 ### Conclusão
 
-*(a preencher)*
+**Pela regra combinada, nenhum experimento ganhou do G0 por 0,5 ponto em Harmonia e Encaixe.** Isso apontaria para **parar**.
+
+Dois fatos pesam contra parar já:
+1. **O G1 não foi um teste válido.** Ele falhou por defeito da ferramenta, e era o caminho com mais potencial.
+2. **O G0 e o G3 erram em coisas opostas.** O G0 tem a base Lo-Fi boa, mas fora da batida e com a voz "de outra música". O G3 tem a batida certa, mas é pouco Lo-Fi e mecânico. Um híbrido junta o melhor dos dois: a base do G0 presa à grade, a voz limpa do eco original e a bateria seguindo a energia da música.
+
+**Decisão:** pendente com o usuário. Uma opção é uma rodada curta extra (R0b), com o G1 pelo código oficial e o híbrido G4, e a mesma regra. A outra é parar agora e registrar em ADR.
