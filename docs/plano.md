@@ -298,3 +298,24 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 - [ ] **Etapa 7.6 — Estúdio V3:** fileira multisseleção na tela principal e segundo seletor no lote (desativado quando o par não combina); modo Automático do Estúdio e do lote mantendo os dois.
 - [ ] **Etapa 7.7 — Personalizado de velocidade + ambiente:** preset salvo da família Slowed/Nightcore mostra a fileira de mistura (popup, gaveta, Arquivo Local, APK e Estúdio). O ajuste guarda de qual personalizado veio, para que **Nenhum** volte exatamente ao personalizado original; personalizado da família Ambiente não mistura (fica para depois).
 - [ ] **Etapa 7.8 — Fechamento:** ADR 008 (grupos, bloqueios e regras), README, CHANGELOG, versões da extensão/Estúdio e do APK, tag.
+
+---
+
+## Fase 8 — Bolha com até 2 ambientes (depois de fechar a Fase 7)
+
+**Objetivo:** levar a mistura de até 2 ambientes para a **Bolha** (efeito sobre outros apps). Análise de 2026-12-09: sobre outros apps o Android só deixa aplicar **eco e equalização** (`EnvironmentalReverb`/`PresetReverb` + `Equalizer`/`DynamicsProcessing`/`BassBoost`); velocidade, saturação e 8D já são ignorados com aviso honesto. Por isso nem todo ambiente cabe na Bolha:
+
+| Ambiente | Na Bolha | Como |
+|---|---|---|
+| Lo-Fi, Quarto ao Lado, Debaixo d'Água, Rádio Antigo, Bass Boosted | Sim | Os 2 ambientes viram **um** equalizador e **um** eco (mesmas regras, grupos e bloqueios da Fase 7) |
+| Shopping Vazio, Show ao Vivo | Sim (chips novos) | Eco grande + equalização |
+| Phonk | Em parte | Só o grave; a saturação continua no aviso de "só no SlowCore" |
+| Chuva, Tempestade | Teste (Etapa 8.2) | A Bolha toca o loop CC0 **ao lado** da música, como som próprio do SlowCore (não dá para somar dentro do áudio de outro app) |
+| Fita Cassete, 8D | Não | Precisam mexer no próprio áudio; continuam completos no app e, no futuro, talvez no Modo Estúdio |
+
+**Limites conhecidos:** a chuva da Bolha tem **volume fixo com controle** (acompanhar a música exigiria ouvir o áudio do aparelho, com permissão de gravar áudio); alguns apps podem pausar ou abaixar quando outro som toca junto, o que precisa de teste no aparelho. Sobre outros apps continua sem velocidade (só o Modo Estúdio muda velocidade).
+
+- [ ] **Etapa 8.0 — Regras em Kotlin:** grupos, pares bloqueados e mistura de 2 ambientes sobre **Normal** (sem velocidade) em `audiofx/`, com teste JUnit de paridade contra um arquivo gerado pelo pacote `audio-presets` (fonte única).
+- [ ] **Etapa 8.1 — Chips da Bolha:** multisseleção de até 2 (toque liga/desliga, mesmo grupo troca, par bloqueado apagado com o motivo); chips novos Shopping Vazio, Show ao Vivo e Phonk; nome combinado na notificação; *handoff* para o app levando os 2 ambientes (`HANDOFF_AMBIENCE` + segundo extra validado).
+- [ ] **Etapa 8.2 — Chuva ao lado da música (teste):** loop de Chuva/Tempestade tocado pela Bolha sem pedir foco de áudio, volume com controle e teto seguro; conferir no moto g05 se Spotify, YouTube Music e YouTube não pausam nem abaixam. Se pausarem, a chuva fica fora da Bolha e isso vira registro no ADR.
+- [ ] **Etapa 8.3 — Fechamento:** ADR 009, README, CHANGELOG, versão do APK, tag.
