@@ -246,3 +246,55 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - Prévias do motor Python (Slowed + Chuva, + Tempestade, + Fita Cassete) aprovadas de ouvido pelo usuário.
 - [x] **Etapa 6.7 — Fechamento:** README, CHANGELOG (release `v0.9.0-ambientes`), [ADR 007](decisoes/007-misturas-e-texturas-de-ambiente.md) (regras de mistura e texturas), extensão/Estúdio `0.5.0`, APK `0.9.0` (`versionCode 7`), tag `v0.9.0-ambientes`.
 
+---
+
+## Fase 7 — Misturar até 2 ambientes (ex.: *Slowed + Bass Boosted + Chuva*) e personalizados na mistura
+
+**Objetivo:** permitir o formato mais comum dos vídeos que inspiram o projeto (*slowed + reverb + bass boosted + rain*): um preset de velocidade com **até 2 ambientes**, sem embolar o som nem estourar volume. Também deixa um **preset personalizado de velocidade** (família Slowed/Nightcore) receber ambiente. Análise de viabilidade feita em 2026-12-09 sobre os valores reais do catálogo.
+
+**Por que não "qualquer ambiente com qualquer ambiente":** dois ambientes querem mexer nos mesmos ajustes. Rádio Antigo corta graves abaixo de 380 Hz (−5,5 dB) e Bass Boosted soma +7 dB: o grave some e sobra distorção. Abafado + Debaixo d'Água empilham cortes de 950 Hz e 520 Hz e viram lama. Dois ecos não somam (a regra é um só eco), então o segundo seria ignorado em silêncio. Phonk + Rádio empilham saturação (0,42 + 0,45) e o som fica rasgado.
+
+**Grupos (um ambiente por grupo, no máximo 2 ambientes):**
+
+| Grupo | Ambientes | O que ele define na mistura |
+|---|---|---|
+| **Timbre** | `lofi`, `muffled`, `underwater`, `vintage-radio` | médios, agudos e cortes (o "jeito" do som) |
+| **Lugar** | `empty-mall`, `concert-hall`, `8d-audio` | eco e movimento 8D |
+| **Grave** | `bass-boost`, `phonk-drive` | graves e saturação |
+| **Fita** | `cassette` | *wow/flutter* e chiado |
+| **Chuva** | `rain`, `storm` | camada de chuva |
+
+**Pares bloqueados mesmo em grupos diferentes:** Rádio Antigo + Bass Boosted/Phonk (contraditórios) e Debaixo d'Água + Chuva/Tempestade (a chuva entra depois dos filtros e ficaria nítida sobre a música submersa; *Quarto ao Lado + Chuva* continua liberado: "música no quarto, chuva na janela"). Com isso ficam 51 pares possíveis (66 pares − 11 do mesmo grupo − 4 bloqueados); com os 6 presets de velocidade são 306 misturas novas, e o arquivo de paridade passa de 91 para 448 itens (7 × (1 + 12 + 51)).
+
+**Regras da mistura de 2 ambientes (fonte única em `packages/audio-presets`, a ordem dos cliques não muda o resultado):**
+
+| Ajuste | Regra |
+|---|---|
+| Velocidade e tom | do preset de velocidade (igual à Fase 6) |
+| Corte de agudos | o **menor** de todos (mantém o anti-chiado do Nightcore) |
+| Corte de graves, saturação | o **maior**; saturação com teto (a definir no teste de pico, ~0,45) |
+| Eco | um só eco, o mais forte, no máximo `0,6` (igual à Fase 6) |
+| Graves | o maior, no máximo `+7 dB` (pares que cortam grave com os que somam ficam bloqueados) |
+| Médios e agudos | do ambiente do grupo **Timbre**; sem Timbre, do outro ambiente na ordem fixa dos grupos |
+| 8D | ligado se algum ambiente liga |
+| Texturas | as dos dois (ex.: Fita + Chuva tocam juntas) |
+
+**Dados:** novo campo opcional `secondAmbienceId` em `AudioSettings`, sempre guardado na ordem fixa dos grupos (então *Bass + Chuva* e *Chuva + Bass* geram o mesmo dado). `ambienceId` continua igual, e dados antigos continuam válidos. Mistura de 1 ambiente fica **idêntica** à de hoje (as 91 do `preset-combinations.json`). *Normal* + 2 ambientes usa velocidade 1,0×; *Normal* + 1 ambiente continua igual a hoje.
+
+**Interface:** a fileira **Misturar com ambiente** vira multisseleção de até 2 chips (toque liga/desliga, **Nenhum** limpa). O chip que não combina com o já escolhido fica apagado, com o motivo no toque/título ("Não combina com Rádio Antigo"). Nome combinado: "Slowed + Bass Boosted + Chuva"; nos espaços curtos (selo da gaveta no celular) encurta com "…" e mostra o nome inteiro no título. Nome do WAV: `musica-slowed-reverb+bass-boost+rain.wav`.
+
+**Fora desta fase:** 3 ou mais ambientes, ambiente **personalizado** como chip da mistura e controles de Chuva/Fita no Ajuste fino (precisam de decisões próprias: o personalizado tem velocidade própria, mora em 3 lugares diferentes e pode ser apagado).
+
+- [ ] **Etapa 7.0 — Pacote `audio-presets`:**
+  - `AMBIENCE_GROUPS`, `BLOCKED_AMBIENCE_PAIRS`, `canCombineAmbiences(a, b)` com o motivo do bloqueio.
+  - `combinePresets(speedId, ambienceId, secondAmbienceId?)` e `mixAmbienceIntoSettings` com 2 ambientes, ordem fixa e as regras acima; `combinedPresetLabel` com 2 ambientes.
+  - Campo `secondAmbienceId` no tipo, *clamp* (só vale com o primeiro, de outro grupo e par liberado), `areAudioSettingsEqual`, schema e `mergeSettingsPatch` (preset inteiro limpa os dois).
+  - `buildPresetCombinations` com os pares; testes: as 91 misturas de hoje sem mudança, ordem não importa, pares bloqueados recusados, texturas somadas.
+- [ ] **Etapa 7.1 — Python e segurança de volume:** espelho em `app/dsp/combinations.py` + paridade com o JSON gerado; *clamp* do Python com `secondAmbienceId`; teste de pico das piores misturas (ex.: *Ultra Slowed + Bass Boosted + Fita*, *Nightcore + Lo-Fi + Chuva*, *Ultra Slowed + Phonk + 8D*) abaixo de -1 dBFS, ajustando o teto de saturação se preciso.
+- [ ] **Etapa 7.2 — Prévias de ouvido (antes das telas):** 6–8 prévias pelo motor (ex.: *Slowed + Bass Boosted + Chuva*, *Lo-Fi + Chuva*, *Lo-Fi + Fita*, *Quarto ao Lado + Chuva*, *Nightcore + 8D + Fita*), aprovadas pelo usuário; ajustes de regra entram aqui.
+- [ ] **Etapa 7.3 — Popup da extensão:** multisseleção de até 2, chips bloqueados com motivo, nome combinado, memória por música e atalho **Ligar** guardando os dois ambientes; regras de seleção em `shared/presetSelection.ts`.
+- [ ] **Etapa 7.4 — Gaveta flutuante (computador e APK) e Arquivo Local:** mesma multisseleção, selo encurtado, modo Automático mantendo os dois ambientes, nome do WAV com os dois.
+- [ ] **Etapa 7.5 — APK:** catálogo novo nos assets; Bolha levando até 2 ambientes no *handoff* (`HANDOFF_AMBIENCE` vira lista validada pelo `WebHandoffPlanner`); conferência no moto g05.
+- [ ] **Etapa 7.6 — Estúdio V3:** fileira multisseleção na tela principal e segundo seletor no lote (desativado quando o par não combina); modo Automático do Estúdio e do lote mantendo os dois.
+- [ ] **Etapa 7.7 — Personalizado de velocidade + ambiente:** preset salvo da família Slowed/Nightcore mostra a fileira de mistura (popup, gaveta, Arquivo Local, APK e Estúdio). O ajuste guarda de qual personalizado veio, para que **Nenhum** volte exatamente ao personalizado original; personalizado da família Ambiente não mistura (fica para depois).
+- [ ] **Etapa 7.8 — Fechamento:** ADR 008 (grupos, bloqueios e regras), README, CHANGELOG, versões da extensão/Estúdio e do APK, tag.
