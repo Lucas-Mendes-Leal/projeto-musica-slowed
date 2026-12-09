@@ -1,6 +1,7 @@
 import math
 from pathlib import Path
 
+from app.dsp.ambience_groups import can_combine_ambiences, order_ambiences
 from app.schemas.audio_presets import (
     AMBIENCE_PRESET_IDS,
     AUDIO_LIMITS,
@@ -81,6 +82,12 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
         if preset_id in SPEED_PRESET_IDS and raw_ambience in AMBIENCE_PRESET_IDS
         else None
     )
+    # Fase 7: o segundo só vale junto do primeiro, de outro grupo e em par liberado,
+    # e os dois ficam sempre na ordem fixa dos grupos (igual ao TS).
+    second_ambience_id = None
+    raw_second = data.get("secondAmbienceId")
+    if ambience_id is not None and can_combine_ambiences(ambience_id, raw_second):
+        ambience_id, second_ambience_id = order_ambiences(ambience_id, raw_second)
 
     return AudioSettings(
         presetId=preset_id,
@@ -99,6 +106,7 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
         pan8dEnabled=pan8d_enabled,
         pan8dRateHz=_clamp_numeric(data.get("pan8dRateHz"), "pan8dRateHz", 2),
         ambienceId=ambience_id,
+        secondAmbienceId=second_ambience_id,
         # Etapa 6.4: texturas opcionais (0 = ausente, igual ao TypeScript)
         wowFlutter=_clamp_numeric(data.get("wowFlutter"), "wowFlutter", 2),
         tapeHiss=_clamp_numeric(data.get("tapeHiss"), "tapeHiss", 2),

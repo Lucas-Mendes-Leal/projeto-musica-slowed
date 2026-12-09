@@ -223,6 +223,10 @@ class AudioSettings(BaseModel):
     ambience_id: AmbiencePresetId | None = Field(
         default=None, alias="ambienceId", exclude_if=lambda value: value is None
     )
+    # Fase 7: segundo ambiente (outro grupo, par liberado, sempre na ordem fixa dos grupos).
+    second_ambience_id: AmbiencePresetId | None = Field(
+        default=None, alias="secondAmbienceId", exclude_if=lambda value: value is None
+    )
     # Etapa 6.4: texturas opcionais (fita cassete, chuva e tempestade). Valendo 0 somem do
     # JSON, igual ao TypeScript. O som delas no motor Python chega na Etapa 6.6.
     wow_flutter: StrictJsonNumber = Field(
