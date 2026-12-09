@@ -230,11 +230,14 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - Campos novos no pacote (`wowFlutter`, `tapeHiss`, `rainLevel`, `stormLevel`, com limites e padrão 0) e os presets `cassette`, `rain` e `storm` (16 → 19). Trocar de preset limpa a textura do anterior (a chuva não "gruda").
   - Fita: atraso modulado (*wow* ~1,6 % + *flutter*) e chiado gerado por código bem baixo, que some na pausa.
   - Chuva/Tempestade: análise das versões *rain* de referência (separação de voz com Demucs na GPU): a chuva fica 19–37 LU abaixo da música, com graves cortados e agudos suaves. Prévias A/B aprovadas de ouvido: **14 LU abaixo da música, sem abaixar nos picos**. Loops CC0 (Ylmir e kindland, créditos em `apps/extension/public/textures/CREDITOS.md`) gerados por `apps/extension/scripts/build_rain_textures.py` (corte < 250 Hz e > 10 kHz, emenda de 2 s, Opus 64 kbps, ~550 KB juntos). Ao vivo um medidor acompanha o volume da música: a primeira medida já vale, a chuva desce rápido quando a música acalma (~0,8 s) e sobe com calma quando ela cresce (~2,5 s), e segue na hora o volume/mudo do player (correção do teste de ouvido: a média lenta de 4 s deixava a chuva alta por ~18 s depois de um refrão). No WAV exportado vale o volume médio da faixa. Testado pelo usuário na extensão: ficou bom.
-  - Limites conhecidos: no APK (Arquivo Local e Bolha) a chuva ainda não toca, fica para a 6.5; no Modo Compatibilidade (*tabCapture*) o chiado/chuva continua com o vídeo pausado; o motor Python ganha as texturas na 6.6.
-- [ ] **Etapa 6.5 — APK:**
-  - `npm run build:android-assets` levando o catálogo novo.
-  - Chips da Bolha (*Slowed/Nightcore → abre no SlowCore*) levando o ambiente já escolhido na Bolha (`handoffPreset.ts`).
-  - Conferência no moto g05.
+  - Limites conhecidos: no Modo Compatibilidade (*tabCapture*) o chiado/chuva continua com o vídeo pausado; o motor Python ganha as texturas na 6.6.
+- [x] **Etapa 6.5 — APK:**
+  - `npm run build:android-assets` levando o catálogo novo (19 presets) e os loops de chuva (`assets/textures/`).
+  - Chuva e Tempestade no APK (abas YouTube, YT Music, Web e Arquivo Local): sem `chrome.runtime`, a página pede o loop pela ponte `SlowCoreAndroid.readTextureBase64` (só os dois arquivos da lista; evita CORS/CSP do YouTube). Conferido no moto g05 pelo depurador do WebView: os dois loops chegam e decodificam (~0,4 s na primeira vez).
+  - Chips da Bolha (*Slowed/Nightcore/Sped Up → abre no SlowCore*) levando o ambiente já escolhido na Bolha (Lo-Fi, Debaixo d'Água, Rádio Antigo, Bass Boost): `WebHandoffPlanner.ambienceFromBubble` + extra `HANDOFF_AMBIENCE` + `ambienceId` no JSON, combinado por `combinePresets` em `handoffPreset.ts`. O aviso mostra "Slowed + Debaixo d'Água".
+  - A Bolha (efeitos nativos sobre outros apps) continua sem Fita/Chuva: o Android não deixa somar som ao áudio de outro app.
+  - **Correção junto:** o chip do ambiente escolhido na fileira "Misturar com ambiente" da gaveta (APK e computador) não ficava roxo: a regra comum `.sc-tab` vinha depois e apagava a cor. Agora `.sc-tab.sc-tab--mix-active` usa o mesmo roxo do popup.
+  - Conferência no moto g05: chuva, Bolha com ambiente e chip roxo testados pelo usuário, funcionando.
 - [ ] **Etapa 6.6 — Estúdio V3:**
   - `combine_presets()` em Python, espelhado, com teste de paridade TS × Python de todas as combinações, e Fita Cassete/Chuva no motor Python.
   - Seletor de ambiente no `PresetsManagerPanel` e no lote.

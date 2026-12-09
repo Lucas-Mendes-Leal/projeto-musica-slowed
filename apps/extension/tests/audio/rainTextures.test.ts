@@ -93,3 +93,33 @@ describe('chuva gravada (Etapa 6.4)', () => {
     }
   });
 });
+
+describe('chuva no APK (Etapa 6.5)', () => {
+  it('sem chrome.runtime, pega o loop pela ponte do app (base64)', async () => {
+    const bytes = new Uint8Array([79, 103, 103, 83]); // "OggS"
+    const base64 = btoa(String.fromCharCode(...bytes));
+    const readTextureBase64 = vi.fn(() => base64);
+    vi.stubGlobal('SlowCoreAndroid', { readTextureBase64 });
+    setRainTextureUrlResolver(() => null);
+    const decoded = { duration: 2 } as AudioBuffer;
+    let received: ArrayBuffer | null = null;
+    const context = {
+      decodeAudioData: vi.fn(async (data: ArrayBuffer) => {
+        received = data;
+        return decoded;
+      }),
+    } as unknown as BaseAudioContext;
+
+    expect(await loadRainTexture(context, 'rain')).toBe(decoded);
+    expect(readTextureBase64).toHaveBeenCalledWith('rain-calm.ogg');
+    expect(Array.from(new Uint8Array(received!))).toEqual([79, 103, 103, 83]);
+  });
+
+  it('app sem o arquivo (resposta vazia): chuva fica em silencio', async () => {
+    vi.stubGlobal('SlowCoreAndroid', { readTextureBase64: () => '' });
+    setRainTextureUrlResolver(() => null);
+    const context = { decodeAudioData: vi.fn() } as unknown as BaseAudioContext;
+    expect(await loadRainTexture(context, 'storm')).toBeNull();
+    expect(context.decodeAudioData).not.toHaveBeenCalled();
+  });
+});

@@ -461,7 +461,11 @@ class MainActivity : AppCompatActivity() {
     private fun openBubbleHandoff(handoffIntent: Intent) {
         val presetId = handoffIntent.getStringExtra(EXTRA_HANDOFF_PRESET)
         if (!WebHandoffPlanner.isAllowedPreset(presetId)) return
-        val label = handoffIntent.getStringExtra(EXTRA_HANDOFF_LABEL)?.take(40) ?: presetId!!
+        val label = handoffIntent.getStringExtra(EXTRA_HANDOFF_LABEL)?.take(60) ?: presetId!!
+        val ambienceId = WebHandoffPlanner.validAmbience(
+            presetId,
+            handoffIntent.getStringExtra(EXTRA_HANDOFF_AMBIENCE),
+        )
         val query = handoffIntent.getStringExtra(EXTRA_HANDOFF_QUERY)?.take(120)
         val target = SharedUrlParser.parse(handoffIntent.getStringExtra(EXTRA_HANDOFF_URL))
         val resumeMs = handoffIntent.getLongExtra(EXTRA_HANDOFF_RESUME_MS, -1L)
@@ -474,6 +478,7 @@ class MainActivity : AppCompatActivity() {
         }
         val json = JSONObject().apply {
             put("presetId", presetId)
+            ambienceId?.let { put("ambienceId", it) }
             put("autoplayFirstResult", handoffIntent.getBooleanExtra(EXTRA_HANDOFF_AUTOPLAY, false))
             if (resumeMs > 0 && durationMs > 0) {
                 put("resumeAtMs", resumeMs)
@@ -884,6 +889,17 @@ class MainActivity : AppCompatActivity() {
             return pending.json
         }
 
+        /** Etapa 6.5: loop de chuva em base64 para a página (todas as abas). "" se não existir. */
+        @JavascriptInterface
+        fun readTextureBase64(fileName: String?): String {
+            if (fileName == null || fileName !in RAIN_TEXTURE_FILES) return ""
+            return runCatching {
+                assets.open("textures/$fileName").use { input ->
+                    android.util.Base64.encodeToString(input.readBytes(), android.util.Base64.NO_WRAP)
+                }
+            }.getOrDefault("")
+        }
+
         @JavascriptInterface
         fun isFloatingBubbleRunning(): Boolean =
             source == SOURCE_LOCAL && FloatingBubbleService.isRunning
@@ -1007,6 +1023,10 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_HANDOFF_AUTOPLAY = "com.slowcore.studio.HANDOFF_AUTOPLAY"
         const val EXTRA_HANDOFF_RESUME_MS = "com.slowcore.studio.HANDOFF_RESUME_MS"
         const val EXTRA_HANDOFF_DURATION_MS = "com.slowcore.studio.HANDOFF_DURATION_MS"
+        const val EXTRA_HANDOFF_AMBIENCE = "com.slowcore.studio.HANDOFF_AMBIENCE"
+
+        /** Etapa 6.5: loops de chuva CC0 que a página pode pedir (assets/textures/). */
+        private val RAIN_TEXTURE_FILES = setOf("rain-calm.ogg", "rain-storm.ogg")
         private const val OVERLAY_RECHECK_DELAY_MS = 800L
         private const val HANDOFF_TTL_MS = 60_000L
 

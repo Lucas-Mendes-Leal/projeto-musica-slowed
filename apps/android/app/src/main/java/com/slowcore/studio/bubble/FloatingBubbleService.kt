@@ -686,14 +686,18 @@ class FloatingBubbleService : Service() {
             title = null,
             artist = null,
         )
-        val handoff = WebHandoffPlanner.plan(info, presetId)
+        val ambienceId = WebHandoffPlanner.ambienceFromBubble(state.selectedPresetId, state.enabled)
+        val handoff = WebHandoffPlanner.plan(info, presetId, ambienceId)
+        val ambienceLabel = handoff.ambienceId?.let { id -> state.chips.firstOrNull { it.presetId == id }?.label }
+        val fullLabel = if (ambienceLabel != null) "$label + $ambienceLabel" else label
         NowPlayingReader.pause(this, nowPlaying?.first)
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_WEB_HANDOFF)
             putExtra(MainActivity.EXTRA_HANDOFF_URL, handoff.url)
             putExtra(MainActivity.EXTRA_HANDOFF_PRESET, handoff.presetId)
-            putExtra(MainActivity.EXTRA_HANDOFF_LABEL, label)
+            putExtra(MainActivity.EXTRA_HANDOFF_LABEL, fullLabel)
+            handoff.ambienceId?.let { putExtra(MainActivity.EXTRA_HANDOFF_AMBIENCE, it) }
             putExtra(MainActivity.EXTRA_HANDOFF_QUERY, handoff.query)
             putExtra(MainActivity.EXTRA_HANDOFF_AUTOPLAY, handoff.autoplayFirstResult)
             handoff.resumeAtMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_RESUME_MS, it) }

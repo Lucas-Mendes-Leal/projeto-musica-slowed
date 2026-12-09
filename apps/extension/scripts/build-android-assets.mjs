@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { OFFICIAL_PRESETS, SCHEMA_VERSION } from '@slowcore/audio-presets';
@@ -88,7 +88,17 @@ async function buildAndroidAssets() {
     `${JSON.stringify(buildNativePresetCatalog(), null, 2)}\n`,
   );
 
-  // 4. Icones Dark Studio para todas as densidades Android
+  // 4. Loops de chuva CC0 (Etapa 6.5): a pagina pede pela ponte SlowCoreAndroid.readTextureBase64
+  const texturesSourceDir = resolve(extensionDir, 'public/textures');
+  const texturesTargetDir = resolve(androidAssetsDir, 'textures');
+  mkdirSync(texturesTargetDir, { recursive: true });
+  for (const name of readdirSync(texturesSourceDir)) {
+    if (name.endsWith('.ogg') || name === 'CREDITOS.md') {
+      copyFileSync(resolve(texturesSourceDir, name), resolve(texturesTargetDir, name));
+    }
+  }
+
+  // 5. Icones Dark Studio para todas as densidades Android
   for (const { density, size } of ANDROID_LAUNCHER_ICONS) {
     const targetDir = resolve(androidResDir, density);
     mkdirSync(targetDir, { recursive: true });

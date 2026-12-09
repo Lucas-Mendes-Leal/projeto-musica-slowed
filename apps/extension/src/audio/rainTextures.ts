@@ -86,13 +86,37 @@ function defaultResolver(path: string): string | null {
   return null;
 }
 
+interface AndroidTextureBridge {
+  readTextureBase64?: (fileName: string) => string;
+}
+
+/**
+ * Etapa 6.5: no APK não existe `chrome.runtime`; o app entrega o loop pela ponte
+ * `SlowCoreAndroid.readTextureBase64` (funciona em todas as abas, sem esbarrar em CORS/CSP
+ * do YouTube). Devolve null fora do APK ou se o app não tiver o arquivo.
+ */
+function readFromAndroidBridge(path: string): ArrayBuffer | null {
+  const bridge = (globalThis as unknown as { SlowCoreAndroid?: AndroidTextureBridge }).SlowCoreAndroid;
+  if (!bridge || typeof bridge.readTextureBase64 !== 'function') return null;
+  try {
+    const base64 = bridge.readTextureBase64(path.replace(/^textures\//, ''));
+    if (typeof base64 !== 'string' || base64 === '' || typeof atob !== 'function') return null;
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  } catch {
+    return null;
+  }
+}
+
 let resolveUrl: UrlResolver = defaultResolver;
 const decoded = new Map<RainTextureKind, AudioBuffer>();
 const pending = new Map<RainTextureKind, Promise<AudioBuffer | null>>();
 
 /**
- * Troca de onde vêm os arquivos (testes; no APK a chuva chega na Etapa 6.5). Sem endereço,
- * a chuva simplesmente não toca: o resto do efeito continua normal.
+ * Troca de onde vêm os arquivos (testes). Sem endereço e fora do APK, a chuva simplesmente
+ * não toca: o resto do efeito continua normal.
  */
 export function setRainTextureUrlResolver(resolver: UrlResolver | null): void {
   resolveUrl = resolver ?? defaultResolver;
@@ -114,12 +138,19 @@ export function loadRainTexture(
   const inFlight = pending.get(kind);
   if (inFlight) return inFlight;
 
-  const url = resolveUrl(RAIN_TEXTURES[kind].path);
-  if (!url || typeof fetch !== 'function') {
-    return Promise.resolve(null);
+  const path = RAIN_TEXTURES[kind].path;
+  const url = resolveUrl(path);
+  let bytesPromise: Promise<ArrayBuffer>;
+  if (url && typeof fetch === 'function') {
+    bytesPromise = fetch(url).then((response) =>
+      response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status))),
+    );
+  } else {
+    const fromApp = readFromAndroidBridge(path);
+    if (!fromApp) return Promise.resolve(null);
+    bytesPromise = Promise.resolve(fromApp);
   }
-  const promise = fetch(url)
-    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
+  const promise = bytesPromise
     .then((bytes) => context.decodeAudioData(bytes))
     .then((buffer) => {
       decoded.set(kind, buffer);

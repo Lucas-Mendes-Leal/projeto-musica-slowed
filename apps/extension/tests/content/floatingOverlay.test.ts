@@ -7,6 +7,7 @@ import {
   type CustomPreset,
 } from '@slowcore/audio-presets';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FLOATING_OVERLAY_CSS } from '../../src/content/floatingOverlayStyles.js';
 import {
   FLOATING_OVERLAY_HOST_ID,
   FloatingOverlayController,
@@ -537,6 +538,12 @@ describe('FloatingOverlayController · misturar com ambiente (Fase 6.3)', () => 
     expect(badge.textContent).toBe('Nightcore + Phonk');
     const phonk = row.querySelector('[data-ambience-id="phonk-drive"]') as HTMLButtonElement;
     expect(phonk.getAttribute('aria-pressed')).toBe('true');
+    // o chip escolhido fica roxo de verdade (antes a regra comum .sc-tab apagava a cor)
+    expect(phonk.classList.contains('sc-tab--mix-active')).toBe(true);
+    const css = FLOATING_OVERLAY_CSS;
+    const activeRule = css.indexOf('.sc-tab.sc-tab--mix-active');
+    expect(activeRule).toBeGreaterThan(css.indexOf('.sc-tab {'));
+    expect(css.slice(activeRule, css.indexOf('}', activeRule))).toContain('background: rgba(139, 92, 246');
     expect(
       (row.querySelector('[data-ambience-id="none"]') as HTMLButtonElement).getAttribute(
         'aria-pressed',

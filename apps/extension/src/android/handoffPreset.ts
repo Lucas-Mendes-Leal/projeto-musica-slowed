@@ -1,4 +1,11 @@
-import { getPresetById, isOfficialPresetId, type AudioSettings } from '@slowcore/audio-presets';
+import {
+  combinePresets,
+  getPresetById,
+  isAmbiencePresetId,
+  isOfficialPresetId,
+  isSpeedPresetId,
+  type AudioSettings,
+} from '@slowcore/audio-presets';
 import type { SlowCoreAndroidBridge } from './androidBridge.js';
 
 /** Pedido da Bolha Flutuante para tocar a música no player do SlowCore (Etapa 5C.1). */
@@ -47,8 +54,14 @@ export function consumeHandoff(
   const resumeAtMs = positiveNumber(data.resumeAtMs);
   const expectedDurationMs = positiveNumber(data.expectedDurationMs);
   const canResume = resumeAtMs !== null && expectedDurationMs !== null && resumeAtMs < expectedDurationMs;
+  // Etapa 6.5: ambiente escolhido na Bolha (ex.: Debaixo d'Água) vai junto com a velocidade
+  const ambienceId = data.ambienceId;
+  const settings =
+    isSpeedPresetId(presetId) && isAmbiencePresetId(ambienceId)
+      ? combinePresets(presetId, ambienceId)
+      : getPresetById(presetId).settings;
   return {
-    settings: { ...getPresetById(presetId).settings, enabled: true },
+    settings: { ...settings, enabled: true },
     autoplayFirstResult: data.autoplayFirstResult === true,
     resumeAtSec: canResume ? resumeAtMs / 1000 : null,
     expectedDurationSec: canResume ? expectedDurationMs / 1000 : null,

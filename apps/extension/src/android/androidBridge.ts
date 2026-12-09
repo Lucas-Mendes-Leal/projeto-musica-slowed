@@ -58,6 +58,8 @@ export interface SlowCoreAndroidBridge {
   /** Opcoes avancadas da Bolha (mix global e deteccao via ADB/Shizuku). */
   openFloatingBubbleOptions?(): boolean;
   isFloatingBubbleRunning?(): boolean;
+  /** Etapa 6.5: loop de chuva (rain-calm.ogg / rain-storm.ogg) em base64, ou "". */
+  readTextureBase64?(fileName: string): string;
   /**
    * Pedido da Bolha (Etapa 5C.1) em JSON; "" quando não há. O app só entrega à página do
    * endereço pedido (por isso recebe o endereço atual) e uma única vez.

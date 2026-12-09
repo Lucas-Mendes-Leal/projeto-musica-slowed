@@ -19,6 +19,8 @@ data class WebHandoff(
     val tab: Tab,
     val url: String,
     val presetId: String,
+    /** Etapa 6.5: ambiente escolhido na Bolha (ex.: "underwater"), misturado com a velocidade. */
+    val ambienceId: String? = null,
     /** Texto buscado (null = abriu a página inicial, o usuário escolhe a música). */
     val query: String?,
     /** Com busca, a página toca sozinha o primeiro resultado. */
@@ -53,13 +55,32 @@ object WebHandoffPlanner {
         "empty-mall", "concert-hall", "phonk-drive", "cassette", "rain", "storm",
     )
 
+    /** Ambientes que podem ir junto com a velocidade (mesma lista de AMBIENCE_PRESET_IDS). */
+    private val AMBIENCE_PRESETS: Set<String> = setOf(
+        "lofi", "muffled", "underwater", "vintage-radio", "bass-boost", "8d-audio",
+        "empty-mall", "concert-hall", "phonk-drive", "cassette", "rain", "storm",
+    )
+
     private const val MAX_QUERY_LENGTH = 120
     private const val MIN_RESUME_MS = 5_000L
     private const val END_MARGIN_MS = 10_000L
 
     fun isAllowedPreset(presetId: String?): Boolean = presetId != null && presetId in ALLOWED_PRESETS
 
-    fun plan(nowPlaying: NowPlayingInfo?, presetId: String): WebHandoff {
+    fun isAmbiencePreset(presetId: String?): Boolean = presetId != null && presetId in AMBIENCE_PRESETS
+
+    /**
+     * Ambiente que vai junto no "abrir no SlowCore": o chip de ambiente selecionado na Bolha
+     * (Debaixo d'Água, Lo-Fi...), só com a Bolha ligada. Reverb Sala/Normal não contam.
+     */
+    fun ambienceFromBubble(selectedPresetId: String?, enabled: Boolean): String? =
+        selectedPresetId?.takeIf { enabled && isAmbiencePreset(it) }
+
+    /** Ambiente só combina com os presets de velocidade da Bolha. */
+    fun validAmbience(presetId: String?, ambienceId: String?): String? =
+        ambienceId?.takeIf { isAmbiencePreset(it) && HANDOFF_PRESETS.any { (id, _) -> id == presetId } }
+
+    fun plan(nowPlaying: NowPlayingInfo?, presetId: String, ambienceId: String? = null): WebHandoff {
         require(isAllowedPreset(presetId)) { "Preset fora da lista da Bolha: $presetId" }
         val query = buildQuery(nowPlaying)
         // Vídeo do app YouTube continua no YouTube; o resto (YT Music, Spotify, outros) vai
@@ -80,6 +101,7 @@ object WebHandoffPlanner {
             tab = tab,
             url = url,
             presetId = presetId,
+            ambienceId = validAmbience(presetId, ambienceId),
             query = query,
             resumeAtMs = resumeAt,
             expectedDurationMs = if (resumeAt != null) nowPlaying?.durationMs else null,

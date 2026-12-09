@@ -141,6 +141,35 @@ class WebHandoffPlannerTest {
     }
 
     @Test
+    fun `leva o ambiente escolhido na Bolha junto com a velocidade`() {
+        val info = NowPlayingInfo(WebHandoffPlanner.YOUTUBE_MUSIC_PACKAGE, "Clair de Lune", "Debussy")
+        val handoff = WebHandoffPlanner.plan(info, "slowed-reverb", "underwater")
+        assertEquals("underwater", handoff.ambienceId)
+
+        // so ambiente com a Bolha ligada; Reverb Sala e Normal nao sao ambiente
+        assertEquals("lofi", WebHandoffPlanner.ambienceFromBubble("lofi", enabled = true))
+        assertNull(WebHandoffPlanner.ambienceFromBubble("lofi", enabled = false))
+        assertNull(WebHandoffPlanner.ambienceFromBubble("slowed-reverb", enabled = true))
+        assertNull(WebHandoffPlanner.ambienceFromBubble("normal", enabled = true))
+        assertNull(WebHandoffPlanner.ambienceFromBubble(null, enabled = true))
+
+        // ambiente invalido ou com preset que nao e da fileira de velocidade e descartado
+        assertNull(WebHandoffPlanner.plan(info, "nightcore", "nightcore").ambienceId)
+        assertNull(WebHandoffPlanner.validAmbience("lofi", "underwater"))
+        assertNull(WebHandoffPlanner.plan(info, "sped-up").ambienceId)
+    }
+
+    @Test
+    fun `ambientes da Bolha existem no catalogo e chips de ambiente sao aceitos`() {
+        val catalog = com.slowcore.studio.audiofx.PresetCatalog.parse(java.io.File(assetsCatalogPath()).readText())
+        val catalogIds = catalog.map { it.id }.toSet()
+        listOf("lofi", "underwater", "vintage-radio", "bass-boost", "rain", "storm", "cassette").forEach {
+            assertTrue("$it ausente", it in catalogIds)
+            assertTrue("$it nao e ambiente", WebHandoffPlanner.isAmbiencePreset(it))
+        }
+    }
+
+    @Test
     fun `presets da Bolha existem no catalogo oficial`() {
         val catalogIds = com.slowcore.studio.audiofx.PresetCatalog
             .parse(java.io.File(assetsCatalogPath()).readText())

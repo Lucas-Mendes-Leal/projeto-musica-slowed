@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { getPresetById } from '@slowcore/audio-presets';
+import { combinePresets, getPresetById } from '@slowcore/audio-presets';
 import {
   HandoffResumeTracker,
   autoplayFirstResult,
@@ -37,6 +37,19 @@ describe('consumeHandoff (Bolha → aba web, Etapa 5C.1)', () => {
     expect(request?.autoplayFirstResult).toBe(false);
     expect(request?.resumeAtSec).toBeNull();
     expect(request?.expectedDurationSec).toBeNull();
+  });
+
+  it('leva o ambiente escolhido na Bolha junto com a velocidade (Etapa 6.5)', () => {
+    const request = consumeHandoff(bridgeWith({ presetId: 'slowed-reverb', ambienceId: 'underwater' }));
+    expect(request?.settings).toEqual({ ...combinePresets('slowed-reverb', 'underwater'), enabled: true });
+    expect(request?.settings.ambienceId).toBe('underwater');
+  });
+
+  it('ignora ambiente invalido ou com preset que nao e de velocidade', () => {
+    const bad = consumeHandoff(bridgeWith({ presetId: 'nightcore', ambienceId: 'nightcore' }));
+    expect(bad?.settings).toEqual({ ...getPresetById('nightcore').settings, enabled: true });
+    const notSpeed = consumeHandoff(bridgeWith({ presetId: 'lofi', ambienceId: 'underwater' }));
+    expect(notSpeed?.settings).toEqual({ ...getPresetById('lofi').settings, enabled: true });
   });
 
   it('ignora quando não há pedido, o app é antigo ou não existe ponte', () => {

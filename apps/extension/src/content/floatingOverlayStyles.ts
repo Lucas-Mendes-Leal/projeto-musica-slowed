@@ -325,12 +325,6 @@ export const FLOATING_OVERLAY_CSS = `
   color: #d1d5db;
 }
 
-.sc-tab--mix-active {
-  border-color: #818cf8;
-  background: rgba(99, 102, 241, 0.2);
-  color: #e0e7ff;
-}
-
 .sc-mix-pill {
   max-width: 210px;
   overflow: hidden;
@@ -366,6 +360,14 @@ export const FLOATING_OVERLAY_CSS = `
 }
 
 .sc-tab--active {
+  border-color: rgba(139, 92, 246, 0.72);
+  background: rgba(139, 92, 246, 0.2);
+  color: #ede9fe;
+}
+
+/* Ambiente escolhido na fileira "Misturar com ambiente" (roxo igual ao popup). Fica depois de
+   .sc-tab e com seletor mais forte: antes a regra comum apagava a cor e o chip seguia preto. */
+.sc-tab.sc-tab--mix-active {
   border-color: rgba(139, 92, 246, 0.72);
   background: rgba(139, 92, 246, 0.2);
   color: #ede9fe;
