@@ -30,10 +30,19 @@ class PassthroughPump(
         val silentPercent: Double,
         val underruns: Int,
         val medianLatencyMs: Double?,
+        val avgDspLoadPercent: Double? = null,
     )
 
     @Volatile
     var stopRequested = false
+
+    /** Processamento no lugar antes de tocar (tom, volume, limiter). Null = passagem limpa. */
+    @Volatile
+    var processor: ((ShortArray, Int) -> Unit)? = null
+
+    /** false = toca silêncio no lugar da cópia (mantém o ritmo), para comparar com o original. */
+    @Volatile
+    var outputEnabled = true
 
     /** Roda até [seconds] (bloqueante). [onSecond] recebe o índice do segundo e o volume medido. */
     fun run(seconds: Double, onSecond: (Int, Double) -> Unit = { _, _ -> }): Summary {
@@ -46,6 +55,11 @@ class PassthroughPump(
         var framesRead = 0L
         var silentFrames = 0L
         var second = 0
+        var dspMsSum = 0.0
+        var dspMsMax = 0.0
+        var dspBlocks = 0
+        var dspLoadSum = 0.0
+        var dspLoadSeconds = 0
         var nextReportFrames = sampleRate.toLong()
         val startNs = SystemClock.elapsedRealtimeNanos()
         val endNs = startNs + (seconds * 1e9).toLong()
@@ -62,11 +76,20 @@ class PassthroughPump(
                     log("read=$read (erro ou fim)")
                     break
                 }
-                track?.write(buffer, 0, read, AudioTrack.WRITE_BLOCKING)
                 val frames = read / channels
                 window.add(buffer, read)
                 total.add(buffer, read)
                 if (LabMath.isSilent(buffer, read)) silentFrames += frames
+                processor?.let { process ->
+                    val t0 = SystemClock.elapsedRealtimeNanos()
+                    process(buffer, read)
+                    val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
+                    dspMsSum += ms
+                    dspBlocks += 1
+                    if (ms > dspMsMax) dspMsMax = ms
+                }
+                if (!outputEnabled) buffer.fill(0, 0, read)
+                track?.write(buffer, 0, read, AudioTrack.WRITE_BLOCKING)
                 framesRead += frames
                 if (framesRead >= nextReportFrames) {
                     nextReportFrames += sampleRate
@@ -85,12 +108,19 @@ class PassthroughPump(
                         null
                     }
                     val rms = window.dbfs()
-                    onSecond(second, rms)
+                    // carga do motor: tempo de processamento / duração do áudio do segundo
+                    val load = if (dspBlocks > 0) dspMsSum / 1000.0 * 100.0 else null
                     log(
                         "s=$second copia=${"%.1f".format(rms)} dBFS" +
                             (latency?.let { " atraso=${"%.0f".format(it)} ms" } ?: "") +
-                            (track?.let { " engasgos=${it.underrunCount}" } ?: ""),
+                            (track?.let { " engasgos=${it.underrunCount}" } ?: "") +
+                            (load?.let { " carga=${"%.1f".format(it)}% bloco_max=${"%.1f".format(dspMsMax)} ms" } ?: ""),
                     )
+                    load?.let { dspLoadSum += it; dspLoadSeconds += 1 }
+                    dspMsSum = 0.0
+                    dspMsMax = 0.0
+                    dspBlocks = 0
+                    onSecond(second, rms)
                     window.reset()
                     second += 1
                 }
@@ -107,6 +137,7 @@ class PassthroughPump(
             silentPercent = if (framesRead == 0L) 100.0 else silentFrames * 100.0 / framesRead,
             underruns = track?.underrunCount ?: 0,
             medianLatencyMs = LabMath.median(latencies),
+            avgDspLoadPercent = if (dspLoadSeconds > 0) dspLoadSum / dspLoadSeconds else null,
         )
     }
 }

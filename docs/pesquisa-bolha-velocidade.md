@@ -1,6 +1,6 @@
 # Pesquisa: velocidade e tom (Slowed / Nightcore) na Bolha Flutuante
 
-> Data: 2026-12-08 · Contexto: Fase 5B/5C (Caminho C, sem root) · Status: **pesquisas 1 a 3 concluídas; 5C.1 entregue; spike 5C.2 concluído (§14)**
+> Data: 2026-12-08 · Contexto: Fase 5B/5C (Caminho C, sem root) · Status: **pesquisas 1 a 3 concluídas; 5C.1 entregue; spike 5C.2 (§14) e motor de tom 5C.3 (§16) concluídos**
 
 ## 1. Por que a Bolha (5B) não faz Slowed / Nightcore hoje
 
@@ -233,4 +233,48 @@ adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode chec
 adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode passthrough --ei session <id> --ei seconds 20
 adb shell run-as com.slowcore.studio cat files/capture-lab.txt
 adb shell am instrument -w --no-hidden-api-checks -e class com.slowcore.studio.experiments.LoopbackPassthroughProbe -e uid <uid> -e seconds 15 com.slowcore.studio.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+---
+
+# Etapa 5C.3 — motor nativo de tom (Camada B)
+
+## 16. O que foi feito e medido (moto g05, Android 15)
+
+**Motor:** `apps/android/app/src/main/cpp/` (`libslowcore_dsp.so`, NDK r27 + CMake 3.22.1), com a fachada Kotlin `dsp/StudioDsp.kt`.
+
+- **Tom ao vivo:** Signalsmith Stretch 1.4.0 (MIT, preset "mais barato", blocos de 100 ms), de -12 a +12 semitons. Em 0 semitons o Stretch é desligado e a passagem fica bit a bit igual (sem atraso extra).
+- **Ajuste de volume:** em rampa, para mudar o volume sem estalo.
+- **Limiter** de pico a **-1 dBFS**: ataque instantâneo, retorno de 80 ms. É a proteção auditiva obrigatória do projeto.
+- **Fonte única de presets:** `dsp/StudioPitch.kt` converte o preset oficial em semitons por `12·log2(speed)` quando `preservePitch` é falso, mais o `pitchSemitones` próprio do preset. Exemplos: Nightcore 1,28× → **+4,27** ("Nightcore leve"); Slowed + Reverb 0,85× → **-2,81**; Sped Up 1,15× → +2,42.
+- **Bibliotecas:** apenas cabeçalhos C++ copiados em `cpp/third_party/`, com licença e commit de origem.
+
+| Teste | Resultado |
+| :--- | :--- |
+| 440 Hz +12 semitons (teste no aparelho) | **880,5 Hz** |
+| +4,27 / -2,81 semitons | 562,5 Hz (esperado 563,2) / 374,5 Hz (esperado 374,0) |
+| Limiter com +12 dB e seno a 0,99 | pico 29205, abaixo do teto de -1 dBFS (29207) |
+| Velocidade (10 s de áudio, +4,27 st) | 0,31 s de processamento, **3 % de carga** |
+| Atraso extra do tom | **140 ms**, somado aos ~0,25 s da passagem: cerca de 0,4 s no total |
+| Passagem ao vivo com roteiro normal → Nightcore leve → Slowed → normal (30 s, YouTube Music) | **0 engasgos**, carga de ~11 % com o tom ligado e ~1 % em 0. O usuário ouviu a voz "mais fina" e depois "mais grossa", com qualidade **boa**. |
+| Volume da cópia × original (modo `level`, microfone) | diferença de **-0,2 dB**: dentro do erro da medição, sem ajuste necessário. A impressão de "mais baixo" da 5C.2 não se confirmou. |
+
+**Observações:**
+
+- **Engasgos ao ligar o mute:** o primeiro mute criado durante a passagem causou 2 engasgos, porque criar o `DynamicsProcessing` leva alguns milissegundos. Na versão real, o efeito deve ser criado **antes** de o som começar.
+- **Atraso:** continua sendo o ponto fraco para vídeo. Ele vem da saída (`AudioTrack`, buffer de 170 ms), mais os 140 ms do tom.
+
+**Próximo passo (5C.4):**
+
+1. Levar a Camada B para a Bolha, com o botão "Modo Estúdio": pedido de captura explicado, mute criado antes de tocar e presets da Bolha usando `StudioPitch`.
+2. Compensar a velocidade do YouTube (`PlaybackState.speed` → semitons pela mesma fórmula).
+3. Montar a bomba de buffer do Slowed.
+4. Baixar o atraso, com o Oboe ou o buffer mínimo do `AudioTrack`.
+
+**Como repetir:**
+
+```text
+adb shell am instrument -w -e class com.slowcore.studio.dsp.StudioDspDeviceTest com.slowcore.studio.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode level --ei session <id> --ei seconds 15
+adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode passthrough --ei session <id> --es steps "normal:5,nightcore:10,slowed-reverb:10,normal:5"
 ```

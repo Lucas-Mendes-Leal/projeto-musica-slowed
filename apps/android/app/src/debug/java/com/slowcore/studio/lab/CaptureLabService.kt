@@ -27,6 +27,8 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.IntentCompat
 import com.slowcore.studio.R
+import com.slowcore.studio.audiofx.PresetCatalog
+import com.slowcore.studio.dsp.StudioDsp
 import kotlin.concurrent.thread
 
 /**
@@ -62,6 +64,8 @@ class CaptureLabService : Service() {
         val mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_CHECK
         val session = intent.getIntExtra(EXTRA_SESSION, 0)
         val seconds = intent.getIntExtra(EXTRA_SECONDS, 12).coerceIn(3, 120)
+        val stepsSpec = intent.getStringExtra(EXTRA_STEPS)
+        val gainDb = intent.getFloatExtra(EXTRA_GAIN_DB, 0f)
         if (data == null) {
             stopSelf()
             return
@@ -77,7 +81,8 @@ class CaptureLabService : Service() {
         lab.reset()
         worker = thread(name = "capture-lab") {
             try {
-                runMode(mode, projection, session, seconds)
+                val steps = LabSteps.parse(stepsSpec, PresetCatalog.load(this))
+                runMode(mode, projection, session, seconds, steps, gainDb)
             } catch (error: RuntimeException) {
                 lab.e("falhou: ${error.javaClass.simpleName}: ${error.message}")
             } finally {
@@ -94,7 +99,14 @@ class CaptureLabService : Service() {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     @SuppressLint("MissingPermission") // conferida em hasRecordAudio()
-    private fun runMode(mode: String, projection: MediaProjection, session: Int, seconds: Int) {
+    private fun runMode(
+        mode: String,
+        projection: MediaProjection,
+        session: Int,
+        seconds: Int,
+        steps: List<LabStep>,
+        gainDb: Float,
+    ) {
         if (!hasRecordAudio()) {
             lab.e("sem RECORD_AUDIO: adb shell pm grant $packageName android.permission.RECORD_AUDIO")
             return
@@ -112,19 +124,34 @@ class CaptureLabService : Service() {
                     .build(),
             )
             .build()
-        val track = if (mode == MODE_PASSTHROUGH) buildTrack() else null
+        val track = if (mode == MODE_PASSTHROUGH || mode == MODE_LEVEL) buildTrack() else null
+        // motor nativo (5C.3): tom do roteiro, ajuste de volume e limiter
+        val dsp = if (track != null && (steps.isNotEmpty() || gainDb != 0f || mode == MODE_LEVEL)) {
+            StudioDsp(SAMPLE_RATE, 2, SAMPLE_RATE / 10).also { it.setGainDb(gainDb) }
+        } else {
+            null
+        }
         val mic = MicMeter(lab)
         lab.i("INICIO modo=$mode sessao=$session segundos=$seconds")
         try {
             mic.start()
             val pump = PassthroughPump(capture, track, SAMPLE_RATE, 2) { lab.i(it) }.also { this.pump = it }
+            dsp?.let { engine -> pump.processor = { buffer, length -> engine.process(buffer, length) } }
             when (mode) {
                 MODE_CHECK -> runCheck(pump, muter, mic, seconds)
+                MODE_LEVEL -> runLevel(pump, muter, mic, seconds, gainDb)
                 MODE_PASSTHROUGH -> {
                     val muted = muter?.mute() ?: false
-                    lab.i("original mudo=$muted")
+                    lab.i("original mudo=$muted ganho=${gainDb} dB")
                     mic.phase = if (muted) "mudo+copia" else "original+copia"
-                    report("passagem", pump.run(seconds.toDouble()), mic.average(mic.phase))
+                    val total = if (steps.isEmpty()) seconds else LabSteps.totalSeconds(steps)
+                    applyStep(dsp, steps, 0)
+                    val summary = pump.run(total.toDouble()) { second, _ ->
+                        val now = LabSteps.stepAt(steps, second)
+                        val next = LabSteps.stepAt(steps, second + 1)
+                        if (next != null && next !== now) applyStep(dsp, steps, second + 1)
+                    }
+                    report("passagem", summary, mic.average(mic.phase))
                 }
                 else -> report("copia", pump.run(seconds.toDouble()), mic.average(mic.phase))
             }
@@ -133,6 +160,7 @@ class CaptureLabService : Service() {
             muter?.release()
             capture.release()
             track?.release()
+            dsp?.close()
             lab.i("FIM")
         }
     }
@@ -161,11 +189,57 @@ class CaptureLabService : Service() {
         }
     }
 
+    private fun applyStep(dsp: StudioDsp?, steps: List<LabStep>, second: Int) {
+        val step = LabSteps.stepAt(steps, second) ?: return
+        dsp?.setPitchSemitones(step.semitones)
+        lab.i("TOM ${step.label} ${"%+.2f".format(step.semitones)} semitons por ${step.seconds}s")
+    }
+
+    /**
+     * Igualar volume: original audível (nossa saída em silêncio) → original mudo e cópia tocando →
+     * original de novo. Compara microfone menos cópia em cada trecho, o que anula a variação
+     * da própria música, e sugere o ajuste em dB.
+     */
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun runLevel(pump: PassthroughPump, muter: SessionMuter?, mic: MicMeter, seconds: Int, gainDb: Float) {
+        val segment = (seconds / 3).coerceAtLeast(3)
+        val phases = listOf("original", "copia", "original2")
+        val copyByPhase = phases.associateWith { RunningMean() }
+        pump.outputEnabled = false
+        mic.phase = phases[0]
+        pump.run(segment * 3.0) { second, rmsDb ->
+            val index = (second / segment).coerceAtMost(2)
+            val phase = phases[index]
+            if (second % segment > 0) copyByPhase.getValue(phase).add(rmsDb) // 1º segundo é transição
+            if (mic.phase == TRANSITION) mic.phase = phase
+            val nextIndex = ((second + 1) / segment).coerceAtMost(2)
+            if (nextIndex != index) {
+                val copyPhase = phases[nextIndex] == "copia"
+                if (copyPhase) muter?.mute() else muter?.unmute()
+                pump.outputEnabled = copyPhase
+                mic.phase = TRANSITION
+            }
+        }
+        val offsets = phases.associateWith { mic.average(it) - copyByPhase.getValue(it).mean() }
+        for (phase in phases) {
+            lab.i(
+                "RESUMO fase=$phase copia=${"%.1f".format(copyByPhase.getValue(phase).mean())} dBFS " +
+                    "microfone=${"%.1f".format(mic.average(phase))} dBFS microfone-copia=${"%.1f".format(offsets.getValue(phase))} dB",
+            )
+        }
+        val mismatch = offsets.getValue("copia") - (offsets.getValue("original") + offsets.getValue("original2")) / 2
+        lab.i(
+            "RESUMO volume com ganho=${gainDb} dB: a copia soa ${"%+.1f".format(mismatch)} dB em relacao ao original; " +
+                "ajuste sugerido gaindb=${"%.1f".format(gainDb - mismatch)}",
+        )
+    }
+
     private fun report(label: String, summary: PassthroughPump.Summary, micDb: Double) {
         lab.i(
             "RESUMO $label tempo=${"%.1f".format(summary.seconds)}s copia=${"%.1f".format(summary.avgRmsDb)} dBFS " +
                 "silencio=${"%.1f".format(summary.silentPercent)}% engasgos=${summary.underruns} " +
                 "atraso_mediano=${summary.medianLatencyMs?.let { "%.0f ms".format(it) } ?: "-"} " +
+                "carga_media=${summary.avgDspLoadPercent?.let { "%.1f%%".format(it) } ?: "-"} " +
                 "microfone=${"%.1f".format(micDb)} dBFS",
         )
     }
@@ -294,6 +368,10 @@ class CaptureLabService : Service() {
         const val MODE_CHECK = "check"
         const val MODE_PASSTHROUGH = "passthrough"
         const val MODE_COPY = "copy"
+        const val MODE_LEVEL = "level"
+        const val EXTRA_STEPS = "steps"
+        const val EXTRA_GAIN_DB = "gaindb"
+        private const val TRANSITION = "transicao"
         const val MODE_STOP = "stop"
         private const val SAMPLE_RATE = 48_000
         private const val CHANNEL = "slowcore_capture_lab"

@@ -14,6 +14,20 @@ android {
         versionCode = 3
         versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Motor nativo da Camada B (5C.3): celulares ARM + x86_64 para o emulador
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+    }
+
+    // NDK r27 (suporte longo); CMake 3.22.1 é o padrão do plugin Android
+    ndkVersion = "27.3.13750724"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {

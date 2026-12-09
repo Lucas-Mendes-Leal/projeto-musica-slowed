@@ -9,6 +9,9 @@ import android.media.AudioTrack
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.slowcore.studio.audiofx.PresetCatalog
+import com.slowcore.studio.dsp.StudioDsp
+import com.slowcore.studio.lab.LabSteps
 import com.slowcore.studio.lab.PassthroughPump
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +22,7 @@ import org.junit.runner.RunWith
  * alto-falante e vem só para nós, sem pedido de captura e sem truque de mute. Tocamos a cópia
  * de volta sem efeito e medimos atraso, engasgos e silêncio. Nada é gravado em arquivo.
  * Argumentos: -e uid <uid do app> -e seconds <s> [-e outms <buffer da saída em ms>]
+ *   5C.3: [-e steps "normal:5,nightcore:8,-3:6"] (roteiro de tom) [-e gaindb <dB>]
  * Rodar com: am instrument -w --no-hidden-api-checks -e class ...LoopbackPassthroughProbe ...
  */
 @RunWith(AndroidJUnit4::class)
@@ -35,7 +39,10 @@ class LoopbackPassthroughProbe {
         ui.adoptShellPermissionIdentity()
         var policy: Any? = null
         var track: AudioTrack? = null
+        var dsp: StudioDsp? = null
         try {
+            val steps = LabSteps.parse(args.getString("steps"), PresetCatalog.load(ctx))
+            val gainDb = args.getString("gaindb")?.toFloatOrNull() ?: 0f
             val format = AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setSampleRate(SAMPLE_RATE)
@@ -64,19 +71,37 @@ class LoopbackPassthroughProbe {
             args.getString("outms")?.toIntOrNull()?.let { ms ->
                 track.bufferSizeInFrames = SAMPLE_RATE * ms / 1000
             }
-            Log.i(TAG, "INICIO rota LOOP_BACK uid=$uid segundos=$seconds")
-            val summary = PassthroughPump(route.record, track, SAMPLE_RATE, 2) { Log.i(TAG, it) }.run(seconds)
+            Log.i(TAG, "INICIO rota LOOP_BACK uid=$uid segundos=$seconds ganho=$gainDb dB passos=${steps.size}")
+            val pump = PassthroughPump(route.record, track, SAMPLE_RATE, 2) { Log.i(TAG, it) }
+            if (steps.isNotEmpty() || gainDb != 0f) {
+                val engine = StudioDsp(SAMPLE_RATE, 2, SAMPLE_RATE / 10).also { it.setGainDb(gainDb) }
+                dsp = engine
+                pump.processor = { buffer, length -> engine.process(buffer, length) }
+            }
+            fun apply(second: Int) {
+                val step = LabSteps.stepAt(steps, second) ?: return
+                dsp?.setPitchSemitones(step.semitones)
+                Log.i(TAG, "TOM ${step.label} ${"%+.2f".format(step.semitones)} semitons por ${step.seconds}s")
+            }
+            apply(0)
+            val total = if (steps.isEmpty()) seconds else LabSteps.totalSeconds(steps).toDouble()
+            val summary = pump.run(total) { second, _ ->
+                val next = LabSteps.stepAt(steps, second + 1)
+                if (next != null && next !== LabSteps.stepAt(steps, second)) apply(second + 1)
+            }
             route.record.release()
             Log.i(
                 TAG,
                 "RESUMO rota tempo=${"%.1f".format(summary.seconds)}s copia=${"%.1f".format(summary.avgRmsDb)} dBFS " +
                     "silencio=${"%.1f".format(summary.silentPercent)}% engasgos=${summary.underruns} " +
-                    "atraso_mediano=${summary.medianLatencyMs?.let { "%.0f ms".format(it) } ?: "-"}",
+                    "atraso_mediano=${summary.medianLatencyMs?.let { "%.0f ms".format(it) } ?: "-"} " +
+                    "carga_media=${summary.avgDspLoadPercent?.let { "%.1f%%".format(it) } ?: "-"}",
             )
         } catch (t: Throwable) {
             Log.e(TAG, "falhou: ${t.javaClass.name}: ${t.cause ?: t.message}")
         } finally {
             track?.release()
+            dsp?.close()
             policy?.let { runCatching { AudioManager::class.java.getMethod("unregisterAudioPolicy", it.javaClass).invoke(am, it) } }
             ui.dropShellPermissionIdentity()
         }

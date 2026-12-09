@@ -27,6 +27,9 @@ data class NativePresetSettings(
     val lowPassHz: Float,
     val saturation: Float,
     val pan8dEnabled: Boolean,
+    /** true = mudar a velocidade não muda o tom (só a Camada B usa, para o tom ao vivo). */
+    val preservePitch: Boolean = true,
+    val pitchSemitones: Float = 0f,
 )
 
 /** Parâmetros de sala para EnvironmentalReverb (com PresetReverb como plano B). */

@@ -34,6 +34,8 @@ object PresetCatalog {
                 lowPassHz = s.optDouble("lowPassHz", 20000.0).toFloat(),
                 saturation = s.optDouble("saturation", 0.0).toFloat(),
                 pan8dEnabled = s.optBoolean("pan8dEnabled", false),
+                preservePitch = s.optBoolean("preservePitch", true),
+                pitchSemitones = s.optDouble("pitchSemitones", 0.0).toFloat(),
             )
         }
     }

@@ -16,7 +16,8 @@ import androidx.core.content.ContextCompat
  * Exemplo:
  * adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode check --ei session 123
  * Modos: check (cópia e microfone com o original ligado/mudo/ligado), passthrough (original mudo e
- * cópia tocada de volta), copy (só mede a cópia), stop.
+ * cópia tocada de volta), level (compara o volume da cópia com o original), copy (só mede a cópia),
+ * stop. Extras da 5C.3: --es steps "normal:5,nightcore:8" (roteiro de tom) e --ef gaindb 2.0.
  */
 class CaptureLabActivity : Activity() {
 

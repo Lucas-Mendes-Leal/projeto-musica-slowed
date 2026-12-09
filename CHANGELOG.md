@@ -11,6 +11,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - **Acesso opcional “Permitir ver a música”** nas Opções avançadas da Bolha (`NotificationListenerService` sem leitura de notificações) para saber título, artista e posição. Sem ele, a Bolha abre a página inicial do player com o preset pronto.
 - Pesquisa dos limites de velocidade/tom sem root em [`docs/pesquisa-bolha-velocidade.md`](docs/pesquisa-bolha-velocidade.md).
 - **Spike da captura (Etapa 5C.2, só na versão de teste):** laboratório que copia o áudio do YouTube Music, silencia o original e toca a cópia de volta sem efeito, medindo volume, engasgos e atraso (~0,3 s), além da rota LOOP_BACK via Shizuku/ADB. Nada vai para o APK final e nenhum áudio é gravado em arquivo.
+- **Motor nativo de tom (Etapa 5C.3):** `libslowcore_dsp` (NDK + Signalsmith Stretch, MIT) muda o tom ao vivo de -12 a +12 semitons, com ajuste de volume e *limiter* a -1 dBFS. O tom de cada preset sai do catálogo oficial (Nightcore leve +4,27, Slowed -2,81), e o motor foi testado no aparelho (frequência exata, 3 % de carga) e ouvido sobre o YouTube Music pelo laboratório. Ainda não aparece para o usuário: a interface vem na 5C.4.
 
 ### Alterado
 - O atalho **Abrir SlowCore p/ Slowed real** da Bolha foi trocado pelos três chips acima; dentro do app, o aviso “Sair desta página?” do YouTube é confirmado automaticamente.

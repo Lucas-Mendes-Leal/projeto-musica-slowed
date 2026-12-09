@@ -258,3 +258,5 @@ projeto-musica-slowed/
 ## Licença
 
 Distribuído sob a licença [MIT](LICENSE).
+
+Código de terceiros incluído no app Android (licença MIT, com atribuição em [`apps/android/app/src/main/cpp/third_party/`](apps/android/app/src/main/cpp/third_party/README.md)): [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) e [Signalsmith Linear](https://github.com/Signalsmith-Audio/linear), usados no motor nativo de tom ao vivo.
