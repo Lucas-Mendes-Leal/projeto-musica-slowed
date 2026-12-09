@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 import android.view.KeyEvent
 import androidx.core.app.NotificationManagerCompat
+import com.slowcore.studio.studio.StudioModePlanner
 
 /**
  * Componente exigido pelo Android para um app ler as sessões de mídia de outros apps
@@ -42,6 +43,25 @@ object NowPlayingReader {
         }
         val pairs = controllers.map { it to describe(it) }
         return WebHandoffPlanner.pickSession(pairs, context.packageName) { it.second }
+    }
+
+    /**
+     * Etapa 5C.4.2: velocidade escolhida no app [packageName] (ex.: 0,75× no YouTube), lida do
+     * PlaybackState. null sem a permissão opcional, sem a sessão ou com o app pausado.
+     */
+    fun readSpeed(context: Context, packageName: String?): Float? {
+        if (!hasAccess(context)) return null
+        val manager = context.getSystemService(MediaSessionManager::class.java) ?: return null
+        val controllers = try {
+            manager.getActiveSessions(listenerComponent(context))
+        } catch (e: SecurityException) {
+            return null
+        }
+        val controller = controllers.firstOrNull { packageName != null && it.packageName == packageName }
+            ?: controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING && it.packageName != context.packageName }
+            ?: return null
+        val state = controller.playbackState ?: return null
+        return StudioModePlanner.usableAppSpeed(state.state == PlaybackState.STATE_PLAYING, state.playbackSpeed)
     }
 
     /**

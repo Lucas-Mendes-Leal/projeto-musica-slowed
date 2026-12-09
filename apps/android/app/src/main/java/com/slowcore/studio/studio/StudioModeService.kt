@@ -101,7 +101,7 @@ class StudioModeService : Service() {
     private fun finish(status: StudioMode.Status) {
         StudioMode.engine = null
         engine = null
-        StudioMode.update(StudioMode.State(status, StudioMode.state.semitones))
+        StudioMode.update(StudioMode.state.copy(status = status, outputSessionId = null))
         projection?.let { runCatching { it.stop() } }
         projection = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

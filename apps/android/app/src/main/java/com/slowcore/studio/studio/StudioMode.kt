@@ -43,6 +43,10 @@ object StudioMode {
         val appName: String? = null,
         /** Sessão do som do SlowCore enquanto ligado: a Bolha aplica Reverb/EQ nela. */
         val outputSessionId: Int? = null,
+        /** Etapa 5C.4.2: o tom acompanha a velocidade escolhida no próprio app (YouTube). */
+        val followAppSpeed: Boolean = false,
+        /** Última velocidade lida do app (null = ainda não leu). */
+        val appSpeed: Float? = null,
     ) {
         val active: Boolean get() = status == Status.ON || status == Status.STARTING || status == Status.ASKING
     }
@@ -69,7 +73,14 @@ object StudioMode {
      * Liga o Modo Estúdio para o app tocando ([sessionId] da sessão dele) com o tom pedido.
      * Abre o pedido de permissão/captura do Android. Chamar a partir da Bolha (janela visível).
      */
-    fun request(context: Context, sessionId: Int?, packageName: String?, semitones: Float) {
+    fun request(
+        context: Context,
+        sessionId: Int?,
+        packageName: String?,
+        semitones: Float,
+        followAppSpeed: Boolean = false,
+        appSpeed: Float? = null,
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             update(State(Status.UNSUPPORTED, semitones))
             return
@@ -85,7 +96,7 @@ object StudioMode {
             }
             StudioModePlanner.Availability.OK -> Unit
         }
-        update(State(Status.ASKING, semitones))
+        update(State(Status.ASKING, semitones, followAppSpeed = followAppSpeed, appSpeed = appSpeed))
         val intent = Intent(context, StudioConsentActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             .putExtra(EXTRA_SESSION, sessionId ?: 0)
@@ -96,10 +107,21 @@ object StudioMode {
         }
     }
 
-    /** Muda o tom ao vivo (ou só guarda, se ainda estiver ligando). */
+    /** Muda o tom ao vivo (ou só guarda, se ainda estiver ligando). Desliga o "seguir velocidade". */
     fun setPitch(semitones: Float) {
         engine?.setPitch(semitones)
-        update(state.copy(semitones = semitones))
+        update(state.copy(semitones = semitones, followAppSpeed = false))
+    }
+
+    /**
+     * Etapa 5C.4.2: tom = velocidade do app ([speed]; null mantém a última lida). Sem leitura
+     * nenhuma fica em 0 (som normal).
+     */
+    fun followAppSpeed(speed: Float?) {
+        val known = speed ?: state.appSpeed
+        val semitones = StudioModePlanner.semitonesForAppSpeed(known) ?: 0f
+        engine?.setPitch(semitones)
+        update(state.copy(semitones = semitones, followAppSpeed = true, appSpeed = known))
     }
 
     /** O app de música trocou de sessão enquanto o Modo Estúdio está ligado. */

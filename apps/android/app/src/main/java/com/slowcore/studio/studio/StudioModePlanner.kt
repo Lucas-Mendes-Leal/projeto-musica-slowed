@@ -50,6 +50,34 @@ object StudioModePlanner {
     }
 
     fun blockedAppName(packageName: String?): String? = packageName?.let { BLOCKED_PACKAGES[it] }
+
+    /** Faixa de velocidade que o YouTube oferece (0,25× a 2×). */
+    const val MIN_APP_SPEED = 0.25f
+    const val MAX_APP_SPEED = 2f
+
+    /**
+     * Etapa 5C.4.2: o YouTube muda a velocidade mantendo o tom (*time-stretch*). Descendo ou
+     * subindo `12·log2(v)` semitons, o resultado vira o disco mais lento/rápido de verdade
+     * (ex.: 0,75× → −4,98 = Slowed real). null = velocidade desconhecida.
+     */
+    fun semitonesForAppSpeed(speed: Float?): Float? {
+        if (speed == null || !speed.isFinite() || speed <= 0f) return null
+        if (abs(speed - 1f) < 0.005f) return 0f
+        return StudioPitch.semitonesForSpeed(speed.coerceIn(MIN_APP_SPEED, MAX_APP_SPEED).toDouble())
+            .toFloat()
+            .coerceIn(StudioPitch.MIN_SEMITONES, StudioPitch.MAX_SEMITONES)
+    }
+
+    /** "0,75×" / "1,25×". */
+    fun formatSpeed(speed: Float): String =
+        String.format(Locale.ROOT, "%.2f", speed).replace('.', ',') + "×"
+
+    /**
+     * Velocidade informada pelo app no PlaybackState: só vale tocando (pausado, alguns apps
+     * mandam 0) e dentro da faixa plausível.
+     */
+    fun usableAppSpeed(isPlaying: Boolean, reported: Float): Float? =
+        reported.takeIf { isPlaying && it.isFinite() && it in 0.1f..4f }
 }
 
 /**

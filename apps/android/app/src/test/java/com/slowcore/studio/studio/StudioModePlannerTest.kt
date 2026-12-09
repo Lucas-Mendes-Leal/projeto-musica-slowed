@@ -59,4 +59,29 @@ class StudioModePlannerTest {
         assertTrue(SilenceWatchdog.isSilent(shortArrayOf(0, 2, -2), 3))
         assertFalse(SilenceWatchdog.isSilent(shortArrayOf(0, 3), 2))
     }
+
+    @Test
+    fun `tom segue a velocidade do app pela formula do disco`() {
+        // YouTube a 0,75× mantém o tom; descer 4,98 semitons vira o Slowed real
+        assertEquals(-4.98f, StudioModePlanner.semitonesForAppSpeed(0.75f)!!, 0.01f)
+        assertEquals(3.86f, StudioModePlanner.semitonesForAppSpeed(1.25f)!!, 0.01f)
+        assertEquals(0f, StudioModePlanner.semitonesForAppSpeed(1.0f)!!, 0f)
+        assertEquals(0f, StudioModePlanner.semitonesForAppSpeed(1.004f)!!, 0f)
+        // fora da faixa do YouTube: limita a 0,25×–2×
+        assertEquals(-12f, StudioModePlanner.semitonesForAppSpeed(0.1f)!!, 0.01f)
+        assertEquals(12f, StudioModePlanner.semitonesForAppSpeed(3f)!!, 0.01f)
+        assertNull(StudioModePlanner.semitonesForAppSpeed(null))
+        assertNull(StudioModePlanner.semitonesForAppSpeed(0f))
+        assertNull(StudioModePlanner.semitonesForAppSpeed(Float.NaN))
+    }
+
+    @Test
+    fun `velocidade so vale tocando e dentro da faixa`() {
+        assertEquals(0.75f, StudioModePlanner.usableAppSpeed(isPlaying = true, reported = 0.75f)!!, 0f)
+        assertNull(StudioModePlanner.usableAppSpeed(isPlaying = false, reported = 0.75f))
+        assertNull(StudioModePlanner.usableAppSpeed(isPlaying = true, reported = 0f))
+        assertNull(StudioModePlanner.usableAppSpeed(isPlaying = true, reported = Float.POSITIVE_INFINITY))
+        assertEquals("0,75×", StudioModePlanner.formatSpeed(0.75f))
+        assertEquals("1,25×", StudioModePlanner.formatSpeed(1.25f))
+    }
 }

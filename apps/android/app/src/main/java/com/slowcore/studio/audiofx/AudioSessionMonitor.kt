@@ -109,12 +109,8 @@ class AudioSessionMonitor(
 
     private fun readDumpsysAudio(): String? = try {
         val process = ProcessBuilder("dumpsys", "audio").redirectErrorStream(true).start()
-        val text = process.inputStream.bufferedReader().use { reader ->
-            // Limite de segurança: a seção de players fica bem antes disso
-            val buffer = CharArray(MAX_DUMPSYS_CHARS)
-            val read = reader.read(buffer)
-            if (read > 0) String(buffer, 0, read) else ""
-        }
+        // Limite de segurança: a seção de players fica bem antes disso (~25 mil caracteres)
+        val text = process.inputStream.bufferedReader().use { DumpsysPlaybackParser.readUpTo(it, MAX_DUMPSYS_CHARS) }
         process.waitFor(2, TimeUnit.SECONDS)
         process.destroy()
         text

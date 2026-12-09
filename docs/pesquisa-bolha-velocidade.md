@@ -293,3 +293,12 @@ Verificado no moto g05 (Android 15) com o YouTube Music:
 
 **Consequência para a 5C.4.4 (atraso):** baixar o atraso pela saída rápida (Oboe/AAudio) perde o realce de som do aparelho. Caminhos a medir: buffer menor na própria saída de música, ou compensar o ganho na saída rápida.
 
+## 18. Seguir a velocidade do YouTube (Etapa 5C.4.2)
+
+| Ponto | Resultado (moto g05, Android 15, app do YouTube) |
+|---|---|
+| Leitura da velocidade | `PlaybackState.speed` lido pelo acesso “Permitir ver a música” a cada 0,5 s; o YouTube informa a velocidade também pausado (ex.: `speed=0.8` em `PAUSED`), mas só a leitura tocando é usada. |
+| 0,75× e 1,25× no YouTube | o usuário ouviu grave e lento / agudo e rápido: **seguiu a velocidade**, sem pausar o vídeo. |
+| Detecção do YouTube | falhava às vezes: a Detecção avançada lia o `dumpsys audio` com um único `read()`, que devolve só o que já chegou pelo pipe; a seção de players fica a ~25 mil caracteres. Corrigido lendo até o fim (limite de 512 mil). |
+| Atraso | o som do SlowCore fica ~0,4 s atrás da imagem; tratar na 5C.4.4. |
+

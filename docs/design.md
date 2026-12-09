@@ -198,6 +198,7 @@ Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compact
 | ● Ligado: tom +4,3 semitons…       |
 | [Slowed ] [ Normal ] [Nightcore]   |
 | [ −2,8  ] [   0    ] [  +4,3   ]   |
+| [ Seguir a velocidade do app · 0,75× ] |
 | [           Desligar           ]   |
 | Com velocidade de verdade:         |
 | [ Slowed ] [ Nightcore ] [ Sped Up ] |
@@ -206,7 +207,7 @@ Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compact
 +------------------------------------+
 ```
 
-- **Modo Estúdio (Etapa 5C.4.1):** seção abaixo do aviso de velocidade. Status em `12sp` (`studio_muted` desligado, `studio_emerald` ligado, `studio_amber` em recusa/bloqueio) com `accessibilityLiveRegion="polite"`; três chips de tom (`48dp`, nome em cima e semitons embaixo, saídos do catálogo oficial) e botão **Desligar** em `studio_amber`, visível só enquanto liga ou está ligado. Tocar num chip com o modo desligado recolhe o card e abre o pedido do Android (permissão de áudio na 1ª vez + aviso **Iniciar** a cada ligada); ligado, o chip só muda o tom. Com o Modo Estúdio ligado, Reverb/Graves/EQ passam para o som do SlowCore. Notificação própria **Modo Estúdio ligado** com ação **Desligar**.
+- **Modo Estúdio (Etapa 5C.4.1):** seção abaixo do aviso de velocidade. Status em `12sp` (`studio_muted` desligado, `studio_emerald` ligado, `studio_amber` em recusa/bloqueio) com `accessibilityLiveRegion="polite"`; três chips de tom (`48dp`, nome em cima e semitons embaixo, saídos do catálogo oficial) e botão **Desligar** em `studio_amber`, visível só enquanto liga ou está ligado. Tocar num chip com o modo desligado recolhe o card e abre o pedido do Android (permissão de áudio na 1ª vez + aviso **Iniciar** a cada ligada); ligado, o chip só muda o tom. Abaixo, botão largo **Seguir a velocidade do app** (Etapa 5C.4.2): selecionado, mostra a velocidade lida (ex.: `· 0,75×`) e o status vira “seguindo a velocidade do app, 0,75× → tom −5,0 semitons”; tocar num chip fixo deixa de seguir. Com o Modo Estúdio ligado, Reverb/Graves/EQ passam para o som do SlowCore. Notificação própria **Modo Estúdio ligado** com ação **Desligar**.
 
 ### 6.4 Card da Bolha no App (`SYSTEM_ALERT_WINDOW`) + Notificação (`MediaSessionCompat`)
 - Antes de abrir `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`, exibir card didático no app: *"Exibir sobre outros apps permite abrir a bolinha de Reverb e Graves por cima do YouTube ou Spotify sem sair da música."*

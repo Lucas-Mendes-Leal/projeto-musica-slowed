@@ -74,7 +74,21 @@ class FloatingBubbleService : Service() {
     private var lastStatus: AudioEffectEngine.Status? = null
     private var ready = false
     private lateinit var catalog: List<NativePresetSettings>
-    private val studioListener = StudioMode.Listener { applyEffects() }
+    private val studioListener = StudioMode.Listener {
+        applyEffects()
+        scheduleSpeedFollow()
+    }
+
+    /** Etapa 5C.4.2: lê a velocidade do app a cada [SPEED_POLL_MS] enquanto segue a velocidade. */
+    private val speedFollower = object : Runnable {
+        override fun run() {
+            val studio = StudioMode.state
+            if (!ready || !studio.active || !studio.followAppSpeed) return
+            val speed = NowPlayingReader.readSpeed(this@FloatingBubbleService, target?.packageName)
+            if (speed != null && speed != studio.appSpeed) StudioMode.followAppSpeed(speed)
+            mainHandler.postDelayed(this, SPEED_POLL_MS)
+        }
+    }
 
     private val themedContext: Context by lazy {
         ContextThemeWrapper(this, R.style.Theme_SlowCoreStudio)
@@ -459,6 +473,7 @@ class FloatingBubbleService : Service() {
                 },
             )
         }
+        view.findViewById<TextView>(R.id.btnStudioFollow).setOnClickListener { onStudioFollow() }
         view.findViewById<TextView>(R.id.btnStudioOff).setOnClickListener { StudioMode.stop(this) }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
@@ -535,11 +550,49 @@ class FloatingBubbleService : Service() {
         if (StudioMode.state.status == StudioMode.Status.ASKING) collapse()
     }
 
+    /** Etapa 5C.4.2: "Seguir a velocidade do app" — liga o Modo Estúdio ou passa a seguir. */
+    private fun onStudioFollow() {
+        val current = target
+        val speed = NowPlayingReader.readSpeed(this, current?.packageName)
+        val studio = StudioMode.state
+        when (studio.status) {
+            StudioMode.Status.ON, StudioMode.Status.STARTING -> StudioMode.followAppSpeed(speed)
+            StudioMode.Status.ASKING -> Unit
+            else -> {
+                val semitones = StudioModePlanner.semitonesForAppSpeed(speed) ?: 0f
+                StudioMode.request(this, current?.sessionId, current?.packageName, semitones, followAppSpeed = true, appSpeed = speed)
+                if (StudioMode.state.status == StudioMode.Status.ASKING) collapse()
+            }
+        }
+    }
+
+    private fun scheduleSpeedFollow() {
+        mainHandler.removeCallbacks(speedFollower)
+        val studio = StudioMode.state
+        if (ready && studio.active && studio.followAppSpeed) mainHandler.postDelayed(speedFollower, SPEED_POLL_MS)
+    }
+
+    private fun studioOnText(studio: StudioMode.State): String {
+        if (!studio.followAppSpeed) {
+            return getString(R.string.studio_status_on, StudioModePlanner.formatSemitones(studio.semitones))
+        }
+        val speed = studio.appSpeed
+        return when {
+            !NowPlayingReader.hasAccess(this) -> getString(R.string.studio_status_following_no_access)
+            speed == null -> getString(R.string.studio_status_following_waiting)
+            else -> getString(
+                R.string.studio_status_following,
+                StudioModePlanner.formatSpeed(speed),
+                StudioModePlanner.formatSemitones(studio.semitones),
+            )
+        }
+    }
+
     private fun studioStatusText(studio: StudioMode.State): String = when (studio.status) {
         StudioMode.Status.OFF -> getString(R.string.studio_status_off)
         StudioMode.Status.ASKING -> getString(R.string.studio_status_asking)
         StudioMode.Status.STARTING -> getString(R.string.studio_status_starting)
-        StudioMode.Status.ON -> getString(R.string.studio_status_on, StudioModePlanner.formatSemitones(studio.semitones))
+        StudioMode.Status.ON -> studioOnText(studio)
         StudioMode.Status.DENIED -> getString(R.string.studio_status_denied)
         StudioMode.Status.COPY_BLOCKED -> getString(R.string.studio_status_copy_blocked)
         StudioMode.Status.BLOCKED_APP -> getString(R.string.studio_status_blocked_app, studio.appName ?: "app")
@@ -687,10 +740,18 @@ class FloatingBubbleService : Service() {
         val studioRow = panel.findViewById<LinearLayout>(R.id.studioRow)
         StudioModePlanner.pitchChips(catalog).forEach { chip ->
             studioRow.findViewWithTag<TextView>(STUDIO_TAG_PREFIX + chip.presetId)?.let { chipView ->
-                val selected = studioOn && abs(chip.semitones - studio.semitones) < 0.05f
+                val selected = studioOn && !studio.followAppSpeed && abs(chip.semitones - studio.semitones) < 0.05f
                 chipView.isSelected = selected
                 ViewCompat.setStateDescription(chipView, if (selected) getString(R.string.bubble_chip_selected) else null)
             }
+        }
+        panel.findViewById<TextView>(R.id.btnStudioFollow).apply {
+            val following = studioOn && studio.followAppSpeed
+            isSelected = following
+            text = studio.appSpeed?.takeIf { following }
+                ?.let { getString(R.string.studio_follow_button_speed, StudioModePlanner.formatSpeed(it)) }
+                ?: getString(R.string.studio_follow_button)
+            ViewCompat.setStateDescription(this, if (following) getString(R.string.bubble_chip_selected) else null)
         }
         panel.findViewById<TextView>(R.id.btnStudioOff).visibility = if (studio.active) View.VISIBLE else View.GONE
 
@@ -809,6 +870,7 @@ class FloatingBubbleService : Service() {
         private const val SNAP_DURATION_MS = 220L
         private const val ADVANCED_POLL_SECONDS = 3L
         private const val STUDIO_TAG_PREFIX = "studio:"
+        private const val SPEED_POLL_MS = 500L
 
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"

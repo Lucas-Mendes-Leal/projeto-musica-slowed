@@ -83,6 +83,21 @@ object DumpsysPlaybackParser {
 
     private val mediaUsages = setOf("USAGE_MEDIA", "USAGE_GAME", "USAGE_UNKNOWN")
 
+    /**
+     * Lê até [maxChars] ou o fim. Um único `read()` devolve só o que já chegou pelo pipe
+     * (alguns KB), e a seção "players:" fica depois disso: o YouTube às vezes não era achado.
+     */
+    fun readUpTo(reader: java.io.Reader, maxChars: Int): String {
+        val out = StringBuilder()
+        val buffer = CharArray(8192)
+        while (out.length < maxChars) {
+            val read = reader.read(buffer, 0, minOf(buffer.size, maxChars - out.length))
+            if (read < 0) break
+            out.append(buffer, 0, read)
+        }
+        return out.toString()
+    }
+
     fun parse(dumpsysText: String): List<PlaybackEntry> =
         dumpsysText.lineSequence()
             .mapNotNull { line -> linePattern.find(line) }

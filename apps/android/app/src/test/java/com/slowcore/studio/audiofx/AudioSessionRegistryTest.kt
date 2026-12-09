@@ -86,4 +86,28 @@ class AudioSessionRegistryTest {
     fun parserIgnoresUnrelatedText() {
         assertTrue(DumpsysPlaybackParser.parse("nada aqui\nplayer piid:639 event:paused").isEmpty())
     }
+
+    /** Leitor que entrega poucos caracteres por vez, como o pipe do `dumpsys`. */
+    private class TricklingReader(private val text: String, private val chunk: Int) : java.io.Reader() {
+        private var pos = 0
+        override fun read(cbuf: CharArray, off: Int, len: Int): Int {
+            if (pos >= text.length) return -1
+            val n = minOf(len, chunk, text.length - pos)
+            text.toCharArray(pos, pos + n).copyInto(cbuf, off)
+            pos += n
+            return n
+        }
+        override fun close() = Unit
+    }
+
+    @Test
+    fun readerKeepsReadingPastFirstChunkUntilPlayersSection() {
+        val players = "  AudioPlaybackConfiguration piid:2447 deviceId:3 type:android.media.AudioTrack " +
+            "u/pid:10177/15295 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_MOVIE sessionId:2273"
+        val text = "x".repeat(25_000) + "\n" + players + "\n"
+        val read = DumpsysPlaybackParser.readUpTo(TricklingReader(text, 4096), 512_000)
+        assertEquals(text, read)
+        assertEquals(2273, DumpsysPlaybackParser.parse(read).single().sessionId)
+        assertEquals(100, DumpsysPlaybackParser.readUpTo(TricklingReader(text, 4096), 100).length)
+    }
 }
