@@ -85,7 +85,9 @@ def test_clamp_guarda_o_par_na_ordem_fixa_e_descarta_o_resto():
     no_first = clamp_audio_settings({**data, "ambienceId": None})
     assert no_first.second_ambience_id is None
     assert "secondAmbienceId" not in no_first.model_dump(by_alias=True)
-    assert clamp_audio_settings({**data, "presetId": "custom"}).second_ambience_id is None
+    # Etapa 7.7: personalizado (de Slowed/Nightcore) tambem guarda a mistura
+    assert clamp_audio_settings({**data, "presetId": "custom"}).second_ambience_id == "rain"
+    assert clamp_audio_settings({**data, "presetId": "lofi"}).second_ambience_id is None
 
 
 def test_modo_automatico_mantem_os_dois_ambientes():

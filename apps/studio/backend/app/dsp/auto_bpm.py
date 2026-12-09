@@ -79,7 +79,9 @@ def clamp_audio_settings(raw_settings: AudioSettings | dict[str, object]) -> Aud
     raw_ambience = data.get("ambienceId")
     ambience_id = (
         raw_ambience
-        if preset_id in SPEED_PRESET_IDS and raw_ambience in AMBIENCE_PRESET_IDS
+        # Etapa 7.7: tambem num personalizado (de Slowed/Nightcore), igual ao pacote
+        if (preset_id in SPEED_PRESET_IDS or preset_id == "custom")
+        and raw_ambience in AMBIENCE_PRESET_IDS
         else None
     )
     # Fase 7: o segundo só vale junto do primeiro, de outro grupo e em par liberado,

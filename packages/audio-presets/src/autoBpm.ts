@@ -61,8 +61,12 @@ export function clampAudioSettings(input: Partial<AudioSettings>): AudioSettings
   // Fase 6: o ambiente misturado só vale junto de um preset de velocidade.
   // Fase 7: o segundo ambiente só vale junto do primeiro, de outro grupo e em par liberado,
   // e os dois ficam sempre na ordem fixa dos grupos.
+  // Etapa 7.7: também num personalizado (de Slowed/Nightcore; quem decide é a tela, que sabe
+  // de qual personalizado salvo a mistura veio).
   let ambienceId =
-    isSpeedPresetId(presetId) && isAmbiencePresetId(input.ambienceId) ? input.ambienceId : null;
+    (isSpeedPresetId(presetId) || presetId === 'custom') && isAmbiencePresetId(input.ambienceId)
+      ? input.ambienceId
+      : null;
   let secondAmbienceId: AmbiencePresetId | null = null;
   if (
     ambienceId !== null &&

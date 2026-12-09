@@ -841,3 +841,62 @@ describe('Popup App · misturar ate 2 ambientes (Fase 7.3)', () => {
     });
   });
 });
+
+describe('personalizado de velocidade + ambiente (Etapa 7.7)', () => {
+  const meuSlowed: CustomPreset = {
+    id: 'saved-slowed-mix',
+    name: 'Meu Slowed',
+    family: 'slowed',
+    createdAt: '2026-12-09T10:00:00.000Z',
+    settings: { ...getPresetById('slowed-reverb').settings, presetId: 'custom', speed: 0.8 },
+  };
+  const meuAmbiente: CustomPreset = {
+    id: 'saved-amb',
+    name: 'Meu Ambiente',
+    family: 'atmospheric',
+    createdAt: '2026-12-09T10:05:00.000Z',
+    settings: { ...getPresetById('lofi').settings, presetId: 'custom', speed: 1 },
+  };
+
+  it('mistura num personalizado Slowed, guarda de qual veio e Nenhum volta a ele', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge({ customPresets: [meuSlowed, meuAmbiente] });
+    render(<App bridge={bridge} />);
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    await user.click(screen.getByRole('button', { name: /^Meu Slowed/i }));
+    const row = await screen.findByRole('group', { name: 'Misturar com ambiente' });
+    await user.click(within(row).getByRole('button', { name: 'Chuva' }));
+    await user.click(within(row).getByRole('button', { name: 'Bass Boosted' }));
+
+    const globals = () =>
+      sentMessages.filter(
+        (m): m is Extract<BackgroundMessage, { type: 'SET_GLOBAL_SETTINGS' }> =>
+          m.type === 'SET_GLOBAL_SETTINGS',
+      );
+    await waitFor(() => {
+      const last = globals().at(-1)!;
+      expect(last.settings.presetId).toBe('custom');
+      expect(last.settings.speed).toBe(0.8);
+      expect(last.settings.ambienceId).toBe('bass-boost');
+      expect(last.settings.secondAmbienceId).toBe('rain');
+      expect(last.activeCustomPresetId).toBe('saved-slowed-mix');
+    });
+    expect(await screen.findByText('Meu Slowed + Bass Boosted + Chuva')).toBeInTheDocument();
+
+    await user.click(within(row).getByRole('button', { name: 'Nenhum' }));
+    await waitFor(() => {
+      const last = globals().at(-1)!;
+      expect(last.settings.ambienceId ?? null).toBeNull();
+      expect(last.settings.rainLevel ?? 0).toBe(0);
+      expect(last.settings.speed).toBe(0.8);
+      expect(last.activeCustomPresetId).toBe('saved-slowed-mix');
+    });
+
+    // personalizado da família Ambiente não mistura
+    await user.click(screen.getByRole('button', { name: /^Meu Ambiente/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: 'Misturar com ambiente' })).toBeNull();
+    });
+  });
+});

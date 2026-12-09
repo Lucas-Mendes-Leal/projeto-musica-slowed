@@ -2,9 +2,7 @@ import { useState } from 'react';
 import {
   AMBIENCE_PRESET_IDS,
   OFFICIAL_PRESETS,
-  combinedPresetLabel,
   getPresetById,
-  isSpeedPresetId,
   type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
@@ -12,7 +10,12 @@ import {
   type PresetFamily,
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
-import { getAmbienceChipState } from '../../shared/presetSelection';
+import {
+  canMixAmbiences,
+  currentAmbiences,
+  getAmbienceChipState,
+  mixLabelForCurrent,
+} from '../../shared/presetSelection';
 
 interface PresetGridProps {
   readonly activeSettings: AudioSettings;
@@ -25,6 +28,8 @@ interface PresetGridProps {
   readonly onSelectAmbience?: (ambienceId: AmbiencePresetId | null) => void;
   readonly isCustomPresetActive?: boolean;
   readonly activeCustomPresetName?: string | null;
+  /** Etapa 7.7: personalizado salvo de Slowed/Nightcore ativo (base da mistura). */
+  readonly customMixBase?: AudioSettings | null;
   readonly disabled?: boolean;
   readonly columnsClassName?: string;
 }
@@ -105,6 +110,7 @@ export function PresetGrid({
   onSelectAmbience,
   isCustomPresetActive = false,
   activeCustomPresetName = null,
+  customMixBase = null,
   disabled = false,
   columnsClassName = 'grid-cols-2',
 }: PresetGridProps) {
@@ -117,19 +123,12 @@ export function PresetGrid({
   const showCustomCard =
     Boolean(onSelectCustom) && (category === 'all' || isFreeCustomActive);
 
-  const activeAmbienceId = activeSettings.ambienceId ?? null;
+  // Etapa 7.7: também com um personalizado salvo de Slowed/Nightcore (customMixBase)
+  const mixedAmbiences = currentAmbiences(activeSettings, customMixBase);
   const showMixRow =
-    Boolean(onSelectAmbience) &&
-    activeSettings.enabled &&
-    isSpeedPresetId(activeSettings.presetId);
+    Boolean(onSelectAmbience) && canMixAmbiences(activeSettings, customMixBase);
   const mixedLabel =
-    activeAmbienceId !== null && isSpeedPresetId(activeSettings.presetId)
-      ? combinedPresetLabel(
-          activeSettings.presetId,
-          activeAmbienceId,
-          activeSettings.secondAmbienceId ?? null,
-        )
-      : null;
+    mixLabelForCurrent(activeSettings, activeCustomPresetName, customMixBase) || null;
 
   const visiblePresets =
     category === 'all'
@@ -277,8 +276,8 @@ export function PresetGrid({
             {([null, ...AMBIENCE_PRESET_IDS] as const).map((ambienceId) => {
               const chip =
                 ambienceId === null
-                  ? { active: activeAmbienceId === null, disabled: false, reason: null }
-                  : getAmbienceChipState(activeSettings, ambienceId);
+                  ? { active: mixedAmbiences.length === 0, disabled: false, reason: null }
+                  : getAmbienceChipState(activeSettings, ambienceId, customMixBase);
               const active = chip.active;
               const label = ambienceId === null ? 'Nenhum' : getPresetById(ambienceId).shortLabel;
               return (
@@ -291,7 +290,9 @@ export function PresetGrid({
                   title={
                     chip.reason ??
                     (ambienceId === null
-                      ? 'Sem ambiente: só a velocidade do preset'
+                      ? customMixBase
+                        ? 'Sem ambiente: volta ao seu personalizado'
+                        : 'Sem ambiente: só a velocidade do preset'
                       : getPresetById(ambienceId).description)
                   }
                   onClick={() => {

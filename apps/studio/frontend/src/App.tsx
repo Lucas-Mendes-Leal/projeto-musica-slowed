@@ -3,7 +3,12 @@ import {
   combinePresets,
   computeAutoSettings,
   getPresetById,
+  customBaseSettings,
+  getCustomSelectedAmbiences,
   getSelectedAmbiences,
+  isSpeedCustomPreset,
+  stripAmbienceTags,
+  toggleCustomAmbience,
   isSpeedPresetId,
   mixAmbienceIntoSettings,
   toggleAmbienceSelection,
@@ -196,6 +201,18 @@ export function App() {
   /** Ambientes atuais (até 2), mantidos ao trocar de preset de velocidade (igual à extensão). */
   const currentAmbiences: AmbiencePresetId[] = getSelectedAmbiences(settings);
 
+  // Etapa 7.7: personalizado salvo de Slowed/Nightcore ativo (e intacto) recebe ambiente
+  const activeSavedForMix =
+    mode === 'manual' && settings.presetId === 'custom' && activeCustomPresetId !== null
+      ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
+      : null;
+  const customMixBase =
+    activeSavedForMix &&
+    isSpeedCustomPreset(activeSavedForMix) &&
+    getCustomSelectedAmbiences(settings, activeSavedForMix.settings) !== null
+      ? activeSavedForMix.settings
+      : null;
+
   function handleSelectPreset(presetId: PresetId) {
     setActiveCustomPresetId(null);
     setEditingCustomPresetId(null);
@@ -210,6 +227,12 @@ export function App() {
   }
 
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
+    if (settings.presetId === 'custom' && customMixBase !== null) {
+      // Etapa 7.7: Nenhum volta exatamente ao personalizado; o id ativo continua o mesmo
+      const next = toggleCustomAmbience(settings, customMixBase, ambienceId);
+      if (next !== null) setSettings(next);
+      return;
+    }
     if (!isSpeedPresetId(settings.presetId)) return;
     const speedId = settings.presetId;
     // Fase 7: toque liga/desliga (até 2); mesmo grupo troca; chip bloqueado não muda nada
@@ -415,7 +438,10 @@ export function App() {
   }
 
   async function handleSaveCustomPreset(name: string, family: CustomPresetFamily) {
-    const nextSettings = clampAudioSettings({ ...settings, presetId: 'custom', enabled: true });
+    // Etapa 7.7: o salvo guarda o som, sem a marca de mistura
+    const nextSettings = clampAudioSettings(
+      stripAmbienceTags({ ...settings, presetId: 'custom', enabled: true }),
+    );
     const saved = await studioClient.createCustomPreset({
       name,
       family,
@@ -433,7 +459,9 @@ export function App() {
     name: string,
     family: CustomPresetFamily,
   ) {
-    const nextSettings = clampAudioSettings({ ...settings, presetId: 'custom', enabled: true });
+    const nextSettings = clampAudioSettings(
+      stripAmbienceTags({ ...settings, presetId: 'custom', enabled: true }),
+    );
     const updated = await studioClient.updateCustomPreset(presetId, {
       name,
       family,
@@ -450,7 +478,7 @@ export function App() {
     setEditingCustomPresetId(null);
     setMode('manual');
     setActiveCustomPresetId(preset.id);
-    setSettings(clampAudioSettings({ ...preset.settings, presetId: 'custom', enabled: true }));
+    setSettings(customBaseSettings(preset.settings));
     if (switchToStudio) {
       setActiveTab('studio');
     }
@@ -548,6 +576,7 @@ export function App() {
             settings={settings}
             onSelectPreset={handleSelectPreset}
             onSelectAmbience={handleSelectAmbience}
+            customMixBase={customMixBase}
             onSelectCustomMode={handleSelectCustomMode}
             onUpdateManualSettings={handleUpdateManualSettings}
             autoRecommendation={autoRecommendation}

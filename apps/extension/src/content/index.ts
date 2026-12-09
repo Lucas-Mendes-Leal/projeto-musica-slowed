@@ -7,6 +7,7 @@ import {
   type PresetId,
 } from '@slowcore/audio-presets';
 import {
+  mixBaseForCustom,
   toggleAmbienceForCurrent,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection.js';
@@ -111,7 +112,11 @@ function applyPresetFromOverlay(presetId: OfficialPresetId): void {
 }
 
 function applyAmbienceFromOverlay(ambienceId: AmbiencePresetId | null): void {
-  const next = toggleAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
+  // Etapa 7.7: personalizado salvo de Slowed/Nightcore também recebe ambiente (o background
+  // mantém de qual personalizado veio, para Nenhum voltar a ele)
+  const current = mediaController.getStatus().settings;
+  const mixBase = mixBaseForCustom(current, floatingOverlay.getActiveCustomPreset());
+  const next = toggleAmbienceForCurrent(current, ambienceId, mixBase);
   if (next) {
     applySettingsFromOverlay(next);
   }

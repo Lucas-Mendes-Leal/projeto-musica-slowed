@@ -7,6 +7,7 @@ import {
   combinedPresetLabel,
   getAmbienceChipStatus,
   getPresetById,
+  getCustomSelectedAmbiences,
   getSelectedAmbiences,
   inferCustomPresetFamily,
   isSpeedPresetId,
@@ -69,6 +70,8 @@ interface StudioWorkspaceProps {
   autoRecommendation: AutoBpmRecommendation | null;
   customPresets?: CustomPreset[];
   activeCustomPresetId?: string | null;
+  /** Etapa 7.7: personalizado salvo de Slowed/Nightcore ativo (base da mistura). */
+  customMixBase?: AudioSettings | null;
   editingCustomPreset?: CustomPreset | null;
   manualOpen?: boolean;
   onManualOpenChange?: (open: boolean) => void;
@@ -224,6 +227,7 @@ export function StudioWorkspace({
   autoRecommendation,
   customPresets = [],
   activeCustomPresetId = null,
+  customMixBase = null,
   editingCustomPreset = null,
   manualOpen: controlledManualOpen,
   onManualOpenChange,
@@ -287,9 +291,32 @@ export function StudioWorkspace({
   const isFreeCustomActive =
     settings.enabled && settings.presetId === 'custom' && !activeSavedPreset;
   const speedPresetId = isSpeedPresetId(settings.presetId) ? settings.presetId : null;
-  const showMixRow = Boolean(onSelectAmbience) && settings.enabled && speedPresetId !== null;
+  // Etapa 7.7: também com um personalizado salvo de Slowed/Nightcore (customMixBase)
+  const showMixRow =
+    Boolean(onSelectAmbience) &&
+    settings.enabled &&
+    (speedPresetId !== null || (settings.presetId === 'custom' && customMixBase !== null));
   // Fase 7: até 2 ambientes, na ordem fixa dos grupos
-  const selectedAmbiences = showMixRow ? getSelectedAmbiences(settings) : [];
+  const selectedAmbiences = !showMixRow
+    ? []
+    : speedPresetId !== null
+      ? getSelectedAmbiences(settings)
+      : customMixBase
+        ? getCustomSelectedAmbiences(settings, customMixBase) ?? []
+        : [];
+  const mixLabel =
+    selectedAmbiences.length === 0
+      ? ''
+      : speedPresetId !== null
+        ? combinedPresetLabel(
+            speedPresetId,
+            selectedAmbiences[0] ?? null,
+            selectedAmbiences[1] ?? null,
+          )
+        : [
+            activeSavedPreset?.name ?? 'Personalizado',
+            ...selectedAmbiences.map((id) => getPresetById(id).shortLabel),
+          ].join(' + ');
 
   async function handleSaveOrUpdateInlinePreset(e: React.FormEvent) {
     e.preventDefault();
@@ -622,7 +649,7 @@ export function StudioWorkspace({
             )}
           </div>
 
-          {showMixRow && speedPresetId !== null && onSelectAmbience && (
+          {showMixRow && onSelectAmbience && (
             <div
               role="group"
               aria-label="Misturar com ambiente"
@@ -640,11 +667,7 @@ export function StudioWorkspace({
                     data-testid="mix-label"
                     className="rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-100"
                   >
-                    {combinedPresetLabel(
-                      speedPresetId,
-                      selectedAmbiences[0] ?? null,
-                      selectedAmbiences[1] ?? null,
-                    )}
+                    {mixLabel}
                   </span>
                 )}
               </div>
@@ -663,7 +686,11 @@ export function StudioWorkspace({
                       aria-disabled={chip.disabled || undefined}
                       title={
                         chip.reason ??
-                        (preset ? preset.description : 'Sem ambiente: só a velocidade do preset')
+                        (preset
+                          ? preset.description
+                          : customMixBase
+                            ? 'Sem ambiente: volta ao seu personalizado'
+                            : 'Sem ambiente: só a velocidade do preset')
                       }
                       onClick={() => {
                         if (!chip.disabled) onSelectAmbience(ambienceId);

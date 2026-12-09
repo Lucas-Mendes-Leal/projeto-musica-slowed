@@ -14,6 +14,7 @@ import {
   type CustomPreset,
   type CustomPresetFamily,
   type PresetId,
+  stripAmbienceTags,
 } from '@slowcore/audio-presets';
 import type {
   ExtensionStorageState,
@@ -193,7 +194,9 @@ export function sanitizeCustomPresetRecord(raw: unknown): CustomPreset | null {
     name: trimmedName,
     ...(family !== undefined ? { family } : {}),
     createdAt,
-    settings: clampAudioSettings(raw.settings as Partial<AudioSettings>),
+    settings: clampAudioSettings(
+      stripAmbienceTags(clampAudioSettings(raw.settings as Partial<AudioSettings>)),
+    ),
   };
 }
 
@@ -222,7 +225,8 @@ export function normalizeCustomPresetInput(preset: CustomPreset): CustomPreset {
     name: trimmedName,
     ...(family !== undefined ? { family } : {}),
     createdAt,
-    settings: clampAudioSettings({ ...preset.settings, presetId: 'custom' }),
+    // Etapa 7.7: personalizado salvo nunca guarda marca de mistura (o som já fica nele)
+    settings: clampAudioSettings(stripAmbienceTags({ ...preset.settings, presetId: 'custom' })),
   };
 }
 

@@ -7,6 +7,7 @@ import {
   type PresetId,
 } from '@slowcore/audio-presets';
 import {
+  mixBaseForCustom,
   toggleAmbienceForCurrent,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection.js';
@@ -141,7 +142,10 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
 
   function applyAmbience(ambienceId: AmbiencePresetId | null): void {
-    const next = toggleAmbienceForCurrent(mediaController.getStatus().settings, ambienceId);
+    // Etapa 7.7: personalizado salvo de Slowed/Nightcore também recebe ambiente
+    const current = mediaController.getStatus().settings;
+    const mixBase = mixBaseForCustom(current, overlay.getActiveCustomPreset());
+    const next = toggleAmbienceForCurrent(current, ambienceId, mixBase);
     if (next) {
       applySettings(next);
     }

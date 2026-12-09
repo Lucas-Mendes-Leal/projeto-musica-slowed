@@ -16,6 +16,7 @@ import {
   type FloatingOverlayCallbacks,
 } from '../../src/content/floatingOverlay.js';
 import type { TabMediaStatus } from '../../src/shared/messages.js';
+import { toggleAmbienceForCurrent } from '../../src/shared/presetSelection.js';
 
 if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined') {
   window.PointerEvent = window.MouseEvent as unknown as typeof PointerEvent;
@@ -579,6 +580,46 @@ describe('FloatingOverlayController · ate 2 ambientes (Fase 7.4)', () => {
     controller?.dispose();
     controller = null;
     document.body.innerHTML = '';
+  });
+
+  it('personalizado Slowed salvo e ativo mostra a fileira e o selo com o nome dele (Etapa 7.7)', () => {
+    const meuSlowed: CustomPreset = {
+      id: 'meu-slowed',
+      name: 'Meu Slowed',
+      family: 'slowed',
+      createdAt: '2026-12-09T10:00:00.000Z',
+      settings: { ...getPresetById('slowed-reverb').settings, presetId: 'custom', speed: 0.8 },
+    };
+    const mixed = toggleAmbienceForCurrent(
+      { ...meuSlowed.settings, enabled: true },
+      'rain',
+      meuSlowed.settings,
+    )!;
+    controller = new FloatingOverlayController({
+      callbacks: { ...createCallbacks(), onSelectAmbience: vi.fn() },
+    });
+    controller.setCustomPresets([meuSlowed], 'meu-slowed');
+    controller.mount();
+    controller.update(createStatus({ settings: mixed }), { visible: true });
+    controller.open();
+
+    const shadow = controller.getShadowRoot()!;
+    const row = shadow.querySelector('[aria-label="Misturar com ambiente"]') as HTMLElement;
+    expect(row.closest('[hidden]')).toBeNull();
+    expect(controller.getActiveCustomPreset()?.id).toBe('meu-slowed');
+    expect(
+      (row.querySelector('[data-ambience-id="rain"]') as HTMLElement).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect((shadow.querySelector('[data-mix-badge]') as HTMLElement).textContent).toBe(
+      'Meu Slowed + Chuva',
+    );
+
+    // personalizado da família Ambiente: sem fileira
+    controller.setCustomPresets([{ ...meuSlowed, family: 'atmospheric' }], 'meu-slowed');
+    controller.update(createStatus({ settings: { ...meuSlowed.settings, enabled: true } }), {
+      visible: true,
+    });
+    expect(row.hidden).toBe(true);
   });
 
   it('marca os dois, apaga o que nao combina e nao chama o clique do chip apagado', () => {

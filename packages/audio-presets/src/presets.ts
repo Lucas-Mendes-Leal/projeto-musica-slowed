@@ -845,8 +845,32 @@ export function mixAmbienceIntoSettings(
   if (!isSpeedPresetId(base.presetId)) {
     return base;
   }
-  const speed = base;
-  const ids = resolveAmbiences(ambienceId, secondAmbienceId);
+  return mixAmbiencesOnBase(base, resolveAmbiences(ambienceId, secondAmbienceId));
+}
+
+/**
+ * Etapa 7.7: mistura 1 ou 2 ambientes num **personalizado** de velocidade (Slowed/Nightcore
+ * salvo pelo usuário), com as mesmas regras. O resultado continua `presetId: 'custom'`; quem
+ * chama guarda de qual personalizado veio, para **Nenhum** voltar exatamente a ele.
+ */
+export function mixAmbienceIntoCustomSettings(
+  customBase: AudioSettings,
+  ambienceId: AmbiencePresetId,
+  secondAmbienceId: AmbiencePresetId | null = null,
+): AudioSettings {
+  const base = stripAmbienceTags({ ...customBase, presetId: 'custom', enabled: true });
+  return mixAmbiencesOnBase(base, resolveAmbiences(ambienceId, secondAmbienceId));
+}
+
+/** Tira as marcas de mistura (o som continua o mesmo; só some o "de onde veio"). */
+export function stripAmbienceTags(settings: AudioSettings): AudioSettings {
+  const { ambienceId: _a, secondAmbienceId: _b, ...rest } = settings;
+  void _a;
+  void _b;
+  return rest;
+}
+
+function mixAmbiencesOnBase(speed: AudioSettings, ids: AmbiencePresetId[]): AudioSettings {
   const ambiences = ids.map((id) => getPresetById(id).settings);
   const lead = ambiences[0]!;
 
@@ -873,7 +897,9 @@ export function mixAmbienceIntoSettings(
           Math.max(speed.bassBoostDb, ...ambiences.map((a) => a.bassBoostDb)),
         );
 
-  const panSource = ambiences.find((a) => a.pan8dEnabled) ?? lead;
+  // 8D: de um ambiente que liga; senão mantém o da base (personalizado com 8D) ou o do primeiro
+  const panSource =
+    ambiences.find((a) => a.pan8dEnabled) ?? (speed.pan8dEnabled ? speed : lead);
 
   return {
     presetId: speed.presetId,
@@ -896,8 +922,8 @@ export function mixAmbienceIntoSettings(
     pan8dRateHz: panSource.pan8dRateHz,
     ambienceId: ids[0]!,
     ...(ids[1] !== undefined ? { secondAmbienceId: ids[1] } : {}),
-    // Etapa 6.4: fita e chuva vêm dos ambientes (presets de velocidade não têm textura)
-    ...pickTextureFields(ambiences),
+    // Etapa 6.4: fita e chuva vêm dos ambientes (e de um personalizado que já tenha textura)
+    ...pickTextureFields([speed, ...ambiences]),
   };
 }
 

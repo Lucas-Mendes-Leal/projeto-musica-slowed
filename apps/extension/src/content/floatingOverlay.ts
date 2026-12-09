@@ -3,9 +3,7 @@ import {
   AUDIO_LIMITS,
   OFFICIAL_PRESETS,
   REVERB_ROOM_TYPES,
-  combinedPresetLabel,
   getPresetById,
-  isSpeedPresetId,
   type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
@@ -14,7 +12,13 @@ import {
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
 import type { SupportedPlatform, TabMediaStatus } from '../shared/messages.js';
-import { getAmbienceChipState } from '../shared/presetSelection.js';
+import {
+  canMixAmbiences,
+  currentAmbiences,
+  getAmbienceChipState,
+  mixBaseForCustom,
+  mixLabelForCurrent,
+} from '../shared/presetSelection.js';
 import { formatPlatformDisplayName } from '../shared/siteSupport.js';
 import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
 
@@ -417,6 +421,13 @@ export class FloatingOverlayController {
     this.renderSavedPresets();
   }
 
+  /** Personalizado salvo ativo agora (o que foi aplicado por último), se houver. */
+  getActiveCustomPreset(): CustomPreset | null {
+    const settings = this.currentStatus?.settings;
+    if (!settings || !settings.enabled || settings.presetId !== 'custom') return null;
+    return this.customPresets.find((p) => p.id === this.activeCustomPresetId) ?? null;
+  }
+
   getCustomPresets(): readonly CustomPreset[] {
     return this.customPresets;
   }
@@ -487,16 +498,19 @@ export class FloatingOverlayController {
       );
 
       // Fase 6: fileira "Misturar com ambiente" e selo com o nome da mistura
-      const showMix = settings.enabled && isSpeedPresetId(settings.presetId);
-      const activeAmbience = showMix ? settings.ambienceId ?? null : null;
+      // Etapa 7.7: também com um personalizado salvo de Slowed/Nightcore ativo
+      const activeCustom = this.getActiveCustomPreset();
+      const mixBase = mixBaseForCustom(settings, activeCustom);
+      const showMix = canMixAmbiences(settings, mixBase);
+      const mixed = currentAmbiences(settings, mixBase);
       if (this.mixRowEl) {
         this.mixRowEl.hidden = !showMix;
         // Fase 7: até 2 ambientes; chip que não combina fica apagado com o motivo no título
         for (const [key, chip] of this.mixButtons) {
           const state =
             key === 'none'
-              ? { active: activeAmbience === null, disabled: false, reason: null }
-              : getAmbienceChipState(settings, key);
+              ? { active: mixed.length === 0, disabled: false, reason: null }
+              : getAmbienceChipState(settings, key, mixBase);
           chip.setAttribute('aria-pressed', String(state.active));
           chip.classList.toggle('sc-tab--mix-active', state.active);
           chip.classList.toggle('sc-tab--mix-disabled', state.disabled);
@@ -508,15 +522,8 @@ export class FloatingOverlayController {
           chip.title = state.reason ?? chip.dataset.defaultTitle ?? '';
         }
       }
-      const mixLabel =
-        activeAmbience !== null && isSpeedPresetId(settings.presetId)
-          ? combinedPresetLabel(
-              settings.presetId,
-              activeAmbience,
-              settings.secondAmbienceId ?? null,
-            )
-          : '';
-      this.mixBadgeEl.hidden = activeAmbience === null;
+      const mixLabel = mixLabelForCurrent(settings, activeCustom?.name ?? null, mixBase);
+      this.mixBadgeEl.hidden = mixLabel === '';
       this.mixBadgeEl.textContent = mixLabel;
       this.mixBadgeEl.title = mixLabel;
 

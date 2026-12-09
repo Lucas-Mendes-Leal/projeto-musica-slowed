@@ -1,8 +1,14 @@
 import { clampAudioSettings } from './autoBpm.js';
 import {
+  mixAmbienceIntoCustomSettings,
+  stripAmbienceTags,
+  toggleAmbienceSelection,
+} from './presets.js';
+import {
   APP_IDENTIFIER,
   CUSTOM_PRESET_FAMILIES,
   SCHEMA_VERSION,
+  type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type CustomPresetFamily,
@@ -35,6 +41,70 @@ export function resolveCustomPresetFamily(
     return preset.family;
   }
   return inferCustomPresetFamily(preset.settings);
+}
+
+/** Etapa 7.7: personalizado da família Slowed ou Nightcore (o único que recebe ambiente). */
+export function isSpeedCustomPreset(preset: Pick<CustomPreset, 'family' | 'settings'>): boolean {
+  const family = resolveCustomPresetFamily(preset);
+  return family === 'slowed' || family === 'nightcore';
+}
+
+/** Etapa 7.7: o personalizado puro (sem marcas de mistura), pronto para tocar. */
+export function customBaseSettings(customBase: AudioSettings): AudioSettings {
+  return clampAudioSettings(
+    stripAmbienceTags({ ...customBase, presetId: 'custom', enabled: true }),
+  );
+}
+
+/**
+ * Etapa 7.7: ambientes misturados agora num personalizado de velocidade. `[]` = o personalizado
+ * puro; `null` = o som não bate com o personalizado (+ marcas), ou seja, foi mexido à mão, e a
+ * fileira de mistura não vale.
+ */
+export function getCustomSelectedAmbiences(
+  current: AudioSettings,
+  customBase: AudioSettings,
+): AmbiencePresetId[] | null {
+  if (!current.enabled || current.presetId !== 'custom') {
+    return null;
+  }
+  const first = current.ambienceId ?? null;
+  const second = first !== null ? current.secondAmbienceId ?? null : null;
+  const expected =
+    first === null
+      ? customBaseSettings(customBase)
+      : clampAudioSettings(mixAmbienceIntoCustomSettings(customBase, first, second));
+  if (!areAudioSettingsEqual(current, expected)) {
+    return null;
+  }
+  return first === null ? [] : second === null ? [first] : [first, second];
+}
+
+/**
+ * Etapa 7.7: tocar num chip com um personalizado de velocidade ativo. `null` em `ambienceId` =
+ * **Nenhum** (volta exatamente ao personalizado). Devolve `null` quando nada muda (chip
+ * recusado ou personalizado mexido à mão).
+ */
+export function toggleCustomAmbience(
+  current: AudioSettings,
+  customBase: AudioSettings,
+  ambienceId: AmbiencePresetId | null,
+): AudioSettings | null {
+  const selected = getCustomSelectedAmbiences(current, customBase);
+  if (selected === null) {
+    return null;
+  }
+  if (ambienceId === null) {
+    return customBaseSettings(customBase);
+  }
+  const next = toggleAmbienceSelection(selected, ambienceId);
+  if (!next.ok) {
+    return null;
+  }
+  const [first, second] = next.ids;
+  return first === undefined
+    ? customBaseSettings(customBase)
+    : clampAudioSettings(mixAmbienceIntoCustomSettings(customBase, first, second ?? null));
 }
 
 export function areAudioSettingsEqual(

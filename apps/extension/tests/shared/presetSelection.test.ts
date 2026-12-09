@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { combinePresets, getPresetById } from '@slowcore/audio-presets';
 import {
+  canMixAmbiences,
   currentAmbiences,
   getAmbienceChipState,
+  mixBaseForCustom,
+  mixLabelForCurrent,
   selectPresetKeepingAmbience,
   toggleAmbienceForCurrent,
 } from '../../src/shared/presetSelection';
@@ -99,5 +102,30 @@ describe('mistura de ate 2 ambientes (Fase 7)', () => {
     expect(selectPresetKeepingAmbience(bassRain, 'nightcore')).toEqual(
       combinePresets('nightcore', 'bass-boost', 'rain'),
     );
+  });
+});
+
+describe('personalizado de velocidade na fileira (Etapa 7.7)', () => {
+  const preset = {
+    id: 'p1',
+    name: 'Meu Nightcore',
+    family: 'nightcore' as const,
+    createdAt: '2026-12-09T10:00:00.000Z',
+    settings: { ...getPresetById('nightcore').settings, presetId: 'custom' as const, speed: 1.2 },
+  };
+
+  it('so vale com o personalizado ativo e intacto', () => {
+    const pure = { ...preset.settings, enabled: true };
+    const base = mixBaseForCustom(pure, preset);
+    expect(base).not.toBeNull();
+    expect(canMixAmbiences(pure, base)).toBe(true);
+    expect(canMixAmbiences(pure, null)).toBe(false);
+    const mixed = toggleAmbienceForCurrent(pure, 'underwater', base)!;
+    expect(mixLabelForCurrent(mixed, preset.name, base)).toBe("Meu Nightcore + Debaixo d'Água");
+    expect(getAmbienceChipState(mixed, 'rain', base).disabled).toBe(true);
+    expect(toggleAmbienceForCurrent(mixed, null, base)).toEqual(pure);
+    // mexido a mão: some a base
+    expect(mixBaseForCustom({ ...mixed, speed: 1.1 }, preset)).toBeNull();
+    expect(mixBaseForCustom(pure, { ...preset, family: 'atmospheric' })).toBeNull();
   });
 });

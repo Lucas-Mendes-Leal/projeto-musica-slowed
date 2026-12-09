@@ -628,6 +628,46 @@ describe('SlowCore Studio Frontend (V3)', () => {
     expect(second.disabled).toBe(true);
   });
 
+  it('mistura ambiente num personalizado Slowed salvo e Nenhum volta a ele (Etapa 7.7)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/API conectada/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Midnight Drive').length).toBeGreaterThan(0);
+    });
+
+    const saved = await screen.findAllByRole('button', { name: /Slowed Favorito/i });
+    await user.click(saved[0]!);
+    const row = await screen.findByRole('group', { name: /Misturar com ambiente/i });
+    const chip = (name: string) =>
+      Array.from(row.querySelectorAll('button')).find((b) => b.textContent === name)!;
+    await user.click(chip('Chuva'));
+    await waitFor(() => {
+      expect(screen.getByTestId('mix-label').textContent).toBe('Slowed Favorito + Chuva');
+    });
+    expect(chip('Nenhum').title).toContain('personalizado');
+
+    await user.click(screen.getByRole('button', { name: /Processar e salvar faixa/i }));
+    await waitFor(() => {
+      const jobCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/jobs' && (init as RequestInit | undefined)?.method === 'POST',
+      );
+      expect(jobCall).toBeDefined();
+      const body = JSON.parse(String((jobCall![1] as RequestInit).body)) as {
+        settings: { presetId: string; ambienceId?: string; rainLevel?: number };
+      };
+      expect(body.settings.presetId).toBe('custom');
+      expect(body.settings.ambienceId).toBe('rain');
+      expect(body.settings.rainLevel).toBeGreaterThan(0);
+    });
+
+    await user.click(chip('Nenhum'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('mix-label')).toBeNull();
+    });
+    expect(chip('Nenhum').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('permite escanear pasta, iniciar lote e cancelar na aba Fila em Lote', async () => {
     const user = userEvent.setup();
     render(<App />);

@@ -14,15 +14,22 @@ import {
   canCombineAmbiences,
   clampAudioSettings,
   combinePresets,
+  customBaseSettings,
   combinedPresetLabel,
   getAmbienceChipStatus,
   getAmbienceGroup,
+  getCustomSelectedAmbiences,
   getPresetById,
   getSelectedAmbiences,
+  isSpeedCustomPreset,
   listAllowedAmbiencePairs,
+  mixAmbienceIntoCustomSettings,
   mixAmbienceIntoSettings,
   orderAmbiences,
+  stripAmbienceTags,
+  toggleCustomAmbience,
   toggleAmbienceSelection,
+  type AudioSettings,
 } from '../src/index.js';
 
 const PAIRS = listAllowedAmbiencePairs();
@@ -188,7 +195,8 @@ describe('secondAmbienceId na validação', () => {
       clampAudioSettings({ ...base, ambienceId: 'vintage-radio', secondAmbienceId: 'bass-boost' })
         .secondAmbienceId,
     ).toBeUndefined();
-    expect(clampAudioSettings({ ...base, presetId: 'custom' }).secondAmbienceId).toBeUndefined();
+    expect(clampAudioSettings({ ...base, presetId: 'custom' }).secondAmbienceId).toBe('rain');
+    expect(clampAudioSettings({ ...base, presetId: 'lofi' }).secondAmbienceId).toBeUndefined();
     expect(clampAudioSettings({ ...base, secondAmbienceId: 'nightcore' as never }).secondAmbienceId).toBeUndefined();
   });
 
@@ -229,5 +237,82 @@ describe('regra unica de toque nos chips (Etapa 7.6)', () => {
       'rain',
     ]);
     expect(getSelectedAmbiences(getPresetById('lofi').settings)).toEqual([]);
+  });
+});
+
+describe('personalizado de velocidade + ambiente (Etapa 7.7)', () => {
+  const meuSlowed: AudioSettings = {
+    ...getPresetById('slowed-reverb').settings,
+    presetId: 'custom',
+    speed: 0.8,
+    reverbWet: 0.3,
+  };
+
+  it('mistura com as mesmas regras e continua personalizado, com a velocidade dele', () => {
+    const mixed = mixAmbienceIntoCustomSettings(meuSlowed, 'rain', 'bass-boost');
+    expect(mixed.presetId).toBe('custom');
+    expect(mixed.speed).toBe(0.8);
+    expect(mixed.ambienceId).toBe('bass-boost');
+    expect(mixed.secondAmbienceId).toBe('rain');
+    expect(mixed.bassBoostDb).toBe(7);
+    expect(mixed.rainLevel).toBe(getPresetById('rain').settings.rainLevel);
+    // mesmas regras do preset oficial, mudando so a base
+    const official = mixAmbienceIntoSettings(
+      { ...meuSlowed, presetId: 'slowed-reverb' },
+      'rain',
+      'bass-boost',
+    );
+    expect({ ...mixed, presetId: 'slowed-reverb' }).toEqual(official);
+    expect(clampAudioSettings(mixed)).toEqual(mixed);
+  });
+
+  it('ignora marcas antigas da base e tira as marcas sem mudar o som', () => {
+    const tagged = { ...meuSlowed, ambienceId: 'lofi' as const };
+    expect(mixAmbienceIntoCustomSettings(tagged, 'rain')).toEqual(
+      mixAmbienceIntoCustomSettings(meuSlowed, 'rain'),
+    );
+    const stripped = stripAmbienceTags(mixAmbienceIntoCustomSettings(meuSlowed, 'rain'));
+    expect('ambienceId' in stripped).toBe(false);
+    expect(stripped.rainLevel).toBeGreaterThan(0);
+  });
+
+  it('so personalizado de Slowed ou Nightcore recebe ambiente', () => {
+    expect(isSpeedCustomPreset({ family: 'slowed', settings: meuSlowed })).toBe(true);
+    expect(isSpeedCustomPreset({ family: 'nightcore', settings: meuSlowed })).toBe(true);
+    expect(isSpeedCustomPreset({ family: 'atmospheric', settings: meuSlowed })).toBe(false);
+    // sem familia salva, decide pela velocidade
+    expect(isSpeedCustomPreset({ settings: { ...meuSlowed, speed: 1 } })).toBe(false);
+    expect(isSpeedCustomPreset({ settings: meuSlowed })).toBe(true);
+  });
+});
+
+describe('chips com personalizado de velocidade ativo (Etapa 7.7)', () => {
+  const base: AudioSettings = {
+    ...getPresetById('nightcore').settings,
+    presetId: 'custom',
+    speed: 1.2,
+    trebleGainDb: 2,
+  };
+
+  it('liga, soma o segundo e Nenhum volta exatamente ao personalizado', () => {
+    const pure = customBaseSettings(base);
+    expect(getCustomSelectedAmbiences(pure, base)).toEqual([]);
+    const withRain = toggleCustomAmbience(pure, base, 'rain')!;
+    expect(getCustomSelectedAmbiences(withRain, base)).toEqual(['rain']);
+    const both = toggleCustomAmbience(withRain, base, 'lofi')!;
+    expect(both.ambienceId).toBe('lofi');
+    expect(both.secondAmbienceId).toBe('rain');
+    expect(both.speed).toBe(1.2);
+    expect(toggleCustomAmbience(both, base, 'cassette')).toBeNull();
+    expect(toggleCustomAmbience(both, base, null)).toEqual(pure);
+    const back = toggleCustomAmbience(toggleCustomAmbience(both, base, 'lofi')!, base, 'rain')!;
+    expect(back).toEqual(pure);
+  });
+
+  it('personalizado mexido a mao nao aceita chips', () => {
+    const tweaked = { ...toggleCustomAmbience(customBaseSettings(base), base, 'rain')!, speed: 1.1 };
+    expect(getCustomSelectedAmbiences(tweaked, base)).toBeNull();
+    expect(toggleCustomAmbience(tweaked, base, 'lofi')).toBeNull();
+    expect(getCustomSelectedAmbiences(getPresetById('nightcore').settings, base)).toBeNull();
   });
 });

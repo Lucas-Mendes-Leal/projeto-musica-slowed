@@ -7,8 +7,10 @@ import {
   type CustomPreset,
   type CustomPresetFamily,
   type OfficialPresetId,
+  stripAmbienceTags,
 } from '@slowcore/audio-presets';
 import {
+  mixBaseForCustom,
   toggleAmbienceForCurrent,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection';
@@ -168,6 +170,9 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     return null;
   })();
 
+  // Etapa 7.7: personalizado salvo de Slowed/Nightcore ativo recebe ambiente
+  const customMixBase = mixBaseForCustom(currentSettings, activeCustomPreset);
+
   function applyOptimisticSettings(
     nextSettings: AudioSettings,
     nextActiveCustomPresetId: string | null = null,
@@ -203,16 +208,18 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
 
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null): void {
     // Fase 7: liga/desliga o ambiente (até 2 juntos); chip bloqueado não muda nada.
-    const nextSettings = toggleAmbienceForCurrent(currentSettings, ambienceId);
+    const nextSettings = toggleAmbienceForCurrent(currentSettings, ambienceId, customMixBase);
     if (nextSettings === null) {
       return;
     }
+    // Etapa 7.7: num personalizado, guarda de qual veio (para Nenhum voltar a ele)
+    const keepCustomId = customMixBase !== null ? activeCustomPreset?.id ?? null : null;
     setEditingPresetId(null);
-    applyOptimisticSettings(nextSettings, null);
+    applyOptimisticSettings(nextSettings, keepCustomId);
     void dispatchAction({
       type: 'SET_GLOBAL_SETTINGS',
       settings: nextSettings,
-      activeCustomPresetId: null,
+      activeCustomPresetId: keepCustomId,
     });
   }
 
@@ -283,11 +290,9 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
     const existing = existingId
       ? storageState?.customPresets.find((p) => p.id === existingId)
       : undefined;
-    const savedSettings = clampAudioSettings({
-      ...currentSettings,
-      presetId: 'custom',
-      enabled: true,
-    });
+    const savedSettings = clampAudioSettings(
+      stripAmbienceTags({ ...currentSettings, presetId: 'custom', enabled: true }),
+    );
     const preset: CustomPreset = {
       id: existing?.id ?? createPresetId(),
       name,
@@ -572,6 +577,7 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           onSelectAmbience={handleSelectAmbience}
           isCustomPresetActive={Boolean(activeCustomPreset)}
           activeCustomPresetName={activeCustomPreset?.name ?? null}
+          customMixBase={customMixBase}
         />
 
         <CustomPresetsSection

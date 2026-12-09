@@ -14,9 +14,11 @@ import {
   type OfficialPresetId,
   type PresetId,
   type SpectralProfile,
+  stripAmbienceTags,
 } from '@slowcore/audio-presets';
 import {
   selectPresetKeepingAmbience,
+  mixBaseForCustom,
   toggleAmbienceForCurrent,
 } from '../shared/presetSelection';
 import {
@@ -325,6 +327,8 @@ export function LocalStudioApp({
     activeCustomPresetId !== null
       ? customPresets.find((p) => p.id === activeCustomPresetId) ?? null
       : null;
+  // Etapa 7.7: personalizado salvo de Slowed/Nightcore recebe ambiente; Nenhum volta a ele
+  const customMixBase = mixBaseForCustom(activeSettings, activeCustomPreset);
 
   function setQueue(next: PlaylistQueueState): void {
     queueRef.current = next;
@@ -541,7 +545,7 @@ export function LocalStudioApp({
 
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
     // Fase 7: liga/desliga o ambiente (até 2); chip bloqueado não muda nada
-    const next = toggleAmbienceForCurrent(activeSettings, ambienceId);
+    const next = toggleAmbienceForCurrent(activeSettings, ambienceId, customMixBase);
     if (next === null) {
       return;
     }
@@ -616,11 +620,9 @@ export function LocalStudioApp({
     const existing = existingId
       ? customPresets.find((p) => p.id === existingId)
       : undefined;
-    const savedSettings = clampAudioSettings({
-      ...activeSettings,
-      presetId: 'custom',
-      enabled: true,
-    });
+    const savedSettings = clampAudioSettings(
+      stripAmbienceTags({ ...activeSettings, presetId: 'custom', enabled: true }),
+    );
     const preset: CustomPreset = {
       id:
         existing?.id ??
@@ -1083,6 +1085,7 @@ export function LocalStudioApp({
                 onSelectAmbience={handleSelectAmbience}
                 isCustomPresetActive={Boolean(activeCustomPreset)}
                 activeCustomPresetName={activeCustomPreset?.name ?? null}
+                customMixBase={customMixBase}
                 columnsClassName="grid-cols-2 sm:grid-cols-3"
               />
 

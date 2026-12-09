@@ -157,7 +157,8 @@ describe('ambienceId na validacao', () => {
   it('fica so junto de um preset de velocidade e com id de ambiente valido', () => {
     const mixed = combinePresets('nightcore', 'lofi');
     expect(clampAudioSettings(mixed).ambienceId).toBe('lofi');
-    expect(clampAudioSettings({ ...mixed, presetId: 'custom' }).ambienceId).toBeUndefined();
+    // Etapa 7.7: personalizado (de Slowed/Nightcore) também guarda a marca da mistura
+    expect(clampAudioSettings({ ...mixed, presetId: 'custom' }).ambienceId).toBe('lofi');
     expect(clampAudioSettings({ ...mixed, presetId: 'underwater' }).ambienceId).toBeUndefined();
     expect(
       clampAudioSettings({ ...mixed, ambienceId: 'nightcore' as never }).ambienceId,
