@@ -6,6 +6,12 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+_Nada ainda._
+
+---
+
+## [v0.7.0-android-studio] — Fase 5C: Modo Estúdio na Bolha (tom, velocidade e Slowed de verdade sobre outros apps, sem root)
+
 ### Adicionado
 - **Bolha → velocidade de verdade (Etapa 5C.1):** chips **Slowed**, **Nightcore** e **Sped Up** na Bolha pausam o app de música e abrem a mesma faixa no player do SlowCore (YouTube ou YouTube Music) já com o preset, tocando o primeiro resultado da busca e continuando do ponto em que estava (depois dos anúncios, quando a duração confere).
 - **Acesso opcional “Permitir ver a música”** nas Opções avançadas da Bolha (`NotificationListenerService` sem leitura de notificações) para saber título, artista e posição. Sem ele, a Bolha abre a página inicial do player com o preset pronto.
@@ -19,6 +25,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ### Alterado
 - O atalho **Abrir SlowCore p/ Slowed real** da Bolha foi trocado pelos três chips acima; dentro do app, o aviso “Sair desta página?” do YouTube é confirmado automaticamente.
+
+### Qualidade e segurança
+- Toda a cadeia do Modo Estúdio passa pelo *limiter* a -1 dBFS; o áudio copiado fica só na memória (fila de até 10 s), nunca em arquivo, e nada é enviado. Spotify e outros apps que bloqueiam a cópia recebem uma mensagem honesta, sem contorno. Decisões em [ADR 006](docs/decisoes/006-android-modo-estudio-captura.md).
+- App Android `versionCode = 4` / `versionName = "0.7.0"`. Testes: 80 JUnit + 8 no aparelho (motor de tom).
 
 ### Corrigido
 - A Bolha não sabia o nome do app tocando no Android 11+ (o sistema esconde os outros apps): agora os players conhecidos estão declarados no manifesto, e o aviso do Spotify e o modo de vídeo funcionam.
