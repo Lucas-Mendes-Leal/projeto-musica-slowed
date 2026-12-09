@@ -1,6 +1,6 @@
 # Pesquisa: velocidade e tom (Slowed / Nightcore) na Bolha Flutuante
 
-> Data: 2026-12-08 · Contexto: Fase 5B (Caminho C, sem root) · Status: **pesquisas 1 e 2 concluídas (com testes no aparelho), protótipo não iniciado**
+> Data: 2026-12-08 · Contexto: Fase 5B/5C (Caminho C, sem root) · Status: **pesquisas 1 a 3 concluídas; 5C.1 entregue; spike 5C.2 concluído (§14)**
 
 ## 1. Por que a Bolha (5B) não faz Slowed / Nightcore hoje
 
@@ -185,3 +185,52 @@ Os experimentos ficam em `apps/android/app/src/androidTest/java/com/slowcore/stu
   1. Atrasar o vídeo da aba Web para casar com o som processado.
   2. Uma alternativa de mute pelo volume de mídia, como plano B se o `DynamicsProcessing` falhar em algum aparelho, mantendo a saída em `USAGE_MEDIA`.
   3. Pausar ao desconectar o Bluetooth e durante ligações.
+
+---
+
+# Spike 5C.2 — cópia, mute e passagem limpa (Camada B)
+
+## 14. O que foi medido (moto g05, Android 15, YouTube Music 9.47)
+
+O laboratório existe **só na versão de teste** (`apps/android/app/src/debug/.../lab/`) e no teste instrumentado `LoopbackPassthroughProbe`. O APK final não tem o código nem a permissão de microfone. O áudio copiado é medido e tocado na hora, nunca gravado em arquivo. Os números saem no logcat (tag `CaptureLab` / `LoopbackLab`) e em `files/capture-lab.txt`, porque o mixer do Android chega a inundar o logcat de 256 KB durante a captura.
+
+| # | Teste | Caminho | Resultado |
+| :--- | :--- | :--- | :--- |
+| S1 | Original ligado → mudo → ligado, sem tocar a cópia | Cópia por `MediaProjection` + `DynamicsProcessing` a -200 dB na sessão do app | **A cópia não muda** (-11,1 → -10,7 → -10,7 dBFS). **O original some**: o microfone do celular caiu de -41 para **-57 dBFS** e voltou a -37. O usuário ouviu "sumiu e voltou". |
+| S2 | Original mudo, cópia tocada de volta sem efeito (20 s) | Mesmo caminho + `AudioTrack` próprio (`ALLOW_CAPTURE_BY_NONE`, sem copiar a si mesmo) | **0 engasgos** com a música tocando, 0,3 % de silêncio (início), atraso **~0,29 s**. O microfone ouviu o mesmo nível do original. O usuário ouviu "normal". |
+| S3 | Passagem limpa pela rota LOOP_BACK (10–15 s) | `AudioPolicy` LOOP_BACK por UID com as permissões do shell (Shizuku/ADB), **sem aviso de captura e sem mute** | **0 engasgos**, 0,4 % de silêncio, atraso **~0,28–0,30 s**. O usuário ouviu um corte de ~0,5 s ao ligar e depois "normal". |
+
+**Observações:**
+
+- **Aviso de captura:** neste aparelho aparece um único botão **Iniciar**, sem a escolha "um app / tela inteira". Na primeira vez o usuário cancelou sem querer, e o app recebeu `resultCode=0`. A versão real precisa explicar antes de pedir e tratar a recusa com calma.
+- **Atraso:** é praticamente o mesmo nos dois caminhos, então vem da **nossa saída** e não da cópia. O `AudioTrack` aceita o modo baixa latência, mas fica com buffer de 170 ms (entrada de 200 ms) e não aceitou encolher para 40 ms. O próximo passo é Oboe/AAudio com buffer pequeno na 5C.3. Para música, 0,3 s não atrapalha; para vídeo, a boca sai levemente fora de sincronia.
+- **Volume:** o usuário notou a cópia **um pouco mais baixa** que o original. A cópia sai do jeito que o app entrega o áudio, antes do ajuste de volume dele. A saída de baixa latência também pode passar por um processamento de alto-falante diferente do caminho normal. A 5C.3 deve igualar o nível (medir pelo microfone, como no S1, e compensar com o limiter garantindo o teto).
+- **Aviso do mixer:** depois de parar a captura, o AudioFlinger seguiu registrando `PatchRecord ... dropping frames` por cerca de 2 min, até o app de música recriar a faixa. Isso não teve efeito audível (é só a cópia que ninguém lê), mas a 5C.3 deve liberar `AudioRecord` → `MediaProjection` nessa ordem e conferir se o aviso some.
+- **Spotify:** não foi retestado. Continua valendo o E2 (§8): ele bloqueia a cópia, e o projeto respeita o bloqueio.
+
+## 15. Conclusão do spike
+
+A Camada B é **viável sem root** no YouTube Music:
+
+- A cópia continua inteira com o original silenciado.
+- O mute por `DynamicsProcessing` tira o original do alto-falante.
+- A passagem limpa roda sem engasgos.
+- A rota LOOP_BACK das Opções avançadas entrega o mesmo resultado sem aviso e sem truque de mute.
+
+Pendências que ficam para a 5C.3, junto com o DSP:
+
+1. Baixar o atraso de ~0,3 s com Oboe/AAudio.
+2. Igualar o volume da cópia ao do original.
+3. Fazer a liberação limpa (ordem `AudioRecord` → `MediaProjection`).
+4. Repetir o S2 no app do YouTube, que será necessário para a 5C.4.
+
+**Como repetir:**
+
+```text
+adb shell pm grant com.slowcore.studio android.permission.RECORD_AUDIO
+adb shell dumpsys audio            # achar u/pid e sessionId do app tocando (state:started)
+adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode check --ei session <id> --ei seconds 15
+adb shell am start -n com.slowcore.studio/.lab.CaptureLabActivity --es mode passthrough --ei session <id> --ei seconds 20
+adb shell run-as com.slowcore.studio cat files/capture-lab.txt
+adb shell am instrument -w --no-hidden-api-checks -e class com.slowcore.studio.experiments.LoopbackPassthroughProbe -e uid <uid> -e seconds 15 com.slowcore.studio.test/androidx.test.runner.AndroidJUnitRunner
+```
