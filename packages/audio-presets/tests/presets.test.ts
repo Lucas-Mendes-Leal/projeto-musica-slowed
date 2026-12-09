@@ -12,17 +12,41 @@ import {
 } from '../src/index.js';
 
 describe('OFFICIAL_PRESETS', () => {
-  it('contem os 13 presets oficiais com IDs unicos e textos preenchidos', () => {
-    expect(OFFICIAL_PRESETS).toHaveLength(13);
+  it('contem os 16 presets oficiais com IDs unicos e textos preenchidos', () => {
+    expect(OFFICIAL_PRESETS).toHaveLength(16);
 
     const ids = OFFICIAL_PRESETS.map((preset) => preset.id);
-    expect(new Set(ids).size).toBe(13);
+    expect(new Set(ids).size).toBe(16);
     expect(ids).toEqual([...OFFICIAL_PRESET_IDS]);
 
     for (const preset of OFFICIAL_PRESETS) {
       expect(preset.label.trim().length).toBeGreaterThan(0);
       expect(preset.shortLabel.trim().length).toBeGreaterThan(0);
       expect(preset.description.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('ambientes novos (Fase 6.0) mantem a velocidade original e ficam dentro dos limites seguros', () => {
+    const mall = getPresetById('empty-mall').settings;
+    expect(mall.speed).toBe(1);
+    expect(mall.reverbRoom).toBe('cathedral');
+    expect(mall.lowPassHz).toBeLessThanOrEqual(8000);
+
+    const hall = getPresetById('concert-hall').settings;
+    expect(hall.speed).toBe(1);
+    expect(hall.reverbRoom).toBe('hall');
+
+    const phonk = getPresetById('phonk-drive').settings;
+    expect(phonk.speed).toBe(1);
+    expect(phonk.bassBoostDb).toBeLessThanOrEqual(7);
+    expect(phonk.saturation).toBeGreaterThan(0.3);
+    expect(phonk.saturation).toBeLessThanOrEqual(0.5);
+
+    for (const id of ['empty-mall', 'concert-hall', 'phonk-drive'] as const) {
+      const preset = getPresetById(id);
+      expect(preset.family).toBe('atmospheric');
+      expect(preset.autoBpm).toBeNull();
+      expect(preset.settings.reverbWet).toBeLessThanOrEqual(0.6);
     }
   });
 

@@ -77,7 +77,7 @@ def test_python_constants_and_limits_match_json_schema() -> None:
     assert props["app"]["const"] == APP_IDENTIFIER
     assert tuple(defs["PresetId"]["enum"]) == PRESET_IDS
     assert tuple(defs["ReverbRoomType"]["enum"]) == REVERB_ROOM_TYPES
-    assert len(OFFICIAL_PRESET_IDS) == 13
+    assert len(OFFICIAL_PRESET_IDS) == 16
 
     for field_name in (
         "speed",

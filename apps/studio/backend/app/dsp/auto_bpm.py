@@ -127,6 +127,17 @@ def _describe_static_preset(preset_id: PresetId) -> str:
             "Bass Boosted mantém a velocidade original e reforça os graves (+7.0 dB) "
             "com limiter anti-estouro."
         ),
+        "empty-mall": (
+            "Shopping Vazio mantém a velocidade original com eco gigante de Catedral "
+            "e agudos suaves (~7 kHz)."
+        ),
+        "concert-hall": (
+            "Show ao Vivo mantém a velocidade original com eco de Salão grande, como numa arena."
+        ),
+        "phonk-drive": (
+            "Phonk mantém a velocidade original com graves fortes (+6.5 dB) e saturação pesada, "
+            "com limiter anti-estouro."
+        ),
     }
     return descriptions.get(
         preset_id,

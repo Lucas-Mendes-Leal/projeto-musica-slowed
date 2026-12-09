@@ -45,7 +45,7 @@ def _record_to_schema(record: CustomPresetRecord) -> CustomPresetSchema:
 
 @router.get("/official", response_model=list[OfficialPresetDefinition])
 def list_official_presets(request: Request) -> list[OfficialPresetDefinition]:
-    """Lista os 13 presets oficiais lidos da fonte única packages/audio-presets."""
+    """Lista os presets oficiais lidos da fonte única packages/audio-presets."""
     schema_dir: Path = request.app.state.presets_schema_dir
     return load_official_presets(schema_dir)
 

@@ -34,6 +34,9 @@ OFFICIAL_PRESET_IDS = (
     "vintage-radio",
     "bass-boost",
     "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
 )
 
 PRESET_IDS = (*OFFICIAL_PRESET_IDS, "custom")
@@ -55,6 +58,9 @@ OfficialPresetId = Literal[
     "vintage-radio",
     "bass-boost",
     "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
 ]
 
 PresetId = Literal[
@@ -71,6 +77,9 @@ PresetId = Literal[
     "vintage-radio",
     "bass-boost",
     "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
     "custom",
 ]
 
@@ -254,7 +263,7 @@ _OFFICIAL_PRESETS_ADAPTER = TypeAdapter(list[OfficialPresetDefinition])
 
 
 def load_official_presets(schema_dir: Path | None = None) -> list[OfficialPresetDefinition]:
-    """Carrega os 13 presets oficiais diretamente da fonte única em packages/audio-presets."""
+    """Carrega os presets oficiais diretamente da fonte única em packages/audio-presets."""
     target_dir = schema_dir or DEFAULT_PRESETS_SCHEMA_DIR
     presets_file = target_dir / "official-presets.json"
     raw_data = json.loads(presets_file.read_text(encoding="utf-8"))

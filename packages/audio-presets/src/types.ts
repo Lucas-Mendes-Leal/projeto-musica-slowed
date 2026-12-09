@@ -15,6 +15,9 @@ export const OFFICIAL_PRESET_IDS = [
   'vintage-radio',
   'bass-boost',
   '8d-audio',
+  'empty-mall',
+  'concert-hall',
+  'phonk-drive',
 ] as const;
 
 export const PRESET_IDS = [...OFFICIAL_PRESET_IDS, 'custom'] as const;

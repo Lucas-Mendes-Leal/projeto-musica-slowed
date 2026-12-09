@@ -13,13 +13,13 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 ### O que o projeto entrega por fase
 
 - **V1 — Extensão Chrome / Edge (Manifest V3) + Aba Arquivo Local**
-  - Transforma áudio ao vivo no **YouTube**, **YouTube Music** e — mediante permissão opcional por site — **SoundCloud**, **Bandcamp** e players HTML5 com **13 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio` e `Normal`), incluindo reverb limpo sem embolar graves (`190 Hz` na cauda) e calibração espectral automática na aba **Arquivo Local**.
+  - Transforma áudio ao vivo no **YouTube**, **YouTube Music** e — mediante permissão opcional por site — **SoundCloud**, **Bandcamp** e players HTML5 com **16 presets calibrados** (`Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`, `Lo-Fi Vinil`, `Quarto ao Lado`, `Debaixo d'Água`, `Rádio Antigo`, `Bass Boosted`, `8D Audio`, `Shopping Vazio`, `Show ao Vivo`, `Phonk` e `Normal`), incluindo reverb limpo sem embolar graves (`190 Hz` na cauda) e calibração espectral automática na aba **Arquivo Local**.
   - Modo manual com controle de velocidade, acoplamento de tom (*efeito fita* vs. tom independente), ambiente de reverb, reforço de graves, corte de graves, abafamento/anti-chiado e calor analógico de vinil.
   - Aba interna **Arquivo Local** para abrir `.mp3`, `.wav` ou `.flac` do PC, estimar o BPM automaticamente, comparar original vs. efeito e exportar em `.wav`.
   - Memória de preset por música e atalhos de teclado.
 
 - **V2 — SlowCore Studio Mobile (Android)**
-  - Suporte ao YouTube Mobile (`m.youtube.com`) com **botão flutuante e gaveta lateral** (*Shadow DOM*) sensível ao toque para trocar entre os **13 presets** e ajuste fino sem abrir menus escondidos.
+  - Suporte ao YouTube Mobile (`m.youtube.com`) com **botão flutuante e gaveta lateral** (*Shadow DOM*) sensível ao toque para trocar entre os **16 presets** e ajuste fino sem abrir menus escondidos.
   - Empacotamento mobile para navegadores Android com extensões (**Edge Canary / Quetta** `.crx` e **Firefox Android / Nightly** `.xpi`) + guia passo a passo de instalação.
   - **App Android próprio (APK em Kotlin, Etapa 2.4):** abas **Arquivo Local** (100% offline com serviço em segundo plano e salvamento na pasta `Downloads/`), **YouTube** (`m.youtube.com`) e **YT Music** (`music.youtube.com`).
   - **Fase 5 — Caminho C (sem root):** atalho **Compartilhar → SlowCore Studio**, aba **Web / Links** (SoundCloud, Bandcamp, HTML5), Play/Pause na tela bloqueada, **fila offline** de várias músicas, **Seus salvos** na gaveta e a **Bolha Flutuante** que aplica Reverb, Graves e EQ (com *limiter*) por cima de outros apps de música que anunciam sua sessão de áudio (verificado no YouTube Music) usando só `AudioEffect` oficial do Android — sem quebrar DRM.
@@ -50,7 +50,7 @@ Em vez de aplicar apenas uma velocidade fixa igual para toda música, o **SlowCo
 
 ### Capturas por módulo
 
-#### 1. Estúdio Web Local — Calibração Auto-BPM, Waveform e 13 Presets
+#### 1. Estúdio Web Local — Calibração Auto-BPM, Waveform e 16 Presets
 ![Estúdio Web Local com calibração automática e waveform](docs/assets/studio-workspace.png)
 
 #### 2. Modo Produtor (GPU RTX 3060) — Separação `Demucs` & Troca de Estilo `ACE-Step 1.5`
@@ -88,7 +88,7 @@ npm run build
 4. Selecione a pasta **`apps/extension/dist`** dentro do repositório.
 
 ### 3. Como usar no dia a dia
-- **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **13 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**). Em sites com Widevine por software no Chrome/Edge para PC (ou sites com bloqueio CORS), há ainda o botão opcional **Ativar Modo Compatibilidade (Beta)** sob demanda — veja detalhes e limitações em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
+- **Ao vivo no navegador:** abra uma música no **YouTube** ou **YouTube Music**, clique no ícone do **SlowCore Studio** e escolha um dos **16 presets**. Para usar também no **SoundCloud**, **Bandcamp** ou em outros players HTML5, abra a aba desejada e clique em **Ativar SlowCore neste site** no popup (ou gerencie em **Sites extras**). Em sites com Widevine por software no Chrome/Edge para PC (ou sites com bloqueio CORS), há ainda o botão opcional **Ativar Modo Compatibilidade (Beta)** sob demanda — veja detalhes e limitações em [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md).
   - **Atalhos padrão:** `Alt+Shift+S` liga/desliga o efeito; `Alt+Shift+N` alterna rápido entre *Slowed + Reverb* e *Nightcore* (você pode personalizar em `chrome://extensions/shortcuts`).
 - **Aba Arquivo Local (offline):** clique em **Arquivo local** no popup, arraste um áudio `.mp3`, `.wav` ou `.flac` do seu computador, ajuste o BPM (ou use `÷2`/`×2`), compare **A/B (Original vs. Com efeito)** e clique em **Baixar versão pronta (.WAV)**.
 - **Atualizar após editar o código:** execute `npm run build` novamente e clique no ícone **Recarregar (`↻`)** no card da extensão em `chrome://extensions`.
@@ -121,7 +121,7 @@ Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download
   - **Edge Canary:** vá em **Configurações → Sobre o Microsoft Edge**, toque **5 vezes no ícone/versão** para ativar **Opções de desenvolvedor**, depois abra **Opções de desenvolvedor → Extension install by crx** e escolha `slowcore-studio-chromium.crx`.
 
 - **Opção C — App Android próprio (APK · Etapas 2.4 e Fase 5):**
-  - Código nativo Kotlin em **`apps/android/`** com **4 abas**: **Arquivo Local** (100% offline, fila de várias músicas, serviço em segundo plano e salvamento direto na pasta `Downloads/`), **YouTube** (`m.youtube.com`), **YT Music** (`music.youtube.com`) e **Web / Links** (SoundCloud, Bandcamp e players HTML5), todas com o botão flutuante lateral dos 13 presets e o bloco **Seus salvos**.
+  - Código nativo Kotlin em **`apps/android/`** com **4 abas**: **Arquivo Local** (100% offline, fila de várias músicas, serviço em segundo plano e salvamento direto na pasta `Downloads/`), **YouTube** (`m.youtube.com`), **YT Music** (`music.youtube.com`) e **Web / Links** (SoundCloud, Bandcamp e players HTML5), todas com o botão flutuante lateral dos 16 presets e o bloco **Seus salvos**.
   - **Compartilhar → SlowCore Studio:** no app oficial do YouTube, YouTube Music, SoundCloud ou Bandcamp, toque em **Compartilhar** e escolha o SlowCore para abrir o link já com os efeitos (*Slowed + Reverb* e *Nightcore* reais). Links de serviços com DRM (Spotify, Deezer, etc.) mostram um aviso honesto.
   - **Bolha Flutuante (sobre outros apps):** no fim da aba **Arquivo Local**, toque em **Mostrar Bolha Flutuante** e permita **"Sobrepor a outros apps"** (só pedido nessa hora). Dê play no app de música (ou troque de faixa) e toque na bolinha **SC** para escolher **Reverb Sala**, **Bass Boost**, **Lo-Fi Vinil**, **Debaixo d'Água**, **Rádio Antigo** ou **Normal** e ajustar **Eco** e **Graves**. Para mudar a velocidade de verdade, toque em **Slowed**, **Nightcore** ou **Sped Up** no card: o app de música pausa e a mesma faixa abre no player do SlowCore já com o efeito (com **Permitir ver a música** liberado nas Opções avançadas, ela toca sozinha e continua do ponto).
     - **Modo Estúdio · tom ao vivo (beta, Android 10+):** no mesmo card, toque em **Slowed −2,8**, **Normal** ou **Nightcore +4,3** para mudar o tom do app de música por cima dele. Na 1ª vez o Android pede a permissão de áudio (o microfone não é usado) e, a cada vez que liga, o aviso **Iniciar** da captura; o original fica mudo e o SlowCore toca a cópia com o tom mudado. Com o modo ligado, trocar de chip não pede nada de novo; para desligar, use **Desligar** no card ou na notificação.
@@ -139,7 +139,7 @@ Copie o arquivo correspondente (`.xpi`, `.crx` ou `.zip`) para a pasta `Download
 
 ### 3. Usar no YouTube Mobile (`m.youtube.com`)
 1. Abra **`https://m.youtube.com`** ou **`https://music.youtube.com`** dentro do navegador onde você instalou a extensão.
-2. Um **botão flutuante discreto** (`OFF` / `0.85x`) aparece na borda direita da tela — você pode arrastá-lo para cima ou para baixo e tocar para deslizar a **gaveta lateral** com os **13 presets**, filtros por estilo e sliders de ajuste fino.
+2. Um **botão flutuante discreto** (`OFF` / `0.85x`) aparece na borda direita da tela — você pode arrastá-lo para cima ou para baixo e tocar para deslizar a **gaveta lateral** com os **16 presets**, filtros por estilo e sliders de ajuste fino.
 
 ---
 

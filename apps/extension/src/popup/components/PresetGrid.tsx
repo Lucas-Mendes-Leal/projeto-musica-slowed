@@ -70,6 +70,12 @@ function formatPresetSummary(preset: AudioPresetDefinition): string {
       return 'AM 380–3k Hz';
     case 'bass-boost':
       return '1.00x · +7 dB';
+    case 'empty-mall':
+      return 'Catedral · Vaporwave';
+    case 'concert-hall':
+      return 'Salão · Arena';
+    case 'phonk-drive':
+      return '+6.5 dB · Saturado';
     default:
       return `${preset.settings.speed.toFixed(2)}x · ${ROOM_SHORT_LABELS[preset.settings.reverbRoom]}`;
   }

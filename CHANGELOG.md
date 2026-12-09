@@ -7,6 +7,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Adicionado
+- **3 ambientes novos (Etapa 6.0):** **Shopping Vazio** (eco gigante de catedral e agudos suaves, estética vaporwave), **Show ao Vivo** (eco de salão grande) e **Phonk** (grave pesado e saturado no estilo drift phonk, com *limiter*). O catálogo passa de 13 para 16 presets na extensão, no Arquivo Local, no Estúdio V3 e no APK; teste novo garante pico abaixo de -1 dBFS.
 - **Minha Playlist · YouTube Offline no APK Android (`v0.8.1`):**
   - Download de áudio (`.m4a`) de links do YouTube, YouTube Music e Shorts direto para o armazenamento privado do app (`youtubedl-android` `0.18.1` + `ffmpeg` + QuickJS integrado), para uso pessoal e acadêmico offline, salvando também a **capa do vídeo offline** e o **nome do canal/autor** para créditos.
   - Card **Minha Playlist · YouTube Offline** na aba **Arquivo Local** para colar links, acompanhar progresso, cancelar, atualizar o extrator (`yt-dlp`), reordenar, remover, salvar cópia em `Downloads` e tocar toda a playlist em fila com qualquer preset (*Slowed + Reverb*, *Nightcore*, etc.) sem conversão Base64 (`WebViewAssetLoader`).

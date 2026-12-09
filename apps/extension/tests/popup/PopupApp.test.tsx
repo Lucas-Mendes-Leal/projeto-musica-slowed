@@ -287,7 +287,7 @@ function escapeRegExp(value: string): string {
 }
 
 describe('Popup App', () => {
-  it('renderiza todos os 13 presets oficiais, filtra categorias e aplica Sped Up, Ultra Slowed e Debaixo dAgua', async () => {
+  it('renderiza todos os 16 presets oficiais, filtra categorias e aplica Sped Up, Ultra Slowed e Debaixo dAgua', async () => {
     const user = userEvent.setup();
     const { bridge, sentMessages } = createMockBridge();
     render(<App bridge={bridge} />);

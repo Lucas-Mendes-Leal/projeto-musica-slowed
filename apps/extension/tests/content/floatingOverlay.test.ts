@@ -151,7 +151,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     expect(document.getElementById(FLOATING_OVERLAY_HOST_ID)).toBeNull();
   });
 
-  it('renderiza os 13 presets, filtra categorias e dispara acoes rapidas e manuais', () => {
+  it('renderiza os 16 presets, filtra categorias e dispara acoes rapidas e manuais', () => {
     const callbacks = createCallbacks();
     controller = new FloatingOverlayController({ callbacks });
     controller.mount();
@@ -176,7 +176,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
       'YouTube Mobile · Faixa Teste Mobile',
     );
 
-    // Todos os 13 presets presentes e Slowed + Reverb marcado como Ativo
+    // Todos os 16 presets presentes e Slowed + Reverb marcado como Ativo
     const presetButtons = shadow.querySelectorAll('[data-preset-id]');
     expect(presetButtons).toHaveLength(OFFICIAL_PRESETS.length);
     const slowedBtn = shadow.querySelector(

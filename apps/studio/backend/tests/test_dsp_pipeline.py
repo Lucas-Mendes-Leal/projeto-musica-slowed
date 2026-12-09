@@ -5,6 +5,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
+import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
 
@@ -119,6 +120,9 @@ def test_auto_bpm_parity_cross_runtime_typescript_and_python() -> None:
         "sped-up",
         "lofi",
         "8d-audio",
+        "empty-mall",
+        "concert-hall",
+        "phonk-drive",
     ]
     test_bpms: list[float | None] = [None, 72, 105, 130, 160]
 
@@ -483,3 +487,23 @@ def test_mp3_export_respects_safe_ceiling_on_hot_master(tmp_path: Path) -> None:
     assert result.clipped is False
     decoded, _ = decode_audio_stereo(mp3_out)
     assert float(np.max(np.abs(decoded))) <= 1.0
+
+
+@pytest.mark.parametrize("preset_id", ["empty-mall", "concert-hall", "phonk-drive"])
+def test_new_ambience_presets_stay_below_limiter_ceiling(preset_id: PresetId) -> None:
+    """Fase 6.0: grave forte + saturação + eco longo nunca passam do teto de -1 dBFS."""
+    sample_rate = 44_100
+    t = np.arange(int(sample_rate * 3.0), dtype=np.float32) / sample_rate
+    rng = np.random.default_rng(6)
+    mono = (
+        0.55 * np.sin(2 * np.pi * 55.0 * t)
+        + 0.3 * np.sin(2 * np.pi * 440.0 * t)
+        + 0.1 * rng.standard_normal(t.size).astype(np.float32)
+    )
+    loud = np.clip(np.stack([mono, mono]), -0.99, 0.99).astype(np.float32)
+
+    result = process_audio_array(loud, sample_rate, _preset_settings(preset_id))
+
+    peak_db = 20 * math.log10(float(np.max(np.abs(result.audio))) + 1e-12)
+    assert peak_db <= -0.9
+    assert float(np.sqrt(np.mean(result.audio**2))) > 0.01

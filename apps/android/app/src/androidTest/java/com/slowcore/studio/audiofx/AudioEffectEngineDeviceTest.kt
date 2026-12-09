@@ -71,7 +71,7 @@ class AudioEffectEngineDeviceTest {
 
     @Test
     fun catalogAssetShipsInsideApk() {
-        assertEquals(13, catalog.size)
+        assertEquals(16, catalog.size)
     }
 
     @Test

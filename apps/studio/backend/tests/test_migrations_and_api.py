@@ -54,13 +54,13 @@ def test_health_and_official_presets_endpoints(client: TestClient) -> None:
         "status": "ok",
         "version": "0.4.0",
         "databaseReady": True,
-        "officialPresetsCount": 13,
+        "officialPresetsCount": 16,
     }
 
     official_resp = client.get("/api/presets/official")
     assert official_resp.status_code == 200
     official = official_resp.json()
-    assert len(official) == 13
+    assert len(official) == 16
     assert [item["id"] for item in official] == list(OFFICIAL_PRESET_IDS)
 
 

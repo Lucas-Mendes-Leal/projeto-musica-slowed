@@ -100,6 +100,12 @@ function describeStaticPreset(presetId: PresetId): string {
       return 'Rádio Antigo filtra graves e agudos (380 Hz–3 kHz) com textura quente de rádio AM.';
     case 'bass-boost':
       return 'Bass Boosted mantém a velocidade original e reforça os graves (+7.0 dB) com limiter anti-estouro.';
+    case 'empty-mall':
+      return 'Shopping Vazio mantém a velocidade original com eco gigante de Catedral e agudos suaves (~7 kHz).';
+    case 'concert-hall':
+      return 'Show ao Vivo mantém a velocidade original com eco de Salão grande, como numa arena.';
+    case 'phonk-drive':
+      return 'Phonk mantém a velocidade original com graves fortes (+6.5 dB) e saturação pesada, com limiter anti-estouro.';
     default:
       return 'Modo personalizado usa os ajustes manuais escolhidos por você.';
   }
