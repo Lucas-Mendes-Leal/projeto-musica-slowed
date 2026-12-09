@@ -15,11 +15,14 @@ import {
   clampAudioSettings,
   combinePresets,
   combinedPresetLabel,
+  getAmbienceChipStatus,
   getAmbienceGroup,
   getPresetById,
+  getSelectedAmbiences,
   listAllowedAmbiencePairs,
   mixAmbienceIntoSettings,
   orderAmbiences,
+  toggleAmbienceSelection,
 } from '../src/index.js';
 
 const PAIRS = listAllowedAmbiencePairs();
@@ -194,5 +197,37 @@ describe('secondAmbienceId na validação', () => {
     expect('secondAmbienceId' in clampAudioSettings(single)).toBe(false);
     expect(areAudioSettingsEqual(single, { ...single, secondAmbienceId: null })).toBe(true);
     expect(areAudioSettingsEqual(base, { ...base, secondAmbienceId: 'storm' })).toBe(false);
+  });
+});
+
+describe('regra unica de toque nos chips (Etapa 7.6)', () => {
+  it('liga, troca no mesmo grupo, desliga e recusa com motivo', () => {
+    expect(toggleAmbienceSelection([], 'rain')).toEqual({ ok: true, ids: ['rain'] });
+    expect(toggleAmbienceSelection(['rain'], 'bass-boost')).toEqual({
+      ok: true,
+      ids: ['bass-boost', 'rain'],
+    });
+    expect(toggleAmbienceSelection(['bass-boost', 'rain'], 'storm')).toEqual({
+      ok: true,
+      ids: ['bass-boost', 'storm'],
+    });
+    expect(toggleAmbienceSelection(['bass-boost', 'rain'], 'rain')).toEqual({
+      ok: true,
+      ids: ['bass-boost'],
+    });
+    const blocked = toggleAmbienceSelection(['vintage-radio'], 'phonk-drive');
+    expect(blocked.ok).toBe(false);
+    const full = toggleAmbienceSelection(['bass-boost', 'rain'], 'lofi');
+    expect(!full.ok && full.reason).toContain('Máximo de 2');
+    expect(getAmbienceChipStatus(['bass-boost', 'rain'], 'lofi').disabled).toBe(true);
+    expect(getAmbienceChipStatus(['bass-boost', 'rain'], 'rain').active).toBe(true);
+  });
+
+  it('getSelectedAmbiences le os ambientes das configuracoes', () => {
+    expect(getSelectedAmbiences(combinePresets('slowed-reverb', 'rain', 'bass-boost'))).toEqual([
+      'bass-boost',
+      'rain',
+    ]);
+    expect(getSelectedAmbiences(getPresetById('lofi').settings)).toEqual([]);
   });
 });

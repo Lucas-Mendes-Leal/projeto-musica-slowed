@@ -706,6 +706,72 @@ export function orderAmbiences(
   return rank(a) <= rank(b) ? [a, b] : [b, a];
 }
 
+export type AmbienceSelectionResult =
+  | { readonly ok: true; readonly ids: AmbiencePresetId[] }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * Fase 7: o que acontece ao tocar num chip de ambiente, com até 2 escolhidos.
+ * - ativo: desmarca;
+ * - mesmo grupo de um escolhido: troca por ele (ex.: Chuva → Tempestade);
+ * - outro grupo: soma, se ainda cabe (máximo 2) e o par combina.
+ * Devolve a lista nova (na ordem fixa) ou o motivo de não poder. Usado pela extensão, pelo
+ * APK e pelo Estúdio, para a regra ser a mesma em todo lugar.
+ */
+export function toggleAmbienceSelection(
+  selected: readonly AmbiencePresetId[],
+  ambienceId: AmbiencePresetId,
+): AmbienceSelectionResult {
+  if (selected.includes(ambienceId)) {
+    return { ok: true, ids: selected.filter((id) => id !== ambienceId) };
+  }
+  const group = getAmbienceGroup(ambienceId);
+  const sameGroup = selected.find((id) => getAmbienceGroup(id) === group);
+  const others = selected.filter((id) => id !== sameGroup);
+  if (sameGroup === undefined && others.length >= 2) {
+    return { ok: false, reason: 'Máximo de 2 ambientes: desmarque um para trocar.' };
+  }
+  for (const other of others) {
+    const check = canCombineAmbiences(other, ambienceId);
+    if (!check.ok) {
+      return { ok: false, reason: check.reason };
+    }
+  }
+  const ids = [...others, ambienceId];
+  return { ok: true, ids: ids.length === 2 ? orderAmbiences(ids[0]!, ids[1]!) : ids };
+}
+
+export interface AmbienceChipState {
+  readonly active: boolean;
+  readonly disabled: boolean;
+  /** Por que o chip está apagado (para o título/toque), ou `null`. */
+  readonly reason: string | null;
+}
+
+/** Estado de um chip da fileira "Misturar com ambiente" para os ambientes já escolhidos. */
+export function getAmbienceChipStatus(
+  selected: readonly AmbiencePresetId[],
+  ambienceId: AmbiencePresetId,
+): AmbienceChipState {
+  if (selected.includes(ambienceId)) {
+    return { active: true, disabled: false, reason: null };
+  }
+  const next = toggleAmbienceSelection(selected, ambienceId);
+  return next.ok
+    ? { active: false, disabled: false, reason: null }
+    : { active: false, disabled: true, reason: next.reason };
+}
+
+/** Ambientes misturados nestas configurações (0, 1 ou 2), na ordem fixa dos grupos. */
+export function getSelectedAmbiences(settings: AudioSettings): AmbiencePresetId[] {
+  if (!isSpeedPresetId(settings.presetId) || !settings.ambienceId) {
+    return [];
+  }
+  return settings.secondAmbienceId
+    ? [settings.ambienceId, settings.secondAmbienceId]
+    : [settings.ambienceId];
+}
+
 /** Todos os pares liberados, já na ordem fixa (51 hoje). */
 export function listAllowedAmbiencePairs(): [AmbiencePresetId, AmbiencePresetId][] {
   const pairs: [AmbiencePresetId, AmbiencePresetId][] = [];

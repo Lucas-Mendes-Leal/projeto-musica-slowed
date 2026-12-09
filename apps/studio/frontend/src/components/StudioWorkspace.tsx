@@ -5,7 +5,9 @@ import {
   OFFICIAL_PRESETS,
   REVERB_ROOM_TYPES,
   combinedPresetLabel,
+  getAmbienceChipStatus,
   getPresetById,
+  getSelectedAmbiences,
   inferCustomPresetFamily,
   isSpeedPresetId,
   resolveCustomPresetFamily,
@@ -286,7 +288,8 @@ export function StudioWorkspace({
     settings.enabled && settings.presetId === 'custom' && !activeSavedPreset;
   const speedPresetId = isSpeedPresetId(settings.presetId) ? settings.presetId : null;
   const showMixRow = Boolean(onSelectAmbience) && settings.enabled && speedPresetId !== null;
-  const activeAmbienceId = showMixRow ? (settings.ambienceId ?? null) : null;
+  // Fase 7: até 2 ambientes, na ordem fixa dos grupos
+  const selectedAmbiences = showMixRow ? getSelectedAmbiences(settings) : [];
 
   async function handleSaveOrUpdateInlinePreset(e: React.FormEvent) {
     e.preventDefault();
@@ -627,32 +630,50 @@ export function StudioWorkspace({
             >
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Misturar com ambiente
+                  Misturar com ambiente{' '}
+                  <span className="font-normal normal-case tracking-normal text-slate-500">
+                    (até 2)
+                  </span>
                 </h4>
-                {activeAmbienceId !== null && (
+                {selectedAmbiences.length > 0 && (
                   <span
                     data-testid="mix-label"
                     className="rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-100"
                   >
-                    {combinedPresetLabel(speedPresetId, activeAmbienceId)}
+                    {combinedPresetLabel(
+                      speedPresetId,
+                      selectedAmbiences[0] ?? null,
+                      selectedAmbiences[1] ?? null,
+                    )}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {([null, ...AMBIENCE_PRESET_IDS] as const).map((ambienceId) => {
-                  const active = ambienceId === activeAmbienceId;
+                  const chip =
+                    ambienceId === null
+                      ? { active: selectedAmbiences.length === 0, disabled: false, reason: null }
+                      : getAmbienceChipStatus(selectedAmbiences, ambienceId);
                   const preset = ambienceId === null ? null : getPresetById(ambienceId);
                   return (
                     <button
                       key={ambienceId ?? 'none'}
                       type="button"
-                      aria-pressed={active}
-                      title={preset ? preset.description : 'Sem ambiente: só a velocidade do preset'}
-                      onClick={() => onSelectAmbience(ambienceId)}
+                      aria-pressed={chip.active}
+                      aria-disabled={chip.disabled || undefined}
+                      title={
+                        chip.reason ??
+                        (preset ? preset.description : 'Sem ambiente: só a velocidade do preset')
+                      }
+                      onClick={() => {
+                        if (!chip.disabled) onSelectAmbience(ambienceId);
+                      }}
                       className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
-                        active
+                        chip.active
                           ? 'border-violet-400 bg-violet-500/20 text-violet-50'
-                          : 'border-studio-border bg-studio-bg text-slate-300 hover:text-white'
+                          : chip.disabled
+                            ? 'cursor-not-allowed border-studio-border bg-studio-bg text-slate-500 opacity-40'
+                            : 'border-studio-border bg-studio-bg text-slate-300 hover:text-white'
                       }`}
                     >
                       {preset ? preset.shortLabel : 'Nenhum'}

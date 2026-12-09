@@ -575,6 +575,59 @@ describe('SlowCore Studio Frontend (V3)', () => {
     expect(ambienceSelect.disabled).toBe(true);
   });
 
+  it('mistura ate 2 ambientes, apaga o que nao combina e manda os dois (Etapa 7.6)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(/API conectada/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Midnight Drive').length).toBeGreaterThan(0);
+    });
+
+    const row = await screen.findByRole('group', { name: /Misturar com ambiente/i });
+    const chip = (name: string) =>
+      Array.from(row.querySelectorAll('button')).find((b) => b.textContent === name)!;
+    await user.click(chip('Bass Boosted'));
+    await waitFor(() => {
+      expect(chip('Rádio Antigo').getAttribute('aria-disabled')).toBe('true');
+    });
+    expect(chip('Rádio Antigo').title).toContain('Rádio Antigo');
+    await user.click(chip('Chuva'));
+    await waitFor(() => {
+      expect(screen.getByTestId('mix-label').textContent).toContain('Bass Boosted + Chuva');
+    });
+    expect(chip('Fita Cassete').getAttribute('aria-disabled')).toBe('true');
+    expect(chip('Fita Cassete').title).toContain('Máximo de 2');
+
+    await user.click(screen.getByRole('button', { name: /Processar e salvar faixa/i }));
+    await waitFor(() => {
+      const jobCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === '/api/jobs' && (init as RequestInit | undefined)?.method === 'POST',
+      );
+      expect(jobCall).toBeDefined();
+      const body = JSON.parse(String((jobCall![1] as RequestInit).body)) as {
+        settings: { ambienceId?: string; secondAmbienceId?: string; bassBoostDb: number };
+      };
+      expect(body.settings.ambienceId).toBe('bass-boost');
+      expect(body.settings.secondAmbienceId).toBe('rain');
+      expect(body.settings.bassBoostDb).toBe(7);
+    });
+
+    // lote: segundo seletor com os que nao combinam desativados
+    await user.click(screen.getByRole('tab', { name: /Fila em Lote/i }));
+    const first = screen.getByLabelText(/Misturar com ambiente/i) as HTMLSelectElement;
+    const second = screen.getByLabelText(/Segundo ambiente/i) as HTMLSelectElement;
+    expect(first.value).toBe('bass-boost');
+    expect(second.value).toBe('rain');
+    const radioOption = Array.from(second.options).find((o) => o.value === 'vintage-radio')!;
+    expect(radioOption.disabled).toBe(true);
+    await user.selectOptions(first, 'vintage-radio');
+    expect(second.value).toBe('rain');
+    await user.selectOptions(first, 'underwater');
+    expect(second.value).toBe('none');
+    await user.selectOptions(first, 'none');
+    expect(second.disabled).toBe(true);
+  });
+
   it('permite escanear pasta, iniciar lote e cancelar na aba Fila em Lote', async () => {
     const user = userEvent.setup();
     render(<App />);

@@ -1,6 +1,7 @@
 import {
   AMBIENCE_PRESET_IDS,
   OFFICIAL_PRESETS,
+  canCombineAmbiences,
   combinePresets,
   getPresetById,
   isAmbiencePresetId,
@@ -77,6 +78,9 @@ export function BatchQueuePanel({
   const [selectedAmbienceId, setSelectedAmbienceId] = useState<AmbiencePresetId | null>(
     currentSettings.ambienceId ?? null,
   );
+  // Fase 7: segundo ambiente opcional (outro grupo e par que combine)
+  const [selectedSecondAmbienceId, setSelectedSecondAmbienceId] =
+    useState<AmbiencePresetId | null>(currentSettings.secondAmbienceId ?? null);
   // Fase 6: ambiente só combina com preset de velocidade (Slowed, Nightcore...)
   const canMix = isSpeedPresetId(selectedPresetId);
   const baseSettings =
@@ -85,7 +89,7 @@ export function BatchQueuePanel({
       : OFFICIAL_PRESETS.find((p) => p.id === selectedPresetId)?.settings ?? currentSettings;
   const chosenSettings =
     canMix && selectedAmbienceId !== null
-      ? combinePresets(selectedPresetId, selectedAmbienceId)
+      ? combinePresets(selectedPresetId, selectedAmbienceId, selectedSecondAmbienceId)
       : canMix && selectedPresetId === currentSettings.presetId && currentSettings.ambienceId
         ? getPresetById(selectedPresetId).settings
         : baseSettings;
@@ -181,9 +185,18 @@ export function BatchQueuePanel({
                 value={canMix ? (selectedAmbienceId ?? 'none') : 'none'}
                 disabled={!canMix}
                 title={canMix ? undefined : 'Escolha um preset de velocidade (Slowed, Nightcore...) para misturar'}
-                onChange={(e) =>
-                  setSelectedAmbienceId(isAmbiencePresetId(e.target.value) ? e.target.value : null)
-                }
+                onChange={(e) => {
+                  const next = isAmbiencePresetId(e.target.value) ? e.target.value : null;
+                  setSelectedAmbienceId(next);
+                  // o segundo só continua se ainda combinar com o primeiro novo
+                  if (
+                    next === null ||
+                    (selectedSecondAmbienceId !== null &&
+                      !canCombineAmbiences(next, selectedSecondAmbienceId).ok)
+                  ) {
+                    setSelectedSecondAmbienceId(null);
+                  }
+                }}
                 className="w-full rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-sm text-white disabled:opacity-50"
               >
                 <option value="none">Nenhum</option>
@@ -192,6 +205,52 @@ export function BatchQueuePanel({
                     {getPresetById(id).label}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="batch-second-ambience"
+                className="mb-1 block text-xs font-medium text-slate-200"
+              >
+                Segundo ambiente (opcional)
+              </label>
+              <select
+                id="batch-second-ambience"
+                value={
+                  canMix && selectedAmbienceId !== null ? (selectedSecondAmbienceId ?? 'none') : 'none'
+                }
+                disabled={!canMix || selectedAmbienceId === null}
+                title={
+                  canMix && selectedAmbienceId !== null
+                    ? 'Até 2 ambientes, de grupos diferentes e que combinem'
+                    : 'Escolha primeiro um preset de velocidade e um ambiente'
+                }
+                onChange={(e) =>
+                  setSelectedSecondAmbienceId(
+                    isAmbiencePresetId(e.target.value) ? e.target.value : null,
+                  )
+                }
+                className="w-full rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-sm text-white disabled:opacity-50"
+              >
+                <option value="none">Nenhum</option>
+                {AMBIENCE_PRESET_IDS.filter((id) => id !== selectedAmbienceId).map((id) => {
+                  const check =
+                    selectedAmbienceId === null
+                      ? { ok: true as const }
+                      : canCombineAmbiences(selectedAmbienceId, id);
+                  return (
+                    <option
+                      key={id}
+                      value={id}
+                      disabled={!check.ok}
+                      title={check.ok ? undefined : check.reason}
+                    >
+                      {getPresetById(id).label}
+                      {check.ok ? '' : ' (não combina)'}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

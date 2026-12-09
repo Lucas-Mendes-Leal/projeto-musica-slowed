@@ -3,8 +3,10 @@ import {
   combinePresets,
   computeAutoSettings,
   getPresetById,
+  getSelectedAmbiences,
   isSpeedPresetId,
   mixAmbienceIntoSettings,
+  toggleAmbienceSelection,
   type AmbiencePresetId,
   type AudioSettings,
   type AutoBpmRecommendation,
@@ -170,16 +172,20 @@ export function App() {
   }, [selectedTrackId]);
 
   const recalcAutoPreset = useCallback(
-    async (presetId: PresetId, bpm: number | null, ambienceId: AmbiencePresetId | null = null) => {
+    async (presetId: PresetId, bpm: number | null, ambiences: readonly AmbiencePresetId[] = []) => {
       let rec: AutoBpmRecommendation;
       try {
         rec = await studioClient.previewAutoSettings(presetId, bpm);
       } catch {
         rec = computeAutoSettings(presetId, bpm);
       }
-      // Fase 6: a velocidade vem do BPM e o ambiente escolhido continua junto
-      if (ambienceId !== null && isSpeedPresetId(rec.settings.presetId)) {
-        rec = { ...rec, settings: mixAmbienceIntoSettings(rec.settings, ambienceId) };
+      // Fases 6 e 7: a velocidade vem do BPM e os ambientes escolhidos continuam juntos
+      const [first, second] = ambiences;
+      if (first !== undefined && isSpeedPresetId(rec.settings.presetId)) {
+        rec = {
+          ...rec,
+          settings: mixAmbienceIntoSettings(rec.settings, first, second ?? null),
+        };
       }
       setAutoRecommendation(rec);
       setSettings(rec.settings);
@@ -187,19 +193,17 @@ export function App() {
     [],
   );
 
-  /** Ambiente atual, mantido ao trocar de preset de velocidade (igual à extensão). */
-  const currentAmbienceId: AmbiencePresetId | null = isSpeedPresetId(settings.presetId)
-    ? (settings.ambienceId ?? null)
-    : null;
+  /** Ambientes atuais (até 2), mantidos ao trocar de preset de velocidade (igual à extensão). */
+  const currentAmbiences: AmbiencePresetId[] = getSelectedAmbiences(settings);
 
   function handleSelectPreset(presetId: PresetId) {
     setActiveCustomPresetId(null);
     setEditingCustomPresetId(null);
-    const keepAmbience = isSpeedPresetId(presetId) ? currentAmbienceId : null;
+    const keep = isSpeedPresetId(presetId) ? currentAmbiences : [];
     if (mode === 'auto') {
-      void recalcAutoPreset(presetId, activeBpm, keepAmbience);
-    } else if (keepAmbience !== null && isSpeedPresetId(presetId)) {
-      setSettings(combinePresets(presetId, keepAmbience));
+      void recalcAutoPreset(presetId, activeBpm, keep);
+    } else if (keep.length > 0 && isSpeedPresetId(presetId)) {
+      setSettings(combinePresets(presetId, keep[0] ?? null, keep[1] ?? null));
     } else {
       setSettings(getPresetById(presetId).settings);
     }
@@ -208,10 +212,17 @@ export function App() {
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
     if (!isSpeedPresetId(settings.presetId)) return;
     const speedId = settings.presetId;
+    // Fase 7: toque liga/desliga (até 2); mesmo grupo troca; chip bloqueado não muda nada
+    let next: AmbiencePresetId[] = [];
+    if (ambienceId !== null) {
+      const result = toggleAmbienceSelection(currentAmbiences, ambienceId);
+      if (!result.ok) return;
+      next = result.ids;
+    }
     if (mode === 'auto') {
-      void recalcAutoPreset(speedId, activeBpm, ambienceId);
+      void recalcAutoPreset(speedId, activeBpm, next);
     } else {
-      setSettings(combinePresets(speedId, ambienceId));
+      setSettings(combinePresets(speedId, next[0] ?? null, next[1] ?? null));
     }
   }
 
@@ -235,7 +246,7 @@ export function App() {
       setActiveCustomPresetId(null);
       setEditingCustomPresetId(null);
       const targetPresetId = settings.presetId === 'custom' ? 'slowed-reverb' : settings.presetId;
-      void recalcAutoPreset(targetPresetId, activeBpm, currentAmbienceId);
+      void recalcAutoPreset(targetPresetId, activeBpm, currentAmbiences);
     }
   }
 
@@ -246,7 +257,7 @@ export function App() {
     setBpmByTrack((prev) => ({ ...prev, [selectedTrack.id]: bounded }));
     if (mode === 'auto') {
       const targetPresetId = settings.presetId === 'custom' ? 'slowed-reverb' : settings.presetId;
-      void recalcAutoPreset(targetPresetId, bounded, currentAmbienceId);
+      void recalcAutoPreset(targetPresetId, bounded, currentAmbiences);
     }
   }
 
@@ -273,7 +284,7 @@ export function App() {
       setTracks((prev) => [uploaded, ...prev.filter((t) => t.id !== uploaded.id)]);
       setSelectedTrackId(uploaded.id);
       if (mode === 'auto') {
-        void recalcAutoPreset(settings.presetId, uploaded.detectedBpm, currentAmbienceId);
+        void recalcAutoPreset(settings.presetId, uploaded.detectedBpm, currentAmbiences);
       }
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Falha ao enviar música.');
