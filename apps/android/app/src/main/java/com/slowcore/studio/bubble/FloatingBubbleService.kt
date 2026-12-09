@@ -510,7 +510,7 @@ class FloatingBubbleService : Service() {
                     // Fase 8: até 2 ambientes; chip apagado só explica por quê
                     val reason = state.toggleAmbience(chip.presetId)
                     if (reason != null) {
-                        Toast.makeText(this@FloatingBubbleService, reason, Toast.LENGTH_SHORT).show()
+                        showChipReason(reason)
                         return@setOnClickListener
                     }
                 } else {
@@ -520,6 +520,26 @@ class FloatingBubbleService : Service() {
                 persistAndApply()
             }
         }
+
+    /**
+     * Fase 8: o motivo do chip apagado aparece na linha da dica, dentro do painel (um Toast
+     * ficaria escondido atrás da Bolha), e volta à dica depois de alguns segundos.
+     */
+    private fun showChipReason(reason: String) {
+        val hint = panelView?.findViewById<TextView>(R.id.chipHint) ?: return
+        mainHandler.removeCallbacks(restoreChipHint)
+        hint.text = "⚠ $reason"
+        hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
+        hint.announceForAccessibility(reason)
+        mainHandler.postDelayed(restoreChipHint, CHIP_REASON_MS)
+    }
+
+    private val restoreChipHint = Runnable {
+        panelView?.findViewById<TextView>(R.id.chipHint)?.apply {
+            setText(R.string.bubble_chips_hint)
+            setTextColor(ContextCompat.getColor(context, R.color.studio_muted))
+        }
+    }
 
     private fun sliderListener(onUserChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
         override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -955,6 +975,7 @@ class FloatingBubbleService : Service() {
 
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"
+        private const val CHIP_REASON_MS = 4_000L
         const val ACTION_REFRESH_OPTIONS = "com.slowcore.studio.bubble.REFRESH_OPTIONS"
 
         /** true enquanto a Bolha estiver na tela. */
