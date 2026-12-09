@@ -59,6 +59,8 @@ export interface ExtensionStorageState {
   readonly lastActivePresetId: Exclude<PresetId, 'normal'>;
   /** Fase 6: ambiente da última mistura ligada (volta junto no atalho Ligar). */
   readonly lastActiveAmbienceId?: AmbiencePresetId | null;
+  /** Fase 7: segundo ambiente da última mistura ligada (atalho Ligar). */
+  readonly lastActiveSecondAmbienceId?: AmbiencePresetId | null;
   readonly activeCustomPresetId?: string | null;
   readonly perVideoSettings: Record<string, RememberedVideoEntry>;
   readonly customPresets: CustomPreset[];

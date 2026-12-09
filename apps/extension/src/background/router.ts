@@ -351,6 +351,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             currentSettings,
             initialState.lastActivePresetId,
             initialState.lastActiveAmbienceId ?? null,
+            initialState.lastActiveSecondAmbienceId ?? null,
           )
         : computeNextQuickPreset(currentSettings);
 
@@ -464,6 +465,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             state.activeSettings,
             state.lastActivePresetId,
             state.lastActiveAmbienceId ?? null,
+            state.lastActiveSecondAmbienceId ?? null,
           );
           const nextState = await deps.repository.setActiveSettings(
             nextSettings,
@@ -624,6 +626,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
               targetSettings,
               state.lastActivePresetId,
               state.lastActiveAmbienceId ?? null,
+              state.lastActiveSecondAmbienceId ?? null,
             );
             state = await deps.repository.setActiveSettings(
               targetSettings,

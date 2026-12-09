@@ -38,6 +38,7 @@ export function createDefaultStorageState(): ExtensionStorageState {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
     lastActiveAmbienceId: null,
+    lastActiveSecondAmbienceId: null,
     activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
@@ -95,22 +96,28 @@ export function mergeSettingsPatch(
 export interface LastActiveSelection {
   readonly lastActivePresetId: Exclude<PresetId, 'normal'>;
   readonly lastActiveAmbienceId: AmbiencePresetId | null;
+  readonly lastActiveSecondAmbienceId: AmbiencePresetId | null;
 }
 
 /** Guarda o último preset (e a mistura) ligado, para o atalho Ligar voltar nele. */
 export function resolveLastActive(
   next: AudioSettings,
-  previous: Pick<ExtensionStorageState, 'lastActivePresetId' | 'lastActiveAmbienceId'>,
+  previous: Pick<
+    ExtensionStorageState,
+    'lastActivePresetId' | 'lastActiveAmbienceId' | 'lastActiveSecondAmbienceId'
+  >,
 ): LastActiveSelection {
   if (next.enabled && next.presetId !== 'normal') {
     return {
       lastActivePresetId: next.presetId,
       lastActiveAmbienceId: next.ambienceId ?? null,
+      lastActiveSecondAmbienceId: next.secondAmbienceId ?? null,
     };
   }
   return {
     lastActivePresetId: previous.lastActivePresetId,
     lastActiveAmbienceId: previous.lastActiveAmbienceId ?? null,
+    lastActiveSecondAmbienceId: previous.lastActiveSecondAmbienceId ?? null,
   };
 }
 
@@ -122,6 +129,7 @@ export function computeToggledSettings(
   current: AudioSettings,
   lastActivePresetId: Exclude<PresetId, 'normal'>,
   lastActiveAmbienceId: AmbiencePresetId | null = null,
+  lastActiveSecondAmbienceId: AmbiencePresetId | null = null,
 ): AudioSettings {
   const safeCurrent = clampAudioSettings(current);
   const isCurrentlyActive = safeCurrent.enabled && safeCurrent.presetId !== 'normal';
@@ -135,7 +143,7 @@ export function computeToggledSettings(
 
   if (safeCurrent.presetId === 'normal') {
     if (lastActiveAmbienceId !== null && isSpeedPresetId(lastActivePresetId)) {
-      return combinePresets(lastActivePresetId, lastActiveAmbienceId);
+      return combinePresets(lastActivePresetId, lastActiveAmbienceId, lastActiveSecondAmbienceId);
     }
     return getPresetById(lastActivePresetId).settings;
   }
@@ -256,6 +264,9 @@ function sanitizeState(
       ? rawLastPreset
       : fallback.lastActivePresetId;
   const lastActiveAmbienceId = sanitizeLastActiveAmbienceId(rawState.lastActiveAmbienceId);
+  const lastActiveSecondAmbienceId = sanitizeLastActiveAmbienceId(
+    rawState.lastActiveSecondAmbienceId,
+  );
 
   const perVideoRaw: Record<string, RememberedVideoEntry> = {};
   if (isPlainObject(rawState.perVideoSettings)) {
@@ -309,6 +320,7 @@ function sanitizeState(
     activeSettings,
     lastActivePresetId,
     lastActiveAmbienceId,
+    lastActiveSecondAmbienceId,
     activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
@@ -338,6 +350,7 @@ export class ExtensionStorageRepository {
       activeSettings,
       lastActivePresetId: state.lastActivePresetId,
       lastActiveAmbienceId: state.lastActiveAmbienceId ?? null,
+      lastActiveSecondAmbienceId: state.lastActiveSecondAmbienceId ?? null,
       activeCustomPresetId: resolveNextActiveCustomPresetId(
         activeSettings,
         state.customPresets,

@@ -9,7 +9,7 @@ import {
   type OfficialPresetId,
 } from '@slowcore/audio-presets';
 import {
-  selectAmbienceForCurrent,
+  toggleAmbienceForCurrent,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection';
 import { ShieldCheck } from 'lucide-react';
@@ -202,7 +202,8 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
   }
 
   function handleSelectAmbience(ambienceId: AmbiencePresetId | null): void {
-    const nextSettings = selectAmbienceForCurrent(currentSettings, ambienceId);
+    // Fase 7: liga/desliga o ambiente (até 2 juntos); chip bloqueado não muda nada.
+    const nextSettings = toggleAmbienceForCurrent(currentSettings, ambienceId);
     if (nextSettings === null) {
       return;
     }

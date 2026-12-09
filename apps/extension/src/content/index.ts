@@ -42,6 +42,7 @@ let rememberedForVideo = false;
 let lastResolvedVideoKey: string | null = null;
 let lastActivePresetId: Exclude<PresetId, 'normal'> = 'slowed-reverb';
 let lastActiveAmbienceId: AmbiencePresetId | null = null;
+let lastActiveSecondAmbienceId: AmbiencePresetId | null = null;
 let gestureHooked = false;
 let manualPersistTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -49,6 +50,7 @@ function updateLastActivePreset(settings: AudioSettings): void {
   if (settings.enabled && settings.presetId !== 'normal') {
     lastActivePresetId = settings.presetId;
     lastActiveAmbienceId = settings.ambienceId ?? null;
+    lastActiveSecondAmbienceId = settings.secondAmbienceId ?? null;
   }
 }
 
@@ -179,7 +181,12 @@ const floatingOverlay = new FloatingOverlayController({
     },
     onTogglePower() {
       const current = mediaController.getStatus().settings;
-      const next = computeToggledSettings(current, lastActivePresetId, lastActiveAmbienceId);
+      const next = computeToggledSettings(
+        current,
+        lastActivePresetId,
+        lastActiveAmbienceId,
+        lastActiveSecondAmbienceId,
+      );
       updateLastActivePreset(next);
       mediaController.applySettings(next);
       void mediaController.resumeIfSuspended();
@@ -326,7 +333,12 @@ if (!contentWin.__SLOWCORE_CONTENT_MOUNTED__) {
 
         case 'TOGGLE_EFFECT': {
           const current = mediaController.getStatus().settings;
-          const next = computeToggledSettings(current, lastActivePresetId, lastActiveAmbienceId);
+          const next = computeToggledSettings(
+            current,
+            lastActivePresetId,
+            lastActiveAmbienceId,
+            lastActiveSecondAmbienceId,
+          );
           updateLastActivePreset(next);
           mediaController.applySettings(next);
           if (mediaController.getStatus().audioContextState === 'suspended') {

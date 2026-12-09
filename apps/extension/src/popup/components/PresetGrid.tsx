@@ -12,12 +12,16 @@ import {
   type PresetFamily,
   type ReverbRoomType,
 } from '@slowcore/audio-presets';
+import { getAmbienceChipState } from '../../shared/presetSelection';
 
 interface PresetGridProps {
   readonly activeSettings: AudioSettings;
   readonly onSelectPreset: (presetId: OfficialPresetId) => void;
   readonly onSelectCustom?: () => void;
-  /** Fase 6: mistura um ambiente ao preset de velocidade ativo (`null` = sem mistura). */
+  /**
+   * Fases 6 e 7: liga/desliga um ambiente na mistura do preset de velocidade ativo (até 2;
+   * `null` = Nenhum).
+   */
   readonly onSelectAmbience?: (ambienceId: AmbiencePresetId | null) => void;
   readonly isCustomPresetActive?: boolean;
   readonly activeCustomPresetName?: string | null;
@@ -120,7 +124,11 @@ export function PresetGrid({
     isSpeedPresetId(activeSettings.presetId);
   const mixedLabel =
     activeAmbienceId !== null && isSpeedPresetId(activeSettings.presetId)
-      ? combinedPresetLabel(activeSettings.presetId, activeAmbienceId)
+      ? combinedPresetLabel(
+          activeSettings.presetId,
+          activeAmbienceId,
+          activeSettings.secondAmbienceId ?? null,
+        )
       : null;
 
   const visiblePresets =
@@ -149,6 +157,7 @@ export function PresetGrid({
         {activeSettings.enabled && mixedLabel !== null && (
           <span
             data-testid="mixed-preset-badge"
+            title={mixedLabel}
             className="max-w-[210px] truncate rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-medium text-indigo-100"
           >
             {mixedLabel}
@@ -262,11 +271,15 @@ export function PresetGrid({
           className="mt-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-2"
         >
           <p className="mb-1.5 text-[11px] font-semibold text-gray-300">
-            Misturar com ambiente:
+            Misturar com ambiente <span className="font-normal text-gray-500">(até 2)</span>:
           </p>
           <div className="flex flex-wrap gap-1.5">
             {([null, ...AMBIENCE_PRESET_IDS] as const).map((ambienceId) => {
-              const active = activeAmbienceId === ambienceId;
+              const chip =
+                ambienceId === null
+                  ? { active: activeAmbienceId === null, disabled: false, reason: null }
+                  : getAmbienceChipState(activeSettings, ambienceId);
+              const active = chip.active;
               const label = ambienceId === null ? 'Nenhum' : getPresetById(ambienceId).shortLabel;
               return (
                 <button
@@ -274,16 +287,22 @@ export function PresetGrid({
                   type="button"
                   disabled={disabled}
                   aria-pressed={active}
+                  aria-disabled={chip.disabled || undefined}
                   title={
-                    ambienceId === null
+                    chip.reason ??
+                    (ambienceId === null
                       ? 'Sem ambiente: só a velocidade do preset'
-                      : getPresetById(ambienceId).description
+                      : getPresetById(ambienceId).description)
                   }
-                  onClick={() => onSelectAmbience(ambienceId)}
+                  onClick={() => {
+                    if (!chip.disabled) onSelectAmbience(ambienceId);
+                  }}
                   className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50 ${
                     active
                       ? 'border-indigo-400 bg-indigo-500/20 text-indigo-50'
-                      : 'border-studio-border bg-studio-card text-gray-300 hover:border-gray-600 hover:text-gray-100'
+                      : chip.disabled
+                        ? 'cursor-not-allowed border-studio-border bg-studio-card text-gray-500 opacity-40'
+                        : 'border-studio-border bg-studio-card text-gray-300 hover:border-gray-600 hover:text-gray-100'
                   }`}
                 >
                   {label}

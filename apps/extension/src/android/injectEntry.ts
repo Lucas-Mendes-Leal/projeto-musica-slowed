@@ -110,11 +110,14 @@ function bootstrapAndroidYouTubeInjector(): void {
   let lastResolvedVideoKey: string | null = null;
   let lastActivePresetId: Exclude<PresetId, 'normal'> = initialState.lastActivePresetId;
   let lastActiveAmbienceId: AmbiencePresetId | null = initialState.lastActiveAmbienceId ?? null;
+  let lastActiveSecondAmbienceId: AmbiencePresetId | null =
+    initialState.lastActiveSecondAmbienceId ?? null;
 
   function updateLastActivePreset(settings: AudioSettings): void {
     if (settings.enabled && settings.presetId !== 'normal') {
       lastActivePresetId = settings.presetId;
       lastActiveAmbienceId = settings.ambienceId ?? null;
+      lastActiveSecondAmbienceId = settings.secondAmbienceId ?? null;
     }
   }
 
@@ -182,7 +185,12 @@ function bootstrapAndroidYouTubeInjector(): void {
       },
       onTogglePower() {
         const current = mediaController.getStatus().settings;
-        const next = computeToggledSettings(current, lastActivePresetId, lastActiveAmbienceId);
+        const next = computeToggledSettings(
+          current,
+          lastActivePresetId,
+          lastActiveAmbienceId,
+          lastActiveSecondAmbienceId,
+        );
         updateLastActivePreset(next);
         mediaController.applySettings(next);
         void mediaController.resumeIfSuspended();

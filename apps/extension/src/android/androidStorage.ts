@@ -105,6 +105,7 @@ export function createDefaultAndroidState(): AndroidStorageState {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
     lastActiveAmbienceId: null,
+    lastActiveSecondAmbienceId: null,
     activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
@@ -133,6 +134,9 @@ function sanitizeAndroidState(
       ? rawLastPreset
       : fallback.lastActivePresetId;
   const lastActiveAmbienceId = sanitizeLastActiveAmbienceId(rawState.lastActiveAmbienceId);
+  const lastActiveSecondAmbienceId = sanitizeLastActiveAmbienceId(
+    rawState.lastActiveSecondAmbienceId,
+  );
 
   const perVideoRaw: Record<string, RememberedVideoEntry> = {};
   if (isPlainObject(rawState.perVideoSettings)) {
@@ -181,6 +185,7 @@ function sanitizeAndroidState(
     activeSettings,
     lastActivePresetId,
     lastActiveAmbienceId,
+    lastActiveSecondAmbienceId,
     activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
@@ -289,6 +294,7 @@ export class AndroidLocalStorageStore {
       activeSettings,
       lastActivePresetId: state.lastActivePresetId,
       lastActiveAmbienceId: state.lastActiveAmbienceId ?? null,
+      lastActiveSecondAmbienceId: state.lastActiveSecondAmbienceId ?? null,
       activeCustomPresetId: resolveNextActiveCustomPresetId(
         activeSettings,
         state.customPresets,
@@ -504,6 +510,7 @@ export function createLocalStoragePopupBridge(
               current.activeSettings,
               current.lastActivePresetId,
               current.lastActiveAmbienceId ?? null,
+              current.lastActiveSecondAmbienceId ?? null,
             );
             const state = store.setActiveSettings(toggled);
             return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };

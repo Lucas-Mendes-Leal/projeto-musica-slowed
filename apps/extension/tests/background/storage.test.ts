@@ -301,3 +301,55 @@ describe('mistura velocidade + ambiente no armazenamento (Fase 6.2)', () => {
   });
 });
 
+
+describe('mistura de 2 ambientes no armazenamento (Fase 7)', () => {
+  const double = combinePresets('slowed-reverb', 'bass-boost', 'rain');
+
+  it('atalho Ligar volta com os dois ambientes', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage());
+    let state = await repo.setActiveSettings(double);
+    expect(state.lastActiveAmbienceId).toBe('bass-boost');
+    expect(state.lastActiveSecondAmbienceId).toBe('rain');
+
+    state = await repo.setActiveSettings(getPresetById('normal').settings);
+    expect(state.lastActiveSecondAmbienceId).toBe('rain');
+    expect(
+      computeToggledSettings(
+        state.activeSettings,
+        state.lastActivePresetId,
+        state.lastActiveAmbienceId ?? null,
+        state.lastActiveSecondAmbienceId ?? null,
+      ),
+    ).toEqual(double);
+
+    state = await repo.setActiveSettings(combinePresets('nightcore', 'lofi'));
+    expect(state.lastActiveSecondAmbienceId).toBeNull();
+  });
+
+  it('lembranca por musica guarda os dois e preset novo inteiro limpa o segundo', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage());
+    const state = await repo.rememberVideoSettings('youtube:dupla', double, 'Faixa', 10);
+    expect(state.perVideoSettings['youtube:dupla']?.settings).toEqual(double);
+    const reloaded = await repo.loadState();
+    expect(reloaded.perVideoSettings['youtube:dupla']?.settings.secondAmbienceId).toBe('rain');
+
+    const single = combinePresets('nightcore', 'lofi');
+    expect(mergeSettingsPatch(double, single)).toEqual(single);
+  });
+
+  it('descarta segundo ambiente invalido salvo no armazenamento', async () => {
+    const repo = new ExtensionStorageRepository(
+      createMemoryStorage({
+        [STORAGE_KEY]: {
+          activeSettings: { ...double, secondAmbienceId: 'phonk-drive' },
+          lastActivePresetId: 'slowed-reverb',
+          lastActiveAmbienceId: 'bass-boost',
+          lastActiveSecondAmbienceId: 'disco-voador',
+        },
+      }),
+    );
+    const state = await repo.loadState();
+    expect(state.activeSettings.secondAmbienceId).toBeUndefined();
+    expect(state.lastActiveSecondAmbienceId).toBeNull();
+  });
+});

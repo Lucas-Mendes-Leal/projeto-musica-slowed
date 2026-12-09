@@ -788,3 +788,56 @@ describe('Popup App · misturar velocidade com ambiente (Fase 6.2)', () => {
   });
 });
 
+
+describe('Popup App · misturar ate 2 ambientes (Fase 7.3)', () => {
+  const mixRow = () => screen.getByRole('group', { name: 'Misturar com ambiente' });
+
+  it('Slowed + Bass Boosted + Chuva, com chips que nao combinam apagados', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    await user.click(screen.getByRole('button', { name: /^Slowed \+ Reverb/i }));
+    await screen.findByRole('group', { name: 'Misturar com ambiente' });
+    await user.click(within(mixRow()).getByRole('button', { name: 'Bass Boosted' }));
+    // com Bass Boosted escolhido, o Rádio Antigo fica apagado com o motivo
+    await waitFor(() => {
+      expect(within(mixRow()).getByRole('button', { name: 'Rádio Antigo' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+    expect(
+      within(mixRow()).getByRole('button', { name: 'Rádio Antigo' }).getAttribute('title'),
+    ).toContain('Rádio Antigo');
+    await user.click(within(mixRow()).getByRole('button', { name: 'Chuva' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        'Slowed + Reverb + Bass Boosted + Chuva',
+      );
+    });
+    for (const name of ['Chuva', 'Bass Boosted']) {
+      expect(within(mixRow()).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    }
+    const cassette = within(mixRow()).getByRole('button', { name: 'Fita Cassete' });
+    expect(cassette).toHaveAttribute('aria-disabled', 'true');
+    expect(cassette.getAttribute('title')).toContain('Máximo de 2');
+
+    const before = sentMessages.length;
+    await user.click(cassette);
+    expect(sentMessages.length).toBe(before);
+
+    const setCalls = sentMessages.filter((m) => m.type === 'SET_GLOBAL_SETTINGS');
+    expect(setCalls.at(-1)).toMatchObject({
+      settings: combinePresets('slowed-reverb', 'bass-boost', 'rain'),
+    });
+
+    // tocar de novo desmarca so aquele
+    await user.click(within(mixRow()).getByRole('button', { name: 'Bass Boosted' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent('Slowed + Reverb + Chuva');
+    });
+  });
+});
