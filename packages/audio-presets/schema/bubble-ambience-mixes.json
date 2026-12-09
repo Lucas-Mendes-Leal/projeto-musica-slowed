@@ -682,6 +682,8572 @@
       ]
     }
   ],
+  "toggles": [
+    {
+      "selected": [],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "underwater"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta."
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais."
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta."
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais."
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "8d-audio"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "empty-mall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "concert-hall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "lofi",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "lofi"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "8d-audio"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "empty-mall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "concert-hall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "muffled",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "muffled"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves que o Bass Boosted aumenta."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "8d-audio"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "empty-mall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "concert-hall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: o Rádio Antigo corta os graves e os dois juntos distorcem demais."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "underwater"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "underwater",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "concert-hall"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": true,
+      "ids": [
+        "underwater",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a chuva ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": true,
+      "ids": [
+        "lofi",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": true,
+      "ids": [
+        "muffled",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Não combina: debaixo d’água a tempestade ficaria nítida por cima da música abafada."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "vintage-radio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "vintage-radio",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "vintage-radio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "bass-boost",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "8d-audio",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "8d-audio"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "empty-mall",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "empty-mall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "bass-boost"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "phonk-drive"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": true,
+      "ids": [
+        "8d-audio",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": true,
+      "ids": [
+        "empty-mall",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "concert-hall",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "concert-hall",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "concert-hall"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "rain",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "cassette"
+      ],
+      "tap": "storm",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": true,
+      "ids": [
+        "bass-boost",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "phonk-drive",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "phonk-drive",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "phonk-drive"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "rain"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "lofi",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "muffled",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "underwater",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "vintage-radio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "bass-boost",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "8d-audio",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "empty-mall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "concert-hall",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "phonk-drive",
+      "ok": false,
+      "ids": null,
+      "reason": "Máximo de 2 ambientes: desmarque um para trocar."
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "cassette",
+      "ok": true,
+      "ids": [
+        "storm"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "rain",
+      "ok": true,
+      "ids": [
+        "cassette",
+        "rain"
+      ],
+      "reason": null
+    },
+    {
+      "selected": [
+        "cassette",
+        "storm"
+      ],
+      "tap": "storm",
+      "ok": true,
+      "ids": [
+        "cassette"
+      ],
+      "reason": null
+    }
+  ],
   "mixes": [
     {
       "ambienceId": "lofi",

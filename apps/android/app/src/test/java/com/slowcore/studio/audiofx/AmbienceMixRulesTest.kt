@@ -60,6 +60,31 @@ class AmbienceMixRulesTest {
     }
 
     @Test
+    fun everyChipTapMatchesTheSharedRule() {
+        val toggles = rules.getJSONArray("toggles")
+        assertEquals((1 + 12 + 51) * 12, toggles.length())
+        for (i in 0 until toggles.length()) {
+            val case = toggles.getJSONObject(i)
+            val selectedJson = case.getJSONArray("selected")
+            val selected = (0 until selectedJson.length()).map { selectedJson.getString(it) }
+            val tap = case.getString("tap")
+            val result = AmbienceMixRules.toggle(selected, tap, shortLabel)
+            val name = "$selected + $tap"
+            assertEquals(name, case.getBoolean("ok"), result.ok)
+            if (result.ok) {
+                val ids = case.getJSONArray("ids")
+                assertEquals(name, (0 until ids.length()).map { ids.getString(it) }, result.ids)
+            } else {
+                assertEquals(name, case.getString("reason"), result.reason)
+                assertEquals(name, selected, result.ids)
+            }
+            val status = AmbienceMixRules.chipStatus(selected, tap, shortLabel)
+            assertEquals(name, tap in selected, status.active)
+            assertEquals(name, !case.getBoolean("ok"), status.disabled)
+        }
+    }
+
+    @Test
     fun everyBubbleMixMatchesTheSharedPackage() {
         val mixes = rules.getJSONArray("mixes")
         assertEquals(12 + 51, mixes.length())

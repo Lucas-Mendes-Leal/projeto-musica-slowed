@@ -462,9 +462,11 @@ class MainActivity : AppCompatActivity() {
         val presetId = handoffIntent.getStringExtra(EXTRA_HANDOFF_PRESET)
         if (!WebHandoffPlanner.isAllowedPreset(presetId)) return
         val label = handoffIntent.getStringExtra(EXTRA_HANDOFF_LABEL)?.take(60) ?: presetId!!
-        val ambienceId = WebHandoffPlanner.validAmbience(
+        // Fase 8: até 2 ambientes, validados de novo aqui (grupo e par que combina)
+        val ambiences = WebHandoffPlanner.validAmbiences(
             presetId,
             handoffIntent.getStringExtra(EXTRA_HANDOFF_AMBIENCE),
+            handoffIntent.getStringExtra(EXTRA_HANDOFF_SECOND_AMBIENCE),
         )
         val query = handoffIntent.getStringExtra(EXTRA_HANDOFF_QUERY)?.take(120)
         val target = SharedUrlParser.parse(handoffIntent.getStringExtra(EXTRA_HANDOFF_URL))
@@ -478,7 +480,8 @@ class MainActivity : AppCompatActivity() {
         }
         val json = JSONObject().apply {
             put("presetId", presetId)
-            ambienceId?.let { put("ambienceId", it) }
+            ambiences.getOrNull(0)?.let { put("ambienceId", it) }
+            ambiences.getOrNull(1)?.let { put("secondAmbienceId", it) }
             put("autoplayFirstResult", handoffIntent.getBooleanExtra(EXTRA_HANDOFF_AUTOPLAY, false))
             if (resumeMs > 0 && durationMs > 0) {
                 put("resumeAtMs", resumeMs)
@@ -1024,6 +1027,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_HANDOFF_RESUME_MS = "com.slowcore.studio.HANDOFF_RESUME_MS"
         const val EXTRA_HANDOFF_DURATION_MS = "com.slowcore.studio.HANDOFF_DURATION_MS"
         const val EXTRA_HANDOFF_AMBIENCE = "com.slowcore.studio.HANDOFF_AMBIENCE"
+        const val EXTRA_HANDOFF_SECOND_AMBIENCE = "com.slowcore.studio.HANDOFF_SECOND_AMBIENCE"
 
         /** Etapa 6.5: loops de chuva CC0 que a página pode pedir (assets/textures/). */
         private val RAIN_TEXTURE_FILES = setOf("rain-calm.ogg", "rain-storm.ogg")

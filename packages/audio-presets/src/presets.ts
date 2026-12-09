@@ -1048,6 +1048,14 @@ export interface BubbleAmbienceRules {
     readonly reason: string | null;
     readonly ordered: readonly [AmbiencePresetId, AmbiencePresetId];
   }[];
+  /** Etapa 8.1: cada toque num chip a partir de 0, 1 ou 2 já escolhidos (regra única). */
+  readonly toggles: readonly {
+    readonly selected: readonly AmbiencePresetId[];
+    readonly tap: AmbiencePresetId;
+    readonly ok: boolean;
+    readonly ids: readonly AmbiencePresetId[] | null;
+    readonly reason: string | null;
+  }[];
   readonly mixes: readonly {
     readonly ambienceId: AmbiencePresetId;
     readonly secondAmbienceId: AmbiencePresetId | null;
@@ -1058,7 +1066,8 @@ export interface BubbleAmbienceRules {
 
 /**
  * Gera `schema/bubble-ambience-mixes.json`: grupos, todos os 66 pares (com o motivo do
- * bloqueio) e as 12 + 51 misturas sobre Normal que o motor da Bolha (Kotlin) precisa repetir.
+ * bloqueio), os toques nos chips e as 12 + 51 misturas sobre Normal que o motor da Bolha
+ * (Kotlin) precisa repetir.
  */
 export function buildBubbleAmbienceRules(): BubbleAmbienceRules {
   const groups = Object.fromEntries(
@@ -1091,5 +1100,22 @@ export function buildBubbleAmbienceRules(): BubbleAmbienceRules {
       settings: combineAmbiencesForBubble(a, b),
     })),
   ];
-  return { groupOrder: AMBIENCE_GROUP_ORDER, groups, pairs, mixes };
+  const selections: AmbiencePresetId[][] = [
+    [],
+    ...AMBIENCE_PRESET_IDS.map((id) => [id]),
+    ...listAllowedAmbiencePairs(),
+  ];
+  const toggles: BubbleAmbienceRules['toggles'][number][] = selections.flatMap((selected) =>
+    AMBIENCE_PRESET_IDS.map((tap) => {
+      const result = toggleAmbienceSelection(selected, tap);
+      return {
+        selected,
+        tap,
+        ok: result.ok,
+        ids: result.ok ? result.ids : null,
+        reason: result.ok ? null : result.reason,
+      };
+    }),
+  );
+  return { groupOrder: AMBIENCE_GROUP_ORDER, groups, pairs, toggles, mixes };
 }

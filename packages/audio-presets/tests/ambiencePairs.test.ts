@@ -342,6 +342,7 @@ describe('Bolha com ate 2 ambientes sobre Normal (Etapa 8.0)', () => {
     expect(rules.pairs).toHaveLength(66);
     expect(rules.pairs.filter((p) => p.ok)).toHaveLength(51);
     expect(rules.mixes).toHaveLength(12 + 51);
+    expect(rules.toggles).toHaveLength((1 + 12 + 51) * 12);
     expect(bubbleRulesJson).toEqual(JSON.parse(JSON.stringify(rules)));
   });
 });

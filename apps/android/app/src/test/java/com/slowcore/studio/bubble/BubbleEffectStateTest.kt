@@ -21,7 +21,10 @@ class BubbleEffectStateTest {
     fun chipsFollowDesignOrderAndExistInCatalog() {
         val state = BubbleEffectState(catalog)
         assertEquals(
-            listOf("Reverb Sala", "Bass Boost", "Lo-Fi Vinil", "Debaixo d'Água", "Rádio Antigo", "Normal"),
+            listOf(
+                "Reverb Sala", "Normal", "Lo-Fi Vinil", "Quarto ao Lado", "Debaixo d'Água", "Rádio Antigo",
+                "Shopping Vazio", "Show ao Vivo", "Bass Boost", "Phonk",
+            ),
             state.chips.map { it.label },
         )
         assertEquals("slowed-reverb", state.selectedPresetId)
@@ -40,6 +43,48 @@ class BubbleEffectStateTest {
         assertEquals("45%", state.echoLabel())
         assertFalse(state.selectPreset("nao-existe"))
         assertEquals("underwater", state.selectedPresetId)
+    }
+
+    @Test
+    fun ambienceChipsMixUpToTwoAndExplainDimmedOnes() {
+        val state = BubbleEffectState(catalog)
+        val chip = { id: String -> state.chips.first { it.presetId == id } }
+        // Reverb Sala ativo: o primeiro ambiente entra sozinho
+        assertNull(state.toggleAmbience("bass-boost"))
+        assertEquals(listOf("bass-boost"), state.selectedAmbiences)
+        assertNull(state.toggleAmbience("lofi"))
+        assertEquals("lofi+bass-boost", state.selectedPresetId)
+        assertEquals("Lo-Fi Vinil + Bass Boost", state.currentLabel())
+        assertTrue(state.plan().active)
+        assertFalse("mistura sem velocidade", state.plan().ignoresSpeed)
+
+        // terceiro de outro grupo: apagado com o motivo; mesmo grupo troca
+        assertTrue(state.chipStatus(chip("empty-mall")).disabled)
+        assertEquals("Máximo de 2 ambientes: desmarque um para trocar.", state.toggleAmbience("empty-mall"))
+        assertFalse(state.chipStatus(chip("phonk-drive")).disabled)
+        assertNull(state.toggleAmbience("underwater"))
+        assertEquals(listOf("underwater", "bass-boost"), state.selectedAmbiences)
+
+        // par bloqueado: Rádio Antigo com graves
+        assertNull(state.toggleAmbience("underwater"))
+        val radio = state.chipStatus(chip("vintage-radio"))
+        assertTrue(radio.disabled)
+        assertTrue(radio.reason!!.startsWith("Não combina"))
+
+        // tirar o ultimo volta para Normal; Reverb Sala limpa os ambientes
+        assertNull(state.toggleAmbience("bass-boost"))
+        assertEquals("normal", state.selectedPresetId)
+        state.toggleAmbience("concert-hall")
+        state.selectPreset("slowed-reverb")
+        assertTrue(state.selectedAmbiences.isEmpty())
+        assertTrue(state.chipStatus(chip("slowed-reverb")).active)
+
+        // a mistura volta igual depois de fechar a Bolha
+        state.toggleAmbience("phonk-drive")
+        state.toggleAmbience("muffled")
+        val restored = BubbleEffectState(catalog).apply { restore(state.toSnapshot()) }
+        assertEquals("muffled+phonk-drive", restored.selectedPresetId)
+        assertFalse(restored.selectPreset("vintage-radio+bass-boost"))
     }
 
     @Test

@@ -54,11 +54,13 @@ export function consumeHandoff(
   const resumeAtMs = positiveNumber(data.resumeAtMs);
   const expectedDurationMs = positiveNumber(data.expectedDurationMs);
   const canResume = resumeAtMs !== null && expectedDurationMs !== null && resumeAtMs < expectedDurationMs;
-  // Etapa 6.5: ambiente escolhido na Bolha (ex.: Debaixo d'Água) vai junto com a velocidade
+  // Etapa 6.5: ambiente escolhido na Bolha (ex.: Debaixo d'Água) vai junto com a velocidade.
+  // Fase 8: até 2; par que não combina fica só com o primeiro (regra do pacote).
   const ambienceId = data.ambienceId;
+  const secondAmbienceId = isAmbiencePresetId(data.secondAmbienceId) ? data.secondAmbienceId : null;
   const settings =
     isSpeedPresetId(presetId) && isAmbiencePresetId(ambienceId)
-      ? combinePresets(presetId, ambienceId)
+      ? combinePresets(presetId, ambienceId, secondAmbienceId)
       : getPresetById(presetId).settings;
   return {
     settings: { ...settings, enabled: true },

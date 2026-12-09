@@ -64,6 +64,16 @@
             android:layout_marginVertical="10dp"
             android:background="@color/studio_border" />
 
+        <!-- Fase 8: os ambientes misturam até 2 (o que não combina fica apagado) -->
+        <TextView
+            android:id="@+id/chipHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="@string/bubble_chips_hint"
+            android:textColor="@color/studio_muted"
+            android:textSize="12sp" />
+
         <!-- Chips rápidos (preenchidos em 2 colunas pelo serviço) -->
         <LinearLayout
             android:id="@+id/chipGrid"

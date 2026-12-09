@@ -1,5 +1,6 @@
 package com.slowcore.studio.bubble
 
+import com.slowcore.studio.audiofx.AmbienceMixRules
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -21,6 +22,8 @@ data class WebHandoff(
     val presetId: String,
     /** Etapa 6.5: ambiente escolhido na Bolha (ex.: "underwater"), misturado com a velocidade. */
     val ambienceId: String? = null,
+    /** Fase 8: segundo ambiente (ex.: "rain"), já validado e na ordem fixa dos grupos. */
+    val secondAmbienceId: String? = null,
     /** Texto buscado (null = abriu a página inicial, o usuário escolhe a música). */
     val query: String?,
     /** Com busca, a página toca sozinha o primeiro resultado. */
@@ -70,17 +73,36 @@ object WebHandoffPlanner {
     fun isAmbiencePreset(presetId: String?): Boolean = presetId != null && presetId in AMBIENCE_PRESETS
 
     /**
-     * Ambiente que vai junto no "abrir no SlowCore": o chip de ambiente selecionado na Bolha
-     * (Debaixo d'Água, Lo-Fi...), só com a Bolha ligada. Reverb Sala/Normal não contam.
+     * Ambientes que vão junto no "abrir no SlowCore": os chips de ambiente escolhidos na Bolha
+     * (até 2, ex.: "bass-boost+rain"), só com a Bolha ligada. Reverb Sala/Normal não contam.
      */
-    fun ambienceFromBubble(selectedPresetId: String?, enabled: Boolean): String? =
-        selectedPresetId?.takeIf { enabled && isAmbiencePreset(it) }
+    fun ambiencesFromBubble(selectedPresetId: String?, enabled: Boolean): List<String> {
+        if (!enabled || selectedPresetId == null) return emptyList()
+        val ids = selectedPresetId.split('+')
+        return if (ids.size in 1..2 && ids.all { isAmbiencePreset(it) }) ids else emptyList()
+    }
+
+    /**
+     * Fase 8: o segundo ambiente só vai junto do primeiro válido, de outro grupo e em par que
+     * combina (mesma regra do pacote). Devolve os dois na ordem fixa.
+     */
+    fun validAmbiences(presetId: String?, ambienceId: String?, secondAmbienceId: String?): List<String> {
+        val first = validAmbience(presetId, ambienceId) ?: return emptyList()
+        val second = secondAmbienceId?.takeIf { isAmbiencePreset(it) } ?: return listOf(first)
+        if (!AmbienceMixRules.canCombine(first, second) { it }.ok) return listOf(first)
+        return AmbienceMixRules.order(first, second).toList()
+    }
 
     /** Ambiente só combina com os presets de velocidade da Bolha. */
     fun validAmbience(presetId: String?, ambienceId: String?): String? =
         ambienceId?.takeIf { isAmbiencePreset(it) && HANDOFF_PRESETS.any { (id, _) -> id == presetId } }
 
-    fun plan(nowPlaying: NowPlayingInfo?, presetId: String, ambienceId: String? = null): WebHandoff {
+    fun plan(
+        nowPlaying: NowPlayingInfo?,
+        presetId: String,
+        ambienceId: String? = null,
+        secondAmbienceId: String? = null,
+    ): WebHandoff {
         require(isAllowedPreset(presetId)) { "Preset fora da lista da Bolha: $presetId" }
         val query = buildQuery(nowPlaying)
         // Vídeo do app YouTube continua no YouTube; o resto (YT Music, Spotify, outros) vai
@@ -96,12 +118,14 @@ object WebHandoffPlanner {
             WebHandoff.Tab.YOUTUBE_MUSIC ->
                 if (query == null) "https://music.youtube.com" else "https://music.youtube.com/search?q=${encode(query)}"
         }
+        val ambiences = validAmbiences(presetId, ambienceId, secondAmbienceId)
         val resumeAt = if (query != null) resumePoint(nowPlaying?.positionMs, nowPlaying?.durationMs) else null
         return WebHandoff(
             tab = tab,
             url = url,
             presetId = presetId,
-            ambienceId = validAmbience(presetId, ambienceId),
+            ambienceId = ambiences.getOrNull(0),
+            secondAmbienceId = ambiences.getOrNull(1),
             query = query,
             resumeAtMs = resumeAt,
             expectedDurationMs = if (resumeAt != null) nowPlaying?.durationMs else null,

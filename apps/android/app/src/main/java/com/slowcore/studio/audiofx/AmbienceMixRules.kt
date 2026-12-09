@@ -7,6 +7,12 @@ import kotlin.math.roundToInt
 /** Resultado de juntar dois ambientes: [reason] é o motivo mostrado quando não combina. */
 data class AmbienceCombination(val ok: Boolean, val reason: String? = null)
 
+/** Resultado de tocar num chip: [ids] = ambientes escolhidos depois do toque (ordem fixa). */
+data class AmbienceToggle(val ok: Boolean, val ids: List<String>, val reason: String? = null)
+
+/** Estado de um chip de ambiente: [reason] explica por que está apagado. */
+data class AmbienceChipStatus(val active: Boolean, val disabled: Boolean, val reason: String? = null)
+
 /**
  * Fase 8 (Bolha com até 2 ambientes): espelho em Kotlin das regras da Fase 7 que moram em
  * packages/audio-presets (fonte única). Grupos, pares bloqueados e a mistura de 2 ambientes
@@ -81,6 +87,40 @@ object AmbienceMixRules {
     /** Os dois na ordem fixa dos grupos (a ordem dos toques não muda o resultado). */
     fun order(a: String, b: String): Pair<String, String> =
         if (GROUP_ORDER.indexOf(groupOf(a)) <= GROUP_ORDER.indexOf(groupOf(b))) a to b else b to a
+
+    const val MAX_AMBIENCES_REASON = "Máximo de 2 ambientes: desmarque um para trocar."
+
+    /**
+     * Etapa 8.1: tocar num chip com até 2 já escolhidos (igual a toggleAmbienceSelection do
+     * pacote): ativo desmarca; mesmo grupo troca; outro grupo soma se houver vaga e o par
+     * combinar; senão recusa com o motivo.
+     */
+    fun toggle(selected: List<String>, tap: String, shortLabel: (String) -> String): AmbienceToggle {
+        if (tap in selected) return AmbienceToggle(true, selected.filter { it != tap })
+        val group = groupOf(tap)
+        val sameGroup = selected.firstOrNull { groupOf(it) == group }
+        val others = selected.filter { it != sameGroup }
+        if (sameGroup == null && others.size >= 2) {
+            return AmbienceToggle(false, selected, MAX_AMBIENCES_REASON)
+        }
+        for (other in others) {
+            val check = canCombine(other, tap, shortLabel)
+            if (!check.ok) return AmbienceToggle(false, selected, check.reason)
+        }
+        val ids = others + tap
+        return AmbienceToggle(true, if (ids.size == 2) order(ids[0], ids[1]).toList() else ids)
+    }
+
+    /** Estado do chip [ambienceId] com [selected] escolhidos (igual a getAmbienceChipStatus). */
+    fun chipStatus(selected: List<String>, ambienceId: String, shortLabel: (String) -> String): AmbienceChipStatus {
+        if (ambienceId in selected) return AmbienceChipStatus(active = true, disabled = false)
+        val next = toggle(selected, ambienceId, shortLabel)
+        return if (next.ok) {
+            AmbienceChipStatus(active = false, disabled = false)
+        } else {
+            AmbienceChipStatus(active = false, disabled = true, reason = next.reason)
+        }
+    }
 
     /** 1 ambiente, ou os 2 na ordem fixa; par que não combina fica só com o primeiro. */
     fun resolve(a: String, b: String?, shortLabel: (String) -> String): List<String> {

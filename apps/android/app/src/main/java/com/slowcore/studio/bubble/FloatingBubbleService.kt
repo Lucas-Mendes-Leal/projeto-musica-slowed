@@ -506,7 +506,16 @@ class FloatingBubbleService : Service() {
             isClickable = true
             isFocusable = true
             setOnClickListener {
-                state.selectPreset(chip.presetId)
+                if (chip.isAmbience) {
+                    // Fase 8: até 2 ambientes; chip apagado só explica por quê
+                    val reason = state.toggleAmbience(chip.presetId)
+                    if (reason != null) {
+                        Toast.makeText(this@FloatingBubbleService, reason, Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                } else {
+                    state.selectPreset(chip.presetId)
+                }
                 if (!state.enabled) state.setEnabled(true)
                 persistAndApply()
             }
@@ -686,10 +695,11 @@ class FloatingBubbleService : Service() {
             title = null,
             artist = null,
         )
-        val ambienceId = WebHandoffPlanner.ambienceFromBubble(state.selectedPresetId, state.enabled)
-        val handoff = WebHandoffPlanner.plan(info, presetId, ambienceId)
-        val ambienceLabel = handoff.ambienceId?.let { id -> state.chips.firstOrNull { it.presetId == id }?.label }
-        val fullLabel = if (ambienceLabel != null) "$label + $ambienceLabel" else label
+        // Fase 8: leva os ambientes escolhidos na Bolha (até 2) junto com a velocidade
+        val ambiences = WebHandoffPlanner.ambiencesFromBubble(state.selectedPresetId, state.enabled)
+        val handoff = WebHandoffPlanner.plan(info, presetId, ambiences.getOrNull(0), ambiences.getOrNull(1))
+        val fullLabel = (listOf(label) + listOfNotNull(handoff.ambienceId, handoff.secondAmbienceId)
+            .map { state.chipLabel(it) }).joinToString(" + ")
         NowPlayingReader.pause(this, nowPlaying?.first)
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -698,6 +708,7 @@ class FloatingBubbleService : Service() {
             putExtra(MainActivity.EXTRA_HANDOFF_PRESET, handoff.presetId)
             putExtra(MainActivity.EXTRA_HANDOFF_LABEL, fullLabel)
             handoff.ambienceId?.let { putExtra(MainActivity.EXTRA_HANDOFF_AMBIENCE, it) }
+            handoff.secondAmbienceId?.let { putExtra(MainActivity.EXTRA_HANDOFF_SECOND_AMBIENCE, it) }
             putExtra(MainActivity.EXTRA_HANDOFF_QUERY, handoff.query)
             putExtra(MainActivity.EXTRA_HANDOFF_AUTOPLAY, handoff.autoplayFirstResult)
             handoff.resumeAtMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_RESUME_MS, it) }
@@ -759,11 +770,16 @@ class FloatingBubbleService : Service() {
         val grid = panel.findViewById<LinearLayout>(R.id.chipGrid)
         state.chips.forEach { chip ->
             grid.findViewWithTag<TextView>(chip.presetId)?.let { chipView ->
-                val selected = chip.presetId == state.selectedPresetId
-                chipView.isSelected = selected
+                val status = state.chipStatus(chip)
+                chipView.isSelected = status.active
+                chipView.alpha = if (status.disabled) 0.4f else 1f
                 ViewCompat.setStateDescription(
                     chipView,
-                    if (selected) getString(R.string.bubble_chip_selected) else null,
+                    when {
+                        status.active -> getString(R.string.bubble_chip_selected)
+                        status.disabled -> getString(R.string.bubble_chip_unavailable, status.reason.orEmpty())
+                        else -> null
+                    },
                 )
             }
         }

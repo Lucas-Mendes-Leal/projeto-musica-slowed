@@ -147,16 +147,33 @@ class WebHandoffPlannerTest {
         assertEquals("underwater", handoff.ambienceId)
 
         // so ambiente com a Bolha ligada; Reverb Sala e Normal nao sao ambiente
-        assertEquals("lofi", WebHandoffPlanner.ambienceFromBubble("lofi", enabled = true))
-        assertNull(WebHandoffPlanner.ambienceFromBubble("lofi", enabled = false))
-        assertNull(WebHandoffPlanner.ambienceFromBubble("slowed-reverb", enabled = true))
-        assertNull(WebHandoffPlanner.ambienceFromBubble("normal", enabled = true))
-        assertNull(WebHandoffPlanner.ambienceFromBubble(null, enabled = true))
+        assertEquals(listOf("lofi"), WebHandoffPlanner.ambiencesFromBubble("lofi", enabled = true))
+        assertEquals(listOf("lofi", "rain"), WebHandoffPlanner.ambiencesFromBubble("lofi+rain", enabled = true))
+        assertTrue(WebHandoffPlanner.ambiencesFromBubble("lofi", enabled = false).isEmpty())
+        assertTrue(WebHandoffPlanner.ambiencesFromBubble("slowed-reverb", enabled = true).isEmpty())
+        assertTrue(WebHandoffPlanner.ambiencesFromBubble("normal", enabled = true).isEmpty())
+        assertTrue(WebHandoffPlanner.ambiencesFromBubble(null, enabled = true).isEmpty())
 
         // ambiente invalido ou com preset que nao e da fileira de velocidade e descartado
         assertNull(WebHandoffPlanner.plan(info, "nightcore", "nightcore").ambienceId)
         assertNull(WebHandoffPlanner.validAmbience("lofi", "underwater"))
         assertNull(WebHandoffPlanner.plan(info, "sped-up").ambienceId)
+    }
+
+    @Test
+    fun `leva os 2 ambientes da Bolha na ordem fixa e descarta par que nao combina (Fase 8)`() {
+        val info = NowPlayingInfo(WebHandoffPlanner.YOUTUBE_MUSIC_PACKAGE, "Clair de Lune", "Debussy")
+        val both = WebHandoffPlanner.plan(info, "slowed-reverb", "rain", "bass-boost")
+        assertEquals("bass-boost", both.ambienceId)
+        assertEquals("rain", both.secondAmbienceId)
+        // bloqueado, mesmo grupo ou invalido: fica so o primeiro
+        assertNull(WebHandoffPlanner.plan(info, "nightcore", "underwater", "rain").secondAmbienceId)
+        assertNull(WebHandoffPlanner.plan(info, "nightcore", "rain", "storm").secondAmbienceId)
+        assertNull(WebHandoffPlanner.plan(info, "nightcore", "lofi", "nightcore").secondAmbienceId)
+        // segundo sem primeiro valido nao vai
+        val none = WebHandoffPlanner.plan(info, "nightcore", "nightcore", "rain")
+        assertNull(none.ambienceId)
+        assertNull(none.secondAmbienceId)
     }
 
     @Test

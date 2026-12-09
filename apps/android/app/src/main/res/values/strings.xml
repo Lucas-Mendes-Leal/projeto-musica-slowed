@@ -85,6 +85,8 @@
     <string name="bubble_a11y_on">ligado</string>
     <string name="bubble_a11y_off">desligado</string>
     <string name="bubble_chip_selected">selecionado</string>
+    <string name="bubble_chips_hint">Ambientes: toque para misturar até 2</string>
+    <string name="bubble_chip_unavailable">indisponível: %1$s</string>
     <string name="bubble_notif_channel">Bolha flutuante</string>
     <string name="bubble_notif_title">Bolha SlowCore ativa</string>
     <string name="bubble_notif_text_on">Efeito: %1$s · Ligado</string>

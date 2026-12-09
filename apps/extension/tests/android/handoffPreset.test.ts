@@ -45,6 +45,24 @@ describe('consumeHandoff (Bolha → aba web, Etapa 5C.1)', () => {
     expect(request?.settings.ambienceId).toBe('underwater');
   });
 
+  it('leva os 2 ambientes da Bolha e descarta par que nao combina (Fase 8)', () => {
+    const both = consumeHandoff(
+      bridgeWith({ presetId: 'slowed-reverb', ambienceId: 'rain', secondAmbienceId: 'bass-boost' }),
+    );
+    expect(both?.settings).toEqual({
+      ...combinePresets('slowed-reverb', 'bass-boost', 'rain'),
+      enabled: true,
+    });
+    const blocked = consumeHandoff(
+      bridgeWith({ presetId: 'nightcore', ambienceId: 'underwater', secondAmbienceId: 'rain' }),
+    );
+    expect(blocked?.settings).toEqual({ ...combinePresets('nightcore', 'underwater'), enabled: true });
+    const junk = consumeHandoff(
+      bridgeWith({ presetId: 'nightcore', ambienceId: 'lofi', secondAmbienceId: 'nightcore' }),
+    );
+    expect(junk?.settings.secondAmbienceId).toBeUndefined();
+  });
+
   it('ignora ambiente invalido ou com preset que nao e de velocidade', () => {
     const bad = consumeHandoff(bridgeWith({ presetId: 'nightcore', ambienceId: 'nightcore' }));
     expect(bad?.settings).toEqual({ ...getPresetById('nightcore').settings, enabled: true });

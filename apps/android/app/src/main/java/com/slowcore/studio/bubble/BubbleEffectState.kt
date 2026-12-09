@@ -1,5 +1,7 @@
 package com.slowcore.studio.bubble
 
+import com.slowcore.studio.audiofx.AmbienceChipStatus
+import com.slowcore.studio.audiofx.AmbienceMixRules
 import com.slowcore.studio.audiofx.AudioEffectPresetMapper
 import com.slowcore.studio.audiofx.AudioSessionInfo
 import com.slowcore.studio.audiofx.NativeEffectPlan
@@ -8,7 +10,10 @@ import com.slowcore.studio.audiofx.SessionSource
 import kotlin.math.roundToInt
 
 /** Um chip rápido da Bolha, ligado a um preset do catálogo oficial. */
-data class BubbleChip(val presetId: String, val label: String)
+data class BubbleChip(val presetId: String, val label: String) {
+    /** Fase 8: chip de ambiente (mistura até 2); os outros (Reverb Sala, Normal) entram sozinhos. */
+    val isAmbience: Boolean get() = AmbienceMixRules.isAmbience(presetId)
+}
 
 /**
  * Estado da Bolha Flutuante (lógica pura, testável em JUnit): preset escolhido,
@@ -27,9 +32,21 @@ class BubbleEffectState(
     var enabled: Boolean = initialEnabled
         private set
 
-    /** Preset do chip selecionado (null = ajustado à mão pelos sliders). */
+    /**
+     * Preset do chip selecionado (null = ajustado à mão pelos sliders). Fase 8: com 2
+     * ambientes vira "a+b" na ordem fixa dos grupos (ex.: "bass-boost+rain").
+     */
     var selectedPresetId: String? = null
         private set
+
+    private val shortLabel: (String) -> String = { id -> presets[id]?.shortLabel ?: id }
+
+    /** Ambientes escolhidos agora (0, 1 ou 2), na ordem fixa dos grupos. */
+    val selectedAmbiences: List<String>
+        get() {
+            val ids = selectedPresetId?.split('+') ?: return emptyList()
+            return if (ids.all { AmbienceMixRules.isAmbience(it) }) ids else emptyList()
+        }
 
     private var settings: NativePresetSettings
 
@@ -48,11 +65,43 @@ class BubbleEffectState(
     }
 
     fun selectPreset(presetId: String): Boolean {
+        val ids = presetId.split('+')
+        if (ids.size == 2) {
+            // Fase 8: mistura de 2 ambientes (só par que combina)
+            val (a, b) = ids
+            if (!AmbienceMixRules.isAmbience(a) || !AmbienceMixRules.isAmbience(b)) return false
+            if (a !in presets || b !in presets) return false
+            if (!AmbienceMixRules.canCombine(a, b, shortLabel).ok) return false
+            settings = AmbienceMixRules.mixForBubble(a, b, presets.values.toList())
+            selectedPresetId = settings.id
+            return true
+        }
         val preset = presets[presetId] ?: return false
         settings = preset
         selectedPresetId = preset.id
         return true
     }
+
+    /**
+     * Fase 8: toque num chip de ambiente (até 2, mesma regra do pacote). Devolve o motivo
+     * quando o toque é recusado (chip apagado), ou null quando mudou. Tirar o último volta
+     * para Normal.
+     */
+    fun toggleAmbience(ambienceId: String): String? {
+        if (!AmbienceMixRules.isAmbience(ambienceId) || ambienceId !in presets) return "Ambiente indisponível."
+        val result = AmbienceMixRules.toggle(selectedAmbiences, ambienceId, shortLabel)
+        if (!result.ok) return result.reason
+        selectPreset(if (result.ids.isEmpty()) "normal" else result.ids.joinToString("+"))
+        return null
+    }
+
+    /** Estado de um chip (ativo, apagado e o motivo) para desenhar a Bolha. */
+    fun chipStatus(chip: BubbleChip): AmbienceChipStatus =
+        if (chip.isAmbience) {
+            AmbienceMixRules.chipStatus(selectedAmbiences, chip.presetId, shortLabel)
+        } else {
+            AmbienceChipStatus(active = chip.presetId == selectedPresetId, disabled = false)
+        }
 
     /** Slider "Eco (Reverb)": 0–80 % (limite seguro de packages/audio-presets). */
     fun setEchoPercent(percent: Int) {
@@ -77,9 +126,15 @@ class BubbleEffectState(
         AudioEffectPresetMapper.map(settings.copy(enabled = enabled && settings.enabled))
 
     /** Nome curto do efeito atual (notificação e acessibilidade). */
-    fun currentLabel(): String = selectedPresetId?.let { id ->
-        chips.firstOrNull { it.presetId == id }?.label ?: presets[id]?.label
-    } ?: "Ajuste manual"
+    fun currentLabel(): String {
+        val ambiences = selectedAmbiences
+        if (ambiences.size > 1) return ambiences.joinToString(" + ") { chipLabel(it) }
+        return selectedPresetId?.let { chipLabel(it) } ?: "Ajuste manual"
+    }
+
+    /** Nome do chip (ex.: "Bass Boost"), ou o do catálogo. */
+    fun chipLabel(presetId: String): String =
+        chips.firstOrNull { it.presetId == presetId }?.label ?: presets[presetId]?.label ?: presetId
 
     fun echoLabel(): String = "$echoPercent%"
 
@@ -137,13 +192,21 @@ class BubbleEffectState(
         const val MIN_BASS_DB = -6f
         const val MAX_BASS_DB = 10f
 
+        /**
+         * Fase 8: Reverb Sala e Normal entram sozinhos; os ambientes misturam até 2. Só os que
+         * cabem sobre outros apps (eco + equalização): Fita e 8D ficam no app; Chuva na 8.2.
+         */
         val CHIP_DEFINITIONS = listOf(
             BubbleChip("slowed-reverb", "Reverb Sala"),
-            BubbleChip("bass-boost", "Bass Boost"),
+            BubbleChip("normal", "Normal"),
             BubbleChip("lofi", "Lo-Fi Vinil"),
+            BubbleChip("muffled", "Quarto ao Lado"),
             BubbleChip("underwater", "Debaixo d'Água"),
             BubbleChip("vintage-radio", "Rádio Antigo"),
-            BubbleChip("normal", "Normal"),
+            BubbleChip("empty-mall", "Shopping Vazio"),
+            BubbleChip("concert-hall", "Show ao Vivo"),
+            BubbleChip("bass-boost", "Bass Boost"),
+            BubbleChip("phonk-drive", "Phonk"),
         )
     }
 }
