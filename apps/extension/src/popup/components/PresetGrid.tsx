@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import {
+  AMBIENCE_PRESET_IDS,
   OFFICIAL_PRESETS,
+  combinedPresetLabel,
+  getPresetById,
+  isSpeedPresetId,
+  type AmbiencePresetId,
   type AudioPresetDefinition,
   type AudioSettings,
   type OfficialPresetId,
@@ -12,6 +17,8 @@ interface PresetGridProps {
   readonly activeSettings: AudioSettings;
   readonly onSelectPreset: (presetId: OfficialPresetId) => void;
   readonly onSelectCustom?: () => void;
+  /** Fase 6: mistura um ambiente ao preset de velocidade ativo (`null` = sem mistura). */
+  readonly onSelectAmbience?: (ambienceId: AmbiencePresetId | null) => void;
   readonly isCustomPresetActive?: boolean;
   readonly activeCustomPresetName?: string | null;
   readonly disabled?: boolean;
@@ -85,6 +92,7 @@ export function PresetGrid({
   activeSettings,
   onSelectPreset,
   onSelectCustom,
+  onSelectAmbience,
   isCustomPresetActive = false,
   activeCustomPresetName = null,
   disabled = false,
@@ -98,6 +106,16 @@ export function PresetGrid({
     !isCustomPresetActive;
   const showCustomCard =
     Boolean(onSelectCustom) && (category === 'all' || isFreeCustomActive);
+
+  const activeAmbienceId = activeSettings.ambienceId ?? null;
+  const showMixRow =
+    Boolean(onSelectAmbience) &&
+    activeSettings.enabled &&
+    isSpeedPresetId(activeSettings.presetId);
+  const mixedLabel =
+    activeAmbienceId !== null && isSpeedPresetId(activeSettings.presetId)
+      ? combinedPresetLabel(activeSettings.presetId, activeAmbienceId)
+      : null;
 
   const visiblePresets =
     category === 'all'
@@ -120,6 +138,14 @@ export function PresetGrid({
             {isCustomPresetActive && activeCustomPresetName
               ? `Salvo: ${activeCustomPresetName}`
               : 'Ajuste personalizado'}
+          </span>
+        )}
+        {activeSettings.enabled && mixedLabel !== null && (
+          <span
+            data-testid="mixed-preset-badge"
+            className="max-w-[210px] truncate rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-medium text-indigo-100"
+          >
+            {mixedLabel}
           </span>
         )}
       </div>
@@ -222,6 +248,45 @@ export function PresetGrid({
           </button>
         )}
       </div>
+
+      {showMixRow && onSelectAmbience && (
+        <div
+          role="group"
+          aria-label="Misturar com ambiente"
+          className="mt-2.5 rounded-xl border border-studio-border bg-studio-bg/60 p-2"
+        >
+          <p className="mb-1.5 text-[11px] font-semibold text-gray-300">
+            Misturar com ambiente:
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {([null, ...AMBIENCE_PRESET_IDS] as const).map((ambienceId) => {
+              const active = activeAmbienceId === ambienceId;
+              const label = ambienceId === null ? 'Nenhum' : getPresetById(ambienceId).shortLabel;
+              return (
+                <button
+                  key={ambienceId ?? 'none'}
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={active}
+                  title={
+                    ambienceId === null
+                      ? 'Sem ambiente: só a velocidade do preset'
+                      : getPresetById(ambienceId).description
+                  }
+                  onClick={() => onSelectAmbience(ambienceId)}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50 ${
+                    active
+                      ? 'border-indigo-400 bg-indigo-500/20 text-indigo-50'
+                      : 'border-studio-border bg-studio-card text-gray-300 hover:border-gray-600 hover:text-gray-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

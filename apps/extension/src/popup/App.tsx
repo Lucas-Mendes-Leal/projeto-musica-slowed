@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   areAudioSettingsEqual,
   clampAudioSettings,
+  combinePresets,
   getPresetById,
+  isSpeedPresetId,
+  type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type CustomPresetFamily,
@@ -187,7 +190,26 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
 
   function handleSelectPreset(presetId: OfficialPresetId): void {
     setEditingPresetId(null);
-    const nextSettings = getPresetById(presetId).settings;
+    // Fase 6: trocar de velocidade (Slowed → Nightcore) mantém o ambiente misturado.
+    const keptAmbience = currentSettings.enabled ? currentSettings.ambienceId ?? null : null;
+    const nextSettings =
+      keptAmbience !== null && isSpeedPresetId(presetId)
+        ? combinePresets(presetId, keptAmbience)
+        : getPresetById(presetId).settings;
+    applyOptimisticSettings(nextSettings, null);
+    void dispatchAction({
+      type: 'SET_GLOBAL_SETTINGS',
+      settings: nextSettings,
+      activeCustomPresetId: null,
+    });
+  }
+
+  function handleSelectAmbience(ambienceId: AmbiencePresetId | null): void {
+    if (!isSpeedPresetId(currentSettings.presetId)) {
+      return;
+    }
+    setEditingPresetId(null);
+    const nextSettings = combinePresets(currentSettings.presetId, ambienceId);
     applyOptimisticSettings(nextSettings, null);
     void dispatchAction({
       type: 'SET_GLOBAL_SETTINGS',
@@ -549,6 +571,7 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           activeSettings={currentSettings}
           onSelectPreset={handleSelectPreset}
           onSelectCustom={handleSelectCustom}
+          onSelectAmbience={handleSelectAmbience}
           isCustomPresetActive={Boolean(activeCustomPreset)}
           activeCustomPresetName={activeCustomPreset?.name ?? null}
         />

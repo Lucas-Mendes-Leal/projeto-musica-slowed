@@ -210,13 +210,15 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
   - Paridade Python: campo opcional em `apps/studio/backend/app/schemas/audio_presets.py` e `test_schema_parity.py`.
   - Testes Vitest: todas as combinações passam na validação; Nightcore + qualquer ambiente mantém `lowPassHz ≤ 16000`; graves nunca passam de `+7 dB`; `combinePresets(x, null)` é idêntico ao preset `x` de hoje.
   - **Feito:** 6 velocidades × 9 ambientes = 54 combinações (`tests/combinations.test.ts`, 15 testes); `combinePresets('normal', ambiente)` devolve o ambiente sozinho; `ambienceId` só é mantido junto de um preset de velocidade e fica fora do JSON quando vazio (TS e Python, `exclude_if`), então dados antigos não mudam. O `combine_presets()` em Python fica para a 6.6.
-- [ ] **Etapa 6.2 — Popup da extensão:**
+- [x] **Etapa 6.2 — Popup da extensão:**
   - Fileira **Misturar com ambiente** em `PresetGrid.tsx` e `handleSelectAmbience` em `popup/App.tsx`.
   - Mensagem `SET_GLOBAL_SETTINGS` levando a combinação; `background/storage.ts` lembrando o último ambiente, a memória por música e o atalho de teclado (alternar).
   - "Salvar como personalizado" partindo da combinação.
   - Testes Vitest (seleção, troca, memória por música, compatibilidade com dados antigos).
   - Teste manual no YouTube e YouTube Music no Chrome/Edge.
   - `design.md` atualizado.
+  - **Feito:** fileira **Misturar com ambiente** em `PresetGrid.tsx` (só com preset de velocidade ligado; selo com o nome combinado no topo), `handleSelectAmbience` e troca de velocidade mantendo o ambiente em `popup/App.tsx`; `mergeSettingsPatch` (um preset novo não herda a mistura antiga), `lastActiveAmbienceId` e atalho **Ligar** voltando na última mistura em `background/storage.ts`, `router.ts`, `content/index.ts` e no armazenamento do APK (`androidStorage.ts`, `injectEntry.ts`); lembrança por música guarda a mistura. Testes: 3 do popup e 5 do armazenamento. Testado pelo usuário no navegador: funciona.
+  - **Pendência visual:** o visual da fileira precisa melhorar; fica para a revisão visual que o usuário vai fazer mais à frente.
 - [ ] **Etapa 6.3 — Gaveta flutuante e Arquivo Local:**
   - A mesma fileira na gaveta em *Shadow DOM* (`content/floatingOverlay.ts`, que também serve o `m.youtube.com` e as abas WebView do APK).
   - A mesma fileira na aba **Arquivo Local** (`LocalStudioApp.tsx`).

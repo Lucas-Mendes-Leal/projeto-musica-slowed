@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PresetValidationError,
+  combinePresets,
   getPresetById,
   serializePresetJson,
   type CustomPreset,
@@ -11,6 +12,7 @@ import {
   computeNextQuickPreset,
   computeToggledSettings,
   createDefaultStorageState,
+  mergeSettingsPatch,
   prunePerVideoSettings,
   type StorageAreaLike,
 } from '../../src/background/storage.js';
@@ -224,3 +226,67 @@ describe('ExtensionStorageRepository', () => {
     expect(afterDelete.activeCustomPresetId).toBeNull();
   });
 });
+
+describe('mistura velocidade + ambiente no armazenamento (Fase 6.2)', () => {
+  const mixed = combinePresets('nightcore', 'underwater');
+
+  it('um preset novo inteiro nao herda o ambiente da mistura anterior', () => {
+    const next = mergeSettingsPatch(mixed, getPresetById('slowed-reverb').settings);
+    expect(next).toEqual(getPresetById('slowed-reverb').settings);
+    expect(next.ambienceId).toBeUndefined();
+  });
+
+  it('um ajuste parcial (ex.: desligar) mantem a mistura', () => {
+    const off = mergeSettingsPatch(mixed, { enabled: false });
+    expect(off.ambienceId).toBe('underwater');
+    expect(off.enabled).toBe(false);
+  });
+
+  it('o atalho Ligar depois do Normal volta na ultima mistura', () => {
+    const normal = getPresetById('normal').settings;
+    expect(computeToggledSettings(normal, 'nightcore', 'underwater')).toEqual(mixed);
+    expect(computeToggledSettings(normal, 'nightcore')).toEqual(
+      getPresetById('nightcore').settings,
+    );
+    // ambiente lembrado so vale junto de preset de velocidade
+    expect(computeToggledSettings(normal, 'lofi', 'underwater')).toEqual(
+      getPresetById('lofi').settings,
+    );
+  });
+
+  it('guarda a ultima mistura ligada e a lembranca por musica', async () => {
+    const repo = new ExtensionStorageRepository(createMemoryStorage());
+    let state = await repo.setActiveSettings(mixed);
+    expect(state.activeSettings).toEqual(mixed);
+    expect(state.lastActivePresetId).toBe('nightcore');
+    expect(state.lastActiveAmbienceId).toBe('underwater');
+
+    state = await repo.setActiveSettings(getPresetById('normal').settings);
+    expect(state.lastActiveAmbienceId).toBe('underwater');
+
+    state = await repo.rememberVideoSettings('youtube:abc', mixed, 'Faixa', 10);
+    expect(state.perVideoSettings['youtube:abc']?.settings).toEqual(mixed);
+
+    state = await repo.setActiveSettings(getPresetById('sped-up').settings);
+    expect(state.lastActiveAmbienceId).toBeNull();
+
+    const reloaded = await repo.loadState();
+    expect(reloaded.perVideoSettings['youtube:abc']?.settings.ambienceId).toBe('underwater');
+  });
+
+  it('descarta ambiente invalido salvo no armazenamento', async () => {
+    const repo = new ExtensionStorageRepository(
+      createMemoryStorage({
+        [STORAGE_KEY]: {
+          activeSettings: { ...mixed, ambienceId: 'nightcore' },
+          lastActivePresetId: 'nightcore',
+          lastActiveAmbienceId: 'disco-voador',
+        },
+      }),
+    );
+    const state = await repo.loadState();
+    expect(state.activeSettings.ambienceId).toBeUndefined();
+    expect(state.lastActiveAmbienceId).toBeNull();
+  });
+});
+

@@ -11,10 +11,13 @@ import {
   computeNextQuickPreset,
   computeToggledSettings,
   MAX_REMEMBERED_VIDEOS,
+  mergeSettingsPatch,
   normalizeCustomPresetInput,
   prunePerVideoSettings,
+  resolveLastActive,
   resolveNextActiveCustomPresetId,
   sanitizeCustomPresetRecord,
+  sanitizeLastActiveAmbienceId,
 } from '../background/storage.js';
 import type { PopupBridge } from '../popup/api.js';
 import { getAndroidBridge, type SlowCoreAndroidBridge } from './androidBridge.js';
@@ -101,6 +104,7 @@ export function createDefaultAndroidState(): AndroidStorageState {
   return {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
+    lastActiveAmbienceId: null,
     activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
@@ -128,6 +132,7 @@ function sanitizeAndroidState(
     rawLastPreset !== 'normal'
       ? rawLastPreset
       : fallback.lastActivePresetId;
+  const lastActiveAmbienceId = sanitizeLastActiveAmbienceId(rawState.lastActiveAmbienceId);
 
   const perVideoRaw: Record<string, RememberedVideoEntry> = {};
   if (isPlainObject(rawState.perVideoSettings)) {
@@ -175,6 +180,7 @@ function sanitizeAndroidState(
   return {
     activeSettings,
     lastActivePresetId,
+    lastActiveAmbienceId,
     activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
@@ -282,6 +288,7 @@ export class AndroidLocalStorageStore {
     const cleanState: AndroidStorageState = {
       activeSettings,
       lastActivePresetId: state.lastActivePresetId,
+      lastActiveAmbienceId: state.lastActiveAmbienceId ?? null,
       activeCustomPresetId: resolveNextActiveCustomPresetId(
         activeSettings,
         state.customPresets,
@@ -305,14 +312,8 @@ export class AndroidLocalStorageStore {
     requestedCustomPresetId?: string | null,
   ): AndroidStorageState {
     const state = this.loadState();
-    const nextSettings = clampAudioSettings({
-      ...state.activeSettings,
-      ...settings,
-    });
-    const lastActivePresetId =
-      nextSettings.enabled && nextSettings.presetId !== 'normal'
-        ? nextSettings.presetId
-        : state.lastActivePresetId;
+    const nextSettings = mergeSettingsPatch(state.activeSettings, settings);
+    const lastActive = resolveLastActive(nextSettings, state);
 
     const activeCustomPresetId = resolveNextActiveCustomPresetId(
       nextSettings,
@@ -323,8 +324,8 @@ export class AndroidLocalStorageStore {
 
     return this.saveState({
       ...state,
+      ...lastActive,
       activeSettings: nextSettings,
-      lastActivePresetId,
       activeCustomPresetId,
     });
   }
@@ -349,10 +350,7 @@ export class AndroidLocalStorageStore {
     }
 
     const state = this.loadState();
-    const nextSettings = clampAudioSettings({
-      ...state.activeSettings,
-      ...settings,
-    });
+    const nextSettings = mergeSettingsPatch(state.activeSettings, settings);
     const cleanTitle =
       typeof title === 'string' && title.trim().length > 0 ? title.trim() : undefined;
 
@@ -366,14 +364,9 @@ export class AndroidLocalStorageStore {
       },
     };
 
-    const lastActivePresetId =
-      nextSettings.enabled && nextSettings.presetId !== 'normal'
-        ? nextSettings.presetId
-        : state.lastActivePresetId;
-
     return this.saveState({
       ...state,
-      lastActivePresetId,
+      ...resolveLastActive(nextSettings, state),
       perVideoSettings: prunePerVideoSettings(updatedEntries, this.maxRememberedVideos),
     });
   }
@@ -510,6 +503,7 @@ export function createLocalStoragePopupBridge(
             const toggled = computeToggledSettings(
               current.activeSettings,
               current.lastActivePresetId,
+              current.lastActiveAmbienceId ?? null,
             );
             const state = store.setActiveSettings(toggled);
             return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };

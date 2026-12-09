@@ -347,7 +347,11 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
     const currentSettings = tabStatus.settings ?? initialState.activeSettings;
     const nextSettings =
       mode === 'toggle'
-        ? computeToggledSettings(currentSettings, initialState.lastActivePresetId)
+        ? computeToggledSettings(
+            currentSettings,
+            initialState.lastActivePresetId,
+            initialState.lastActiveAmbienceId ?? null,
+          )
         : computeNextQuickPreset(currentSettings);
 
     const nextCustomId =
@@ -459,6 +463,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
           const nextSettings = computeToggledSettings(
             state.activeSettings,
             state.lastActivePresetId,
+            state.lastActiveAmbienceId ?? null,
           );
           const nextState = await deps.repository.setActiveSettings(
             nextSettings,
@@ -618,6 +623,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             targetSettings = computeToggledSettings(
               targetSettings,
               state.lastActivePresetId,
+              state.lastActiveAmbienceId ?? null,
             );
             state = await deps.repository.setActiveSettings(
               targetSettings,

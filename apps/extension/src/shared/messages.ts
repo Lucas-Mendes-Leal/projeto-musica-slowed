@@ -1,4 +1,9 @@
-import type { AudioSettings, CustomPreset, PresetId } from '@slowcore/audio-presets';
+import type {
+  AmbiencePresetId,
+  AudioSettings,
+  CustomPreset,
+  PresetId,
+} from '@slowcore/audio-presets';
 import type { DrmRestrictedInfo, SitePermissionRequest } from './siteSupport.js';
 
 export type SupportedPlatform =
@@ -52,6 +57,8 @@ export interface RememberedVideoEntry {
 export interface ExtensionStorageState {
   readonly activeSettings: AudioSettings;
   readonly lastActivePresetId: Exclude<PresetId, 'normal'>;
+  /** Fase 6: ambiente da última mistura ligada (volta junto no atalho Ligar). */
+  readonly lastActiveAmbienceId?: AmbiencePresetId | null;
   readonly activeCustomPresetId?: string | null;
   readonly perVideoSettings: Record<string, RememberedVideoEntry>;
   readonly customPresets: CustomPreset[];

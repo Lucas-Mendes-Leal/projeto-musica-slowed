@@ -1,10 +1,14 @@
 import {
   clampAudioSettings,
+  combinePresets,
   getPresetById,
+  isAmbiencePresetId,
   isCustomPresetFamily,
   isPresetId,
+  isSpeedPresetId,
   parsePresetJson,
   PresetValidationError,
+  type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
   type CustomPresetFamily,
@@ -32,6 +36,7 @@ export function createDefaultStorageState(): ExtensionStorageState {
   return {
     activeSettings: getPresetById('normal').settings,
     lastActivePresetId: 'slowed-reverb',
+    lastActiveAmbienceId: null,
     activeCustomPresetId: null,
     perVideoSettings: {},
     customPresets: [],
@@ -64,9 +69,52 @@ export function prunePerVideoSettings(
   return result;
 }
 
+/**
+ * Aplica um pedaço de configuração sobre a atual. Um preset novo inteiro (com `presetId`)
+ * chega sem `ambienceId` quando não tem mistura: nesse caso a mistura antiga não pode
+ * "grudar" nele (Fase 6).
+ */
+export function mergeSettingsPatch(
+  current: AudioSettings,
+  patch: Partial<AudioSettings>,
+): AudioSettings {
+  const merged: Partial<AudioSettings> = { ...current, ...patch };
+  if (patch.presetId !== undefined && !('ambienceId' in patch)) {
+    merged.ambienceId = null;
+  }
+  return clampAudioSettings(merged);
+}
+
+export interface LastActiveSelection {
+  readonly lastActivePresetId: Exclude<PresetId, 'normal'>;
+  readonly lastActiveAmbienceId: AmbiencePresetId | null;
+}
+
+/** Guarda o último preset (e a mistura) ligado, para o atalho Ligar voltar nele. */
+export function resolveLastActive(
+  next: AudioSettings,
+  previous: Pick<ExtensionStorageState, 'lastActivePresetId' | 'lastActiveAmbienceId'>,
+): LastActiveSelection {
+  if (next.enabled && next.presetId !== 'normal') {
+    return {
+      lastActivePresetId: next.presetId,
+      lastActiveAmbienceId: next.ambienceId ?? null,
+    };
+  }
+  return {
+    lastActivePresetId: previous.lastActivePresetId,
+    lastActiveAmbienceId: previous.lastActiveAmbienceId ?? null,
+  };
+}
+
+export function sanitizeLastActiveAmbienceId(raw: unknown): AmbiencePresetId | null {
+  return isAmbiencePresetId(raw) ? raw : null;
+}
+
 export function computeToggledSettings(
   current: AudioSettings,
   lastActivePresetId: Exclude<PresetId, 'normal'>,
+  lastActiveAmbienceId: AmbiencePresetId | null = null,
 ): AudioSettings {
   const safeCurrent = clampAudioSettings(current);
   const isCurrentlyActive = safeCurrent.enabled && safeCurrent.presetId !== 'normal';
@@ -79,6 +127,9 @@ export function computeToggledSettings(
   }
 
   if (safeCurrent.presetId === 'normal') {
+    if (lastActiveAmbienceId !== null && isSpeedPresetId(lastActivePresetId)) {
+      return combinePresets(lastActivePresetId, lastActiveAmbienceId);
+    }
     return getPresetById(lastActivePresetId).settings;
   }
 
@@ -197,6 +248,7 @@ function sanitizeState(
     rawLastPreset !== 'normal'
       ? rawLastPreset
       : fallback.lastActivePresetId;
+  const lastActiveAmbienceId = sanitizeLastActiveAmbienceId(rawState.lastActiveAmbienceId);
 
   const perVideoRaw: Record<string, RememberedVideoEntry> = {};
   if (isPlainObject(rawState.perVideoSettings)) {
@@ -249,6 +301,7 @@ function sanitizeState(
   return {
     activeSettings,
     lastActivePresetId,
+    lastActiveAmbienceId,
     activeCustomPresetId,
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
@@ -277,6 +330,7 @@ export class ExtensionStorageRepository {
     const cleanState: ExtensionStorageState = {
       activeSettings,
       lastActivePresetId: state.lastActivePresetId,
+      lastActiveAmbienceId: state.lastActiveAmbienceId ?? null,
       activeCustomPresetId: resolveNextActiveCustomPresetId(
         activeSettings,
         state.customPresets,
@@ -298,15 +352,8 @@ export class ExtensionStorageRepository {
     requestedCustomPresetId?: string | null,
   ): Promise<ExtensionStorageState> {
     const state = await this.loadState();
-    const nextSettings = clampAudioSettings({
-      ...state.activeSettings,
-      ...settings,
-    });
-
-    const lastActivePresetId =
-      nextSettings.enabled && nextSettings.presetId !== 'normal'
-        ? nextSettings.presetId
-        : state.lastActivePresetId;
+    const nextSettings = mergeSettingsPatch(state.activeSettings, settings);
+    const lastActive = resolveLastActive(nextSettings, state);
 
     const activeCustomPresetId = resolveNextActiveCustomPresetId(
       nextSettings,
@@ -317,8 +364,8 @@ export class ExtensionStorageRepository {
 
     return this.saveState({
       ...state,
+      ...lastActive,
       activeSettings: nextSettings,
-      lastActivePresetId,
       activeCustomPresetId,
     });
   }
@@ -335,10 +382,7 @@ export class ExtensionStorageRepository {
     }
 
     const state = await this.loadState();
-    const nextSettings = clampAudioSettings({
-      ...state.activeSettings,
-      ...settings,
-    });
+    const nextSettings = mergeSettingsPatch(state.activeSettings, settings);
     const cleanTitle =
       typeof title === 'string' && title.trim().length > 0 ? title.trim() : undefined;
 
@@ -352,14 +396,9 @@ export class ExtensionStorageRepository {
       },
     };
 
-    const lastActivePresetId =
-      nextSettings.enabled && nextSettings.presetId !== 'normal'
-        ? nextSettings.presetId
-        : state.lastActivePresetId;
-
     return this.saveState({
       ...state,
-      lastActivePresetId,
+      ...resolveLastActive(nextSettings, state),
       perVideoSettings: prunePerVideoSettings(updatedEntries, this.maxRememberedVideos),
     });
   }

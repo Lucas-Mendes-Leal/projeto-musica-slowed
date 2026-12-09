@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   OFFICIAL_PRESETS,
   clampAudioSettings,
+  combinePresets,
   getPresetById,
   type CustomPreset,
 } from '@slowcore/audio-presets';
+import { mergeSettingsPatch } from '../../src/background/storage';
 import type {
   BackgroundMessage,
   BackgroundResponse,
@@ -93,10 +95,7 @@ function createMockBridge(options?: {
           return { state, tabStatus };
 
         case 'SET_GLOBAL_SETTINGS': {
-          const next = clampAudioSettings({
-            ...state.activeSettings,
-            ...message.settings,
-          });
+          const next = mergeSettingsPatch(state.activeSettings, message.settings);
           const requestedCustomId =
             message.activeCustomPresetId === undefined
               ? state.activeCustomPresetId ?? null
@@ -330,9 +329,12 @@ describe('Popup App', () => {
       ).toHaveAttribute('aria-pressed', 'true');
     });
 
-    await user.click(screen.getByRole('button', { name: /Debaixo d'Água/i }));
+    // com Ultra Slowed ativo a fileira de mistura tambem mostra "Debaixo d'Água": o card da grade
+    // tem o resumo "Fundo + Eco" no nome
+    const underwaterCard = /Debaixo d'Água.*Fundo \+ Eco/i;
+    await user.click(screen.getByRole('button', { name: underwaterCard }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Debaixo d'Água/i })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: underwaterCard })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
@@ -697,3 +699,92 @@ describe('Popup App', () => {
     expect(sentMessages.some((m) => m.type === 'STOP_TAB_CAPTURE')).toBe(true);
   });
 });
+
+describe('Popup App · misturar velocidade com ambiente (Fase 6.2)', () => {
+  const mixRow = () => screen.queryByRole('group', { name: 'Misturar com ambiente' });
+
+  it('mostra a fileira so com preset de velocidade ligado e aplica a mistura', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    expect(mixRow()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Nightcore.*1\.28x/i }));
+    const row = await screen.findByRole('group', { name: 'Misturar com ambiente' });
+    expect(within(row).getByRole('button', { name: 'Nenhum' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(row).getByRole('button', { name: "Debaixo d'Água" }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        "Nightcore + Debaixo d'Água",
+      );
+    });
+    expect(
+      within(mixRow()!).getByRole('button', { name: "Debaixo d'Água" }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    const setCalls = sentMessages.filter((m) => m.type === 'SET_GLOBAL_SETTINGS');
+    expect(setCalls.at(-1)).toMatchObject({
+      settings: combinePresets('nightcore', 'underwater'),
+      activeCustomPresetId: null,
+    });
+  });
+
+  it('trocar de velocidade mantem o ambiente e Nenhum volta ao preset puro', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    await user.click(screen.getByRole('button', { name: /Nightcore.*1\.28x/i }));
+    await user.click(
+      within(await screen.findByRole('group', { name: 'Misturar com ambiente' })).getByRole(
+        'button',
+        { name: 'Phonk' },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: /^Slowed \+ Reverb/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('mixed-preset-badge')).toHaveTextContent(
+        'Slowed + Reverb + Phonk',
+      );
+    });
+
+    await user.click(within(mixRow()!).getByRole('button', { name: 'Nenhum' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('mixed-preset-badge')).not.toBeInTheDocument();
+    });
+
+    const settings = sentMessages
+      .filter((m) => m.type === 'SET_GLOBAL_SETTINGS')
+      .map((m) => (m.type === 'SET_GLOBAL_SETTINGS' ? m.settings : null));
+    expect(settings.at(-2)).toEqual(combinePresets('slowed-reverb', 'phonk-drive'));
+    expect(settings.at(-1)).toEqual(getPresetById('slowed-reverb').settings);
+  });
+
+  it('escolher um ambiente na grade continua aplicando ele sozinho', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge();
+    render(<App bridge={bridge} />);
+    await screen.findByText(/Conectado: YouTube Music/i);
+
+    await user.click(screen.getByRole('button', { name: /Nightcore.*1\.28x/i }));
+    await user.click(
+      within(await screen.findByRole('group', { name: 'Misturar com ambiente' })).getByRole(
+        'button',
+        { name: 'Lo-Fi Vinil' },
+      ),
+    );
+    await user.click(screen.getByRole('button', { name: /Shopping Vazio.*Catedral/i }));
+
+    await waitFor(() => expect(mixRow()).not.toBeInTheDocument());
+    const last = sentMessages.filter((m) => m.type === 'SET_GLOBAL_SETTINGS').at(-1);
+    expect(last).toMatchObject({ settings: getPresetById('empty-mall').settings });
+  });
+});
+
