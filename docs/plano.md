@@ -172,8 +172,20 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 **Objetivo:** juntar um preset de **velocidade** com um preset de **ambiente**, como a Bolha do APK já permite, criando combinações novas sem duplicar o catálogo. Hoje os dois tipos são excludentes: escolher *Debaixo d'Água* tira o *Nightcore*. Começa pela extensão do navegador; depois Arquivo Local, gaveta do celular/APK e Estúdio V3.
 
 - **Velocidade (6 + Normal):** `slowed-reverb`, `super-slowed`, `ultra-slowed`, `daycore`, `nightcore`, `sped-up`.
-- **Ambiente (6 + Nenhum):** `lofi`, `muffled`, `underwater`, `vintage-radio`, `bass-boost`, `8d-audio`.
-- 36 combinações novas. Os 13 presets continuam iguais quando usados sozinhos.
+- **Ambiente (6 de hoje + 5 novos + Nenhum):** `lofi`, `muffled`, `underwater`, `vintage-radio`, `bass-boost`, `8d-audio` + os novos das Etapas 6.0 e 6.4.
+- 6 × 11 = 66 combinações. Os 13 presets de hoje continuam iguais quando usados sozinhos.
+
+**Ambientes novos (pesquisa de 2026-12-09):** os ambientes mais famosos ("música em outro quarto", debaixo d'água, 8D, bass boosted, lo-fi, rádio/telefone) já existem. Entram os que faltam:
+
+| Ambiente | Inspiração | Como | Etapa |
+|---|---|---|---|
+| **Shopping Vazio** (`empty-mall`) | Vaporwave/*mallsoft*: música no som ambiente de um shopping abandonado | Eco de catedral grande, agudos cortados (~7 kHz), um pouco mais de grave | 6.0 (só catálogo) |
+| **Show ao Vivo** (`concert-hall`) | *Concert hall* das extensões de efeito | Eco de salão grande, leve corte de graves embaixo | 6.0 (só catálogo) |
+| **Phonk** (`phonk-drive`) | O som do *phonk*/*drift phonk*: grave pesado e saturado | Graves fortes + saturação alta (curva `tanh` que já existe) + agudos levemente cortados, sempre com o *limiter*. Não cria cowbell nem 808: isso seria troca de estilo por IA (V4, ACE-Step) | 6.0 (só catálogo) |
+| **Fita Cassete** (`cassette`) | Apps de lo-fi (fita, VHS) | Efeito novo: oscilação lenta do tom (*wow/flutter*) + chiado de fita gerado por código + saturação leve | 6.4 (efeito novo) |
+| **Chuva lá fora** (`rain`) | Camadas de chuva dos apps de slowed | Efeito novo: chuva sintetizada por código (ruído filtrado + gotas), volume baixo sob a música; nada de gravação de terceiros | 6.4 (efeito novo) |
+
+Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase igual ao Rádio Antigo) e *earrape* (volume estourado, contra a proteção auditiva).
 
 **Regras de mistura (fonte única em `packages/audio-presets`):**
 
@@ -188,14 +200,15 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
 
 **Dados:** novo campo opcional `ambienceId` (`null` por padrão) em `AudioSettings`. O `presetId` continua sendo o de velocidade. Configurações antigas (sem o campo) continuam válidas. A memória por música, os presets personalizados e o JSON de exportação guardam a combinação.
 
-**Interface (popup, mesma linha da [`design.md`](design.md)):** a grade dos 13 presets fica igual. Quando um preset de velocidade está ativo, aparece embaixo a fileira **"Misturar com ambiente:"** com os chips `Nenhum · Lo-Fi · Abafado · Debaixo d'Água · Rádio · Graves · 8D`. O selo do preset ativo mostra o nome junto (ex.: **Nightcore + Debaixo d'Água**). Escolher um ambiente direto na grade continua funcionando como hoje (sozinho).
+**Interface (popup, mesma linha da [`design.md`](design.md)):** a grade dos 13 presets fica igual. Quando um preset de velocidade está ativo, aparece embaixo a fileira **"Misturar com ambiente:"** com os chips `Nenhum · Lo-Fi · Abafado · Debaixo d'Água · Rádio · Graves · 8D · Shopping Vazio · Show ao Vivo · Phonk` (e depois `Cassete · Chuva`). O selo do preset ativo mostra o nome junto (ex.: **Nightcore + Debaixo d'Água**). Escolher um ambiente direto na grade continua funcionando como hoje (sozinho).
 
+- [ ] **Etapa 6.0 — 3 ambientes novos só no catálogo:** **Shopping Vazio**, **Show ao Vivo** e **Phonk** em `packages/audio-presets` (13 → 16 presets oficiais), com o espelho Python (`audio_presets.py` + paridade), o catálogo do APK (`build:android-assets`) e os textos "13 presets" atualizados. Testes: limites, pico com o *limiter*, e ajuste de ouvido no navegador.
 - [ ] **Etapa 6.1 — Pacote `audio-presets`:**
   - `SPEED_PRESET_IDS`, `AMBIENCE_PRESET_IDS` e `combinePresets(speedId, ambienceId)` com as regras acima.
   - Rótulo `combinedPresetLabel()` (ex.: "Nightcore + Debaixo d'Água").
   - Campo `ambienceId` no tipo, em `clampAudioSettings`/validação, em `areAudioSettingsEqual` e em `schema/audio-settings.schema.json`.
   - Paridade Python: campo opcional em `apps/studio/backend/app/schemas/audio_presets.py` e `test_schema_parity.py`.
-  - Testes Vitest: as 36 combinações passam na validação; Nightcore + qualquer ambiente mantém `lowPassHz ≤ 16000`; graves nunca passam de `+7 dB`; `combinePresets(x, null)` é idêntico ao preset `x` de hoje.
+  - Testes Vitest: todas as combinações passam na validação; Nightcore + qualquer ambiente mantém `lowPassHz ≤ 16000`; graves nunca passam de `+7 dB`; `combinePresets(x, null)` é idêntico ao preset `x` de hoje.
 - [ ] **Etapa 6.2 — Popup da extensão:**
   - Fileira **Misturar com ambiente** em `PresetGrid.tsx` e `handleSelectAmbience` em `popup/App.tsx`.
   - Mensagem `SET_GLOBAL_SETTINGS` levando a combinação; `background/storage.ts` lembrando o último ambiente, a memória por música e o atalho de teclado (alternar).
@@ -208,12 +221,17 @@ Progresso incremental por micro-etapas. Concluir, testar e revisar antes de avan
   - A mesma fileira na aba **Arquivo Local** (`LocalStudioApp.tsx`).
   - Exportação WAV com a combinação no nome do arquivo (ex.: `musica - Nightcore + Debaixo d'Agua.wav`).
   - Teste da renderização offline para medir pico ≤ -1 dBFS nas piores combinações (*Ultra Slowed + Graves*, *Nightcore + Rádio*).
-- [ ] **Etapa 6.4 — APK:**
+- [ ] **Etapa 6.4 — Efeitos novos Fita Cassete e Chuva (extensão + Arquivo Local):**
+  - Campos novos no pacote (`wowFlutter`, `tapeHiss`, `rainLevel`, com limites e padrão 0) e os presets `cassette` e `rain` (16 → 18).
+  - Nós novos no `audioGraph.ts` (atraso modulado para o *wow/flutter*, ruído gerado por código para chiado e chuva) e no renderizador offline.
+  - Testes do ruído (nível máximo, sem estouro) e teste de ouvido.
+  - Limite conhecido: a Bolha do APK (efeitos do Android) não consegue fazer *wow/flutter* nem chuva; nela esses dois não aparecem.
+- [ ] **Etapa 6.5 — APK:**
   - `npm run build:android-assets` levando o catálogo novo.
   - Chips da Bolha (*Slowed/Nightcore → abre no SlowCore*) levando o ambiente já escolhido na Bolha (`handoffPreset.ts`).
   - Conferência no moto g05.
-- [ ] **Etapa 6.5 — Estúdio V3:**
-  - `combine_presets()` em Python, espelhado, com teste de paridade TS × Python das 36 combinações.
+- [ ] **Etapa 6.6 — Estúdio V3:**
+  - `combine_presets()` em Python, espelhado, com teste de paridade TS × Python de todas as combinações, e Fita Cassete/Chuva no motor Python.
   - Seletor de ambiente no `PresetsManagerPanel` e no lote.
-- [ ] **Etapa 6.6 — Fechamento:** README, CHANGELOG, ADR 007 (regras de mistura), versões da extensão e do APK, tag.
+- [ ] **Etapa 6.7 — Fechamento:** README, CHANGELOG, ADR 007 (regras de mistura), versões da extensão e do APK, tag.
 
