@@ -321,6 +321,10 @@ export const FLOATING_OVERLAY_CSS = `
   font-variant-numeric: tabular-nums;
 }
 
+.sc-loop-input::placeholder {
+  color: #4b5563;
+}
+
 .sc-loop-input:focus-visible {
   outline: 2px solid #8b5cf6;
   outline-offset: 1px;

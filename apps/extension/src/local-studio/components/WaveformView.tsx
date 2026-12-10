@@ -6,6 +6,8 @@ interface WaveformViewProps {
   readonly duration: number;
   readonly estimatedOutputDuration: number;
   readonly onSeek: (seconds: number) => void;
+  /** Fase 10: trecho marcado para repetir (destacado em âmbar quando ligado). */
+  readonly loopRegion?: { readonly start: number; readonly end: number; readonly active: boolean } | null;
 }
 
 export function formatTime(seconds: number): string {
@@ -24,9 +26,18 @@ export function WaveformView({
   duration,
   estimatedOutputDuration,
   onSeek,
+  loopRegion = null,
 }: WaveformViewProps) {
   const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
   const bars = peaks.length > 0 ? peaks : new Array<number>(60).fill(0.15);
+  const region =
+    loopRegion && duration > 0
+      ? {
+          left: Math.min(100, Math.max(0, (loopRegion.start / duration) * 100)),
+          right: Math.min(100, Math.max(0, (loopRegion.end / duration) * 100)),
+          active: loopRegion.active,
+        }
+      : null;
 
   function handleClick(event: MouseEvent<HTMLDivElement>) {
     if (duration <= 0) return;
@@ -65,8 +76,22 @@ export function WaveformView({
         aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className="flex h-20 w-full cursor-pointer items-end gap-[2px] rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+        className="relative flex h-20 w-full cursor-pointer items-end gap-[2px] rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
       >
+        {region && region.right > region.left && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-1 left-3 right-3">
+            <div
+              data-testid="trecho-repetir"
+              data-active={region.active ? 'true' : 'false'}
+              style={{ left: `${region.left}%`, width: `${region.right - region.left}%` }}
+              className={`absolute inset-y-0 rounded-md border-x-2 ${
+                region.active
+                  ? 'border-amber-400 bg-amber-400/15'
+                  : 'border-dashed border-gray-500 bg-gray-500/10'
+              }`}
+            />
+          </div>
+        )}
         {bars.map((peak, index) => {
           const barProgress = (index + 0.5) / bars.length;
           const isPlayed = barProgress <= progress;
@@ -89,6 +114,13 @@ export function WaveformView({
         <span className="font-mono text-gray-200">
           {formatTime(currentTime)} / {formatTime(duration)}
         </span>
+        {loopRegion && (
+          <span className={loopRegion.active ? 'text-amber-200' : 'text-gray-400'}>
+            Trecho: <span className="font-mono">{formatTime(loopRegion.start)}</span> –{' '}
+            <span className="font-mono">{formatTime(loopRegion.end)}</span>
+            {loopRegion.active ? ' (repetindo)' : ' (desligado)'}
+          </span>
+        )}
         <span>
           Duração final estimada:{' '}
           <strong className="font-mono text-violet-200">

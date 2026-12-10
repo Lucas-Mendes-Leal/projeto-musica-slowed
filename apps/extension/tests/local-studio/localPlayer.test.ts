@@ -1,0 +1,212 @@
+import { describe, expect, it, vi } from 'vitest';
+import { getPresetById } from '@slowcore/audio-presets';
+import { LocalAudioPlayer } from '../../src/local-studio/localPlayer.js';
+
+interface MockSource {
+  buffer: AudioBuffer | null;
+  loop: boolean;
+  loopStart: number;
+  loopEnd: number;
+  onended: (() => void) | null;
+  playbackRate: { value: number };
+  detune: { value: number };
+  start: ReturnType<typeof vi.fn>;
+  stop: ReturnType<typeof vi.fn>;
+  connect: ReturnType<typeof vi.fn>;
+  disconnect: ReturnType<typeof vi.fn>;
+}
+
+function createMockContext() {
+  const sources: MockSource[] = [];
+  const createParam = (initial = 0) => {
+    const p = {
+      value: initial,
+      setValueAtTime: vi.fn((val: number) => {
+        p.value = val;
+      }),
+      setTargetAtTime: vi.fn((val: number) => {
+        p.value = val;
+      }),
+      linearRampToValueAtTime: vi.fn((val: number) => {
+        p.value = val;
+      }),
+      cancelScheduledValues: vi.fn(),
+    };
+    return p;
+  };
+  const makeNode = (extra: Record<string, unknown> = {}) => ({
+    connect: vi.fn((target: unknown) => target),
+    disconnect: vi.fn(),
+    ...extra,
+  });
+
+  const context = {
+    sampleRate: 44100,
+    currentTime: 0,
+    state: 'running' as AudioContextState,
+    destination: makeNode(),
+    resume: vi.fn(async () => undefined),
+    close: vi.fn(async () => undefined),
+    createBufferSource: vi.fn(() => {
+      const source: MockSource = {
+        buffer: null,
+        loop: false,
+        loopStart: 0,
+        loopEnd: 0,
+        onended: null,
+        playbackRate: { value: 1 },
+        detune: { value: 0 },
+        start: vi.fn(),
+        stop: vi.fn(),
+        connect: vi.fn((target: unknown) => target),
+        disconnect: vi.fn(),
+      };
+      sources.push(source);
+      return source;
+    }),
+    createGain: vi.fn(() => makeNode({ gain: createParam(1) })),
+    createBiquadFilter: vi.fn(() =>
+      makeNode({ type: 'lowpass', frequency: createParam(350), Q: createParam(1), gain: createParam(0) }),
+    ),
+    createConvolver: vi.fn(() => makeNode({ buffer: null })),
+    createWaveShaper: vi.fn(() => makeNode({ curve: null, oversample: 'none' })),
+    createStereoPanner: vi.fn(() => makeNode({ pan: createParam(0) })),
+    createOscillator: vi.fn(() =>
+      makeNode({ type: 'sine', frequency: createParam(0.14), start: vi.fn(), stop: vi.fn() }),
+    ),
+    createDynamicsCompressor: vi.fn(() =>
+      makeNode({
+        threshold: createParam(-1.5),
+        knee: createParam(3),
+        ratio: createParam(18),
+        attack: createParam(0.003),
+        release: createParam(0.15),
+      }),
+    ),
+    createBuffer: vi.fn((ch: number, len: number, sr: number) => {
+      const data = Array.from({ length: ch }, () => new Float32Array(len));
+      return {
+        numberOfChannels: ch,
+        length: len,
+        sampleRate: sr,
+        duration: len / sr,
+        getChannelData: (c: number) => data[c]!,
+      } as unknown as AudioBuffer;
+    }),
+  };
+  return { context, sources };
+}
+
+function createBuffer(duration = 200): AudioBuffer {
+  return { duration, length: duration * 44100, sampleRate: 44100, numberOfChannels: 2 } as unknown as AudioBuffer;
+}
+
+async function createPlayingPlayer(duration = 200) {
+  const mock = createMockContext();
+  const player = new LocalAudioPlayer(() => mock.context as never);
+  player.applySettings(getPresetById('normal').settings);
+  player.loadBuffer(createBuffer(duration));
+  return { player, ...mock };
+}
+
+describe('LocalAudioPlayer · Repetir (Fase 10)', () => {
+  it('"Repetir música" liga o loop nativo na faixa inteira', async () => {
+    const { player, sources } = await createPlayingPlayer();
+    player.setLoop({ repeatTrack: true, section: null, sectionActive: false });
+    await player.play();
+
+    const source = sources.at(-1)!;
+    expect(source.loop).toBe(true);
+    expect(source.loopStart).toBe(0);
+    expect(source.loopEnd).toBe(200);
+  });
+
+  it('o trecho tem precedência e a posição dá a volta dentro dele', async () => {
+    const { player, sources, context } = await createPlayingPlayer();
+    player.setLoop({ repeatTrack: true, section: { start: 10, end: 30 }, sectionActive: true });
+    await player.play();
+
+    const source = sources.at(-1)!;
+    expect(source.loop).toBe(true);
+    expect(source.loopStart).toBe(10);
+    expect(source.loopEnd).toBe(30);
+    // começou fora (0:00), então foi para o início do trecho
+    expect(source.start).toHaveBeenCalledWith(0, 10);
+
+    context.currentTime = 15; // 10 + 15 = 25
+    expect(player.getCurrentTime()).toBeCloseTo(25);
+    context.currentTime = 25; // 10 + 25 = 35 → 10 + 5
+    expect(player.getCurrentTime()).toBeCloseTo(15);
+    context.currentTime = 65; // 10 + 65 = 75 → 10 + (45 % 20)
+    expect(player.getCurrentTime()).toBeCloseTo(15);
+  });
+
+  it('ligar o trecho com a música fora dele vai para o início do trecho', async () => {
+    const { player, sources, context } = await createPlayingPlayer();
+    await player.play();
+    context.currentTime = 50;
+
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true });
+
+    const source = sources.at(-1)!;
+    expect(sources).toHaveLength(2);
+    expect(source.start).toHaveBeenCalledWith(0, 10);
+    expect(source.loop).toBe(true);
+  });
+
+  it('ligar o trecho com a música dentro dele não interrompe', async () => {
+    const { player, sources, context } = await createPlayingPlayer();
+    await player.play();
+    context.currentTime = 15;
+
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true });
+
+    expect(sources).toHaveLength(1);
+    expect(sources[0]!.loop).toBe(true);
+    expect(player.getCurrentTime()).toBeCloseTo(15);
+  });
+
+  it('desligar a repetição tocando segue normal até o fim', async () => {
+    const { player, sources, context } = await createPlayingPlayer();
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true });
+    await player.play();
+    context.currentTime = 25; // posição 15 (deu a volta)
+
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: false });
+
+    const source = sources.at(-1)!;
+    expect(source.loop).toBe(false);
+    expect(player.getCurrentTime()).toBeCloseTo(15);
+    context.currentTime = 30;
+    expect(player.getCurrentTime()).toBeCloseTo(20);
+  });
+
+  it('marcado mas desligado, toca sem loop', async () => {
+    const { player, sources } = await createPlayingPlayer();
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: false });
+    await player.play();
+    expect(sources.at(-1)!.loop).toBe(false);
+    expect(sources.at(-1)!.start).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('dar play depois do fim do trecho volta ao início dele; antes do início toca normal', async () => {
+    const { player, sources } = await createPlayingPlayer();
+    player.setLoop({ repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true });
+    player.seek(5);
+    await player.play();
+    expect(sources.at(-1)!.start).toHaveBeenCalledWith(0, 5);
+
+    player.pause();
+    player.seek(100);
+    await player.play();
+    expect(sources.at(-1)!.start).toHaveBeenCalledWith(0, 10);
+  });
+
+  it('trecho além da duração da faixa é ajustado ao tamanho dela', async () => {
+    const { player, sources } = await createPlayingPlayer(20);
+    player.setLoop({ repeatTrack: false, section: { start: 15, end: 90 }, sectionActive: true });
+    await player.play();
+    expect(sources.at(-1)!.loopStart).toBe(15);
+    expect(sources.at(-1)!.loopEnd).toBe(20);
+  });
+});

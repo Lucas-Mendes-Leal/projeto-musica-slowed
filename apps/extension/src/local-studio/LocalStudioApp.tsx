@@ -51,6 +51,14 @@ import {
 import { CustomPresetsSection } from '../popup/components/CustomPresetsSection';
 import { ManualControls } from '../popup/components/ManualControls';
 import { PresetGrid } from '../popup/components/PresetGrid';
+import { LoopControls } from '../popup/components/LoopControls';
+import {
+  EMPTY_LOOP_STATE,
+  applyLoopPoint,
+  isLoopEngaged,
+  type LoopPoint,
+  type LoopState,
+} from '../shared/loopRange';
 import {
   createBrowserLocalStudioAdapter,
   type LocalPlayerController,
@@ -160,6 +168,9 @@ export function LocalStudioApp({
   const loadTokenRef = useRef(0);
   const queueRef = useRef<PlaylistQueueState>(EMPTY_QUEUE);
   const advanceOnEndRef = useRef<() => void>(() => undefined);
+  // Fase 10: "Repetir música" / "Repetir trecho" (ref para o fim da faixa e a notificação)
+  const loopRef = useRef<LoopState>(EMPTY_LOOP_STATE);
+  const [loopState, setLoopState] = useState<LoopState>(EMPTY_LOOP_STATE);
   const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -229,6 +240,7 @@ export function LocalStudioApp({
   useEffect(() => {
     const player = adapter.createPlayer();
     playerRef.current = player;
+    player.setLoop?.(loopRef.current);
     const unsubscribe = player.onStateChange((next) => {
       setPlayerState(next);
     });
@@ -364,6 +376,10 @@ export function LocalStudioApp({
       setSpectralProfile(spectral);
       setBpmInput(bpmResult.bpm !== null ? String(bpmResult.bpm) : '');
 
+      // o trecho marcado era da faixa anterior; "Repetir música" continua
+      if (loopRef.current.section) {
+        updateLoop({ ...loopRef.current, section: null, sectionActive: false });
+      }
       const player = playerRef.current;
       if (player) {
         player.loadBuffer(decoded);
@@ -449,7 +465,24 @@ export function LocalStudioApp({
     setQueue(appendToQueue(queueRef.current, [item]));
   }
 
+  function updateLoop(next: LoopState): void {
+    loopRef.current = next;
+    setLoopState(next);
+    playerRef.current?.setLoop?.(next);
+  }
+
+  function handleMarkLoopPoint(point: LoopPoint): void {
+    const player = playerRef.current;
+    if (!player) return;
+    const { duration } = player.getState();
+    updateLoop(
+      applyLoopPoint(loopRef.current, point, player.getCurrentTime(), duration > 0 ? duration : undefined),
+    );
+  }
+
   advanceOnEndRef.current = () => {
+    // repetindo, a faixa não acaba de verdade: a fila não avança
+    if (isLoopEngaged(loopRef.current)) return;
     const current = queueRef.current;
     if (hasNext(current)) {
       playQueueIndex(current.currentIndex + 1, true);
@@ -913,6 +946,11 @@ export function LocalStudioApp({
               duration={playerState.duration}
               estimatedOutputDuration={estimatedOutputDuration}
               onSeek={(secs) => playerRef.current?.seek(secs)}
+              loopRegion={
+                loopState.section
+                  ? { ...loopState.section, active: loopState.sectionActive }
+                  : null
+              }
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -968,6 +1006,13 @@ export function LocalStudioApp({
                 </span>
               </button>
             </div>
+
+            <LoopControls
+              loop={loopState}
+              duration={playerState.duration > 0 ? playerState.duration : null}
+              onChange={updateLoop}
+              onMarkPoint={handleMarkLoopPoint}
+            />
 
             {exportStatus && (
               <div

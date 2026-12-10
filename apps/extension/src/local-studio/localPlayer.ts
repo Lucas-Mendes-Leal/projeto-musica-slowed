@@ -13,6 +13,14 @@ import {
 } from '../audio/bpmEstimator.js';
 import { renderAudioOffline } from '../audio/offlineRenderer.js';
 import type { AudioBufferLike } from '../audio/wavEncoder.js';
+import {
+  EMPTY_LOOP_STATE,
+  isOutsideSection,
+  normalizeSection,
+  sanitizeLoopState,
+  type LoopSection,
+  type LoopState,
+} from '../shared/loopRange.js';
 
 export interface LocalPlayerState {
   readonly isPlaying: boolean;
@@ -25,6 +33,8 @@ export interface LocalPlayerController {
   loadBuffer(buffer: AudioBuffer): void;
   applySettings(settings: AudioSettings): void;
   setCompareOriginal(compareOriginal: boolean): void;
+  /** Fase 10: "Repetir música" (faixa inteira) ou "Repetir trecho" (o trecho tem precedência). */
+  setLoop?(loop: LoopState): void;
   play(): Promise<void>;
   pause(): void;
   seek(seconds: number): void;
@@ -81,6 +91,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private anchorBufferOffset = 0;
   private anchorContextTime = 0;
   private activePlaybackRate = 1;
+  private loop: LoopState = EMPTY_LOOP_STATE;
   private disposed = false;
 
   constructor(createAudioContext: () => LocalAudioContextLike = defaultCreateContext) {
@@ -136,6 +147,36 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.emitState();
   }
 
+  /**
+   * Fase 10: usa o loop nativo do Web Audio (`source.loop`, `loopStart`, `loopEnd`), com precisão
+   * de amostra e sem o fim da faixa disparar (a fila não avança). Ligar o trecho com a música
+   * fora dele leva ao início do trecho.
+   */
+  setLoop(raw: LoopState): void {
+    if (this.disposed) return;
+    const previousRegion = this.getLoopRegion();
+    const currentOffset = this.getCurrentTime();
+    this.loop = sanitizeLoopState(raw);
+    const region = this.getLoopRegion();
+
+    if (this.isPlaying && this.context && this.activeSource) {
+      // re-ancora com a volta antiga antes de trocar a região
+      this.anchorBufferOffset = currentOffset;
+      this.anchorContextTime = this.context.currentTime;
+      this.applyLoopToSource(this.activeSource, region);
+    }
+
+    const section = this.getActiveSection();
+    const sectionChanged =
+      section !== null &&
+      (previousRegion?.start !== section.start || previousRegion?.end !== section.end);
+    if (section && sectionChanged && isOutsideSection(currentOffset, section)) {
+      this.seek(section.start);
+      return;
+    }
+    this.emitState();
+  }
+
   async play(): Promise<void> {
     if (this.disposed || !this.buffer || this.isPlaying) {
       return;
@@ -151,12 +192,17 @@ export class LocalAudioPlayer implements LocalPlayerController {
     if (this.anchorBufferOffset >= Math.max(0, this.buffer.duration - 0.05)) {
       this.anchorBufferOffset = 0;
     }
+    const region = this.getLoopRegion();
+    if (region && this.anchorBufferOffset >= region.end) {
+      this.anchorBufferOffset = region.start;
+    }
 
     const effectiveParams = this.getEffectiveParams();
     const source = this.context.createBufferSource();
     source.buffer = this.buffer;
     source.playbackRate.value = effectiveParams.playbackRate;
     source.detune.value = effectiveParams.detuneCents;
+    this.applyLoopToSource(source, region);
 
     const controller = new AudioGraphController(
       this.context,
@@ -225,7 +271,14 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const elapsed =
       Math.max(0, this.context.currentTime - this.anchorContextTime) *
       this.activePlaybackRate;
-    return Math.min(this.buffer.duration, Math.max(0, this.anchorBufferOffset + elapsed));
+    const position = this.anchorBufferOffset + elapsed;
+    const region = this.getLoopRegion();
+    if (region && this.anchorBufferOffset < region.end && position >= region.end) {
+      // o loop nativo volta ao início da região: a posição dá a volta junto
+      const length = region.end - region.start;
+      return region.start + ((position - region.end) % length);
+    }
+    return Math.min(this.buffer.duration, Math.max(0, position));
   }
 
   getState(): LocalPlayerState {
@@ -265,6 +318,32 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.buffer = null;
     this.listeners.clear();
     this.endedListeners.clear();
+  }
+
+  /** Trecho ligado e válido para a faixa atual, ou `null`. */
+  private getActiveSection(): LoopSection | null {
+    if (!this.buffer || !this.loop.sectionActive || !this.loop.section) return null;
+    return normalizeSection(this.loop.section.start, this.loop.section.end, this.buffer.duration);
+  }
+
+  /** Região que repete: o trecho (se ligado) ou a faixa inteira ("Repetir música"). */
+  private getLoopRegion(): LoopSection | null {
+    const section = this.getActiveSection();
+    if (section) return section;
+    if (this.buffer && this.loop.repeatTrack && this.buffer.duration > 0) {
+      return { start: 0, end: this.buffer.duration };
+    }
+    return null;
+  }
+
+  private applyLoopToSource(source: AudioBufferSourceNode, region: LoopSection | null): void {
+    if (region) {
+      source.loopStart = region.start;
+      source.loopEnd = region.end;
+      source.loop = true;
+    } else {
+      source.loop = false;
+    }
   }
 
   private getEffectiveParams() {

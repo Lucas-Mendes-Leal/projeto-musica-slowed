@@ -67,11 +67,13 @@ function createMockPlayer() {
     emit();
   });
   const dispose = vi.fn();
+  const setLoop = vi.fn();
 
   const controller: LocalPlayerController = {
     loadBuffer,
     applySettings,
     setCompareOriginal,
+    setLoop,
     play,
     pause,
     seek,
@@ -103,6 +105,7 @@ function createMockPlayer() {
     play,
     pause,
     seek,
+    setLoop,
     finishTrack,
   };
 }
@@ -526,3 +529,68 @@ describe('LocalStudioApp · misturar velocidade com ambiente (Fase 6.3)', () => 
   });
 });
 
+describe('LocalStudioApp · Repetir (Fase 10)', () => {
+  async function loadTwoTracks() {
+    const user = userEvent.setup();
+    const mocks = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={mocks.adapter} bridge={createMockBridge()} />);
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: {
+        files: [
+          new File(['a'], 'primeira.wav', { type: 'audio/wav' }),
+          new File(['b'], 'segunda.wav', { type: 'audio/wav' }),
+        ],
+      },
+    });
+    await screen.findByRole('heading', { name: 'primeira.wav' });
+    return { user, ...mocks };
+  }
+
+  it('"Repetir música" ligado: a fila não avança no fim da faixa', async () => {
+    const { user, mockPlayer } = await loadTwoTracks();
+    await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+
+    await user.click(screen.getByRole('button', { name: /Repetir música: Desligado/i }));
+    expect(mockPlayer.setLoop).toHaveBeenLastCalledWith({
+      repeatTrack: true,
+      section: null,
+      sectionActive: false,
+    });
+
+    act(() => mockPlayer.finishTrack());
+    expect(screen.getByRole('heading', { name: 'primeira.wav' })).toBeInTheDocument();
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('marca o trecho com o tempo atual, destaca na forma de onda e limpa ao trocar de faixa', async () => {
+    const { user, mockPlayer } = await loadTwoTracks();
+
+    act(() => mockPlayer.seek(12));
+    await user.click(screen.getByRole('button', { name: /Marcar início/i }));
+    act(() => mockPlayer.seek(34));
+    await user.click(screen.getByRole('button', { name: /Marcar fim/i }));
+
+    expect(mockPlayer.setLoop).toHaveBeenLastCalledWith({
+      repeatTrack: false,
+      section: { start: 12, end: 34 },
+      sectionActive: true,
+    });
+    const region = screen.getByTestId('trecho-repetir');
+    expect(region).toHaveAttribute('data-active', 'true');
+    expect(screen.getByText(/\(repetindo\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Início')).toHaveValue('0:12');
+
+    // trecho ligado também segura a fila
+    act(() => mockPlayer.finishTrack());
+    expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: /Próxima/i }));
+    await screen.findByRole('heading', { name: 'segunda.wav' });
+    expect(screen.queryByTestId('trecho-repetir')).toBeNull();
+    expect(mockPlayer.setLoop).toHaveBeenLastCalledWith({
+      repeatTrack: false,
+      section: null,
+      sectionActive: false,
+    });
+  });
+});

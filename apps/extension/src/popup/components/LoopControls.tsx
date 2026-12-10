@@ -122,7 +122,7 @@ export function LoopControls({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitTyped('start', e.currentTarget.value);
               }}
-              className="mt-1 block min-h-[40px] w-full rounded-lg border border-studio-border bg-studio-bg px-2 text-sm tabular-nums text-gray-100 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="mt-1 block min-h-[40px] w-full rounded-lg border border-studio-border bg-studio-bg px-2 text-sm tabular-nums text-gray-100 placeholder:text-gray-600 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
           </label>
           <label htmlFor={endId} className="block text-[11px] text-gray-400">
@@ -138,7 +138,7 @@ export function LoopControls({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commitTyped('end', e.currentTarget.value);
               }}
-              className="mt-1 block min-h-[40px] w-full rounded-lg border border-studio-border bg-studio-bg px-2 text-sm tabular-nums text-gray-100 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="mt-1 block min-h-[40px] w-full rounded-lg border border-studio-border bg-studio-bg px-2 text-sm tabular-nums text-gray-100 placeholder:text-gray-600 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
             />
           </label>
         </div>
