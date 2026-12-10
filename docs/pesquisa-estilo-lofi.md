@@ -236,3 +236,9 @@ Depois da pesquisa de produção veio uma análise crítica de tudo o que foi av
 
 A segunda pesquisa comparou projetos, apps, serviços pagos e modelos abertos contra cada fraqueza da análise crítica. O principal achado é que o teto de 120 s e a força do *cover* de 0,80 ("mudança sutil" pela documentação oficial) são regulagens nossas, não limites do ACE-Step. Está em [`pesquisa-lofi-ferramentas.md`](pesquisa-lofi-ferramentas.md).
 
+---
+
+## Estudo de pares (original × Lo-Fi de produtores)
+
+A terceira pesquisa mediu 10 versões Lo-Fi de sucesso contra as originais e contra o G0. Os produtores abafam a mistura (energia acima de 2 kHz cai de 11 % para 1,8 %), reforçam o grave, sobem a bateria e o instrumento do meio e põem a voz ~6 dB mais para dentro da base. O G0 faz o oposto em três desses pontos. Está em [`pesquisa-lofi-pares.md`](pesquisa-lofi-pares.md).
+

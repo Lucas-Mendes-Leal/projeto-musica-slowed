@@ -130,4 +130,6 @@ Cada fraqueza traz a evidência e uma **gravidade**: alta, média ou baixa. Traz
 - Que instrumento faz o "meio"?
 - Quanto da original sobrou (riff, linha de baixo)?
 
+> **Correção (etapa 3, [estudo de pares](pesquisa-lofi-pares.md)):** medindo 10 Lo-Fi de produtores, dois pontos acima se mostraram errados. **M1:** o grave gordo (*"deep round sub bass"*) está certo, porque os produtores reforçam o grave; o problema do texto é só *"clean"*/*"crisp"*. **V4:** a voz não vai para a frente; ela fica ~3–6 dB **abaixo** da base, muitas vezes abafada junto. O G0 hoje faz o oposto nos dois.
+
 **Correções baratas que já estão claras** (M1, M5, V1–V4, P2, P3, M7): não dependem das próximas pesquisas e podem virar micro-etapas quando você quiser. Ficam registradas aqui sem decisão.
