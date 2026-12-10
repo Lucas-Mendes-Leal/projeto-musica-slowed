@@ -48,6 +48,13 @@ class MediaPlaybackService : Service() {
                 override fun onStop() {
                     handleStopRequested()
                 }
+
+                // Fase 10: tela de bloqueio, fone ou relógio pedindo repetir
+                override fun onSetRepeatMode(repeatMode: Int) {
+                    if (RepeatModeMapper.needsToggle(repeatMode, repeatOn)) {
+                        MediaControlBridge.dispatch(MediaControlBridge.COMMAND_TOGGLE_REPEAT)
+                    }
+                }
             })
             isActive = true
         }
@@ -70,6 +77,11 @@ class MediaPlaybackService : Service() {
                 currentIsPlaying = false
                 MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
                 refreshSessionAndNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_TOGGLE_REPEAT -> {
+                // a página troca e devolve o estado novo por notifyRepeatState
+                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_TOGGLE_REPEAT)
                 return START_NOT_STICKY
             }
             else -> {
@@ -154,7 +166,10 @@ class MediaPlaybackService : Service() {
             PlaybackStateCompat.ACTION_PLAY or
                 PlaybackStateCompat.ACTION_PAUSE or
                 PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                PlaybackStateCompat.ACTION_STOP
+                PlaybackStateCompat.ACTION_STOP or
+                PlaybackStateCompat.ACTION_SET_REPEAT_MODE
+
+        session.setRepeatMode(RepeatModeMapper.toSessionMode(repeatOn))
 
         session.setPlaybackState(
             PlaybackStateCompat.Builder()
@@ -210,6 +225,9 @@ class MediaPlaybackService : Service() {
         }
         val togglePending = buildServicePendingIntent(1, toggleAction)
         val stopPending = buildServicePendingIntent(2, ACTION_STOP)
+        val repeatPending = buildServicePendingIntent(3, ACTION_TOGGLE_REPEAT)
+        val repeatIcon = if (repeatOn) R.drawable.ic_media_repeat_on else R.drawable.ic_media_repeat
+        val repeatLabel = getString(if (repeatOn) R.string.notif_repeat_on else R.string.notif_repeat_off)
 
         val statusText = if (isPlaying) {
             getString(R.string.notif_playing_prefix, trackTitle)
@@ -217,7 +235,7 @@ class MediaPlaybackService : Service() {
             getString(R.string.notif_paused_prefix, trackTitle)
         }
 
-        val style = MediaStyle().setShowActionsInCompactView(0, 1)
+        val style = MediaStyle().setShowActionsInCompactView(0, 1, 2)
         mediaSession?.sessionToken?.let { token ->
             style.setMediaSession(token)
         }
@@ -232,6 +250,7 @@ class MediaPlaybackService : Service() {
             .setContentIntent(openPending)
             .addAction(toggleIcon, toggleLabel, togglePending)
             .addAction(R.drawable.ic_media_stop, getString(R.string.notif_stop), stopPending)
+            .addAction(repeatIcon, repeatLabel, repeatPending)
             .setStyle(style)
             .build()
     }
@@ -243,6 +262,7 @@ class MediaPlaybackService : Service() {
         private const val ACTION_PLAY = "com.slowcore.studio.action.PLAY"
         private const val ACTION_PAUSE = "com.slowcore.studio.action.PAUSE"
         private const val ACTION_STOP = "com.slowcore.studio.action.STOP"
+        private const val ACTION_TOGGLE_REPEAT = "com.slowcore.studio.action.TOGGLE_REPEAT"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_IS_PLAYING = "extra_is_playing"
 
@@ -250,6 +270,22 @@ class MediaPlaybackService : Service() {
 
         /** Serviço em execução (acessado só na thread principal). */
         private var activeInstance: MediaPlaybackService? = null
+
+        /**
+         * Fase 10: repetição ligada na página que está tocando (música inteira ou trecho).
+         * Fica aqui para a notificação nascer certa mesmo se o aviso chegar antes do serviço.
+         */
+        @Volatile
+        private var repeatOn: Boolean = false
+
+        /** Fase 10: a página avisou que a repetição mudou; atualiza botão e tela de bloqueio. */
+        fun updateRepeatState(on: Boolean) {
+            if (repeatOn == on) return
+            repeatOn = on
+            activeInstance?.let { service ->
+                if (service.isInForeground) service.refreshSessionAndNotification()
+            }
+        }
 
         /** Etapa 8.2: o player do próprio SlowCore está tocando? (a Bolha não chove por cima). */
         val isAppPlaying: Boolean

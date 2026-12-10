@@ -848,6 +848,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /** Fase 10: a página avisa se a repetição está ligada (botão Repetir da notificação). */
+        @JavascriptInterface
+        fun notifyRepeatState(on: Boolean) {
+            runOnUiThread {
+                // só a aba que está tocando manda no botão
+                if (lastPlayingSource != null && lastPlayingSource != source) {
+                    return@runOnUiThread
+                }
+                MediaPlaybackService.updateRepeatState(on)
+            }
+        }
+
         @JavascriptInterface
         fun loadCustomPresetsJson(): String {
             return SharedPresetStore.load(this@MainActivity)
@@ -1050,6 +1062,7 @@ class MainActivity : AppCompatActivity() {
             MediaControlBridge.COMMAND_PAUSE,
             MediaControlBridge.COMMAND_TOGGLE,
             MediaControlBridge.COMMAND_STOP,
+            MediaControlBridge.COMMAND_TOGGLE_REPEAT,
         )
     }
 }

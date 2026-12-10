@@ -42,12 +42,16 @@ export interface SlowCoreAndroidMediaControl {
   pause(): boolean;
   toggle(): boolean;
   stop(): boolean;
+  /** Fase 10: botão Repetir da notificação (liga "Repetir música" ou desliga a repetição). */
+  toggleRepeat?(): boolean;
 }
 
 export interface SlowCoreAndroidBridge {
   saveWavFile?(base64Data: string, filename: string): boolean;
   saveJsonFile?(jsonText: string, filename: string): boolean;
   notifyPlaybackState?(isPlaying: boolean, title: string): void;
+  /** Fase 10: avisa a notificação se há repetição ligada (música inteira ou trecho). */
+  notifyRepeatState?(on: boolean): void;
   switchTab?(tab: AndroidTabName): void;
   /** Lista de presets salvos compartilhada entre as abas do app (JSON de array ou ""). */
   loadCustomPresetsJson?(): string;

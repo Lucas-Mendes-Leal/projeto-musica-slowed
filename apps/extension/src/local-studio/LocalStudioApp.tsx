@@ -171,6 +171,7 @@ export function LocalStudioApp({
   // Fase 10: "Repetir música" / "Repetir trecho" (ref para o fim da faixa e a notificação)
   const loopRef = useRef<LoopState>(EMPTY_LOOP_STATE);
   const [loopState, setLoopState] = useState<LoopState>(EMPTY_LOOP_STATE);
+  const updateLoopRef = useRef<(next: LoopState) => void>(() => undefined);
   const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -298,6 +299,17 @@ export function LocalStudioApp({
         getAndroidBridge()?.notifyPlaybackState?.(false, '');
         return true;
       },
+      // Fase 10: botão Repetir da notificação — desliga a repetição ou liga "Repetir música"
+      toggleRepeat: () => {
+        if (!playerRef.current) return false;
+        const loop = loopRef.current;
+        updateLoopRef.current(
+          isLoopEngaged(loop)
+            ? { ...loop, repeatTrack: false, sectionActive: false }
+            : { ...loop, repeatTrack: true },
+        );
+        return true;
+      },
     };
     registerAndroidMediaControl(control);
     return () => {
@@ -310,6 +322,12 @@ export function LocalStudioApp({
       getAndroidBridge()?.notifyPlaybackState?.(false, '');
     };
   }, []);
+
+  // Fase 10: a notificação mostra "Repetir: ligado/desligado" (manda de novo ao voltar a tocar)
+  const loopEngaged = isLoopEngaged(loopState);
+  useEffect(() => {
+    getAndroidBridge()?.notifyRepeatState?.(loopEngaged);
+  }, [loopEngaged, playerState.isPlaying]);
 
   useEffect(() => {
     let active = true;
@@ -470,6 +488,7 @@ export function LocalStudioApp({
     setLoopState(next);
     playerRef.current?.setLoop?.(next);
   }
+  updateLoopRef.current = updateLoop;
 
   function handleMarkLoopPoint(point: LoopPoint): void {
     const player = playerRef.current;

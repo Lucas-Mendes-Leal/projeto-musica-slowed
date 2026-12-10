@@ -12,16 +12,25 @@ export interface AndroidPlaybackSyncController {
     trackTitle: string | null,
     adPlaying?: boolean,
   ): void;
+  /** Fase 10: mostra na notificação se a repetição está ligada. */
+  setRepeatState(on: boolean): void;
   dispose(): void;
+}
+
+export interface AndroidPlaybackSyncOptions {
+  /** Fase 10: botão Repetir da notificação. Devolve false se não deu para mudar. */
+  readonly onToggleRepeat?: () => boolean;
 }
 
 export function createAndroidPlaybackSync(
   scope: AndroidBridgeGlobalScope = globalThis as unknown as AndroidBridgeGlobalScope,
+  options: AndroidPlaybackSyncOptions = {},
 ): AndroidPlaybackSyncController {
   let currentElement: HTMLMediaElement | null = null;
   let currentTitle = 'SlowCore Studio';
   let currentAdPlaying = false;
   let activeSessionOpened = false;
+  let lastRepeatState: boolean | null = null;
 
   function notifyState(): void {
     const bridge = getAndroidBridge(scope);
@@ -103,6 +112,9 @@ export function createAndroidPlaybackSync(
       getAndroidBridge(scope)?.notifyPlaybackState?.(false, '');
       return true;
     },
+    ...(options.onToggleRepeat
+      ? { toggleRepeat: () => options.onToggleRepeat?.() ?? false }
+      : {}),
   };
 
   registerAndroidMediaControl(control, scope);
@@ -123,6 +135,15 @@ export function createAndroidPlaybackSync(
       }
 
       notifyState();
+      // ao voltar a tocar (ex.: troca de aba no app), a notificação recebe o estado de novo
+      if (lastRepeatState !== null && activeSessionOpened) {
+        getAndroidBridge(scope)?.notifyRepeatState?.(lastRepeatState);
+      }
+    },
+    setRepeatState(on) {
+      if (lastRepeatState === on) return;
+      lastRepeatState = on;
+      getAndroidBridge(scope)?.notifyRepeatState?.(on);
     },
     dispose() {
       detachElement(currentElement);

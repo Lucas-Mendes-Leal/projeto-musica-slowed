@@ -593,4 +593,31 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
       sectionActive: false,
     });
   });
+
+  it('botão Repetir da notificação do app liga e desliga, e o app recebe o estado', async () => {
+    const notifyRepeatState = vi.fn();
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: { notifyRepeatState: typeof notifyRepeatState };
+      __SLOWCORE_ANDROID_CONTROL__?: { toggleRepeat?: () => boolean };
+    };
+    scope.SlowCoreAndroid = { notifyRepeatState };
+    try {
+      await loadTwoTracks();
+      expect(notifyRepeatState).toHaveBeenLastCalledWith(false);
+
+      act(() => {
+        expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat?.()).toBe(true);
+      });
+      expect(screen.getByRole('button', { name: /Repetir música: Ligado/i })).toBeInTheDocument();
+      expect(notifyRepeatState).toHaveBeenLastCalledWith(true);
+
+      act(() => {
+        scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat?.();
+      });
+      expect(screen.getByRole('button', { name: /Repetir música: Desligado/i })).toBeInTheDocument();
+      expect(notifyRepeatState).toHaveBeenLastCalledWith(false);
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

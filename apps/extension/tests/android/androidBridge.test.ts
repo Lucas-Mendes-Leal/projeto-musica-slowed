@@ -195,3 +195,60 @@ describe('androidBridge', () => {
     });
   });
 });
+
+describe('botão Repetir da notificação (Fase 10)', () => {
+  function createMedia() {
+    const listeners = new Map<string, Set<() => void>>();
+    const media = {
+      paused: false,
+      ended: false,
+      currentTime: 0,
+      play: vi.fn(() => Promise.resolve()),
+      pause: vi.fn(),
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = listeners.get(type);
+        if (!set) {
+          set = new Set();
+          listeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        listeners.get(type)?.delete(cb);
+      }),
+    };
+    return media as unknown as HTMLMediaElement;
+  }
+
+  it('expõe toggleRepeat só quando a página oferece repetir', () => {
+    const scope: AndroidBridgeGlobalScope = { SlowCoreAndroid: {} };
+    const plain = createAndroidPlaybackSync(scope);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat).toBeUndefined();
+    plain.dispose();
+
+    const onToggleRepeat = vi.fn(() => true);
+    const sync = createAndroidPlaybackSync(scope, { onToggleRepeat });
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat?.()).toBe(true);
+    expect(onToggleRepeat).toHaveBeenCalledTimes(1);
+    sync.dispose();
+  });
+
+  it('avisa o app do estado de repetição sem repetir avisos iguais e reenvia ao voltar a tocar', () => {
+    const notifyRepeatState = vi.fn();
+    const notifyPlaybackState = vi.fn();
+    const scope: AndroidBridgeGlobalScope = {
+      SlowCoreAndroid: { notifyRepeatState, notifyPlaybackState },
+    };
+    const sync = createAndroidPlaybackSync(scope, { onToggleRepeat: () => true });
+
+    sync.setRepeatState(false);
+    sync.setRepeatState(true);
+    sync.setRepeatState(true);
+    expect(notifyRepeatState.mock.calls).toEqual([[false], [true]]);
+
+    sync.updateMedia(createMedia(), 'Faixa', false);
+    expect(notifyPlaybackState).toHaveBeenCalledWith(true, 'Faixa');
+    expect(notifyRepeatState).toHaveBeenLastCalledWith(true);
+    sync.dispose();
+  });
+});

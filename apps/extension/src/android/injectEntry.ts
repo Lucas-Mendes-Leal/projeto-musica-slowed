@@ -15,7 +15,7 @@ import { computeToggledSettings } from '../background/storage.js';
 import { FloatingOverlayController } from '../content/floatingOverlay.js';
 import { MediaController } from '../content/mediaController.js';
 import { MediaLoopController } from '../content/loopController.js';
-import { EMPTY_LOOP_STATE } from '../shared/loopRange.js';
+import { EMPTY_LOOP_STATE, isLoopEngaged } from '../shared/loopRange.js';
 import {
   YouTubeSessionObserver,
   type YouTubeSessionSnapshot,
@@ -100,7 +100,19 @@ function bootstrapAndroidYouTubeInjector(): void {
   });
   mediaController.setRateOnlyMode(initialState.rateOnlyMode);
   const loopController = new MediaLoopController();
-  const playbackSync = createAndroidPlaybackSync();
+  const playbackSync = createAndroidPlaybackSync(undefined, {
+    // Fase 10: botão Repetir da notificação
+    onToggleRepeat() {
+      const loop = loopController.getState();
+      const next = isLoopEngaged(loop)
+        ? { ...loop, repeatTrack: false, sectionActive: false }
+        : { ...loop, repeatTrack: true };
+      loopController.setLoop(next);
+      persistLoopIfRemembered();
+      syncOverlay();
+      return true;
+    },
+  });
 
   let latestSnapshot: YouTubeSessionSnapshot = {
     platform: null,
@@ -351,6 +363,7 @@ function bootstrapAndroidYouTubeInjector(): void {
 
   function syncOverlay(): void {
     const status = buildTabStatus();
+    playbackSync.setRepeatState(isLoopEngaged(loopController.getState()));
     if (status.supported) {
       overlay.mount();
       overlay.update(status, { visible: true });
