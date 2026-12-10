@@ -11,7 +11,7 @@
 O motor atual de "Troca de Estilo por IA" (`apps/studio/backend/app/ai/style_transfer.py`) faz:
 
 1. Separa a música com **Demucs `htdemucs`** (voz, bateria, baixo, outros).
-2. Manda **a música inteira, com voz**, para o **ACE-Step 1.5 Turbo** (8 passos) no modo *cover*, com fidelidade de ~55 %, um texto de estilo, e só o **BPM e a tonalidade gerais** detectados.
+2. Manda **a música inteira, com voz**, para o **ACE-Step 1.5 Turbo** (8 passos) no modo *cover*, com fidelidade de 80 % (padrão da receita `lofi-chillhop`; o doc `troca-de-estilo-gpu.md` dizia 55 %), um texto de estilo, e só o **BPM e a tonalidade gerais** detectados.
 3. Separa **de novo** com Demucs o que a IA gerou, para tirar a voz inventada por ela.
 4. Cola a **voz original** por cima da base nova, contando amostra por amostra a partir do mesmo ponto, com um eco limpo e um corte em 2,5 kHz na base.
 5. Normaliza (−14 LUFS) com *limiter*.

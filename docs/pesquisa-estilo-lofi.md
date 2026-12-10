@@ -28,7 +28,7 @@ As faixas de teste aparecem só como **T1…T8**. A lista real fica em `data/lof
 
 | Exp. | Como foi feito |
 |---|---|
-| G0 | `run_style_transfer` de hoje (`acestep-1.5`, estilo `lofi-chillhop`), com o trecho completo como entrada |
+| G0 | `run_style_transfer` de hoje (`acestep-1.5`, estilo `lofi-chillhop`, força do *cover* 0,80, 8 passos), com o trecho completo como entrada |
 | G1 | Modelo base 2B, tarefa `complete`, só a voz como entrada. Texto Lo-Fi fixo, 40 passos e força do texto 7, além do tom e do andamento da original. Acima de 125 BPM o andamento vai pela metade, porque o Lo-Fi fica entre ~60 e 95. São 3 versões por faixa. A IA recria uma voz por cima, que o Demucs tira. A base é alinhada à grade de batidas da original (atraso fixo). Fica a versão cujos acordes combinam mais com as notas da voz. Por fim entra a voz original |
 | G2 | Igual ao G1 com o modelo XL, no caderno [`lofi_r0_colab.ipynb`](../apps/studio/backend/scripts/lofi_r0_colab.ipynb); a finalização (`g2-finish`) roda no PC |
 | G3 | **Plano B, sem IA generativa.** A harmonia original (baixo + "outros") passa por corte de agudos, coro leve, eco curto, saturação e oscilação de fita. A bateria *boom-bap* é sintetizada por código e presa às batidas da música, com *swing*, variação humana de ±6 ms e meio-tempo acima de 125 BPM. O "1" do compasso sai da bateria original. A harmonia abaixa de leve a cada bumbo (*sidechain*) e entra chiado de vinil. Na faixa instrumental (T8) a melodia fica no lugar da voz |
@@ -223,4 +223,10 @@ São ajustes de engenharia, não uma pesquisa longa. Pela regra, as etapas R1–
 ## Pesquisa de produção: como transformar uma música em Lo-Fi
 
 Pedida pelo usuário depois da R0b. É uma pesquisa especializada de fontes: produção musical, remix com voz e ferramentas abertas. O relatório completo, com a comparação com G0, G3 e G4 e um cardápio de próximos testes ordenado por custo/benefício, está em [`pesquisa-lofi-receita.md`](pesquisa-lofi-receita.md).
+
+---
+
+## Análise crítica
+
+Depois da pesquisa de produção veio uma análise crítica de tudo o que foi avaliado: forças, fraquezas com gravidade e custo, e viabilidade por tipo de música. Está em [`critica-troca-de-estilo.md`](critica-troca-de-estilo.md).
 
