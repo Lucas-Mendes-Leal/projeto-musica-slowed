@@ -39,6 +39,9 @@ AceStepHttpCallable = Callable[..., tuple[np.ndarray, int]]
 # O ACE-Step "encerra a música" na duração pedida (a base some nos últimos 2–3 s). Gerar com
 # folga e cortar deixa esse fim de fora (pesquisa Lo-Fi, fraqueza P2).
 ACESTEP_TAIL_PAD_SECONDS = 6.0
+# Duração máxima por geração no ACE-Step 1.5: o modelo aceita até 600 s (README oficial) e
+# músicas de 2–4 min são as mais estáveis; acima disso pode repetir trechos (fraqueza P1).
+ACESTEP_MAX_SECONDS = 600.0
 
 
 def _beat_times(audio: np.ndarray, sample_rate: int) -> np.ndarray:
@@ -632,7 +635,7 @@ def run_style_transfer(
 
     start_idx = max(0, int(round(start_offset_seconds * guide_sr)))
     slice_start = start_idx
-    max_cap = 30.0 if engine == "musicgen-melody" else 120.0
+    max_cap = 30.0 if engine == "musicgen-melody" else ACESTEP_MAX_SECONDS
     requested_duration = max(5.0, min(max_cap, float(max_duration_seconds)))
     window_samples = int(round(requested_duration * guide_sr))
     if start_idx >= guide_stereo.shape[1]:

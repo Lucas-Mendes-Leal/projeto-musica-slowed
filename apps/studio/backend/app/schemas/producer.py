@@ -171,7 +171,7 @@ class StyleTransferRequest(UtcFormattedModel):
     keep_original_vocals: bool = Field(default=True, alias="keepOriginalVocals")
     vocal_blend: float = Field(default=0.85, alias="vocalBlend", ge=0.0, le=1.5)
     start_offset_seconds: float = Field(default=0.0, alias="startOffsetSeconds", ge=0.0, le=600.0)
-    max_duration_seconds: float = Field(default=30.0, alias="maxDurationSeconds", ge=5.0, le=120.0)
+    max_duration_seconds: float = Field(default=30.0, alias="maxDurationSeconds", ge=5.0, le=600.0)
     cover_strength: float = Field(default=0.78, alias="coverStrength", ge=0.0, le=1.0)
     inference_steps: int = Field(default=8, alias="inferenceSteps", ge=4, le=50)
     bpm: int | None = Field(default=None, ge=40, le=240)

@@ -30,6 +30,9 @@ interface ProducerModePanelProps {
 
 type CategoryFilter = 'all' | StyleCategory;
 
+// Limite do ACE-Step 1.5 por geração (o backend aceita até 600 s).
+const FULL_SONG_MAX_SECONDS = 600;
+
 const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string }> = [
   { id: 'all', label: 'Todos (9)' },
   { id: 'acustico', label: 'Acústico' },
@@ -137,11 +140,14 @@ export function ProducerModePanel({
   const [vocalBlend, setVocalBlend] = useState(0.85);
   const [startOffsetSeconds, setStartOffsetSeconds] = useState(0);
   const [maxDurationSeconds, setMaxDurationSeconds] = useState(30);
+  const [fullSong, setFullSong] = useState(false);
   const [coverStrength, setCoverStrength] = useState(0.78);
   const [inferenceSteps, setInferenceSteps] = useState(8);
   const [styleFormat, setStyleFormat] = useState<OutputFormat>('mp3');
   const [styling, setStyling] = useState(false);
   const [styleResult, setStyleResult] = useState<StyleTransferResponse | null>(null);
+  const fullSongAvailable = styleEngine === 'acestep-1.5' || styleEngine === 'acestep-local';
+  const useFullSong = fullSong && fullSongAvailable;
 
   const [refreshingCaps, setRefreshingCaps] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -362,8 +368,9 @@ export function ProducerModePanel({
         lyrics: keepOriginalVocals ? null : lyrics.trim() || null,
         keepOriginalVocals,
         vocalBlend,
-        startOffsetSeconds,
-        maxDurationSeconds,
+        // Música inteira: começa do zero e pede o máximo (o backend corta no fim da faixa).
+        startOffsetSeconds: useFullSong ? 0 : startOffsetSeconds,
+        maxDurationSeconds: useFullSong ? FULL_SONG_MAX_SECONDS : maxDurationSeconds,
         coverStrength,
         inferenceSteps,
         bpm: detectedBpm,
@@ -993,16 +1000,37 @@ export function ProducerModePanel({
                 </span>
               </label>
 
+              {fullSongAvailable && (
+                <label className="col-span-2 space-y-1 text-slate-200">
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={fullSong}
+                      onChange={(e) => setFullSong(e.target.checked)}
+                      className="rounded accent-cyan-400"
+                    />
+                    Música inteira (até 10 min)
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    Leva alguns minutos na placa de vídeo. Músicas de 2 a 4 minutos ficam mais
+                    estáveis; nas mais longas a IA pode repetir partes.
+                  </span>
+                </label>
+              )}
+
               <label className="space-y-1">
-                <span className="text-slate-300">Duração do trecho ({maxDurationSeconds}s)</span>
+                <span className="text-slate-300">
+                  Duração do trecho ({useFullSong ? 'música inteira' : `${maxDurationSeconds}s`})
+                </span>
                 <input
                   type="range"
                   min={15}
                   max={120}
                   step={5}
                   value={maxDurationSeconds}
+                  disabled={useFullSong}
                   onChange={(e) => setMaxDurationSeconds(Number(e.target.value))}
-                  className="w-full accent-cyan-400"
+                  className="w-full accent-cyan-400 disabled:opacity-40"
                 />
               </label>
 
@@ -1012,9 +1040,10 @@ export function ProducerModePanel({
                   type="number"
                   min={0}
                   max={600}
-                  value={startOffsetSeconds}
+                  value={useFullSong ? 0 : startOffsetSeconds}
+                  disabled={useFullSong}
                   onChange={(e) => setStartOffsetSeconds(Math.max(0, Number(e.target.value)))}
-                  className="w-full rounded border border-studio-border bg-studio-card px-2 py-1 text-white"
+                  className="w-full rounded border border-studio-border bg-studio-card px-2 py-1 text-white disabled:opacity-40"
                 />
               </label>
 

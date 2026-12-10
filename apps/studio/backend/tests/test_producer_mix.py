@@ -4,12 +4,18 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
 from app.ai import producer_mix
 from app.ai.producer_mix import LOFI_PRODUCER_MIX, mix_producer_style
 from app.ai.style_catalog import get_style_recipe
-from app.ai.style_transfer import ACESTEP_TAIL_PAD_SECONDS, run_style_transfer
+from app.ai.style_transfer import (
+    ACESTEP_MAX_SECONDS,
+    ACESTEP_TAIL_PAD_SECONDS,
+    run_style_transfer,
+)
 from app.dsp.analyzer import measure_integrated_lufs
+from app.schemas.producer import StyleTransferRequest
 from tests.test_dsp_pipeline import _make_beat_track_wav
 from tests.test_producer_gpu import _fake_acestep, _fake_separator
 
@@ -163,3 +169,37 @@ def test_padding_stops_at_the_end_of_the_song(tmp_path: Path) -> None:
     )
     assert calls == [pytest.approx(8.0, abs=0.05)]
     assert result.duration_seconds == pytest.approx(6.0, abs=0.05)
+
+
+def test_full_song_passes_the_old_120_s_limit(tmp_path: Path) -> None:
+    source = _make_beat_track_wav(tmp_path / "longa.wav", bpm=96.0, duration=130.0)
+    calls: list[float] = []
+
+    def _spy(src: np.ndarray, src_sr: int, prompt: str, lyrics: str, duration: float, *rest):
+        calls.append(duration)
+        return _fake_acestep(src, src_sr, prompt, lyrics, duration, *rest)
+
+    result = run_style_transfer(
+        stems_dir=tmp_path / "stems",
+        output_path=tmp_path / "saida.wav",
+        style_id="lofi-chillhop",
+        engine="acestep-1.5",
+        source_path=source,
+        max_duration_seconds=ACESTEP_MAX_SECONDS,
+        output_format="wav",
+        device_pref="cpu",
+        separator_fn=_fake_separator,
+        acestep_generator_fn=_spy,
+    )
+    # Música inteira: o motor pede a faixa toda (antes o teto era 120 s) e devolve a faixa toda.
+    assert calls == [pytest.approx(130.0, abs=0.05)]
+    assert result.duration_seconds == pytest.approx(130.0, abs=0.05)
+    assert result.output_peak <= 1.0
+
+
+def test_request_schema_accepts_full_song_duration() -> None:
+    base = {"styleId": "lofi-chillhop", "trackId": "x"}
+    ok = StyleTransferRequest.model_validate({**base, "maxDurationSeconds": 600})
+    assert ok.max_duration_seconds == 600
+    with pytest.raises(ValidationError):
+        StyleTransferRequest.model_validate({**base, "maxDurationSeconds": 601})
