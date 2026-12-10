@@ -322,4 +322,35 @@ Não chega ao critério formal de "≥ 1 ponto". Mesmo assim, é a mesma direç�
 
 **A geração nova (G5) ficou dividida.** O guia sem voz e a força 0,65 deram o melhor resultado da T2. Por outro lado, tiraram encaixe de ritmo em outros trechos. Como guia sem voz e força menor mudaram juntos, ainda não dá para saber qual dos dois ajudou e qual atrapalhou.
 
+## R0d · Guia sem voz × força menor
+
+O G5 mudou duas coisas juntas: a guia sem voz e a força 0,65. A R0d separa as duas. As três versões são geradas pelo **próprio motor do app**, com o texto da receita, o tom e o BPM detectados, 6 s de folga e a mixagem de produtor. Entre elas, muda **uma coisa só**:
+
+| Grupo | Guia que a IA recebe | Força do *cover* |
+|---|---|---|
+| **G6r** (referência: o app hoje) | mistura completa | 0,80 |
+| **G6a** | **música sem voz** | 0,80 |
+| **G6b** | mistura completa | **0,65** |
+
+Comando: `lofi_r0.py g6`. A base crua do ACE-Step é capturada antes da mixagem do app e depois passa pela mesma mixagem do G5m.
+
+### Medidas automáticas (antes da escuta)
+
+Medianas nos 8 trechos. A coluna G5m é da R0c, sem folga.
+
+| Medida | G5m | G6r | G6a | G6b |
+|---|---|---|---|---|
+| Harmonia (cromagrama voz × base) | 0,63 | 0,63 | 0,61 | 0,62 |
+| Distância da grade de batidas | 29 ms | 75 ms | **12 ms** | 23 ms |
+| Saltos de volume da base (p90, a cada 0,5 s) | 9,6 dB | 8,8 dB | **7,8 dB** | 9,8 dB |
+| Fim da base (últimos 2 s em relação à mediana) | −12,9 dB | +0,2 dB | −0,3 dB | −0,6 dB |
+| Energia acima de 2 kHz | 1,8 % | 2,3 % | 1,4 % | 1,9 % |
+
+**Leitura:**
+- Com a folga de 6 s, nenhuma das três versões novas "some" no fim, exceto a T2. Ali a própria música original cai no fim do trecho.
+- A harmonia fica igual nas três.
+- A guia sem voz (G6a) ficou um pouco mais presa à batida e com volume mais estável. A diferença é pequena, e o detector de grade erra fácil em Lo-Fi.
+- A força 0,65 (G6b) não melhorou nenhuma medida.
+
+**Quem decide é a escuta.** A pasta de escuta às cegas é `data/lofi-r0/escuta-r0d/` (ficha `ficha.html`), e a chave fica à parte, em `chave-escuta-r0d.json`.
 

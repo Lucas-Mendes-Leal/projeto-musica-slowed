@@ -64,7 +64,7 @@ LOFI_PROMPT = (
     "relaxed, cozy, late night"
 )
 COMPLETE_TRACKS = ["drums", "bass", "keyboard"]
-GROUPS = ("G0", "G1", "G1o", "G2", "G3", "G4", "G5m", "G5")
+GROUPS = ("G0", "G1", "G1o", "G2", "G3", "G4", "G5m", "G5", "G6r", "G6a", "G6b")
 
 
 # ---------------------------------------------------------------- utilidades
@@ -660,6 +660,77 @@ def cmd_g5(_: argparse.Namespace) -> None:
         write_g5("G5", code, stems, t0)
 
 
+# ----------------------------------------------------------------------- G6 (R0d)
+# Separa as duas mudanças do G5. Tudo como o app faz hoje (texto da receita, letra vazia, tom e BPM
+# detectados, 6 s de folga, mixagem de produtor); muda uma coisa por grupo:
+#   G6r = referência do app (guia = mistura completa, força 0,80)
+#   G6a = guia sem voz, força 0,80
+#   G6b = mistura completa, força 0,65
+G6_VARIANTS = {"G6r": (False, 0.80), "G6a": (True, 0.80), "G6b": (False, G5_COVER_STRENGTH)}
+
+
+def mix_guide(code: str) -> Path:
+    """Mistura completa, 36 s a partir do início do trecho (mesma janela da guia sem voz)."""
+    target = WORK / "work" / "g6-guide" / f"{code}.wav"
+    if target.is_file():
+        return target
+    a = analysis_of(code)
+    audio, sr = decode_audio_stereo(REPO_DIR / load_manifest()[code]["source"])
+    if sr != SR:
+        audio = np.vstack([librosa.resample(ch, orig_sr=sr, target_sr=SR) for ch in audio])
+    start = int(a["offsetSeconds"] * SR)
+    n = int((CLIP_SECONDS + G5_PAD_SECONDS) * SR)
+    write_wav(target, fit_length(audio[:, start : start + n], n))
+    return target
+
+
+def cmd_g6(args: argparse.Namespace) -> None:
+    """R0d: gera a base crua de cada variante pelo motor do app e aplica a mixagem de produtor."""
+    from app.ai import style_transfer as st
+
+    groups = args.groups or list(G6_VARIANTS)
+    for code in load_manifest():
+        for group in groups:
+            vocal_free, strength = G6_VARIANTS[group]
+            t0 = time.time()
+            raw = OUT / f"{group}-raw" / f"{code}.wav"
+            if not raw.is_file():
+                captured: dict[str, tuple[np.ndarray, int]] = {}
+
+                def _capture(*call_args, _box=captured, **call_kwargs):
+                    out = st._acestep_diffusers_generate_array(*call_args, **call_kwargs)
+                    _box["bed"] = out
+                    return out
+
+                result = st.run_style_transfer(
+                    stems_dir=WORK / "work" / "g6-stems-api",
+                    output_path=WORK / "work" / "g6-app-out" / f"{group}-{code}.wav",
+                    style_id="lofi-chillhop",
+                    engine="acestep-1.5",
+                    source_path=instrumental_guide(code) if vocal_free else mix_guide(code),
+                    track_id=f"r0d-{group}-{code}",
+                    keep_original_vocals=True,
+                    max_duration_seconds=CLIP_SECONDS,
+                    cover_strength=strength,
+                    output_format="wav",
+                    acestep_generator_fn=_capture,
+                )
+                bed, bed_sr = captured["bed"]
+                bed = np.asarray(bed, dtype=np.float32)
+                if bed_sr != SR:
+                    bed = np.vstack(
+                        [librosa.resample(ch, orig_sr=bed_sr, target_sr=SR) for ch in bed]
+                    )
+                write_wav(raw, fit_length(bed, int(CLIP_SECONDS * SR)))
+                print(f"{group} {code}: gerado ({time.time() - t0:.0f}s, {result.peak_vram_mb} MB)")
+            stems = bed_stems(
+                read_wav(raw),
+                WORK / "work" / f"{group.lower()}-stems" / code,
+                analysis_of(code)["beats"],
+            )
+            write_g5(group, code, stems, t0)
+
+
 # ----------------------------------------------------------------------- G3
 
 
@@ -1055,6 +1126,9 @@ def main() -> None:
     sub.add_parser("g4").set_defaults(func=cmd_g4)
     sub.add_parser("g5m").set_defaults(func=cmd_g5m)
     sub.add_parser("g5").set_defaults(func=cmd_g5)
+    g6 = sub.add_parser("g6")
+    g6.add_argument("--groups", nargs="*", choices=list(G6_VARIANTS))
+    g6.set_defaults(func=cmd_g6)
     fin = sub.add_parser("finish")
     fin.add_argument("group")
     fin.set_defaults(func=cmd_finish)
