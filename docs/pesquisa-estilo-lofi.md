@@ -230,3 +230,9 @@ Pedida pelo usuário depois da R0b. É uma pesquisa especializada de fontes: pro
 
 Depois da pesquisa de produção veio uma análise crítica de tudo o que foi avaliado: forças, fraquezas com gravidade e custo, e viabilidade por tipo de música. Está em [`critica-troca-de-estilo.md`](critica-troca-de-estilo.md).
 
+---
+
+## Busca de ferramentas
+
+A segunda pesquisa comparou projetos, apps, serviços pagos e modelos abertos contra cada fraqueza da análise crítica. O principal achado é que o teto de 120 s e a força do *cover* de 0,80 ("mudança sutil" pela documentação oficial) são regulagens nossas, não limites do ACE-Step. Está em [`pesquisa-lofi-ferramentas.md`](pesquisa-lofi-ferramentas.md).
+
