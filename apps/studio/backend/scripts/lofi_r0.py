@@ -19,6 +19,8 @@ Uso (na pasta apps/studio/backend):
     .venv/Scripts/python.exe scripts/lofi_r0.py g3
     .venv/Scripts/python.exe scripts/lofi_r0.py colab-pack   (entrada do caderno lofi_r0_colab.ipynb)
     .venv/Scripts/python.exe scripts/lofi_r0.py g2-finish
+    .venv/Scripts/python.exe scripts/lofi_r0.py g5m   (só mixagem de produtor sobre a base do G0)
+    .venv/Scripts/python.exe scripts/lofi_r0.py g5    (G0 regulado: guia sem voz + texto + força 0,65)
     .venv/Scripts/python.exe scripts/lofi_r0.py metrics
     .venv/Scripts/python.exe scripts/lofi_r0.py blind
 """
@@ -41,7 +43,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(BACKEND_DIR))
 
-from app.dsp.analyzer import detect_keyscale  # noqa: E402
+from app.dsp.analyzer import detect_keyscale, measure_integrated_lufs  # noqa: E402
 from app.dsp.effects import normalize_loudness_and_limit  # noqa: E402
 from app.dsp.ffmpeg_tools import decode_audio_stereo  # noqa: E402
 
@@ -62,7 +64,7 @@ LOFI_PROMPT = (
     "relaxed, cozy, late night"
 )
 COMPLETE_TRACKS = ["drums", "bass", "keyboard"]
-GROUPS = ("G0", "G1", "G1o", "G2", "G3", "G4")
+GROUPS = ("G0", "G1", "G1o", "G2", "G3", "G4", "G5m", "G5")
 
 
 # ---------------------------------------------------------------- utilidades
@@ -493,6 +495,171 @@ def cmd_g4(_: argparse.Namespace) -> None:
         print(f"G4 {code}: base alinhada {lag * 1000:+.0f} ms ({time.time() - t0:.0f}s)")
 
 
+# ----------------------------------------------------------------------- G5
+# "G0 regulado" (docs/pesquisa-lofi-pares.md, §4). Números tirados de 10 Lo-Fi de produtores:
+# mistura abafada (energia acima de 2 kHz ~2 %), grave reforçado, bateria +3,5 dB, instrumento
+# do meio +5 dB (os produtores sobem ~2,5 dB, mas o G0 já gera pouco "meio"), voz ~4 dB abaixo
+# da base e no mesmo ambiente, dinâmica mais uniforme.
+
+G5_PROMPT = (
+    "lofi hip hop, chillhop, dusty muffled warm Rhodes electric piano, mellow jazzy seventh "
+    "chords, soft boom bap drums with lazy swing, deep round warm bass, tape saturation, "
+    "vinyl texture, relaxed, nostalgic, late night"
+)
+G5_COVER_STRENGTH = 0.65
+G5_PAD_SECONDS = 6.0  # gera 36 s e usa 30: o fim que a IA "encerra" fica de fora
+G5_DRUMS_DB = 3.5
+G5_OTHER_DB = 5.0
+G5_VOCAL_UNDER_BED_DB = 4.0
+G5_LOWPASS_HZ = 3200.0
+
+
+def _db_gain(db: float) -> float:
+    return float(10 ** (db / 20))
+
+
+def shift_audio(audio: np.ndarray, lag: float) -> np.ndarray:
+    shift = int(round(lag * SR))
+    if shift > 0:
+        return np.pad(audio[:, shift:], ((0, 0), (0, shift))).astype(np.float32)
+    if shift < 0:
+        return np.pad(audio[:, :shift], ((0, 0), (-shift, 0))).astype(np.float32)
+    return audio
+
+
+def shared_room(send: np.ndarray) -> np.ndarray:
+    """Um só ambiente para voz e base (mesma sala, cauda escura)."""
+    return pedalboard.Pedalboard(
+        [
+            pedalboard.Reverb(room_size=0.32, damping=0.8, wet_level=1.0, dry_level=0.0, width=0.7),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=3000.0),
+        ]
+    )(send, SR)
+
+
+def producer_vocal(vocals: np.ndarray) -> np.ndarray:
+    """Voz limpa de restos, sem graves, comprimida e levemente saturada (o abafado vem do bus)."""
+    dry = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=150.0),
+            pedalboard.Compressor(threshold_db=-22.0, ratio=3.0, attack_ms=8.0, release_ms=120.0),
+        ]
+    )(clean_vocal(vocals), SR)
+    return (np.tanh(dry * 1.6) / np.tanh(1.6)).astype(np.float32)
+
+
+def lofi_bus(mix: np.ndarray) -> np.ndarray:
+    """Mistura inteira abafada, grave reforçado, dinâmica mais uniforme e saturação de fita."""
+    board = pedalboard.Pedalboard(
+        [
+            pedalboard.HighpassFilter(cutoff_frequency_hz=25.0),
+            pedalboard.LowShelfFilter(cutoff_frequency_hz=100.0, gain_db=7.0, q=0.7),
+            pedalboard.LowpassFilter(cutoff_frequency_hz=G5_LOWPASS_HZ),
+            pedalboard.HighShelfFilter(cutoff_frequency_hz=6000.0, gain_db=-4.0, q=0.7),
+            pedalboard.Compressor(threshold_db=-20.0, ratio=2.0, attack_ms=30.0, release_ms=250.0),
+        ]
+    )
+    out = board(mix, SR)
+    level = rms(out)
+    if level > 1e-6:
+        out = out * (0.12 / level)  # ~−18 dBFS antes da fita
+    return (np.tanh(out * 1.3) / 1.3).astype(np.float32)
+
+
+def producer_mix(stems: dict[str, np.ndarray], vocal: np.ndarray | None) -> np.ndarray:
+    other = stems["other"] * _db_gain(G5_OTHER_DB)
+    bed = stems["drums"] * _db_gain(G5_DRUMS_DB) + stems["bass"] + other
+    if vocal is None:
+        return lofi_bus(bed + 0.06 * shared_room(other))
+    v = producer_vocal(vocal)
+    lv, lb = measure_integrated_lufs(v, SR), measure_integrated_lufs(bed, SR)
+    if lv is not None and lb is not None:
+        v = v * _db_gain(lb - G5_VOCAL_UNDER_BED_DB - lv)
+    bed = duck_under_vocal(bed, v, depth_db=1.5)
+    return lofi_bus(bed + v + shared_room(0.18 * v + 0.06 * other))
+
+
+def bed_stems(audio: np.ndarray, cache: Path, beats: list[float]) -> dict[str, np.ndarray]:
+    """Stems da base (sem a voz que a IA recriou), presos à grade de batidas da original."""
+    n = int(CLIP_SECONDS * SR)
+    names = ("drums", "bass", "other")
+    if not all((cache / f"{name}.wav").is_file() for name in names):
+        stems = demucs_stems(fit_length(audio, n))
+        for name in names:
+            write_wav(cache / f"{name}.wav", stems[name])
+    stems = {name: fit_length(read_wav(cache / f"{name}.wav"), n) for name in names}
+    _, lag = align_to_grid(sum(stems.values()), beats)
+    return {name: shift_audio(arr, lag) for name, arr in stems.items()}
+
+
+def write_g5(group: str, code: str, stems: dict[str, np.ndarray], t0: float) -> None:
+    a = analysis_of(code)
+    vocal = None if a["instrumental"] else read_wav(CLIPS / code / "vocals.wav")
+    final, lufs, _ = finish(fit_length(producer_mix(stems, vocal), int(CLIP_SECONDS * SR)))
+    write_wav(OUT / group / f"{code}.wav", final)
+    log_time(group, code, time.time() - t0, None)
+    print(f"{group} {code}: {lufs} LUFS ({time.time() - t0:.0f}s)")
+
+
+def cmd_g5m(_: argparse.Namespace) -> None:
+    """Só a mixagem de produtor, sobre a mesma base gerada pelo G0 (isola o efeito da mixagem)."""
+    for code in load_manifest():
+        t0 = time.time()
+        stems = bed_stems(
+            read_wav(OUT / "G0" / f"{code}.wav"),
+            WORK / "work" / "g5m-stems" / code,
+            analysis_of(code)["beats"],
+        )
+        write_g5("G5m", code, stems, t0)
+
+
+def instrumental_guide(code: str) -> Path:
+    """Guia sem voz, 36 s a partir do início do trecho, tirado da música inteira."""
+    target = WORK / "work" / "g5-guide" / f"{code}.wav"
+    if target.is_file():
+        return target
+    a = analysis_of(code)
+    audio, sr = decode_audio_stereo(REPO_DIR / load_manifest()[code]["source"])
+    if sr != SR:
+        audio = np.vstack([librosa.resample(ch, orig_sr=sr, target_sr=SR) for ch in audio])
+    start = int(a["offsetSeconds"] * SR)
+    n = int((CLIP_SECONDS + G5_PAD_SECONDS) * SR)
+    seg = fit_length(audio[:, start : start + n], n)
+    if not a["instrumental"]:
+        stems = demucs_stems(seg)
+        seg = sum(arr for name, arr in stems.items() if name != "vocals")
+    write_wav(target, fit_length(seg, n))
+    return target
+
+
+def cmd_g5(_: argparse.Namespace) -> None:
+    """G0 regulado: guia instrumental + "[Instrumental]" + texto Lo-Fi novo + força 0,65."""
+    from app.ai.style_transfer import run_style_transfer
+
+    for code in load_manifest():
+        t0 = time.time()
+        raw = OUT / "G5-raw" / f"{code}.wav"
+        if not raw.is_file():
+            result = run_style_transfer(
+                stems_dir=WORK / "work" / "g5-stems-api",
+                output_path=raw,
+                style_id="lofi-chillhop",
+                engine="acestep-1.5",
+                source_path=instrumental_guide(code),
+                track_id=f"r0-g5-{code}",
+                custom_prompt=G5_PROMPT,
+                keep_original_vocals=False,
+                max_duration_seconds=CLIP_SECONDS + G5_PAD_SECONDS,
+                cover_strength=G5_COVER_STRENGTH,
+                output_format="wav",
+            )
+            print(f"G5 {code}: gerado ({time.time() - t0:.0f}s, {result.peak_vram_mb} MB)")
+        stems = bed_stems(
+            read_wav(raw), WORK / "work" / "g5-stems" / code, analysis_of(code)["beats"]
+        )
+        write_g5("G5", code, stems, t0)
+
+
 # ----------------------------------------------------------------------- G3
 
 
@@ -886,6 +1053,8 @@ def main() -> None:
     sub.add_parser("colab-pack").set_defaults(func=cmd_colab_pack)
     sub.add_parser("g3").set_defaults(func=cmd_g3)
     sub.add_parser("g4").set_defaults(func=cmd_g4)
+    sub.add_parser("g5m").set_defaults(func=cmd_g5m)
+    sub.add_parser("g5").set_defaults(func=cmd_g5)
     fin = sub.add_parser("finish")
     fin.add_argument("group")
     fin.set_defaults(func=cmd_finish)

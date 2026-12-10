@@ -242,3 +242,47 @@ A segunda pesquisa comparou projetos, apps, serviços pagos e modelos abertos co
 
 A terceira pesquisa mediu 10 versões Lo-Fi de sucesso contra as originais e contra o G0. Os produtores abafam a mistura (energia acima de 2 kHz cai de 11 % para 1,8 %), reforçam o grave, sobem a bateria e o instrumento do meio e põem a voz ~6 dB mais para dentro da base. O G0 faz o oposto em três desses pontos. Está em [`pesquisa-lofi-pares.md`](pesquisa-lofi-pares.md).
 
+---
+
+## R0c · "G0 regulado"
+
+As três pesquisas apontaram que boa parte do problema estava na regulagem e na mixagem, não no modelo. O [estudo de pares](pesquisa-lofi-pares.md) deu os números dos produtores. A R0c compara três versões nos mesmos 8 trechos:
+
+| Grupo | O que é |
+|---|---|
+| **G0** | Motor de hoje, sem mudança (o mesmo áudio da R0) |
+| **G5m** | **Só a mixagem de produtor**, sobre a mesma base gerada pelo G0. Isola o efeito da mixagem |
+| **G5** | **G0 regulado completo:** geração nova + a mesma mixagem do G5m |
+
+**Geração do G5:**
+- O guia é a música **sem voz**, com a letra `[Instrumental]`. Isso tira a "voz fantasma" (M5).
+- O texto de estilo foi reescrito sem *"clean"* e *"crisp"*.
+- A força do *cover* caiu de 0,80 para **0,65**, faixa de "mudança moderada" da documentação oficial.
+- São gerados **36 s para usar 30**, deixando de fora o fim que a IA "encerra" (P2).
+
+**Mixagem de produtor (G5m e G5)**, no script `lofi_r0.py`:
+- A base vem separada da voz que a IA gerou e presa à grade de batidas da original.
+- Bateria +3,5 dB e instrumento do meio +5 dB.
+- A voz original passa pelo limpador de restos e por compressão, e fica **4 dB abaixo da base** (LUFS), com o mesmo ambiente (reverb) da base.
+- No bus da mistura inteira:
+  - grave reforçado (+7 dB abaixo de 100 Hz);
+  - mistura **abafada**: passa-baixa em 3,2 kHz mais −4 dB acima de 6 kHz;
+  - compressão suave;
+  - saturação de fita;
+  - −14 LUFS com *limiter*.
+
+### Medidas automáticas (antes da escuta)
+
+| Medida | Produtores (10 pares) | G0 | G5m | G5 |
+|---|---|---|---|---|
+| Energia acima de 2 kHz (mediana) | 1,8 % | 5,6 % | 1,8 % | 1,4 % |
+| 99 % da energia abaixo de (mediana) | 2,6 kHz | 6,6 kHz | 2,5 kHz | 2,5 kHz |
+| Voz em relação à base | −4,6 dB | **+0,9 a +4,2 dB** | −1,8 a −3,6 dB | −1,4 a −4,0 dB |
+| Bateria em relação à mistura | −2,9 dB | −5 a −8 dB (na T6, sumiu) | −2,6 a −4,6 dB (na T6, segue sumida) | −1,7 a −4,8 dB (**presente na T6**) |
+| Fim da base (últimos 2 s em relação ao trecho) | — | até −7 dB | até −8 dB (mesma base do G0) | ~0 dB em 6 de 7 |
+| Harmonia (cromagrama) e grade | — | referência | igual ao G0 | igual ao G0 em 5 de 8; menor em T5 e T7 |
+
+Com a força menor, o G5 reinterpreta um pouco mais a harmonia em dois trechos. Isso é esperado, e a escuta decide se é bom ou ruim.
+
+A escuta às cegas R0c (`data/lofi-r0/escuta-r0c/`, chave em `chave-escuta-r0c.json`) está **pendente**.
+
