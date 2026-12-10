@@ -132,6 +132,42 @@ export function applyLoopPoint(
   return section ? { ...state, section, sectionActive: true } : state;
 }
 
+/** Texto que o campo de início/fim mostra para o trecho atual ("" sem trecho). */
+export function formatSectionPoint(state: LoopState, point: LoopPoint): string {
+  if (!state.section) return '';
+  return formatClock(point === 'start' ? state.section.start : state.section.end);
+}
+
+/**
+ * A pessoa digitou um tempo no campo de início ou fim. Devolve o estado novo, ou `null`
+ * quando não há nada a mudar (texto igual, vazio ou inválido) e o campo deve voltar ao valor
+ * de antes. Digitar não liga a repetição sozinho; só "Marcar fim" e o botão ligam.
+ */
+export function applyTypedLoopTime(
+  state: LoopState,
+  point: LoopPoint,
+  text: string,
+  duration?: number,
+): LoopState | null {
+  const trimmed = text.trim();
+  // o campo mostra só segundos inteiros: sem mudança, não arredonda o que foi marcado
+  if (trimmed === '' || trimmed === formatSectionPoint(state, point)) {
+    return null;
+  }
+  const seconds = parseClock(trimmed);
+  if (seconds === null) {
+    return null;
+  }
+  const next = applyLoopPoint(state, point, seconds, duration);
+  if (
+    next.section?.start === state.section?.start &&
+    next.section?.end === state.section?.end
+  ) {
+    return null;
+  }
+  return { ...next, sectionActive: state.sectionActive && next.section !== null };
+}
+
 /** 65.4 → "1:05"; 3725 → "1:02:05". Valores inválidos viram "0:00". */
 export function formatClock(seconds: number): string {
   const total = isFiniteNumber(seconds) && seconds > 0 ? Math.floor(seconds) : 0;

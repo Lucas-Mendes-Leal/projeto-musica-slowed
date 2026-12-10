@@ -277,6 +277,59 @@ export const FLOATING_OVERLAY_CSS = `
   font-size: 12px;
 }
 
+.sc-btn--loop-on {
+  border-color: rgba(251, 191, 36, 0.8);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fef3c7;
+}
+
+.sc-loop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-loop .sc-btn {
+  min-height: 44px;
+}
+
+.sc-loop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sc-loop-time {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.sc-loop-input {
+  min-height: 44px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #262b3a;
+  background: #0e1016;
+  color: #f3f4f6;
+  font-family: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-loop-input:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 1px;
+}
+
+.sc-loop-input:disabled {
+  opacity: 0.45;
+}
+
 .sc-section-head {
   display: flex;
   align-items: center;

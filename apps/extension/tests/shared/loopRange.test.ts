@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_LOOP_STATE,
   applyLoopPoint,
+  applyTypedLoopTime,
   formatClock,
+  formatSectionPoint,
   isLoopEngaged,
   isOutsideSection,
   loopStatesEqual,
@@ -167,5 +169,37 @@ describe('isLoopEngaged e loopStatesEqual', () => {
     expect(loopStatesEqual(a, { ...a, section: { start: 1, end: 3 } })).toBe(true);
     expect(loopStatesEqual(a, { ...a, section: { start: 1, end: 4 } })).toBe(false);
     expect(loopStatesEqual(EMPTY_LOOP_STATE, { ...EMPTY_LOOP_STATE })).toBe(true);
+  });
+});
+
+describe('applyTypedLoopTime e formatSectionPoint', () => {
+  const state = { repeatTrack: false, section: { start: 10.4, end: 30.2 }, sectionActive: true };
+
+  it('mostra só segundos inteiros e "" sem trecho', () => {
+    expect(formatSectionPoint(state, 'start')).toBe('0:10');
+    expect(formatSectionPoint(EMPTY_LOOP_STATE, 'end')).toBe('');
+  });
+
+  it('texto igual ao mostrado não arredonda o que foi marcado', () => {
+    expect(applyTypedLoopTime(state, 'start', ' 0:10 ', 200)).toBeNull();
+  });
+
+  it('vazio ou inválido não muda nada', () => {
+    expect(applyTypedLoopTime(state, 'end', '', 200)).toBeNull();
+    expect(applyTypedLoopTime(state, 'end', 'abc', 200)).toBeNull();
+  });
+
+  it('um tempo novo ajusta o ponto e mantém o liga/desliga', () => {
+    expect(applyTypedLoopTime(state, 'end', '45', 200)).toEqual({ ...state, section: { start: 10.4, end: 45 } });
+    const off = { ...state, sectionActive: false };
+    expect(applyTypedLoopTime(off, 'end', '45', 200)?.sectionActive).toBe(false);
+  });
+
+  it('digitar o fim sem trecho não liga a repetição sozinho', () => {
+    expect(applyTypedLoopTime(EMPTY_LOOP_STATE, 'end', '0:20', 200)).toEqual({
+      repeatTrack: false,
+      section: { start: 0, end: 20 },
+      sectionActive: false,
+    });
   });
 });

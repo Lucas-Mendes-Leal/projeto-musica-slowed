@@ -20,6 +20,13 @@ import {
   mixLabelForCurrent,
 } from '../shared/presetSelection.js';
 import { formatPlatformDisplayName } from '../shared/siteSupport.js';
+import {
+  EMPTY_LOOP_STATE,
+  applyTypedLoopTime,
+  formatSectionPoint,
+  type LoopPoint,
+  type LoopState,
+} from '../shared/loopRange.js';
 import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
 
 export const FLOATING_OVERLAY_HOST_ID = 'slowcore-studio-floating-host';
@@ -46,6 +53,10 @@ export interface FloatingOverlayCallbacks {
   onRequestCustomPresets?(): void;
   /** Baixa o audio do video atual para a Minha Playlist (disponivel no APK Android). */
   onDownloadToPlaylist?(videoUrl: string, trackTitle: string | null): void;
+  /** Fase 10: troca "Repetir música" / "Repetir trecho". Sem ele (e o de marcar), o bloco não aparece. */
+  onLoopChange?(loop: LoopState): void;
+  /** Fase 10: "Marcar início" / "Marcar fim" com o tempo atual do vídeo. */
+  onMarkLoopPoint?(point: LoopPoint): void;
 }
 
 export interface FloatingOverlayCompatModeOption {
@@ -248,6 +259,15 @@ export class FloatingOverlayController {
   private customPresets: readonly CustomPreset[] = [];
   private activeCustomPresetId: string | null = null;
   private lastSavedRenderKey: string | null = null;
+
+  private loopSectionEl: HTMLElement | null = null;
+  private loopTrackBtn!: HTMLButtonElement;
+  private loopMarkStartBtn!: HTMLButtonElement;
+  private loopMarkEndBtn!: HTMLButtonElement;
+  private loopStartInput!: HTMLInputElement;
+  private loopEndInput!: HTMLInputElement;
+  private loopSectionBtn!: HTMLButtonElement;
+  private loopClearBtn!: HTMLButtonElement;
 
   private manualToggleBtn!: HTMLButtonElement;
   private manualMetaEl!: HTMLSpanElement;
@@ -492,6 +512,7 @@ export class FloatingOverlayController {
         : 'Lembrar música';
 
       this.syncDownloadButtonUi();
+      this.syncLoopUi(status);
 
       this.customBadgeEl.hidden = !(
         settings.enabled && settings.presetId === 'custom'
@@ -683,6 +704,140 @@ export class FloatingOverlayController {
         btn.disabled = !canDownload;
         break;
     }
+  }
+
+  /** Fase 10: bloco "Repetir" (música inteira e trecho). */
+  private buildLoopSection(body: HTMLElement): void {
+    const section = this.doc.createElement('section');
+    section.className = 'sc-loop';
+    section.dataset.loopSection = 'true';
+    section.setAttribute('aria-label', 'Repetir');
+
+    const head = this.doc.createElement('div');
+    head.className = 'sc-section-head';
+    const title = this.doc.createElement('h3');
+    title.className = 'sc-section-title';
+    title.textContent = 'Repetir';
+    head.appendChild(title);
+    section.appendChild(head);
+
+    const makeBtn = (label: string, onClick: () => void): HTMLButtonElement => {
+      const btn = this.doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sc-btn';
+      btn.textContent = label;
+      btn.addEventListener('click', onClick);
+      return btn;
+    };
+    const currentLoop = (): LoopState => this.currentStatus?.loop ?? EMPTY_LOOP_STATE;
+
+    this.loopTrackBtn = makeBtn('Repetir música: Desligado', () => {
+      const loop = currentLoop();
+      this.callbacks.onLoopChange?.({ ...loop, repeatTrack: !loop.repeatTrack });
+    });
+    this.loopTrackBtn.classList.add('sc-loop-track');
+    this.loopTrackBtn.setAttribute('aria-pressed', 'false');
+    section.appendChild(this.loopTrackBtn);
+
+    const grid = this.doc.createElement('div');
+    grid.className = 'sc-loop-grid';
+
+    this.loopMarkStartBtn = makeBtn('Marcar início', () =>
+      this.callbacks.onMarkLoopPoint?.('start'),
+    );
+    this.loopMarkEndBtn = makeBtn('Marcar fim', () => this.callbacks.onMarkLoopPoint?.('end'));
+
+    const makeTimeField = (point: LoopPoint, label: string): [HTMLLabelElement, HTMLInputElement] => {
+      const field = this.doc.createElement('label');
+      field.className = 'sc-loop-time';
+      const text = this.doc.createElement('span');
+      text.textContent = label;
+      const input = this.doc.createElement('input');
+      input.type = 'text';
+      input.inputMode = 'decimal';
+      input.className = 'sc-loop-input';
+      input.placeholder = point === 'start' ? '0:00' : '0:30';
+      input.setAttribute('aria-label', `${label} do trecho`);
+      const commit = () => {
+        const loop = currentLoop();
+        const duration = this.currentStatus?.duration ?? undefined;
+        const next = applyTypedLoopTime(loop, point, input.value, duration);
+        if (next === null) {
+          input.value = formatSectionPoint(loop, point);
+          return;
+        }
+        this.callbacks.onLoopChange?.(next);
+      };
+      input.addEventListener('change', commit);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          input.blur();
+        }
+      });
+      field.append(text, input);
+      return [field, input];
+    };
+    const [startField, startInput] = makeTimeField('start', 'Início');
+    const [endField, endInput] = makeTimeField('end', 'Fim');
+    this.loopStartInput = startInput;
+    this.loopEndInput = endInput;
+
+    this.loopSectionBtn = makeBtn('Repetir trecho: Desligado', () => {
+      const loop = currentLoop();
+      if (!loop.section) return;
+      this.callbacks.onLoopChange?.({ ...loop, sectionActive: !loop.sectionActive });
+    });
+    this.loopSectionBtn.setAttribute('aria-pressed', 'false');
+    this.loopClearBtn = makeBtn('Limpar trecho', () => {
+      const loop = currentLoop();
+      this.callbacks.onLoopChange?.({ ...loop, section: null, sectionActive: false });
+    });
+
+    grid.append(
+      this.loopMarkStartBtn,
+      this.loopMarkEndBtn,
+      startField,
+      endField,
+      this.loopSectionBtn,
+      this.loopClearBtn,
+    );
+    section.appendChild(grid);
+    this.loopSectionEl = section;
+    body.appendChild(section);
+  }
+
+  private syncLoopUi(status: TabMediaStatus): void {
+    if (!this.loopSectionEl) return;
+    const loop = status.loop ?? EMPTY_LOOP_STATE;
+    const usable = status.supported && status.hasVideoElement && status.platform !== 'tab-capture';
+    const hasSection = loop.section !== null;
+    const sectionOn = hasSection && loop.sectionActive;
+
+    this.loopTrackBtn.disabled = !usable;
+    this.loopTrackBtn.textContent = `Repetir música: ${loop.repeatTrack ? 'Ligado' : 'Desligado'}`;
+    this.loopTrackBtn.setAttribute('aria-pressed', String(loop.repeatTrack));
+    this.loopTrackBtn.classList.toggle('sc-btn--loop-on', loop.repeatTrack);
+
+    this.loopMarkStartBtn.disabled = !usable;
+    this.loopMarkEndBtn.disabled = !usable;
+    this.loopStartInput.disabled = !usable;
+    this.loopEndInput.disabled = !usable;
+
+    // não apaga o que a pessoa está digitando
+    const active = this.shadowRoot?.activeElement ?? null;
+    if (active !== this.loopStartInput) {
+      this.loopStartInput.value = formatSectionPoint(loop, 'start');
+    }
+    if (active !== this.loopEndInput) {
+      this.loopEndInput.value = formatSectionPoint(loop, 'end');
+    }
+
+    this.loopSectionBtn.disabled = !usable || !hasSection;
+    this.loopSectionBtn.textContent = `Repetir trecho: ${sectionOn ? 'Ligado' : 'Desligado'}`;
+    this.loopSectionBtn.setAttribute('aria-pressed', String(sectionOn));
+    this.loopSectionBtn.classList.toggle('sc-btn--loop-on', sectionOn);
+    this.loopClearBtn.disabled = !usable || !hasSection;
   }
 
   private syncOpenState(): void {
@@ -1063,6 +1218,10 @@ export class FloatingOverlayController {
     }
 
     body.appendChild(quickActions);
+
+    if (this.callbacks.onLoopChange && this.callbacks.onMarkLoopPoint) {
+      this.buildLoopSection(body);
+    }
 
     // Secao de presets + abas de categoria
     const presetsHead = this.doc.createElement('div');

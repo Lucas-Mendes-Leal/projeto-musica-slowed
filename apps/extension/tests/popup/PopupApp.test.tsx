@@ -260,6 +260,23 @@ function createMockBridge(options?: {
           return { state, tabStatus };
         }
 
+        case 'SET_TAB_LOOP': {
+          tabStatus = { ...tabStatus, loop: message.loop };
+          return { state, tabStatus };
+        }
+
+        case 'MARK_TAB_LOOP_POINT': {
+          const current = tabStatus.loop ?? { repeatTrack: false, section: null, sectionActive: false };
+          tabStatus = {
+            ...tabStatus,
+            loop:
+              message.point === 'start'
+                ? { ...current, section: { start: 10, end: current.section?.end ?? 200 } }
+                : { ...current, section: { start: current.section?.start ?? 0, end: 30 }, sectionActive: true },
+          };
+          return { state, tabStatus };
+        }
+
         default:
           return { state, tabStatus };
       }
@@ -361,7 +378,7 @@ describe('Popup App', () => {
     const { bridge, sentMessages } = createMockBridge();
     render(<App bridge={bridge} />);
 
-    const powerBtn = await screen.findByRole('button', { name: /Desligado/i });
+    const powerBtn = await screen.findByRole('button', { name: /^Desligado$/i });
     expect(powerBtn).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(powerBtn);
@@ -898,5 +915,93 @@ describe('personalizado de velocidade + ambiente (Etapa 7.7)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('group', { name: 'Misturar com ambiente' })).toBeNull();
     });
+  });
+});
+
+describe('Popup App · Repetir (Fase 10)', () => {
+  it('Repetir: liga "Repetir música", marca o trecho, digita o fim e limpa', async () => {
+    const user = userEvent.setup();
+    const { bridge, sentMessages } = createMockBridge({
+      tabStatusOverride: { duration: 200, currentTime: 12 },
+    });
+    render(<App bridge={bridge} />);
+
+    const repeatTrack = await screen.findByRole('button', { name: /Repetir música: Desligado/i });
+    expect(screen.getByRole('button', { name: /Repetir trecho: Desligado/i })).toBeDisabled();
+
+    await user.click(repeatTrack);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Repetir música: Ligado/i })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+    expect(sentMessages).toContainEqual({
+      type: 'SET_TAB_LOOP',
+      loop: { repeatTrack: true, section: null, sectionActive: false },
+    });
+
+    await user.click(screen.getByRole('button', { name: /Marcar início/i }));
+    await user.click(screen.getByRole('button', { name: /Marcar fim/i }));
+    expect(sentMessages).toContainEqual({ type: 'MARK_TAB_LOOP_POINT', point: 'start' });
+    expect(sentMessages).toContainEqual({ type: 'MARK_TAB_LOOP_POINT', point: 'end' });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Início')).toHaveValue('0:10');
+      expect(screen.getByLabelText('Fim')).toHaveValue('0:30');
+    });
+    expect(screen.getByRole('button', { name: /Repetir trecho: Ligado/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    const endInput = screen.getByLabelText('Fim');
+    await user.clear(endInput);
+    await user.type(endInput, '0:45{Enter}');
+    await waitFor(() => {
+      expect(sentMessages).toContainEqual({
+        type: 'SET_TAB_LOOP',
+        loop: { repeatTrack: true, section: { start: 10, end: 45 }, sectionActive: true },
+      });
+    });
+
+    // texto inválido volta ao valor de antes, sem mandar nada
+    const before = sentMessages.length;
+    await user.clear(endInput);
+    await user.type(endInput, 'abc{Enter}');
+    expect(endInput).toHaveValue('0:45');
+    expect(sentMessages.length).toBe(before);
+
+    await user.click(screen.getByRole('button', { name: /Limpar/i }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Início')).toHaveValue('');
+    });
+    expect(sentMessages.at(-1)).toEqual({
+      type: 'SET_TAB_LOOP',
+      loop: { repeatTrack: true, section: null, sectionActive: false },
+    });
+  });
+
+  it('Repetir: "Lembrar nesta música" leva a repetição junto', async () => {
+    const user = userEvent.setup();
+    const loop = { repeatTrack: true, section: null, sectionActive: false };
+    const { bridge, sentMessages } = createMockBridge({ tabStatusOverride: { loop } });
+    render(<App bridge={bridge} />);
+
+    await user.click(await screen.findByRole('button', { name: /Lembrar nesta música/i }));
+    expect(sentMessages.find((m) => m.type === 'REMEMBER_FOR_VIDEO')).toMatchObject({ loop });
+  });
+
+  it('Repetir: some fora de vídeo e fica desativado sem player', async () => {
+    const unsupported = createMockBridge({ supported: false });
+    const { unmount } = render(<App bridge={unsupported.bridge} />);
+    await screen.findByText(/para\s+ouvir ao vivo/i);
+    expect(screen.queryByRole('button', { name: /Repetir música/i })).toBeNull();
+    unmount();
+
+    const noVideo = createMockBridge({ tabStatusOverride: { hasVideoElement: false } });
+    render(<App bridge={noVideo.bridge} />);
+    expect(await screen.findByRole('button', { name: /Repetir música/i })).toBeDisabled();
+    expect(screen.getByText(/Dê play na música para poder repetir/i)).toBeInTheDocument();
   });
 });

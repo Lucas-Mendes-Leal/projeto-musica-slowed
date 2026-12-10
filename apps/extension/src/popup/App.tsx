@@ -20,6 +20,7 @@ import type {
   ExtensionStorageState,
   TabMediaStatus,
 } from '../shared/messages';
+import { EMPTY_LOOP_STATE, type LoopPoint, type LoopState } from '../shared/loopRange';
 import {
   chromePopupBridge,
   isErrorResponse,
@@ -28,6 +29,7 @@ import {
   type PopupBridge,
 } from './api';
 import { CustomPresetsSection } from './components/CustomPresetsSection';
+import { LoopControls } from './components/LoopControls';
 import { ManualControls } from './components/ManualControls';
 import { OptionalSitesSection } from './components/OptionalSitesSection';
 import { PopupHeader } from './components/PopupHeader';
@@ -278,8 +280,19 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
         videoKey: tabStatus.videoKey,
         settings: currentSettings,
         title: tabStatus.trackTitle ?? undefined,
+        ...(tabStatus.loop ? { loop: tabStatus.loop } : {}),
       });
     }
+  }
+
+  // Fase 10: "Repetir música" / "Repetir trecho" na aba do vídeo
+  function handleLoopChange(loop: LoopState): void {
+    setTabStatus((prev) => (prev ? { ...prev, loop } : prev));
+    void dispatchAction({ type: 'SET_TAB_LOOP', loop });
+  }
+
+  function handleMarkLoopPoint(point: LoopPoint): void {
+    void dispatchAction({ type: 'MARK_TAB_LOOP_POINT', point });
   }
 
   async function handleSaveCustomPreset(
@@ -568,6 +581,21 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
               próxima música.
             </div>
           )
+        )}
+
+        {tabStatus.supported && tabStatus.platform !== 'tab-capture' && (
+          <LoopControls
+            loop={tabStatus.loop ?? EMPTY_LOOP_STATE}
+            duration={tabStatus.duration ?? null}
+            disabled={!tabStatus.hasVideoElement}
+            hint={
+              tabStatus.hasVideoElement
+                ? null
+                : 'Dê play na música para poder repetir.'
+            }
+            onChange={handleLoopChange}
+            onMarkPoint={handleMarkLoopPoint}
+          />
         )}
 
         <PresetGrid

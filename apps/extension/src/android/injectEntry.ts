@@ -258,6 +258,16 @@ function bootstrapAndroidYouTubeInjector(): void {
       onOpenLocalStudio() {
         getAndroidBridge()?.switchTab?.('local');
       },
+      onLoopChange(loop) {
+        loopController.setLoop(loop);
+        persistLoopIfRemembered();
+        syncOverlay();
+      },
+      onMarkLoopPoint(point) {
+        loopController.markPoint(point);
+        persistLoopIfRemembered();
+        syncOverlay();
+      },
       onDownloadToPlaylist: androidBridge?.startYoutubeAudioDownload
         ? (videoUrl, trackTitle) => {
             androidBridge.startYoutubeAudioDownload?.(videoUrl, trackTitle ?? '');
@@ -330,6 +340,14 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
 
   syncSavedPresets(initialState);
+
+  /** Fase 10: com "Lembrar música" ligado, a repetição é guardada junto. */
+  function persistLoopIfRemembered(): void {
+    const videoKey = latestSnapshot.videoKey;
+    if (rememberedForVideo && videoKey) {
+      store.rememberVideoLoop(videoKey, loopController.getState());
+    }
+  }
 
   function syncOverlay(): void {
     const status = buildTabStatus();

@@ -664,3 +664,99 @@ describe('FloatingOverlayController · ate 2 ambientes (Fase 7.4)', () => {
     expect(chip('cassette').title).toBe(getPresetById('cassette').description);
   });
 });
+
+describe('FloatingOverlayController · Repetir (Fase 10)', () => {
+  let controller: FloatingOverlayController | null = null;
+
+  afterEach(() => {
+    controller?.dispose();
+    controller = null;
+    document.body.innerHTML = '';
+  });
+
+  function mountWithLoop(status: TabMediaStatus = createStatus()) {
+    const onLoopChange = vi.fn();
+    const onMarkLoopPoint = vi.fn();
+    controller = new FloatingOverlayController({
+      callbacks: { ...createCallbacks(), onLoopChange, onMarkLoopPoint },
+    });
+    controller.mount();
+    controller.update(status, { visible: true });
+    controller.open();
+    const shadow = controller.getShadowRoot()!;
+    const section = shadow.querySelector('[data-loop-section]') as HTMLElement;
+    const button = (name: RegExp) =>
+      [...section.querySelectorAll('button')].find((b) => name.test(b.textContent ?? '')) as HTMLButtonElement;
+    const input = (label: string) =>
+      section.querySelector(`input[aria-label="${label} do trecho"]`) as HTMLInputElement;
+    return { onLoopChange, onMarkLoopPoint, section, button, input };
+  }
+
+  it('sem os callbacks o bloco não existe', () => {
+    controller = new FloatingOverlayController({ callbacks: createCallbacks() });
+    controller.mount();
+    controller.update(createStatus(), { visible: true });
+    expect(controller.getShadowRoot()!.querySelector('[data-loop-section]')).toBeNull();
+  });
+
+  it('liga "Repetir música" e marca início e fim', () => {
+    const { onLoopChange, onMarkLoopPoint, button } = mountWithLoop();
+    const track = button(/Repetir música/);
+    expect(track.textContent).toBe('Repetir música: Desligado');
+    expect(track.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(track);
+    expect(onLoopChange).toHaveBeenCalledWith({ repeatTrack: true, section: null, sectionActive: false });
+
+    fireEvent.click(button(/Marcar início/));
+    fireEvent.click(button(/Marcar fim/));
+    expect(onMarkLoopPoint).toHaveBeenNthCalledWith(1, 'start');
+    expect(onMarkLoopPoint).toHaveBeenNthCalledWith(2, 'end');
+  });
+
+  it('mostra o trecho, fica âmbar quando ligado e permite desligar e limpar', () => {
+    const loop = { repeatTrack: true, section: { start: 10, end: 30 }, sectionActive: true };
+    const { onLoopChange, button, input } = mountWithLoop(createStatus({ loop, duration: 200 }));
+
+    expect(button(/Repetir música/).classList.contains('sc-btn--loop-on')).toBe(true);
+    expect(input('Início').value).toBe('0:10');
+    expect(input('Fim').value).toBe('0:30');
+    const sectionBtn = button(/Repetir trecho/);
+    expect(sectionBtn.textContent).toBe('Repetir trecho: Ligado');
+    expect(sectionBtn.classList.contains('sc-btn--loop-on')).toBe(true);
+
+    fireEvent.click(sectionBtn);
+    expect(onLoopChange).toHaveBeenLastCalledWith({ ...loop, sectionActive: false });
+
+    fireEvent.click(button(/Limpar trecho/));
+    expect(onLoopChange).toHaveBeenLastCalledWith({ repeatTrack: true, section: null, sectionActive: false });
+  });
+
+  it('digitar o fim ajusta o trecho; texto inválido volta ao valor de antes', () => {
+    const loop = { repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true };
+    const { onLoopChange, input } = mountWithLoop(createStatus({ loop, duration: 200 }));
+
+    const end = input('Fim');
+    end.value = '0:45';
+    fireEvent.change(end);
+    expect(onLoopChange).toHaveBeenLastCalledWith({ ...loop, section: { start: 10, end: 45 } });
+
+    onLoopChange.mockClear();
+    end.value = 'xyz';
+    fireEvent.change(end);
+    expect(onLoopChange).not.toHaveBeenCalled();
+    expect(end.value).toBe('0:30');
+  });
+
+  it('sem vídeo tocando ou em captura de aba, os botões ficam desativados', () => {
+    const { button, input } = mountWithLoop(createStatus({ hasVideoElement: false }));
+    expect(button(/Repetir música/).disabled).toBe(true);
+    expect(button(/Marcar início/).disabled).toBe(true);
+    expect(input('Início').disabled).toBe(true);
+    // sem trecho marcado, "Repetir trecho" e "Limpar" também ficam desativados
+    controller!.update(createStatus());
+    expect(button(/Repetir música/).disabled).toBe(false);
+    expect(button(/Repetir trecho/).disabled).toBe(true);
+    expect(button(/Limpar trecho/).disabled).toBe(true);
+  });
+});

@@ -264,8 +264,29 @@ const floatingOverlay = new FloatingOverlayController({
     onOpenLocalStudio() {
       sendBackgroundMessage({ type: 'OPEN_LOCAL_STUDIO' });
     },
+    onLoopChange(loop) {
+      loopController.setLoop(loop);
+      syncOverlay();
+      persistLoopIfRemembered();
+    },
+    onMarkLoopPoint(point) {
+      loopController.markPoint(point);
+      syncOverlay();
+      persistLoopIfRemembered();
+    },
   },
 });
+
+/** Fase 10: com "Lembrar música" ligado, a repetição é guardada junto. */
+function persistLoopIfRemembered(): void {
+  const videoKey = latestSnapshot.videoKey;
+  if (!rememberedForVideo || !videoKey) return;
+  sendBackgroundMessage({
+    type: 'REMEMBER_LOOP_FOR_VIDEO',
+    videoKey,
+    loop: loopController.getState(),
+  });
+}
 
 function syncOverlay(): void {
   const visible = computeOverlayVisibility();
