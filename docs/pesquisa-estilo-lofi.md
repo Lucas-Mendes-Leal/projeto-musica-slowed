@@ -217,3 +217,10 @@ São ajustes de engenharia, não uma pesquisa longa. Pela regra, as etapas R1–
 - ~25 min de escuta do usuário;
 - ~2 sessões de trabalho;
 - downloads de ~20 GB, entre modelos e o ambiente oficial, fora do repositório.
+
+---
+
+## Pesquisa de produção: como transformar uma música em Lo-Fi
+
+Pedida pelo usuário depois da R0b. É uma pesquisa especializada de fontes: produção musical, remix com voz e ferramentas abertas. O relatório completo, com a comparação com G0, G3 e G4 e um cardápio de próximos testes ordenado por custo/benefício, está em [`pesquisa-lofi-receita.md`](pesquisa-lofi-receita.md).
+
