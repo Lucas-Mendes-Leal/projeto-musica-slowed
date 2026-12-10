@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import time
@@ -50,7 +51,8 @@ from app.dsp.ffmpeg_tools import decode_audio_stereo  # noqa: E402
 SR = 44100
 GEN_SR = 48000
 CLIP_SECONDS = 30.0
-WORK = REPO_DIR / "data" / "lofi-r0"
+# LOFI_R0_WORK troca a pasta de trabalho (ex.: data/lofi-r0e), com manifesto e trechos próprios.
+WORK = REPO_DIR / os.environ.get("LOFI_R0_WORK", "data/lofi-r0")
 CLIPS = WORK / "clips"
 OUT = WORK / "out"
 TARGET_LUFS = -14.0

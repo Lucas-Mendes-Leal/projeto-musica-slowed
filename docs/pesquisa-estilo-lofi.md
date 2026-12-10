@@ -387,3 +387,25 @@ Médias de 1 a 5 em T1–T7. Como na R0c, a T8 instrumental ficou sem nota. O co
 - **O app fica como está** (mistura completa, força 0,80). Nenhuma mudança ganhou com folga, e mudar o padrão por 0,3 ponto seria trocar o certo pelo sorteio.
 - **Hipótese nova (H7):** para músicas que o aviso "Combina com Lo-Fi?" marca como **difíceis**, a guia sem voz pode salvar o encaixe. A base são só 2 trechos, então o próximo passo é testar isso de propósito em mais músicas difíceis antes de virar regra.
 
+## R0e · Guia sem voz em músicas difíceis (teste da H7)
+
+Teste A/B às cegas em 5 músicas novas, todas difíceis para Lo-Fi:
+
+| Trecho | Tipo | Aviso "Combina com Lo-Fi?" no trecho |
+|---|---|---|
+| R1 | rock, refrão gritado | pode funcionar (música agitada) |
+| R2 | voz gritada, bateria pesada | difícil |
+| R3 | voz feminina aguda, rock rápido | pode funcionar (no limite) |
+| R4 | pop anos 80, voz aguda | difícil |
+| R5 | rock agitado | difícil |
+
+Os arquivos ficam só no PC, em `data/lofi-r0e/`. R4 e R5 são originais do estudo de pares.
+
+**As duas versões** foram geradas pelo motor do app, com a mixagem de produtor:
+- **G6r**, o app de hoje;
+- **G6a**, a guia sem voz.
+
+**Como rodar:** com `LOFI_R0_WORK=data/lofi-r0e`, o `lofi_r0.py` usa essa pasta (manifesto, trechos e saídas). A sequência é `prepare`, depois `g6 --groups G6r G6a`, depois `blind`.
+
+**Critério para virar regra no app:** a guia sem voz precisa ganhar na maioria das músicas difíceis, com +1 ponto de encaixe na média. Com isso, a R0d (2 de 2) mais a R0e somam 7 músicas difíceis.
+
