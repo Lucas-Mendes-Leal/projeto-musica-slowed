@@ -8,6 +8,21 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.12.0-repetir] — Fase 10: Repetir música e trecho
+
+### Adicionado
+- **Repetir música:** no YouTube e no YouTube Music, a música recomeça sozinha no fim, sem o autoplay pular para o próximo vídeo. Usa o mesmo "Repetir" do próprio YouTube e devolve tudo como estava ao desligar.
+- **Repetir trecho:** "Marcar início" / "Marcar fim" com a música tocando, ou digitar os tempos (`0:10`, `0:30`). Chegando no fim do trecho, a música volta ao início dele. O trecho tem no mínimo 1 s, e anúncios ficam de fora.
+- **Onde aparece:** bloco **Repetir** no popup do PC, na gaveta do YouTube no celular, no YouTube dentro do app Android e no **Arquivo Local**, onde o trecho também aparece destacado na forma de onda e a fila não avança enquanto repete.
+- **Lembrar música:** com "Lembrar nesta música" ligado, a repetição volta junto quando você abre a mesma música de novo.
+- **Notificação do app Android:** botão **Repetir** (ligado/desligado) na notificação e na tela de bloqueio; fones e relógios que pedem "repetir" também funcionam.
+
+### Qualidade e segurança
+- Nenhuma mudança no áudio: o *limiter* e as cadeias de efeito continuam iguais. A repetição só muda a posição da música.
+- Extensão `0.7.0`; app Android `versionCode = 10` / `versionName = "0.12.0"`. Pacote de presets e Estúdio continuam `0.6.0`. O Estúdio do PC ganha o bloco na Etapa 10.7.
+
+---
+
 ## [v0.11.0-bolha-ambientes] — Fase 8: Bolha com até 2 ambientes e chuva ao lado da música
 
 ### Adicionado

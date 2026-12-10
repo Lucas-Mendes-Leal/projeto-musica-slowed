@@ -215,3 +215,26 @@ Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compact
 - Antes de abrir `Settings.ACTION_MANAGE_OVERLAY_PERMISSION`, exibir card didático no app: *"Exibir sobre outros apps permite abrir a bolinha de Reverb e Graves por cima do YouTube ou Spotify sem sair da música."*
 - Seção avançada recolhível (**Detecção avançada opcional via ADB / Shizuku**) para usuários que quiserem habilitar `DUMP` em aparelhos onde o player não anuncia sessão de áudio automaticamente.
 - Notificação contínua do serviço de mídia / bolha: título curto (**SlowCore Studio** + faixa/efeito ativo), ação rápida **Play/Pause** (no player interno `MediaSessionCompat`) e **Parar / Fechar Bolha**.
+
+---
+
+## 7. Bloco "Repetir" (Fase 10)
+
+O mesmo bloco aparece no **popup do PC** (abaixo do cabeçalho, só em aba de vídeo), na **gaveta do YouTube** no celular e no app, e no **Arquivo Local** (abaixo de Tocar / Comparar A/B).
+
+```text
+Repetir
+[🔂 Repetir música: Desligado        ]
+Trecho (ex.: do 0:10 ao 0:30)
+[ ⚑ Marcar início ] [ ⚑ Marcar fim ]
+Início [ 0:10 ]      Fim [ 0:30 ]
+[ 🔁 Repetir trecho: Ligado ] [ ✕ Limpar ]
+```
+
+- **Nomes:** "Repetir música" e "Repetir trecho", sempre com o estado em texto (Ligado / Desligado). Nunca "A-B", para não confundir com **Comparar A/B**.
+- **Cores:** ligado em âmbar (`border-amber-400`, fundo `amber-500/15`), como o "Comparar A/B" e o "Lembrar música"; desligado no cartão padrão. Os exemplos `0:00` / `0:30` dos campos vazios ficam apagados.
+- **Toque:** botões e campos com pelo menos 44 px; os campos aceitam `1:05`, `65` ou `1:05,5` e voltam ao valor de antes se o texto não for um tempo.
+- **Marcar fim** já liga o trecho; digitar não liga sozinho. "Repetir trecho" e "Limpar" ficam desativados sem trecho marcado; sem vídeo tocando, o bloco todo fica desativado com a dica "Dê play na música para poder repetir."
+- **Forma de onda (Arquivo Local):** o trecho aparece como faixa âmbar com bordas nas marcas de início e fim (tracejada e cinza quando desligado) e a legenda "Trecho: 00:05 – 00:09 (repetindo)".
+- **Notificação do app Android:** terceiro botão **Repetir: ligado / desligado** (ícone `repeat_one` cheio quando ligado, `repeat` apagado quando desligado), também na visão compacta e na tela de bloqueio.
+

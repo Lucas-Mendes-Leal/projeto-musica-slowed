@@ -331,3 +331,18 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 - [ ] **Etapa R4 — Provas de conceito:** experimentos E1–E6 de 30 s com escuta às cegas; meta: Harmonia e Encaixe ≥ 4 e "Playlist? sim" em 6 das 8 faixas.
 - [ ] **Etapa R5 — Decisão:** ADR 010 com o motor novo (incluindo regerar trecho e pedido em texto) e as micro-etapas de implementação.
 - [x] **Manual de novo estilo:** [`manual-novo-estilo.md`](manual-novo-estilo.md) mostra o caminho em etapas E0–E7 para Jazz, Rock, Funk etc., com as 12 lições do Lo-Fi, o mapa de "medida dos pares → mixagem" e os pontos de partida por estilo. O modelo para preencher é [`modelo-pesquisa-estilo.md`](modelo-pesquisa-estilo.md). Os scripts do laboratório (`lofi_r0.py` com `LOFI_R0_STYLE` e o comando `app`; `lofi_pares.py` com `PARES_WORK` e `PARES_VERSAO`) servem para qualquer estilo.
+
+## Fase 10 — Repetir música e trecho
+
+**Objetivo:** ouvir a mesma música várias vezes sem o YouTube pular para o próximo vídeo, e repetir só um pedaço (ex.: do 0:10 ao 0:30). O YouTube no PC tem "Repetir" escondido no menu do botão direito e o YouTube Music tem o botão de repetir, mas nenhum dos dois repete **um trecho**. Na interface os nomes são **"Repetir música"** e **"Repetir trecho"**, nunca "A-B", porque "Comparar A/B" já é o botão original × com efeito.
+
+- [x] **Etapa 10.1 — Lógica e controle do vídeo:** (`src/shared/loopRange.ts`, `src/content/loopController.ts`) trecho com mínimo de 1 s, dentro da música e trocado se vier invertido; "Repetir música" usa o `loop` do próprio `<video>` (reserva no `ended`), o trecho volta ao início conferindo a cada 50 ms; anúncios ficam de fora.
+- [x] **Etapa 10.2 — Mensagens e "Lembrar música":** `SET_LOOP` / `MARK_LOOP_POINT` na aba, `SET_TAB_LOOP` / `MARK_TAB_LOOP_POINT` pelo serviço da extensão; status com repetição, tempo e duração; a repetição é guardada junto com a música lembrada (campo opcional, dados antigos valem) no PC e no celular; troca de música zera, a não ser a lembrada.
+- [x] **Etapa 10.3 — Popup e gaveta:** bloco **Repetir** com "Repetir música", "Marcar início" / "Marcar fim", campos de início e fim (`1:05`, `65`), "Repetir trecho" e "Limpar"; âmbar quando ligado; na gaveta do YouTube no celular e no YouTube dentro do app.
+- [x] **Etapa 10.4 — Arquivo Local:** loop nativo do Web Audio (`loop`, `loopStart`, `loopEnd`), a posição dá a volta junto, a fila não avança enquanto repete, o trecho zera ao trocar de faixa e aparece destacado na forma de onda. Conferido no navegador: um trecho de 0:05 a 0:09 ficou dando a volta, e "Repetir música" voltou a 0:00 no fim sem parar.
+- [x] **Etapa 10.5 — Notificação do app Android:** terceiro botão **Repetir** (ligado/desligado) na notificação e na tela de bloqueio; a `MediaSession` aceita o pedido de repetir de fones e relógios. O botão desliga a repetição se houver alguma ligada, ou liga "Repetir música".
+- [x] **Etapa 10.6 — Fechamento:** extensão `0.7.0`, APK `versionCode = 10` / `0.12.0`, CHANGELOG, `design.md` §7, pacotes mobile e assets do APK.
+- [ ] **Etapa 10.7 — Estúdio do PC:** o mesmo bloco **Repetir** no player do Estúdio V3.
+
+**Fora desta fase:** o modo Compatibilidade em sites com DRM (`src/compat/mediaRateHook.ts`) não tem canal de mensagens com a página, então não repete.
+
