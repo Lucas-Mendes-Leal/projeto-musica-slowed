@@ -167,3 +167,51 @@ describe('AndroidLocalStorageStore & bridge', () => {
     expect(throwing?.save('[]')).toBe(false);
   });
 });
+
+describe('repetição lembrada no celular (Fase 10)', () => {
+  const loop = { repeatTrack: true, section: { start: 5, end: 25 }, sectionActive: false };
+
+  it('lembra, mantém ao trocar o efeito e devolve ao resolver', () => {
+    const store = new AndroidLocalStorageStore(createMemoryKeyValueStorage());
+    store.rememberVideoSettings('youtube:v1', getPresetById('slowed-reverb').settings, 'V1', 100, loop);
+    store.rememberVideoSettings('youtube:v1', getPresetById('lofi').settings);
+
+    const resolved = store.resolveSettingsForVideo('youtube:v1');
+    expect(resolved.settings.presetId).toBe('lofi');
+    expect(resolved.loop).toEqual(loop);
+  });
+
+  it('rememberVideoLoop só mexe em música já lembrada', () => {
+    const store = new AndroidLocalStorageStore(createMemoryKeyValueStorage());
+    expect(store.rememberVideoLoop('youtube:nada', loop).perVideoSettings).toEqual({});
+
+    store.rememberVideoSettings('youtube:v1', getPresetById('slowed-reverb').settings, 'V1', 100);
+    expect(store.rememberVideoLoop('youtube:v1', loop).perVideoSettings['youtube:v1']?.loop).toEqual(loop);
+  });
+
+  it('a ponte offline atende as mensagens novas sem quebrar', async () => {
+    const store = new AndroidLocalStorageStore(createMemoryKeyValueStorage());
+    const bridge = createLocalStoragePopupBridge(store);
+
+    const remembered = (await bridge.send({
+      type: 'REMEMBER_FOR_VIDEO',
+      videoKey: 'youtube:v1',
+      settings: getPresetById('nightcore').settings,
+      loop,
+    })) as StateAndTabResponse;
+    expect(remembered.state.perVideoSettings['youtube:v1']?.loop).toEqual(loop);
+
+    const setLoop = (await bridge.send({
+      type: 'SET_TAB_LOOP',
+      loop,
+    })) as StateAndTabResponse;
+    expect(setLoop.tabStatus.supported).toBe(false);
+
+    const onlyLoop = await bridge.send({
+      type: 'REMEMBER_LOOP_FOR_VIDEO',
+      videoKey: 'youtube:v1',
+      loop: { repeatTrack: false, section: null, sectionActive: false },
+    });
+    expect('state' in onlyLoop && onlyLoop.state.perVideoSettings['youtube:v1']).not.toHaveProperty('loop');
+  });
+});

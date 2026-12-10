@@ -25,12 +25,15 @@ import {
   shouldShowFloatingOverlay,
 } from './floatingOverlay.js';
 import { MediaController } from './mediaController.js';
+import { MediaLoopController } from './loopController.js';
+import { EMPTY_LOOP_STATE } from '../shared/loopRange.js';
 import {
   YouTubeSessionObserver,
   type YouTubeSessionSnapshot,
 } from './youtubeObserver.js';
 
 const mediaController = new MediaController();
+const loopController = new MediaLoopController();
 let latestSnapshot: YouTubeSessionSnapshot = {
   platform: null,
   videoId: null,
@@ -80,6 +83,7 @@ function registerGestureResume(): void {
 
 function buildTabStatus(): TabMediaStatus {
   const mediaStatus = mediaController.getStatus();
+  const playback = loopController.getPlayback();
   return {
     supported: latestSnapshot.platform !== null,
     platform: latestSnapshot.platform,
@@ -90,6 +94,9 @@ function buildTabStatus(): TabMediaStatus {
     audioContextState: mediaStatus.audioContextState,
     rememberedForVideo,
     settings: mediaStatus.settings,
+    loop: loopController.getState(),
+    currentTime: playback?.currentTime ?? null,
+    duration: playback?.duration ?? null,
   };
 }
 
@@ -250,6 +257,7 @@ const floatingOverlay = new FloatingOverlayController({
           videoKey,
           settings: current,
           title: latestSnapshot.trackTitle ?? undefined,
+          loop: loopController.getState(),
         });
       }
     },
@@ -279,6 +287,10 @@ async function resolveAndApplyForTrack(videoKey: string | null): Promise<void> {
 
     if (response && response.settings) {
       rememberedForVideo = Boolean(response.rememberedForVideo);
+      // Fase 10: repetição lembrada volta junto (só se ainda for a mesma música)
+      if (response.rememberedForVideo && videoKey === latestSnapshot.videoKey) {
+        loopController.setLoop(response.loop ?? EMPTY_LOOP_STATE);
+      }
       updateLastActivePreset(response.settings);
       mediaController.applySettings(response.settings);
       if (mediaController.getStatus().audioContextState === 'suspended') {
@@ -298,6 +310,12 @@ const sessionObserver = new YouTubeSessionObserver({
 
     mediaController.attachTarget(snapshot.videoElement);
     mediaController.setAdPlaying(snapshot.adPlaying);
+    loopController.attachTarget(snapshot.videoElement);
+    loopController.setAdPlaying(snapshot.adPlaying);
+    if (videoKeyChanged) {
+      // o YouTube reaproveita o mesmo <video>: o trecho da música anterior não vale aqui
+      loopController.setLoop(EMPTY_LOOP_STATE);
+    }
     syncOverlay();
 
     if (videoKeyChanged) {
@@ -349,6 +367,20 @@ if (!contentWin.__SLOWCORE_CONTENT_MOUNTED__) {
           if (mediaController.getStatus().audioContextState === 'suspended') {
             registerGestureResume();
           }
+          syncOverlay();
+          sendResponse(buildTabStatus());
+          return false;
+        }
+
+        case 'SET_LOOP': {
+          loopController.setLoop(message.loop);
+          syncOverlay();
+          sendResponse(buildTabStatus());
+          return false;
+        }
+
+        case 'MARK_LOOP_POINT': {
+          loopController.markPoint(message.point);
           syncOverlay();
           sendResponse(buildTabStatus());
           return false;

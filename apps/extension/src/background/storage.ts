@@ -21,6 +21,7 @@ import type {
   RememberedVideoEntry,
   ResolvedVideoSettingsResponse,
 } from '../shared/messages.js';
+import { loopForStorage, type LoopState } from '../shared/loopRange.js';
 
 export const STORAGE_KEY = 'slowcore_studio_state_v1';
 export const MAX_REMEMBERED_VIDEOS = 500;
@@ -299,6 +300,7 @@ function sanitizeState(
         ...(title !== undefined ? { title } : {}),
         settings: clampAudioSettings(value.settings as Partial<AudioSettings>),
         updatedAt,
+        ...withLoop(loopForStorage(value.loop)),
       };
     }
   }
@@ -329,6 +331,10 @@ function sanitizeState(
     perVideoSettings: prunePerVideoSettings(perVideoRaw, maxRememberedVideos),
     customPresets,
   };
+}
+
+function withLoop(loop: LoopState | undefined): { loop?: LoopState } {
+  return loop !== undefined ? { loop } : {};
 }
 
 export class ExtensionStorageRepository {
@@ -399,6 +405,7 @@ export class ExtensionStorageRepository {
     settings: Partial<AudioSettings>,
     title?: string,
     now: number = Date.now(),
+    loop?: LoopState,
   ): Promise<ExtensionStorageState> {
     const trimmedKey = videoKey.trim();
     if (!trimmedKey) {
@@ -417,6 +424,8 @@ export class ExtensionStorageRepository {
         ...(cleanTitle !== undefined ? { title: cleanTitle } : {}),
         settings: nextSettings,
         updatedAt: now,
+        // sem `loop` na chamada, mantém a repetição que já estava lembrada
+        ...withLoop(loop !== undefined ? loopForStorage(loop) : state.perVideoSettings[trimmedKey]?.loop),
       },
     };
 
@@ -424,6 +433,27 @@ export class ExtensionStorageRepository {
       ...state,
       ...resolveLastActive(nextSettings, state),
       perVideoSettings: prunePerVideoSettings(updatedEntries, this.maxRememberedVideos),
+    });
+  }
+
+  /** Fase 10: atualiza só a repetição de uma música já lembrada (nada acontece se não estiver). */
+  async rememberVideoLoop(videoKey: string, loop: LoopState): Promise<ExtensionStorageState> {
+    const trimmedKey = videoKey.trim();
+    const state = await this.loadState();
+    const entry = state.perVideoSettings[trimmedKey];
+    if (!trimmedKey || !entry) {
+      return state;
+    }
+    const nextEntry: RememberedVideoEntry = {
+      videoKey: entry.videoKey,
+      ...(entry.title !== undefined ? { title: entry.title } : {}),
+      settings: entry.settings,
+      updatedAt: entry.updatedAt,
+      ...withLoop(loopForStorage(loop)),
+    };
+    return this.saveState({
+      ...state,
+      perVideoSettings: { ...state.perVideoSettings, [trimmedKey]: nextEntry },
     });
   }
 
@@ -453,6 +483,7 @@ export class ExtensionStorageRepository {
         return {
           settings: clampAudioSettings(entry.settings),
           rememberedForVideo: true,
+          ...withLoop(entry.loop),
         };
       }
     }

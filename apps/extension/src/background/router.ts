@@ -399,6 +399,38 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
     };
   }
 
+  /**
+   * Fase 10: repassa "Repetir música" / "Repetir trecho" à aba ativa. Com "Lembrar música"
+   * ligado, a repetição é guardada junto. Captura de aba (modo Compatibilidade) não tem vídeo
+   * para controlar e fica de fora.
+   */
+  async function applyLoopToActiveTab(
+    contentMessage: Extract<ContentMessage, { type: 'SET_LOOP' | 'MARK_LOOP_POINT' }>,
+  ): Promise<{ state: ExtensionStorageState; tabStatus: TabMediaStatus }> {
+    let state = await deps.repository.loadState();
+    const { tabId, tabStatus } = await inspectSupportedActiveTab(state);
+    if (tabId === null || !tabStatus.supported || tabStatus.platform === 'tab-capture') {
+      return { state, tabStatus };
+    }
+
+    const updatedStatus = await deps.sendToTab<TabMediaStatus>(tabId, contentMessage);
+    if (!updatedStatus) {
+      return { state, tabStatus };
+    }
+    if (updatedStatus.rememberedForVideo && updatedStatus.videoKey && updatedStatus.loop) {
+      state = await deps.repository.rememberVideoLoop(updatedStatus.videoKey, updatedStatus.loop);
+    }
+    return {
+      state,
+      tabStatus: {
+        ...updatedStatus,
+        tabUrl: tabStatus.tabUrl ?? null,
+        ...(tabStatus.optionalSite !== undefined ? { optionalSite: tabStatus.optionalSite } : {}),
+        ...(tabStatus.tabCapture !== undefined ? { tabCapture: tabStatus.tabCapture } : {}),
+      },
+    };
+  }
+
   async function handleCommand(command: string): Promise<AudioSettings | null> {
     if (command === COMMAND_TOGGLE_EFFECT) {
       const result = await applyModeToActiveTab('toggle');
@@ -500,6 +532,8 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             message.videoKey,
             message.settings,
             message.title,
+            undefined,
+            message.loop,
           );
           const savedEntry = state.perVideoSettings[message.videoKey];
           const appliedSettings = savedEntry
@@ -524,6 +558,20 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
             };
           }
           return { state, tabStatus };
+        }
+
+        case 'REMEMBER_LOOP_FOR_VIDEO': {
+          const state = await deps.repository.rememberVideoLoop(message.videoKey, message.loop);
+          return { state };
+        }
+
+        case 'SET_TAB_LOOP':
+        case 'MARK_TAB_LOOP_POINT': {
+          return await applyLoopToActiveTab(
+            message.type === 'SET_TAB_LOOP'
+              ? { type: 'SET_LOOP', loop: message.loop }
+              : { type: 'MARK_LOOP_POINT', point: message.point },
+          );
         }
 
         case 'FORGET_FOR_VIDEO': {

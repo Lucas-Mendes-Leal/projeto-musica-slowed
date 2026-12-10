@@ -353,3 +353,102 @@ describe('mistura de 2 ambientes no armazenamento (Fase 7)', () => {
     expect(state.lastActiveSecondAmbienceId).toBeNull();
   });
 });
+
+describe('repetição lembrada por música (Fase 10)', () => {
+  const loop = { repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true };
+
+  it('lembra a repetição junto e devolve ao resolver a música', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    await repository.rememberVideoSettings(
+      'youtube:abc',
+      getPresetById('slowed-reverb').settings,
+      'Faixa',
+      1000,
+      loop,
+    );
+
+    const resolved = await repository.resolveSettingsForVideo('youtube:abc');
+    expect(resolved.rememberedForVideo).toBe(true);
+    expect(resolved.loop).toEqual(loop);
+  });
+
+  it('mudar o efeito de uma música lembrada mantém a repetição', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    await repository.rememberVideoSettings('youtube:abc', getPresetById('slowed-reverb').settings, undefined, 1000, loop);
+    await repository.rememberVideoSettings('youtube:abc', getPresetById('nightcore').settings);
+
+    const resolved = await repository.resolveSettingsForVideo('youtube:abc');
+    expect(resolved.settings.presetId).toBe('nightcore');
+    expect(resolved.loop).toEqual(loop);
+  });
+
+  it('repetição desligada e sem trecho não é gravada', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const state = await repository.rememberVideoSettings(
+      'youtube:abc',
+      getPresetById('slowed-reverb').settings,
+      undefined,
+      1000,
+      { repeatTrack: false, section: null, sectionActive: false },
+    );
+    expect(state.perVideoSettings['youtube:abc']).not.toHaveProperty('loop');
+  });
+
+  it('rememberVideoLoop troca só a repetição e ignora música não lembrada', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const untouched = await repository.rememberVideoLoop('youtube:nada', loop);
+    expect(untouched.perVideoSettings).toEqual({});
+
+    await repository.rememberVideoSettings('youtube:abc', getPresetById('slowed-reverb').settings, 'Faixa', 1000);
+    const state = await repository.rememberVideoLoop('youtube:abc', loop);
+    const entry = state.perVideoSettings['youtube:abc'];
+    expect(entry?.loop).toEqual(loop);
+    expect(entry?.title).toBe('Faixa');
+    expect(entry?.updatedAt).toBe(1000);
+
+    const cleared = await repository.rememberVideoLoop('youtube:abc', {
+      repeatTrack: false,
+      section: null,
+      sectionActive: false,
+    });
+    expect(cleared.perVideoSettings['youtube:abc']).not.toHaveProperty('loop');
+  });
+
+  it('entradas antigas sem repetição continuam válidas e repetição estragada é descartada', async () => {
+    const repository = new ExtensionStorageRepository(
+      createMemoryStorage({
+        [STORAGE_KEY]: {
+          perVideoSettings: {
+            'youtube:velho': {
+              videoKey: 'youtube:velho',
+              settings: getPresetById('slowed-reverb').settings,
+              updatedAt: 5,
+            },
+            'youtube:estragado': {
+              videoKey: 'youtube:estragado',
+              settings: getPresetById('slowed-reverb').settings,
+              updatedAt: 6,
+              loop: { repeatTrack: 'sim', section: { start: 'x', end: 2 } },
+            },
+            'youtube:invertido': {
+              videoKey: 'youtube:invertido',
+              settings: getPresetById('slowed-reverb').settings,
+              updatedAt: 7,
+              loop: { repeatTrack: true, section: { start: 30, end: 10 }, sectionActive: true },
+            },
+          },
+        },
+      }),
+    );
+
+    const state = await repository.loadState();
+    expect(state.perVideoSettings['youtube:velho']).not.toHaveProperty('loop');
+    expect(state.perVideoSettings['youtube:estragado']).not.toHaveProperty('loop');
+    expect(state.perVideoSettings['youtube:invertido']?.loop).toEqual({
+      repeatTrack: true,
+      section: { start: 10, end: 30 },
+      sectionActive: true,
+    });
+    expect((await repository.resolveSettingsForVideo('youtube:velho')).loop).toBeUndefined();
+  });
+});

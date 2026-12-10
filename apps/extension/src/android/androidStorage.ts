@@ -21,6 +21,7 @@ import {
 } from '../background/storage.js';
 import type { PopupBridge } from '../popup/api.js';
 import { getAndroidBridge, type SlowCoreAndroidBridge } from './androidBridge.js';
+import { loopForStorage, type LoopState } from '../shared/loopRange.js';
 import type {
   BackgroundMessage,
   BackgroundResponse,
@@ -162,6 +163,7 @@ function sanitizeAndroidState(
         ...(title !== undefined ? { title } : {}),
         settings: clampAudioSettings(value.settings as Partial<AudioSettings>),
         updatedAt,
+        ...withLoop(loopForStorage(value.loop)),
       };
     }
   }
@@ -212,6 +214,10 @@ function getDefaultStorage(): KeyValueStorageLike {
     // Fallback em memoria caso localStorage esteja bloqueado
   }
   return createMemoryFallbackStorage();
+}
+
+function withLoop(loop: LoopState | undefined): { loop?: LoopState } {
+  return loop !== undefined ? { loop } : {};
 }
 
 export class AndroidLocalStorageStore {
@@ -349,6 +355,7 @@ export class AndroidLocalStorageStore {
     settings: Partial<AudioSettings>,
     title?: string,
     now: number = Date.now(),
+    loop?: LoopState,
   ): AndroidStorageState {
     const trimmedKey = videoKey.trim();
     if (!trimmedKey) {
@@ -367,6 +374,8 @@ export class AndroidLocalStorageStore {
         ...(cleanTitle !== undefined ? { title: cleanTitle } : {}),
         settings: nextSettings,
         updatedAt: now,
+        // sem `loop` na chamada, mantém a repetição que já estava lembrada
+        ...withLoop(loop !== undefined ? loopForStorage(loop) : state.perVideoSettings[trimmedKey]?.loop),
       },
     };
 
@@ -374,6 +383,27 @@ export class AndroidLocalStorageStore {
       ...state,
       ...resolveLastActive(nextSettings, state),
       perVideoSettings: prunePerVideoSettings(updatedEntries, this.maxRememberedVideos),
+    });
+  }
+
+  /** Fase 10: atualiza só a repetição de uma música já lembrada (nada acontece se não estiver). */
+  rememberVideoLoop(videoKey: string, loop: LoopState): AndroidStorageState {
+    const trimmedKey = videoKey.trim();
+    const state = this.loadState();
+    const entry = state.perVideoSettings[trimmedKey];
+    if (!trimmedKey || !entry) {
+      return state;
+    }
+    const nextEntry: RememberedVideoEntry = {
+      videoKey: entry.videoKey,
+      ...(entry.title !== undefined ? { title: entry.title } : {}),
+      settings: entry.settings,
+      updatedAt: entry.updatedAt,
+      ...withLoop(loopForStorage(loop)),
+    };
+    return this.saveState({
+      ...state,
+      perVideoSettings: { ...state.perVideoSettings, [trimmedKey]: nextEntry },
     });
   }
 
@@ -400,6 +430,7 @@ export class AndroidLocalStorageStore {
         return {
           settings: clampAudioSettings(entry.settings),
           rememberedForVideo: true,
+          ...withLoop(entry.loop),
         };
       }
     }
@@ -526,7 +557,18 @@ export function createLocalStoragePopupBridge(
               message.videoKey,
               message.settings,
               message.title,
+              undefined,
+              message.loop,
             );
+            return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
+          }
+          case 'REMEMBER_LOOP_FOR_VIDEO': {
+            return { state: store.rememberVideoLoop(message.videoKey, message.loop) };
+          }
+          case 'SET_TAB_LOOP':
+          case 'MARK_TAB_LOOP_POINT': {
+            // sem aba de vídeo aqui: repetir é controlado pela gaveta da própria página
+            const state = store.loadState();
             return { state, tabStatus: buildUnsupportedStatus(state.activeSettings) };
           }
           case 'FORGET_FOR_VIDEO': {

@@ -5,6 +5,7 @@ import type {
   PresetId,
 } from '@slowcore/audio-presets';
 import type { DrmRestrictedInfo, SitePermissionRequest } from './siteSupport.js';
+import type { LoopPoint, LoopState } from './loopRange.js';
 
 export type SupportedPlatform =
   | 'youtube'
@@ -45,6 +46,11 @@ export interface TabMediaStatus {
   readonly drmRestricted?: DrmRestrictedInfo | null;
   readonly optionalSite?: OptionalSiteStatus | null;
   readonly tabCapture?: TabCaptureInfo | null;
+  /** Fase 10: "Repetir música" / "Repetir trecho" desta aba. */
+  readonly loop?: LoopState | null;
+  /** Fase 10: tempo atual e duração (s) do vídeo, para os campos do trecho. */
+  readonly currentTime?: number | null;
+  readonly duration?: number | null;
 }
 
 export interface RememberedVideoEntry {
@@ -52,6 +58,8 @@ export interface RememberedVideoEntry {
   readonly title?: string;
   readonly settings: AudioSettings;
   readonly updatedAt: number;
+  /** Fase 10: repetição lembrada junto (fora de `settings` para não misturar com presets). */
+  readonly loop?: LoopState;
 }
 
 export interface ExtensionStorageState {
@@ -73,7 +81,9 @@ export type ContentMessage =
       readonly settings: AudioSettings;
       readonly rememberedForVideo?: boolean;
     }
-  | { readonly type: 'TOGGLE_EFFECT' };
+  | { readonly type: 'TOGGLE_EFFECT' }
+  | { readonly type: 'SET_LOOP'; readonly loop: LoopState }
+  | { readonly type: 'MARK_LOOP_POINT'; readonly point: LoopPoint };
 
 export type BackgroundMessage =
   | { readonly type: 'GET_STATE' }
@@ -89,7 +99,16 @@ export type BackgroundMessage =
       readonly videoKey: string;
       readonly settings: Partial<AudioSettings>;
       readonly title?: string;
+      /** Repetição a lembrar junto; sem o campo, mantém a que já estava lembrada. */
+      readonly loop?: LoopState;
     }
+  | {
+      readonly type: 'REMEMBER_LOOP_FOR_VIDEO';
+      readonly videoKey: string;
+      readonly loop: LoopState;
+    }
+  | { readonly type: 'SET_TAB_LOOP'; readonly loop: LoopState }
+  | { readonly type: 'MARK_TAB_LOOP_POINT'; readonly point: LoopPoint }
   | {
       readonly type: 'FORGET_FOR_VIDEO';
       readonly videoKey: string;
@@ -166,6 +185,8 @@ export interface ActionOkResponse {
 export interface ResolvedVideoSettingsResponse {
   readonly settings: AudioSettings;
   readonly rememberedForVideo: boolean;
+  /** Fase 10: repetição lembrada para esta música (só quando `rememberedForVideo`). */
+  readonly loop?: LoopState;
 }
 
 export interface StateAndTabResponse {

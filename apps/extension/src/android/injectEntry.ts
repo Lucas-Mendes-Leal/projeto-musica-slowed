@@ -14,6 +14,8 @@ import {
 import { computeToggledSettings } from '../background/storage.js';
 import { FloatingOverlayController } from '../content/floatingOverlay.js';
 import { MediaController } from '../content/mediaController.js';
+import { MediaLoopController } from '../content/loopController.js';
+import { EMPTY_LOOP_STATE } from '../shared/loopRange.js';
 import {
   YouTubeSessionObserver,
   type YouTubeSessionSnapshot,
@@ -97,6 +99,7 @@ function bootstrapAndroidYouTubeInjector(): void {
     resumeOnlyAfterUserActivation: false,
   });
   mediaController.setRateOnlyMode(initialState.rateOnlyMode);
+  const loopController = new MediaLoopController();
   const playbackSync = createAndroidPlaybackSync();
 
   let latestSnapshot: YouTubeSessionSnapshot = {
@@ -124,6 +127,7 @@ function bootstrapAndroidYouTubeInjector(): void {
 
   function buildTabStatus(): TabMediaStatus {
     const mediaStatus = mediaController.getStatus();
+    const playback = loopController.getPlayback();
     return {
       supported: latestSnapshot.platform !== null,
       platform: latestSnapshot.platform,
@@ -134,6 +138,9 @@ function bootstrapAndroidYouTubeInjector(): void {
       audioContextState: mediaStatus.audioContextState,
       rememberedForVideo,
       settings: mediaStatus.settings,
+      loop: loopController.getState(),
+      currentTime: playback?.currentTime ?? null,
+      duration: playback?.duration ?? null,
     };
   }
 
@@ -242,6 +249,8 @@ function bootstrapAndroidYouTubeInjector(): void {
             videoKey,
             current,
             latestSnapshot.trackTitle ?? undefined,
+            undefined,
+            loopController.getState(),
           );
         }
         syncOverlay();
@@ -339,6 +348,8 @@ function bootstrapAndroidYouTubeInjector(): void {
 
       mediaController.attachTarget(snapshot.videoElement);
       mediaController.setAdPlaying(snapshot.adPlaying);
+      loopController.attachTarget(snapshot.videoElement);
+      loopController.setAdPlaying(snapshot.adPlaying);
       playbackSync.updateMedia(
         snapshot.videoElement,
         snapshot.trackTitle,
@@ -351,6 +362,9 @@ function bootstrapAndroidYouTubeInjector(): void {
         rememberedForVideo = resolved.rememberedForVideo;
         updateLastActivePreset(resolved.settings);
         mediaController.applySettings(resolved.settings);
+        // o YouTube reaproveita o mesmo <video>: cada música começa sem repetição,
+        // a não ser a que foi lembrada com "Lembrar música"
+        loopController.setLoop(resolved.loop ?? EMPTY_LOOP_STATE);
       }
 
       updateResume();

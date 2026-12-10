@@ -196,6 +196,15 @@ export function sanitizeLoopState(raw: unknown): LoopState {
   return { repeatTrack, section, sectionActive };
 }
 
+/**
+ * O que guardar no "Lembrar música": só quando há algo (repetir ligado ou trecho marcado).
+ * Devolve `undefined` para não gravar estado vazio.
+ */
+export function loopForStorage(raw: unknown): LoopState | undefined {
+  const state = sanitizeLoopState(raw);
+  return state.repeatTrack || state.section !== null ? state : undefined;
+}
+
 /** Algo para repetir está ligado (música inteira ou trecho)? */
 export function isLoopEngaged(state: LoopState): boolean {
   return state.repeatTrack || (state.sectionActive && state.section !== null);

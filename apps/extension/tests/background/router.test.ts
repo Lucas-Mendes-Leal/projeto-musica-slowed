@@ -422,3 +422,159 @@ describe('background router', () => {
     expect(unavailable).toMatchObject({ error: expect.stringMatching(/indisponível/i) });
   });
 });
+
+describe('background router · Fase 10 (repetir)', () => {
+  function createLoopTab(rememberedForVideo: boolean) {
+    let status: TabMediaStatus = {
+      supported: true,
+      platform: 'youtube',
+      videoKey: 'youtube:abc12345678',
+      trackTitle: 'Faixa Teste',
+      hasVideoElement: true,
+      adPlaying: false,
+      audioContextState: 'running',
+      rememberedForVideo,
+      settings: getPresetById('slowed-reverb').settings,
+      loop: { repeatTrack: false, section: null, sectionActive: false },
+      currentTime: 12,
+      duration: 200,
+    };
+    const spy = vi.fn(
+      async (_tabId: number, message: ContentMessage): Promise<TabMediaStatus | null> => {
+        if (message.type === 'SET_LOOP') {
+          status = { ...status, loop: message.loop };
+        } else if (message.type === 'MARK_LOOP_POINT') {
+          status = {
+            ...status,
+            loop: {
+              repeatTrack: false,
+              section: { start: message.point === 'start' ? 12 : 0, end: 200 },
+              sectionActive: false,
+            },
+          };
+        }
+        return status;
+      },
+    );
+    return {
+      spy,
+      sendToTab: <T>(tabId: number, message: ContentMessage) =>
+        spy(tabId, message) as Promise<T | null>,
+    };
+  }
+
+  it('repassa "Repetir música" à aba do YouTube e devolve o estado novo', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const tab = createLoopTab(false);
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({ id: 7, url: 'https://www.youtube.com/watch?v=abc12345678' }),
+      sendToTab: tab.sendToTab,
+    });
+
+    const loop = { repeatTrack: true, section: null, sectionActive: false };
+    const response = (await controller.handleMessage({
+      type: 'SET_TAB_LOOP',
+      loop,
+    })) as StateAndTabResponse;
+
+    expect(tab.spy).toHaveBeenCalledWith(7, { type: 'SET_LOOP', loop });
+    expect(response.tabStatus.loop?.repeatTrack).toBe(true);
+    expect(response.tabStatus.tabUrl).toBe('https://www.youtube.com/watch?v=abc12345678');
+    // sem "Lembrar música", nada é guardado
+    expect(response.state.perVideoSettings['youtube:abc12345678']).toBeUndefined();
+  });
+
+  it('com "Lembrar música" ligado, guarda a repetição junto', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    await repository.rememberVideoSettings(
+      'youtube:abc12345678',
+      getPresetById('slowed-reverb').settings,
+      'Faixa Teste',
+    );
+    const tab = createLoopTab(true);
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({ id: 7, url: 'https://www.youtube.com/watch?v=abc12345678' }),
+      sendToTab: tab.sendToTab,
+    });
+
+    const response = (await controller.handleMessage({
+      type: 'MARK_TAB_LOOP_POINT',
+      point: 'start',
+    })) as StateAndTabResponse;
+
+    expect(tab.spy).toHaveBeenCalledWith(7, { type: 'MARK_LOOP_POINT', point: 'start' });
+    expect(response.state.perVideoSettings['youtube:abc12345678']?.loop?.section).toEqual({
+      start: 12,
+      end: 200,
+    });
+    const resolved = await repository.resolveSettingsForVideo('youtube:abc12345678');
+    expect(resolved.loop?.section).toEqual({ start: 12, end: 200 });
+  });
+
+  it('em aba sem vídeo suportado não manda nada', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const tab = createLoopTab(false);
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({ id: 3, url: 'https://www.google.com/' }),
+      sendToTab: tab.sendToTab,
+    });
+
+    const response = (await controller.handleMessage({
+      type: 'SET_TAB_LOOP',
+      loop: { repeatTrack: true, section: null, sectionActive: false },
+    })) as StateAndTabResponse;
+
+    expect(tab.spy).not.toHaveBeenCalled();
+    expect(response.tabStatus.supported).toBe(false);
+  });
+
+  it('REMEMBER_LOOP_FOR_VIDEO atualiza só música já lembrada', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => null,
+      sendToTab: async () => null,
+    });
+    const loop = { repeatTrack: true, section: null, sectionActive: false };
+
+    const before = (await controller.handleMessage({
+      type: 'REMEMBER_LOOP_FOR_VIDEO',
+      videoKey: 'youtube:abc12345678',
+      loop,
+    })) as StateAndTabResponse;
+    expect(before.state.perVideoSettings['youtube:abc12345678']).toBeUndefined();
+
+    await repository.rememberVideoSettings(
+      'youtube:abc12345678',
+      getPresetById('nightcore').settings,
+    );
+    const after = (await controller.handleMessage({
+      type: 'REMEMBER_LOOP_FOR_VIDEO',
+      videoKey: 'youtube:abc12345678',
+      loop,
+    })) as StateAndTabResponse;
+    expect(after.state.perVideoSettings['youtube:abc12345678']?.loop).toEqual(loop);
+  });
+
+  it('REMEMBER_FOR_VIDEO com repetição grava as duas coisas', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => null,
+      sendToTab: async () => null,
+    });
+    const loop = { repeatTrack: false, section: { start: 10, end: 30 }, sectionActive: true };
+
+    const response = (await controller.handleMessage({
+      type: 'REMEMBER_FOR_VIDEO',
+      videoKey: 'youtube:abc12345678',
+      settings: getPresetById('nightcore').settings,
+      loop,
+    })) as StateAndTabResponse;
+
+    expect(response.state.perVideoSettings['youtube:abc12345678']?.loop).toEqual(loop);
+  });
+});
