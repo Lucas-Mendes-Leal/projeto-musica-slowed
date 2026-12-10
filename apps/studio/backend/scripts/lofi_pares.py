@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +38,10 @@ from app.dsp.analyzer import detect_keyscale, measure_integrated_lufs  # noqa: E
 from app.dsp.ffmpeg_tools import decode_audio_stereo, resolve_binary  # noqa: E402
 
 SR = 44100
-WORK = REPO_DIR / "data" / "lofi-estudo"
+# Serve para qualquer estilo: PARES_WORK=data/pares-jazz e PARES_VERSAO=jazz (arquivo
+# P1/jazz.<ext> ao lado de P1/original.<ext>). As chaves do JSON seguem "lofi" por compatibilidade.
+WORK = REPO_DIR / os.environ.get("PARES_WORK", "data/lofi-estudo")
+VERSION_NAME = os.environ.get("PARES_VERSAO", "lofi")
 RESULTS_JSON = WORK / "resultados.json"
 RESULTS_MD = WORK / "resultados.md"
 AUDIO_EXT = (".wav", ".flac", ".mp3", ".m4a", ".opus", ".webm", ".ogg", ".aac")
@@ -370,7 +374,7 @@ def pairs(only: list[str] | None) -> list[Path]:
 def cmd_metrics(args: argparse.Namespace) -> None:
     results = json.loads(RESULTS_JSON.read_text(encoding="utf-8")) if RESULTS_JSON.is_file() else {}
     for folder in pairs(args.only):
-        orig_p, lofi_p = _find_audio(folder, "original"), _find_audio(folder, "lofi")
+        orig_p, lofi_p = _find_audio(folder, "original"), _find_audio(folder, VERSION_NAME)
         if orig_p is None or lofi_p is None:
             print(f"{folder.name}: falta original.* ou lofi.* — pulando")
             continue

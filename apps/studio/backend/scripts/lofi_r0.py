@@ -21,8 +21,15 @@ Uso (na pasta apps/studio/backend):
     .venv/Scripts/python.exe scripts/lofi_r0.py g2-finish
     .venv/Scripts/python.exe scripts/lofi_r0.py g5m   (só mixagem de produtor sobre a base do G0)
     .venv/Scripts/python.exe scripts/lofi_r0.py g5    (G0 regulado: guia sem voz + texto + força 0,65)
-    .venv/Scripts/python.exe scripts/lofi_r0.py metrics
-    .venv/Scripts/python.exe scripts/lofi_r0.py blind
+    .venv/Scripts/python.exe scripts/lofi_r0.py metrics [--groups ...]
+    .venv/Scripts/python.exe scripts/lofi_r0.py blind --groups ... --out escuta-x --tag x
+
+Serve para **qualquer estilo** (docs/manual-novo-estilo.md):
+    LOFI_R0_WORK=data/estilo-jazz   pasta de trabalho (manifest.json, clips/, out/)
+    LOFI_R0_STYLE=jazz-lounge       receita do catálogo usada por g0, g6 e app
+    .venv/Scripts/python.exe scripts/lofi_r0.py app --group A1 [--strength 0.65]
+        [--vocal-free] [--prompt "..."] [--mix-file mix.json | --no-mix]
+    (gera um grupo pelo motor do app, do jeito que o app faz, mudando só o que for pedido)
 """
 
 from __future__ import annotations
@@ -53,6 +60,8 @@ GEN_SR = 48000
 CLIP_SECONDS = 30.0
 # LOFI_R0_WORK troca a pasta de trabalho (ex.: data/lofi-r0e), com manifesto e trechos próprios.
 WORK = REPO_DIR / os.environ.get("LOFI_R0_WORK", "data/lofi-r0")
+# Receita do catálogo testada por g0, g6 e app (o padrão é o Lo-Fi, onde a pesquisa começou).
+STYLE_ID = os.environ.get("LOFI_R0_STYLE", "lofi-chillhop")
 CLIPS = WORK / "clips"
 OUT = WORK / "out"
 TARGET_LUFS = -14.0
@@ -228,7 +237,7 @@ def cmd_g0(_: argparse.Namespace) -> None:
         result = run_style_transfer(
             stems_dir=WORK / "work" / "g0-stems",
             output_path=target,
-            style_id="lofi-chillhop",
+            style_id=STYLE_ID,
             engine="acestep-1.5",
             source_path=CLIPS / code / "mix.wav",
             track_id=f"r0-{code}",
@@ -707,7 +716,7 @@ def cmd_g6(args: argparse.Namespace) -> None:
                 result = st.run_style_transfer(
                     stems_dir=WORK / "work" / "g6-stems-api",
                     output_path=WORK / "work" / "g6-app-out" / f"{group}-{code}.wav",
-                    style_id="lofi-chillhop",
+                    style_id=STYLE_ID,
                     engine="acestep-1.5",
                     source_path=instrumental_guide(code) if vocal_free else mix_guide(code),
                     track_id=f"r0d-{group}-{code}",
@@ -963,7 +972,72 @@ def grid_offset_ms(beats_ref: list[float], bed: np.ndarray) -> float:
     return float(np.median(dist) * 1000)
 
 
-def cmd_metrics(_: argparse.Namespace) -> None:
+def existing_groups() -> list[str]:
+    """Grupos com saída em out/ (os conhecidos primeiro), sem as pastas de base crua."""
+    found = (
+        sorted(p.name for p in OUT.iterdir() if p.is_dir() and not p.name.endswith("-raw"))
+        if OUT.is_dir()
+        else []
+    )
+    return [g for g in GROUPS if g in found] + [g for g in found if g not in GROUPS]
+
+
+def cmd_app(args: argparse.Namespace) -> None:
+    """Gera um grupo pelo motor do app, como o app faz, mudando só o que for pedido.
+
+    Guia de 36 s (6 s de folga no fim), voz original de volta pela mixagem da receita.
+    ``--mix-file`` troca a mixagem de produtor da receita por outra (JSON com os campos de
+    ProducerMixSettings); ``--no-mix`` volta à mixagem padrão (sem mixagem de produtor).
+    """
+    import dataclasses
+
+    from app.ai import style_transfer as st
+    from app.ai.producer_mix import ProducerMixSettings
+
+    original_get = st.get_style_recipe
+    recipe = original_get(STYLE_ID)
+    overrides: dict = {}
+    if args.mix_file:
+        overrides["producer_mix"] = ProducerMixSettings(
+            **json.loads(Path(args.mix_file).read_text(encoding="utf-8"))
+        )
+    elif args.no_mix:
+        overrides["producer_mix"] = None
+    if overrides:
+        patched = dataclasses.replace(recipe, **overrides)
+        st.get_style_recipe = lambda sid: patched if sid == STYLE_ID else original_get(sid)
+
+    try:
+        for code in load_manifest():
+            target = OUT / args.group / f"{code}.wav"
+            if target.is_file():
+                continue
+            t0 = time.time()
+            a = analysis_of(code)
+            vocal_free = args.vocal_free and not a["instrumental"]
+            result = st.run_style_transfer(
+                stems_dir=WORK / "work" / f"app-{args.group}-stems",
+                output_path=WORK / "work" / "app-out" / f"{args.group}-{code}.wav",
+                style_id=STYLE_ID,
+                engine="acestep-1.5",
+                source_path=mix_guide(code),
+                track_id=f"lab-{args.group}-{code}",
+                custom_prompt=args.prompt,
+                keep_original_vocals=not a["instrumental"],
+                vocal_free_guide=vocal_free,
+                max_duration_seconds=CLIP_SECONDS,
+                cover_strength=args.strength,
+                output_format="wav",
+            )
+            audio = fit_length(read_wav(Path(result.output_path)), int(CLIP_SECONDS * SR))
+            write_wav(target, audio)
+            log_time(args.group, code, time.time() - t0, result.peak_vram_mb)
+            print(f"{args.group} {code}: {result.output_lufs} LUFS ({time.time() - t0:.0f}s)")
+    finally:
+        st.get_style_recipe = original_get
+
+
+def cmd_metrics(args: argparse.Namespace) -> None:
     rows = {}
     for code in load_manifest():
         a = analysis_of(code)
@@ -973,7 +1047,7 @@ def cmd_metrics(_: argparse.Namespace) -> None:
             read_wav(d / "bass.wav") + read_wav(d / "other.wav") + read_wav(d / "drums.wav")
         )
         row = {"original": round(harmony_agreement(ref, original_bed), 3)}
-        for group in GROUPS:
+        for group in args.groups or existing_groups():
             f = OUT / group / f"{code}.wav"
             if not f.is_file():
                 continue
@@ -1027,7 +1101,9 @@ def cmd_blind(args: argparse.Namespace) -> None:
     key: dict[str, dict[str, str]] = {}
     items = []
     for code in load_manifest():
-        groups = [g for g in (args.groups or GROUPS) if (OUT / g / f"{code}.wav").is_file()]
+        groups = [
+            g for g in (args.groups or existing_groups()) if (OUT / g / f"{code}.wav").is_file()
+        ]
         rng.shuffle(groups)
         key[code] = {}
         versions = []
@@ -1134,7 +1210,17 @@ def main() -> None:
     fin = sub.add_parser("finish")
     fin.add_argument("group")
     fin.set_defaults(func=cmd_finish)
-    sub.add_parser("metrics").set_defaults(func=cmd_metrics)
+    metrics = sub.add_parser("metrics")
+    metrics.add_argument("--groups", nargs="*", default=None)
+    metrics.set_defaults(func=cmd_metrics)
+    app_cmd = sub.add_parser("app")
+    app_cmd.add_argument("--group", required=True)
+    app_cmd.add_argument("--strength", type=float, default=None)
+    app_cmd.add_argument("--vocal-free", action="store_true")
+    app_cmd.add_argument("--prompt", default=None)
+    app_cmd.add_argument("--mix-file", default=None)
+    app_cmd.add_argument("--no-mix", action="store_true")
+    app_cmd.set_defaults(func=cmd_app)
     blind = sub.add_parser("blind")
     blind.add_argument("--seed", type=int, default=None)
     blind.add_argument("--groups", nargs="*", default=None)
