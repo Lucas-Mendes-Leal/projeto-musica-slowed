@@ -409,3 +409,30 @@ Os arquivos ficam só no PC, em `data/lofi-r0e/`. R4 e R5 são originais do estu
 
 **Critério para virar regra no app:** a guia sem voz precisa ganhar na maioria das músicas difíceis, com +1 ponto de encaixe na média. Com isso, a R0d (2 de 2) mais a R0e somam 7 músicas difíceis.
 
+### Resultado da escuta às cegas (R0e)
+
+Soma das três notas (harmonia, encaixe e soa Lo-Fi):
+
+| Trecho | G6r (app) | G6a (sem voz) | Melhor |
+|---|---|---|---|
+| R1 rock, refrão gritado | 7 | **10** | G6a |
+| R2 voz gritada | **12** | 9 | G6r |
+| R3 voz aguda, rock rápido | 10 | **12** | G6a |
+| R4 anos 80, voz aguda | 9 | **12** | G6a |
+| R5 rock agitado | 7 | **8** | G6a (as duas ruins) |
+| **Médias** | 2,8 / 2,8 / 3,4 | **3,2 / 3,4 / 3,6** | |
+
+Comentários sobre a guia sem voz: "mantém mais uma constância", "bem melhor, o encaixe ficou melhor… mais harmonioso, não perfeito mas melhor". No R5, as duas ficaram ruins ("o ritmo de fundo não é bom, longe disso, mas é melhor").
+
+### Conclusão da H7 (R0d + R0e)
+
+| Tipo de música (aviso) | Trechos | Guia sem voz ganhou | Encaixe (app → sem voz) |
+|---|---|---|---|
+| Calmas ("boa") | T1, T6, T7 | **0 de 3** | 4,3 → 3,3 |
+| Agitadas ou de voz forte ("pode funcionar" / "difícil") | T2–T5, R1–R5 | **7 de 9** | 2,7 → 3,6 |
+
+O padrão é claro, então foi **para o app**:
+- O painel ganhou a caixa **"IA cria a base sem ouvir a voz"**. Ela **liga sozinha** quando o aviso "Combina com Lo-Fi?" diz "Pode funcionar" ou "Difícil", e fica desligada nas músicas calmas. A pessoa pode mudar a escolha.
+- No motor, `vocal_free_guide` troca a guia pela parte sem voz da separação (`no_vocals.wav`). A voz original volta depois, na mixagem de produtor.
+- A melhora no encaixe (+0,9) fica perto do critério de +1, mas não chega lá. E mesmo com a guia sem voz, músicas de rock pesado (R5) continuam fracas em Lo-Fi.
+

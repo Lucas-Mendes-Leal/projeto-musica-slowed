@@ -59,6 +59,27 @@ def _load_wav_stereo(path: Path) -> tuple[np.ndarray, int]:
     return np.ascontiguousarray(stereo, dtype=np.float32), int(sr)
 
 
+def _load_accompaniment(sep_dir: Path | None, target_sr: int) -> np.ndarray | None:
+    """Instrumentos sem a voz de uma separação: no_vocals.wav ou a soma dos stems sem voz."""
+    if sep_dir is None:
+        return None
+    no_vocals = sep_dir / "no_vocals.wav"
+    if no_vocals.is_file():
+        audio, sr = _load_wav_stereo(no_vocals)
+    else:
+        parts = [
+            _load_wav_stereo(p)
+            for p in sorted(sep_dir.glob("*.wav"))
+            if p.stem not in ("vocals", "no_vocals")
+        ]
+        if not parts:
+            return None
+        sr = parts[0][1]
+        n = min(a.shape[1] for a, _ in parts)
+        audio = sum(a[:, :n] for a, _ in parts)
+    return _to_stereo_sr(audio, sr, target_sr) if sr != target_sr else audio
+
+
 def _to_stereo_sr(audio: np.ndarray, orig_sr: int, target_sr: int) -> np.ndarray:
     arr = np.asarray(audio, dtype=np.float32)
     if arr.ndim == 1:
@@ -497,6 +518,7 @@ def run_style_transfer(
     custom_prompt: str | None = None,
     lyrics: str | None = None,
     keep_original_vocals: bool = True,
+    vocal_free_guide: bool = False,
     vocal_blend: float = 0.85,
     start_offset_seconds: float = 0.0,
     max_duration_seconds: float = 30.0,
@@ -658,6 +680,15 @@ def run_style_transfer(
         if pad_end > slice_start + guide_slice.shape[1]:
             gen_slice = guide_stereo[:, slice_start:pad_end]
             gen_duration_s = round(gen_slice.shape[1] / float(guide_sr), 3)
+        # Guia sem voz (R0d/R0e): em músicas agitadas ou de voz forte, a IA encaixa melhor o ritmo
+        # sem ouvir a voz. A voz original volta depois, na mixagem.
+        if vocal_free_guide and keep_original_vocals:
+            accompaniment = _load_accompaniment(sep_dir, guide_sr)
+            if accompaniment is not None:
+                acc = accompaniment[:, slice_start : slice_start + gen_slice.shape[1]]
+                if acc.shape[1] < gen_slice.shape[1]:
+                    acc = np.pad(acc, ((0, 0), (0, gen_slice.shape[1] - acc.shape[1])))
+                gen_slice = np.ascontiguousarray(acc, dtype=np.float32)
 
     resolved_bpm: int | None = None
     resolved_keyscale: str | None = None

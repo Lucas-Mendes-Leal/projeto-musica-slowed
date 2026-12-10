@@ -169,6 +169,7 @@ class StyleTransferRequest(UtcFormattedModel):
     custom_prompt: str | None = Field(default=None, alias="customPrompt", max_length=400)
     lyrics: str | None = Field(default=None, max_length=2000)
     keep_original_vocals: bool = Field(default=True, alias="keepOriginalVocals")
+    vocal_free_guide: bool = Field(default=False, alias="vocalFreeGuide")
     vocal_blend: float = Field(default=0.85, alias="vocalBlend", ge=0.0, le=1.5)
     start_offset_seconds: float = Field(default=0.0, alias="startOffsetSeconds", ge=0.0, le=600.0)
     max_duration_seconds: float = Field(default=30.0, alias="maxDurationSeconds", ge=5.0, le=600.0)

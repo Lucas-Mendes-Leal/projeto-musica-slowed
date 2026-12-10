@@ -147,6 +147,8 @@ export function ProducerModePanel({
   const [customPrompt, setCustomPrompt] = useState<string>('');
   const [lyrics, setLyrics] = useState<string>('');
   const [keepOriginalVocals, setKeepOriginalVocals] = useState(true);
+  // null = automático (segue o aviso "Combina com Lo-Fi?"); true/false = escolha da pessoa.
+  const [vocalFreeGuideChoice, setVocalFreeGuideChoice] = useState<boolean | null>(null);
   const [vocalBlend, setVocalBlend] = useState(0.85);
   const [startOffsetSeconds, setStartOffsetSeconds] = useState(0);
   const [maxDurationSeconds, setMaxDurationSeconds] = useState(30);
@@ -198,6 +200,16 @@ export function ProducerModePanel({
   const [lofiFit, setLofiFit] = useState<LofiFitResponse | null>(null);
   const lofiFitSeparationId =
     selectedStyleId === LOFI_STYLE_ID ? (activeSeparation?.separationId ?? null) : null;
+
+  // Guia sem voz: ligada sozinha quando o aviso diz "Pode funcionar" ou "Difícil" (R0d/R0e).
+  const vocalFreeGuideSuggested = lofiFit?.level === 'media' || lofiFit?.level === 'dificil';
+  const vocalFreeGuideAvailable = fullSongAvailable && keepOriginalVocals;
+  const vocalFreeGuide =
+    vocalFreeGuideAvailable && (vocalFreeGuideChoice ?? vocalFreeGuideSuggested);
+
+  useEffect(() => {
+    setVocalFreeGuideChoice(null);
+  }, [activeSeparation?.separationId]);
 
   useEffect(() => {
     setLofiFit(null);
@@ -398,6 +410,7 @@ export function ProducerModePanel({
         customPrompt: customPrompt.trim() || null,
         lyrics: keepOriginalVocals ? null : lyrics.trim() || null,
         keepOriginalVocals,
+        vocalFreeGuide,
         vocalBlend,
         // Música inteira: começa do zero e pede o máximo (o backend corta no fim da faixa).
         startOffsetSeconds: useFullSong ? 0 : startOffsetSeconds,
@@ -1112,6 +1125,27 @@ export function ProducerModePanel({
                 O ACE-Step ouve a música inteira junto com o tom e o BPM detectados e depois troca
                 a voz da IA pela sua voz original limpa.
               </span>
+
+              {vocalFreeGuideAvailable && (
+                <label className="col-span-2 space-y-1 text-slate-200">
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={vocalFreeGuide}
+                      onChange={(e) => setVocalFreeGuideChoice(e.target.checked)}
+                      className="rounded accent-cyan-400"
+                    />
+                    IA cria a base sem ouvir a voz
+                    {vocalFreeGuideChoice === null && vocalFreeGuideSuggested && (
+                      <span className="text-[11px] text-cyan-300">(ligado pelo aviso)</span>
+                    )}
+                  </span>
+                  <span className="block text-[11px] text-slate-400">
+                    Ajuda em músicas agitadas ou de voz forte: o ritmo encaixa melhor. Em músicas
+                    calmas, deixe desligado: ouvindo a voz, a IA acompanha melhor as frases.
+                  </span>
+                </label>
+              )}
 
               {keepOriginalVocals && (
                 <label className="col-span-2 space-y-1">

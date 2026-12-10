@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile as sf
 from pydantic import ValidationError
 
 from app.ai import producer_mix
@@ -203,3 +204,51 @@ def test_request_schema_accepts_full_song_duration() -> None:
     assert ok.max_duration_seconds == 600
     with pytest.raises(ValidationError):
         StyleTransferRequest.model_validate({**base, "maxDurationSeconds": 601})
+
+
+def _run_capturing_guide(tmp_path: Path, *, vocal_free_guide: bool) -> tuple[np.ndarray, Path]:
+    source = _make_beat_track_wav(tmp_path / "guia.wav", bpm=100.0, duration=10.0)
+    seen: list[np.ndarray] = []
+
+    def _spy(src: np.ndarray, src_sr: int, *rest):
+        assert src_sr == SR
+        seen.append(np.array(src, copy=True))
+        return _fake_acestep(src, src_sr, *rest)
+
+    run_style_transfer(
+        stems_dir=tmp_path / "stems",
+        output_path=tmp_path / "saida.wav",
+        style_id="lofi-chillhop",
+        engine="acestep-1.5",
+        source_path=source,
+        keep_original_vocals=True,
+        vocal_free_guide=vocal_free_guide,
+        max_duration_seconds=6.0,
+        output_format="wav",
+        device_pref="cpu",
+        separator_fn=_fake_separator,
+        acestep_generator_fn=_spy,
+    )
+    (sep_dir,) = [p for p in (tmp_path / "stems").iterdir() if p.is_dir()]
+    return seen[0], sep_dir
+
+
+def test_vocal_free_guide_sends_the_accompaniment_to_the_ai(tmp_path: Path) -> None:
+    guide, sep_dir = _run_capturing_guide(tmp_path, vocal_free_guide=True)
+    no_vocals = sf.read(str(sep_dir / "no_vocals.wav"), dtype="float32", always_2d=True)[0].T
+    n = guide.shape[1]
+    assert np.allclose(guide, no_vocals[:, :n], atol=1e-3)
+
+
+def test_default_guide_is_still_the_full_mix(tmp_path: Path) -> None:
+    guide, sep_dir = _run_capturing_guide(tmp_path, vocal_free_guide=False)
+    no_vocals = sf.read(str(sep_dir / "no_vocals.wav"), dtype="float32", always_2d=True)[0].T
+    n = guide.shape[1]
+    assert not np.allclose(guide, no_vocals[:, :n], atol=1e-3)
+
+
+def test_request_schema_vocal_free_guide_defaults_off() -> None:
+    base = {"styleId": "lofi-chillhop", "trackId": "x"}
+    assert StyleTransferRequest.model_validate(base).vocal_free_guide is False
+    on = StyleTransferRequest.model_validate({**base, "vocalFreeGuide": True})
+    assert on.vocal_free_guide is True

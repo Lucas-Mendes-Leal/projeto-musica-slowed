@@ -294,6 +294,7 @@ export const studioClient = {
     customPrompt?: string | null;
     lyrics?: string | null;
     keepOriginalVocals: boolean;
+    vocalFreeGuide?: boolean;
     vocalBlend: number;
     startOffsetSeconds: number;
     maxDurationSeconds: number;

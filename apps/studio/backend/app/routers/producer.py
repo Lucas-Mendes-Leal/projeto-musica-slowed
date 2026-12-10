@@ -445,6 +445,7 @@ def apply_style_transfer(
             custom_prompt=payload.custom_prompt,
             lyrics=payload.lyrics,
             keep_original_vocals=payload.keep_original_vocals,
+            vocal_free_guide=payload.vocal_free_guide,
             vocal_blend=payload.vocal_blend,
             start_offset_seconds=payload.start_offset_seconds,
             max_duration_seconds=payload.max_duration_seconds,
