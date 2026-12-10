@@ -21,10 +21,14 @@ export interface LoopPlaybackSnapshot {
 }
 
 /**
- * Perto do fim do vídeo o trecho volta um pouco antes: com `loop` ligado o player
- * daria a volta para 0:00 sozinho, fora do trecho.
+ * Repetindo, a música volta um pouco antes do fim do vídeo e nunca chega ao fim de verdade:
+ * numa playlist o YouTube / YouTube Music pula para a próxima ao chegar no fim, mesmo com
+ * `loop` ligado. 0,4 s dá folga para a conferida a cada 50 ms, mesmo em velocidade rápida.
  */
-const END_OF_MEDIA_GUARD_SECONDS = 0.3;
+export const END_OF_MEDIA_GUARD_SECONDS = 0.4;
+
+/** Ligar "Repetir música" com o vídeo acabado (ou a menos disso do fim) recomeça na hora. */
+const RESTART_WHEN_TURNED_ON_WITHIN_SECONDS = 1;
 
 const DEFAULT_CHECK_INTERVAL_MS = 50;
 
@@ -96,6 +100,7 @@ export class MediaLoopController {
       return this.state;
     }
     const previous = this.state;
+    const wasEnded = this.element?.ended === true;
     let next = sanitizeLoopState(raw);
     if (next.section) {
       const section = normalizeSection(next.section.start, next.section.end, this.readDuration() ?? undefined);
@@ -114,9 +119,20 @@ export class MediaLoopController {
       (previous.section?.start !== next.section.start || previous.section?.end !== next.section.end);
     if ((justActivated || sectionMoved) && next.section && !this.adPlaying) {
       const time = this.readCurrentTime();
-      if (time !== null && isOutsideSection(time, next.section)) {
+      if (wasEnded) {
+        this.restartAt(next.section.start);
+      } else if (time !== null && isOutsideSection(time, next.section)) {
         this.seekTo(next.section.start);
       }
+    } else if (
+      next.repeatTrack &&
+      !previous.repeatTrack &&
+      !this.isSectionEngaged() &&
+      !this.adPlaying &&
+      (wasEnded || this.isNearMediaEnd(RESTART_WHEN_TURNED_ON_WITHIN_SECONDS))
+    ) {
+      // o vídeo já tinha acabado: liga e já recomeça
+      this.restartAt(0);
     }
     this.startTimerIfNeeded();
     return this.state;
@@ -210,7 +226,7 @@ export class MediaLoopController {
       this.adPlaying ||
       !this.element ||
       this.element.paused === true ||
-      !this.isSectionEngaged()
+      !(this.isSectionEngaged() || this.state.repeatTrack)
     ) {
       return;
     }
@@ -225,16 +241,32 @@ export class MediaLoopController {
   }
 
   private checkSection(): void {
-    if (this.disposed || this.adPlaying || !this.isSectionEngaged()) {
+    if (this.disposed || this.adPlaying) {
       this.stopTimer();
       return;
     }
-    const section = this.effectiveSection();
-    const time = this.readCurrentTime();
-    if (!section || time === null) return;
-    if (shouldJumpToSectionStart(time, section)) {
-      this.seekTo(section.start);
+    if (this.isSectionEngaged()) {
+      const section = this.effectiveSection();
+      const time = this.readCurrentTime();
+      if (section && time !== null && shouldJumpToSectionStart(time, section)) {
+        this.seekTo(section.start);
+      }
+      return;
     }
+    if (this.state.repeatTrack) {
+      // volta antes do fim: assim a playlist do YouTube não pula para a próxima
+      if (this.isNearMediaEnd(END_OF_MEDIA_GUARD_SECONDS)) {
+        this.seekTo(0);
+      }
+      return;
+    }
+    this.stopTimer();
+  }
+
+  private isNearMediaEnd(withinSeconds: number): boolean {
+    const time = this.readCurrentTime();
+    const duration = this.readDuration();
+    return time !== null && duration !== null && time >= duration - withinSeconds;
   }
 
   /** O trecho que vale na prática: perto do fim do vídeo, volta um tiquinho antes. */

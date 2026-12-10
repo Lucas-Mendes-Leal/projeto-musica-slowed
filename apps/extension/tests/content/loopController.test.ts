@@ -5,6 +5,7 @@ interface MockVideo {
   currentTime: number;
   duration: number;
   paused: boolean;
+  ended: boolean;
   loop: boolean;
   play: ReturnType<typeof vi.fn>;
   addEventListener: ReturnType<typeof vi.fn>;
@@ -13,16 +14,18 @@ interface MockVideo {
   listenerCount(): number;
 }
 
-function createMockVideo(overrides: Partial<Pick<MockVideo, 'currentTime' | 'duration' | 'paused' | 'loop'>> = {}): MockVideo {
+function createMockVideo(overrides: Partial<Pick<MockVideo, 'currentTime' | 'duration' | 'paused' | 'ended' | 'loop'>> = {}): MockVideo {
   const listeners = new Map<string, Set<() => void>>();
   const video: MockVideo = {
     currentTime: 0,
     duration: 200,
     paused: false,
+    ended: false,
     loop: false,
     ...overrides,
     play: vi.fn(() => {
       video.paused = false;
+      video.ended = false;
       return Promise.resolve();
     }),
     addEventListener: vi.fn((type: string, cb: () => void) => {
@@ -86,14 +89,67 @@ describe('MediaLoopController', () => {
 
     it('se o vídeo acabar mesmo assim, volta a 0:00 e toca de novo', () => {
       const controller = new MediaLoopController();
-      const video = createMockVideo({ currentTime: 200, paused: true });
+      const video = createMockVideo({ currentTime: 100 });
       attach(controller, video);
       controller.setLoop({ repeatTrack: true });
 
+      video.currentTime = 200;
+      video.paused = true;
+      video.ended = true;
       video.emit('ended');
 
       expect(video.currentTime).toBe(0);
       expect(video.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('ligar com o vídeo já acabado recomeça na hora', () => {
+      const controller = new MediaLoopController();
+      const video = createMockVideo({ currentTime: 200, paused: true, ended: true });
+      attach(controller, video);
+
+      controller.setLoop({ repeatTrack: true });
+
+      expect(video.currentTime).toBe(0);
+      expect(video.play).toHaveBeenCalledTimes(1);
+    });
+
+    it('ligar a menos de 1 s do fim também recomeça; no meio da música não mexe', () => {
+      const controller = new MediaLoopController();
+      const nearEnd = createMockVideo({ currentTime: 199.5, paused: true });
+      attach(controller, nearEnd);
+      controller.setLoop({ repeatTrack: true });
+      expect(nearEnd.currentTime).toBe(0);
+
+      const other = new MediaLoopController();
+      const middle = createMockVideo({ currentTime: 80 });
+      attach(other, middle);
+      other.setLoop({ repeatTrack: true });
+      expect(middle.currentTime).toBe(80);
+      expect(middle.play).not.toHaveBeenCalled();
+    });
+
+    it('volta a 0:00 antes do fim, para a playlist do YouTube não pular', () => {
+      const controller = new MediaLoopController();
+      const video = createMockVideo({ currentTime: 150 });
+      attach(controller, video);
+      controller.setLoop({ repeatTrack: true });
+
+      video.currentTime = 199.5;
+      vi.advanceTimersByTime(50);
+      expect(video.currentTime).toBe(199.5);
+
+      video.currentTime = 199.65;
+      vi.advanceTimersByTime(50);
+      expect(video.currentTime).toBe(0);
+    });
+
+    it('sem duração conhecida (ao vivo), não tenta voltar', () => {
+      const controller = new MediaLoopController();
+      const video = createMockVideo({ currentTime: 5000, duration: Number.POSITIVE_INFINITY });
+      attach(controller, video);
+      controller.setLoop({ repeatTrack: true });
+      vi.advanceTimersByTime(200);
+      expect(video.currentTime).toBe(5000);
     });
 
     it('desligado, o fim do vídeo segue normal', () => {
@@ -192,9 +248,20 @@ describe('MediaLoopController', () => {
       attach(controller, video);
       controller.setLoop({ section: { start: 120, end: 200 }, sectionActive: true });
 
-      video.currentTime = 199.8;
+      video.currentTime = 199.65;
       vi.advanceTimersByTime(50);
       expect(video.currentTime).toBe(120);
+    });
+
+    it('ligar o trecho com o vídeo acabado volta ao início dele e toca', () => {
+      const controller = new MediaLoopController();
+      const video = createMockVideo({ currentTime: 200, paused: true, ended: true });
+      attach(controller, video);
+
+      controller.setLoop({ section: { start: 10, end: 30 }, sectionActive: true });
+
+      expect(video.currentTime).toBe(10);
+      expect(video.play).toHaveBeenCalledTimes(1);
     });
 
     it('se o vídeo acabar com o trecho ligado, volta ao início do trecho', () => {
