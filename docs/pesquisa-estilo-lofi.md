@@ -354,3 +354,36 @@ Medianas nos 8 trechos. A coluna G5m é da R0c, sem folga.
 
 **Quem decide é a escuta.** A pasta de escuta às cegas é `data/lofi-r0/escuta-r0d/` (ficha `ficha.html`), e a chave fica à parte, em `chave-escuta-r0d.json`.
 
+### Resultado da escuta às cegas (R0d)
+
+Médias de 1 a 5 em T1–T7. Como na R0c, a T8 instrumental ficou sem nota. O comentário dela: nenhuma das três "tem nada a ver com a original", mas o G6a teve "uma constância maior no ritmo".
+
+| Grupo | Harmonia | Encaixe | Soa Lo-Fi | Soma (7 trechos) | "Playlist sim" |
+|---|---|---|---|---|---|
+| G6r (o app hoje) | 3,86 | 3,43 | 4,00 | 79 | 1 de 3 |
+| G6a (guia sem voz) | 3,71 | 3,57 | 4,00 | 79 | 0 de 2 |
+| **G6b** (força 0,65) | **4,00** | 3,57 | **4,14** | **82** | **2 de 3** |
+
+**Trecho a trecho (soma das três notas):**
+
+| Trecho | G6r | G6a | G6b | Melhor |
+|---|---|---|---|---|
+| T1 | 14 | 12 | 14 | G6r = G6b |
+| T2 | **13** | 10 | 12 | G6r |
+| T3 (voz estridente) | 8 | 11 | **12** | G6b |
+| T4 (rock) | 10 | **12** | 8 | G6a |
+| T5 (voz gritada) | 8 | **12** | 8 | G6a |
+| T6 | 11 | 10 | **13** | G6b |
+| T7 | 15 | 12 | 15 | G6r = G6b |
+
+**Leitura:**
+- **Nenhuma variante passou o critério de "≥ 1 ponto".** A maior diferença na média é de 0,3, e entre as somas há só 3 pontos. Isso está dentro do sorteio da própria IA: na R0c, o G5 tinha sido o melhor da T2, e agora a T2 ficou com o G6r.
+- **A força 0,65 (G6b) ficou um pouco à frente:** melhor ou empatada em 5 de 7 trechos, sem nunca perder feio nas músicas calmas. Nas duas músicas mais difíceis (T4 e T5), porém, ficou no fundo.
+- **A guia sem voz (G6a) se dividiu de um jeito curioso.** Ganhou com folga nas duas músicas mais difíceis: rock (T4) e voz gritada (T5). O encaixe subiu de 2 para 4 nas duas, com comentários como "o melhor, conseguiu se encaixar no ritmo e voz do cantor" e "consegue acompanhar melhor os picos da voz". Nas músicas calmas (T1, T6, T7), foi a pior: "não acompanha a voz do cantor, sempre mantém um padrão".
+- Uma explicação plausível: uma voz forte ou gritada "puxa" a IA para o ritmo e a energia errados, e sem ela a base sai mais estável. Numa voz suave, a voz ajuda a IA a acompanhar as frases.
+
+### Conclusão da R0d
+
+- **O app fica como está** (mistura completa, força 0,80). Nenhuma mudança ganhou com folga, e mudar o padrão por 0,3 ponto seria trocar o certo pelo sorteio.
+- **Hipótese nova (H7):** para músicas que o aviso "Combina com Lo-Fi?" marca como **difíceis**, a guia sem voz pode salvar o encaixe. A base são só 2 trechos, então o próximo passo é testar isso de propósito em mais músicas difíceis antes de virar regra.
+
