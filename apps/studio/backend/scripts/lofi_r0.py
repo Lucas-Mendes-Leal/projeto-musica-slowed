@@ -62,6 +62,7 @@ LOFI_PROMPT = (
     "relaxed, cozy, late night"
 )
 COMPLETE_TRACKS = ["drums", "bass", "keyboard"]
+GROUPS = ("G0", "G1", "G1o", "G2", "G3", "G4")
 
 
 # ---------------------------------------------------------------- utilidades
@@ -109,7 +110,7 @@ def demucs_stems(audio: np.ndarray, sr: int = SR) -> dict[str, np.ndarray]:
     return _demucs_separate_arrays(audio, sr, "htdemucs", device, 1)
 
 
-def lofi_vocal(vocals: np.ndarray) -> np.ndarray:
+def lofi_vocal(vocals: np.ndarray, wet: float = 0.2) -> np.ndarray:
     """Tratamento Lo-Fi básico da voz, o mesmo em G1, G2 e G3 (comparação justa)."""
     board = pedalboard.Pedalboard(
         [
@@ -120,7 +121,7 @@ def lofi_vocal(vocals: np.ndarray) -> np.ndarray:
     )
     dry = board(vocals, SR)
     warm = np.tanh(dry * 1.6) / np.tanh(1.6)  # saturação leve de fita
-    wet = pedalboard.Pedalboard(
+    reverb = pedalboard.Pedalboard(
         [
             pedalboard.Reverb(
                 room_size=0.38, damping=0.75, wet_level=1.0, dry_level=0.0, width=0.8
@@ -128,7 +129,7 @@ def lofi_vocal(vocals: np.ndarray) -> np.ndarray:
             pedalboard.LowpassFilter(cutoff_frequency_hz=4500.0),
         ]
     )(warm, SR)
-    return (0.85 * warm + 0.2 * wet).astype(np.float32)
+    return (0.85 * warm + wet * reverb).astype(np.float32)
 
 
 def place_vocal(bed: np.ndarray, vocal: np.ndarray, vocal_over_bed_db: float = 2.0) -> np.ndarray:
@@ -403,6 +404,95 @@ def cmd_g2_finish(_: argparse.Namespace) -> None:
     finish_generated("G2")
 
 
+def cmd_finish(args: argparse.Namespace) -> None:
+    finish_generated(args.group)
+
+
+# ----------------------------------------------------------------------- G4
+
+
+def clean_vocal(vocal: np.ndarray) -> np.ndarray:
+    """Tira o que sobrou da música original na voz: vazamento entre frases e cauda de eco.
+
+    Expansor para baixo guiado pelo envelope da própria voz (ataque rápido, soltura curta):
+    o que fica muito abaixo do nível das frases (eco, restos de instrumento) desce até 18 dB.
+    """
+    mono = np.abs(vocal).mean(0)
+    hop = 64
+    win = int(0.02 * SR)
+    env = np.sqrt(np.convolve(mono**2, np.ones(win) / win, mode="same"))[::hop] + 1e-7
+    level_db = 20 * np.log10(env)
+    active = level_db[level_db > np.percentile(level_db, 60)]
+    threshold = float(np.median(active)) - 16.0 if active.size else -50.0
+    gain_db = np.maximum(np.minimum(level_db - threshold, 0.0) * 1.5, -18.0)
+    target = 10 ** (gain_db / 20)
+    a_att = np.exp(-hop / (0.005 * SR))
+    a_rel = np.exp(-hop / (0.09 * SR))
+    smooth = np.empty_like(target)
+    g = 1.0
+    for i, t in enumerate(target):
+        coef = a_att if t > g else a_rel
+        g = coef * g + (1 - coef) * t
+        smooth[i] = g
+    gain = np.interp(np.arange(vocal.shape[1]), np.arange(len(smooth)) * hop, smooth)
+    return (vocal * gain[None, :]).astype(np.float32)
+
+
+def follow_dynamics(bed: np.ndarray, reference: np.ndarray, depth_db: float = 5.0) -> np.ndarray:
+    """A base sobe e desce junto com a energia da música original (altos e baixos)."""
+    hop = 1024
+    ref = librosa.feature.rms(y=reference.mean(0), frame_length=4096, hop_length=hop)[0]
+    own = librosa.feature.rms(y=bed.mean(0), frame_length=4096, hop_length=hop)[0]
+    n = min(len(ref), len(own))
+    ref_db = 20 * np.log10(ref[:n] + 1e-6)
+    own_db = 20 * np.log10(own[:n] + 1e-6)
+    size = int(1.5 * SR / hop)
+    kernel = np.ones(size) / size
+    ref_db = np.convolve(ref_db - ref_db.mean(), kernel, mode="same")
+    own_db = np.convolve(own_db - own_db.mean(), kernel, mode="same")
+    gain_db = np.clip(ref_db - own_db, -depth_db, depth_db)
+    gain = 10 ** (np.interp(np.arange(bed.shape[1]), np.arange(n) * hop, gain_db) / 20)
+    return (bed * gain[None, :]).astype(np.float32)
+
+
+def duck_under_vocal(bed: np.ndarray, vocal: np.ndarray, depth_db: float = 2.5) -> np.ndarray:
+    """Abre espaço para a voz: a base desce até 2,5 dB quando há voz (devagar, sem bombear)."""
+    hop = 512
+    env = librosa.feature.rms(y=vocal.mean(0), frame_length=2048, hop_length=hop)[0]
+    env = env / (env.max() + 1e-9)
+    size = int(0.25 * SR / hop)
+    env = np.convolve(env, np.ones(size) / size, mode="same")
+    gain_db = -depth_db * np.clip(env * 2.0, 0.0, 1.0)
+    gain = 10 ** (np.interp(np.arange(bed.shape[1]), np.arange(len(env)) * hop, gain_db) / 20)
+    return (bed * gain[None, :]).astype(np.float32)
+
+
+def cmd_g4(_: argparse.Namespace) -> None:
+    """Híbrido: base Lo-Fi do G0 presa à grade + dinâmica da original + voz limpa."""
+    bed_dir = WORK / "work" / "g0-bed"
+    for code in load_manifest():
+        t0 = time.time()
+        a = analysis_of(code)
+        d = CLIPS / code
+        n = int(CLIP_SECONDS * SR)
+        bed_file = bed_dir / f"{code}.wav"
+        if not bed_file.is_file():
+            stems = demucs_stems(read_wav(OUT / "G0" / f"{code}.wav"))
+            write_wav(bed_file, sum(arr for name, arr in stems.items() if name != "vocals"))
+        bed, lag = align_to_grid(fit_length(read_wav(bed_file), n), a["beats"])
+        original_bed = sum(read_wav(d / f"{name}.wav") for name in ("bass", "other", "drums"))
+        bed = follow_dynamics(bed, original_bed)
+        if a["instrumental"]:
+            mixed = bed
+        else:
+            vocal = lofi_vocal(clean_vocal(read_wav(d / "vocals.wav")), wet=0.1)
+            mixed = place_vocal(duck_under_vocal(bed, vocal), vocal)
+        final, _, _ = finish(fit_length(mixed, n))
+        write_wav(OUT / "G4" / f"{code}.wav", final)
+        log_time("G4", code, time.time() - t0, None)
+        print(f"G4 {code}: base alinhada {lag * 1000:+.0f} ms ({time.time() - t0:.0f}s)")
+
+
 # ----------------------------------------------------------------------- G3
 
 
@@ -643,7 +733,7 @@ def cmd_metrics(_: argparse.Namespace) -> None:
             read_wav(d / "bass.wav") + read_wav(d / "other.wav") + read_wav(d / "drums.wav")
         )
         row = {"original": round(harmony_agreement(ref, original_bed), 3)}
-        for group in ("G0", "G1", "G2", "G3"):
+        for group in GROUPS:
             f = OUT / group / f"{code}.wav"
             if not f.is_file():
                 continue
@@ -690,18 +780,18 @@ def log_time(group: str, item: str, seconds: float, vram_mb: float | None) -> No
 def cmd_blind(args: argparse.Namespace) -> None:
     """Pasta de escuta às cegas: nomes aleatórios por faixa + ficha HTML. A chave fica à parte."""
     rng = random.Random(args.seed)
-    listen = WORK / "escuta"
+    listen = WORK / args.out
     listen.mkdir(parents=True, exist_ok=True)
     for old in listen.glob("*.wav"):
         old.unlink()
     key: dict[str, dict[str, str]] = {}
     items = []
     for code in load_manifest():
-        groups = [g for g in ("G0", "G1", "G2", "G3") if (OUT / g / f"{code}.wav").is_file()]
+        groups = [g for g in (args.groups or GROUPS) if (OUT / g / f"{code}.wav").is_file()]
         rng.shuffle(groups)
         key[code] = {}
         versions = []
-        for letter, group in zip("ABCD", groups, strict=False):
+        for letter, group in zip("ABCDEF", groups, strict=False):
             name = f"{code}-{letter}.wav"
             final, _, _ = finish(read_wav(OUT / group / f"{code}.wav"))
             write_wav(listen / name, final)
@@ -710,8 +800,8 @@ def cmd_blind(args: argparse.Namespace) -> None:
         ref, _, _ = finish(read_wav(CLIPS / code / "mix.wav"))
         write_wav(listen / f"{code}-original.wav", ref)
         items.append({"code": code, "versions": versions})
-    (WORK / "chave-escuta.json").write_text(json.dumps(key, indent=2), encoding="utf-8")
-    (listen / "ficha.html").write_text(listening_sheet(items), encoding="utf-8")
+    (WORK / f"chave-{args.out}.json").write_text(json.dumps(key, indent=2), encoding="utf-8")
+    (listen / "ficha.html").write_text(listening_sheet(items, args.tag), encoding="utf-8")
     print(f"pronto: {listen / 'ficha.html'}")
 
 
@@ -724,7 +814,7 @@ CRITERIA = [
 ]
 
 
-def listening_sheet(items: list[dict]) -> str:
+def listening_sheet(items: list[dict], tag: str = "r0") -> str:
     rows = []
     for item in items:
         blocks = []
@@ -746,7 +836,7 @@ def listening_sheet(items: list[dict]) -> str:
             f'<audio controls preload="none" src="{item["code"]}-original.wav"></audio></p>{"".join(blocks)}</section>'
         )
     return f"""<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>R0 · escuta às cegas</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>{tag.upper()} · escuta às cegas</title>
 <style>
 body{{font-family:system-ui,sans-serif;background:#111827;color:#e5e7eb;max-width:1100px;margin:auto;padding:16px}}
 section{{border:1px solid #374151;border-radius:10px;padding:12px;margin:14px 0}}
@@ -755,14 +845,14 @@ section{{border:1px solid #374151;border-radius:10px;padding:12px;margin:14px 0}
 select,input{{background:#1f2937;color:#e5e7eb;border:1px solid #4b5563;border-radius:6px;padding:4px}}
 button{{background:#7c3aed;color:white;border:0;border-radius:8px;padding:10px 16px;font-size:15px}}
 </style></head><body>
-<h1>R0 · escuta às cegas (Lo-Fi)</h1>
+<h1>{tag.upper()} · escuta às cegas (Lo-Fi)</h1>
 <p>Para cada faixa: ouça a original de referência e depois as versões (A, B, C…; a ordem é sorteada por faixa).
 Notas de 1 (ruim) a 5 (ótimo). <b>Playlist?</b> = você poria essa versão numa playlist.
 As notas ficam salvas neste navegador; no fim, toque em <b>Salvar notas</b>.</p>
 {"".join(rows)}
-<p><button id="save">Salvar notas (arquivo notas-r0.json)</button></p>
+<p><button id="save">Salvar notas (arquivo notas-{tag}.json)</button></p>
 <script>
-const KEY='slowcore-r0-notas';
+const KEY='slowcore-{tag}-notas';
 const saved=JSON.parse(localStorage.getItem(KEY)||'{{}}');
 document.querySelectorAll('[data-v]').forEach(el=>{{
   const id=el.dataset.v+'|'+el.dataset.c; if(saved[id]) el.value=saved[id];
@@ -770,7 +860,7 @@ document.querySelectorAll('[data-v]').forEach(el=>{{
 }});
 document.getElementById('save').onclick=()=>{{
   const blob=new Blob([JSON.stringify(saved,null,2)],{{type:'application/json'}});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notas-r0.json';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notas-{tag}.json';a.click();
 }};
 </script></body></html>
 """
@@ -795,9 +885,16 @@ def main() -> None:
     sub.add_parser("g2-finish").set_defaults(func=cmd_g2_finish)
     sub.add_parser("colab-pack").set_defaults(func=cmd_colab_pack)
     sub.add_parser("g3").set_defaults(func=cmd_g3)
+    sub.add_parser("g4").set_defaults(func=cmd_g4)
+    fin = sub.add_parser("finish")
+    fin.add_argument("group")
+    fin.set_defaults(func=cmd_finish)
     sub.add_parser("metrics").set_defaults(func=cmd_metrics)
     blind = sub.add_parser("blind")
     blind.add_argument("--seed", type=int, default=None)
+    blind.add_argument("--groups", nargs="*", default=None)
+    blind.add_argument("--out", default="escuta")
+    blind.add_argument("--tag", default="r0")
     blind.set_defaults(func=cmd_blind)
     args = parser.parse_args()
     args.func(args)

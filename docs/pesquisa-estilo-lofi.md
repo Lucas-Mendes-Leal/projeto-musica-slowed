@@ -135,4 +135,85 @@ Dois fatos pesam contra parar já:
 1. **O G1 não foi um teste válido.** Ele falhou por defeito da ferramenta, e era o caminho com mais potencial.
 2. **O G0 e o G3 erram em coisas opostas.** O G0 tem a base Lo-Fi boa, mas fora da batida e com a voz "de outra música". O G3 tem a batida certa, mas é pouco Lo-Fi e mecânico. Um híbrido junta o melhor dos dois: a base do G0 presa à grade, a voz limpa do eco original e a bateria seguindo a energia da música.
 
-**Decisão:** pendente com o usuário. Uma opção é uma rodada curta extra (R0b), com o G1 pelo código oficial e o híbrido G4, e a mesma regra. A outra é parar agora e registrar em ADR.
+**Decisão da R0:** o usuário escolheu uma rodada curta extra, a R0b (abaixo).
+
+---
+
+## R0b — Rodada extra: G1 pelo código oficial e híbrido G4
+
+### O que foi testado
+
+**G1 pelo código oficial do ACE-Step 1.5** (repositório MIT, instalado num ambiente separado, fora deste repositório; script [`lofi_r0_acestep_oficial.py`](../apps/studio/backend/scripts/lofi_r0_acestep_oficial.py)):
+- Roda bem na RTX 3060: 12 s por versão e 8,2 GB de VRAM no pico, sem *offload*. O modelo leva ~5 min para carregar na primeira vez.
+- A saída tem o **mesmo desenho de ruído** da conversão `diffusers`, em todas as variações:
+  - instrução padrão ou com a lista de instrumentos;
+  - força do texto 4 com 32 passos;
+  - método `sde` com `shift` 3, que dá ruído puro;
+  - tarefa `lego`, só teclado.
+- O controle só com texto gera música normal.
+- O usuário ouviu dois trechos e confirmou: "chiado também, até mais que os outros".
+
+**Conclusão sobre o G1:** com os modelos abertos de hoje, a IA **não cria uma base a partir de uma voz sozinha**. As tarefas `complete` e `lego` foram feitas para completar uma música que já tem instrumentos. O caminho "IA cria a base em volta da voz" está fechado por enquanto, e o G2 (XL no Colab) perde o sentido.
+
+**G4 híbrido** (`lofi_r0.py g4`), montado a partir das críticas da R0:
+- a base gerada pelo G0 (sem a voz), presa à grade de batidas com atraso fixo. Na T5 ela estava 251 ms fora;
+- o volume da base segue a energia da original (±5 dB, janela de 1,5 s);
+- a voz passa por um expansor que abaixa o eco e o vazamento da original entre as frases, e recebe menos eco artificial;
+- a base abaixa 2,5 dB quando há voz.
+
+### Escuta às cegas (G0, G3 e G4)
+
+O usuário ouviu as 8 faixas e foi mais crítico que na R0; as notas não são comparáveis entre as duas rodadas.
+
+| Exp. | Harmonia | Encaixe | Soa Lo-Fi | "Playlist: sim" |
+|---|---|---|---|---|
+| G0 (motor de hoje) | 3,3 | 3,3 | **3,8** | 2 de 8 |
+| G3 (produtor, sem IA) | 3,4 | **3,5** | 2,3 | 1 de 8 |
+| G4 (híbrido) | 3,3 | 3,1 | 3,6 | 2 de 8 |
+
+Comparando faixa a faixa com o G0 (7 faixas com todas as notas):
+- G4: harmonia +0,0, encaixe −0,1, Lo-Fi −0,1;
+- G3: harmonia +0,1, encaixe +0,4, Lo-Fi −1,4.
+
+**O que o usuário ouviu:**
+- **G0 e G4 soam quase iguais.** O G4 às vezes tem um "chiado" ou "travamento" na voz, provavelmente efeito do expansor.
+- Os dois criam um ritmo e uma base próprios a partir da música. Às vezes falta um instrumento de "meio" e a música fica vazia.
+- O tom da original se perde: o Lo-Fi não puxa para o clima dela. Exemplo: a T2 é mais sombria e profunda, e a versão Lo-Fi perdeu isso.
+- **Dependem muito da música.**
+  - T6 e T7 tiveram 5/5/5 e "playlist sim" no G0 e no G4. Sobre a T7 do G0, o usuário disse que "talvez daria para lançar no YouTube" e que "é tipo 95–98 % bom". As duas são calmas, com batida firme.
+  - Rock e vozes agressivas (T4, T5) "não combinam com Lo-Fi mesmo".
+- **G3:** a bateria tem padrão fixo, não acompanha os picos da música nem da voz e parece "colocada por cima". Soa como outro estilo, não Lo-Fi, mas mantém a música reconhecível ("uma versão diferente da mesma música"). Pode virar outra coisa no futuro.
+- **Defeito encontrado:** a base do G0 some nos últimos 2–3 s do trecho, com queda de 40 a 60 dB em T1, T6 e T7. A IA "termina a música" no fim da duração pedida.
+
+### Hipóteses H1–H6 (atualizado)
+
+| Hipótese | Situação |
+|---|---|
+| H1 — só tom global, sem acordes por compasso | Não deu para testar: o único caminho que daria (G1) não funciona com voz sozinha |
+| H2 — base sem trava na grade | A trava não mudou a nota (G4 = G0). O desencontro que o usuário ouve é de **estilo e energia**, não de milissegundos |
+| H3 — voz sem tratamento adequado | Limpar o eco da voz não ajudou. Ela ficou "sem alma, sem ambiente" ou com chiado |
+| H4 — artefatos de separação dupla | Confirmada em parte: travamentos e chiados na voz em algumas faixas |
+| H5 — Turbo com 8 passos | Não testada; sem caminho alternativo, deixou de importar |
+| H6 — ideia-base errada | Não. A ideia do G0 é a melhor que temos. O limite está na **escolha da música**: calma e com batida firme funciona, agitada não |
+
+### Conclusão final da R0
+
+Pela regra combinada, **nenhum caminho ganhou do G0 por 0,5 ponto** em duas rodadas:
+- o G1 (IA a partir da voz) não funciona com os modelos abertos de hoje;
+- o G3 encaixa melhor, mas não soa Lo-Fi;
+- o G4 empata com o G0.
+
+**O motor de hoje (G0) já é o melhor caminho disponível.** Ele chega a nível de "playlist" em músicas calmas e com batida firme (T6, T7), e não chega em rock ou vozes agressivas.
+
+Ainda dá para melhorar o G0 com ajustes pequenos:
+- corrigir a base que some no fim;
+- reduzir os travamentos na voz;
+- avisar quando a música não combina com Lo-Fi.
+
+São ajustes de engenharia, não uma pesquisa longa. Pela regra, as etapas R1–R5 não acontecem.
+
+**Custo total da R0 e da R0b:**
+- 0 unidades do Colab;
+- ~25 min de escuta do usuário;
+- ~2 sessões de trabalho;
+- downloads de ~20 GB, entre modelos e o ambiente oficial, fora do repositório.
