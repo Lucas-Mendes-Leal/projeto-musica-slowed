@@ -45,16 +45,20 @@ Na seção **2. Mesa Stem-Aware & Presets de Mixagem**, botões de 1 clique conf
 
 | ID | Nome | Categoria | Instrumentos e Estética | Fidelidade (*coverStrength*) | Motor padrão |
 |---|---|---|---|---:|---|
-| `jazz-lounge` | **Jazz Lounge / Clube Noturno** | Acústico | Contrabaixo acústico quente, bateria com escovas, piano de cauda e Rhodes | `52%` | `acestep-1.5` |
-| `lofi-chillhop` | **Lo-Fi Chillhop / Café Noturno** | Atmosférico | Rhodes aconchegante, baixo sub redondo e bateria boom-bap limpa | `55%` | `acestep-1.5` |
-| `bossa-acustica` | **Bossa Nova / Acústico Intimista** | Acústico | Violão de nylon, baixo acústico e shaker sutil | `55%` | `acestep-1.5` |
-| `synthwave-80s` | **Synthwave / Retrowave 80s** | Eletrônico | Pads analógicos Juno, arpejos retrô e caixa anos 80 | `50%` | `acestep-1.5` |
-| `phonk-drift` | **Phonk / Drift Phonk** | Urbano | Subgrave 808 limpo, cowbell metálico e bumbo agressivo | `58%` | `acestep-1.5` |
-| `vaporwave-dream` | **Vaporwave / Dreamscape** | Atmosférico | Chorus quente em piano elétrico/synths e eco etéreo | `52%` | `acestep-1.5` |
-| `deep-house-club` | **Deep House / Club Remix** | Eletrônico | Bumbo 4x4 firme, baixo pulsante e acordes house | `48%` | `acestep-1.5` |
-| `orquestral-cinematico` | **Orquestral / Cinemático** | Acústico | Cordas sinfônicas legato, piano de concerto e violoncelo | `45%` | `acestep-1.5` |
-| `dub-reggae` | **Reggae / Dub Espacial** | Urbano | Baixo dub profundo, skank limpo e eco espacial na caixa | `56%` | `acestep-1.5` |
-| `slowed-producer` | **Slowed + Reverb Produtor** | Produtor | Stems originais tratados (`0.85x`, voz + harmonia em hall) | `72%` *(se usado em IA)* | `stem-remix` |
+| `jazz-lounge` | **Jazz Lounge / Clube Noturno** | Acústico | Contrabaixo acústico quente, bateria com escovas, piano de cauda e Rhodes | `78%` | `acestep-1.5` |
+| `lofi-chillhop` | **Lo-Fi Chillhop / Café Noturno** | Atmosférico | Rhodes aconchegante, baixo sub redondo e bateria boom-bap limpa | `80%` | `acestep-1.5` |
+| `bossa-acustica` | **Bossa Nova / Acústico Intimista** | Acústico | Violão de nylon, baixo acústico e shaker sutil | `78%` | `acestep-1.5` |
+| `synthwave-80s` | **Synthwave / Retrowave 80s** | Eletrônico | Pads analógicos Juno, arpejos retrô e caixa anos 80 | `75%` | `acestep-1.5` |
+| `phonk-drift` | **Phonk / Drift Phonk** | Urbano | Subgrave 808 limpo, cowbell metálico e bumbo agressivo | `75%` | `acestep-1.5` |
+| `vaporwave-dream` | **Vaporwave / Dreamscape** | Atmosférico | Chorus quente em piano elétrico/synths e eco etéreo | `78%` | `acestep-1.5` |
+| `deep-house-club` | **Deep House / Club Remix** | Eletrônico | Bumbo 4x4 firme, baixo pulsante e acordes house | `74%` | `acestep-1.5` |
+| `orquestral-cinematico` | **Orquestral / Cinemático** | Acústico | Cordas sinfônicas legato, piano de concerto e violoncelo | `74%` | `acestep-1.5` |
+| `dub-reggae` | **Reggae / Dub Espacial** | Urbano | Baixo dub profundo, skank limpo e eco espacial na caixa | `78%` | `acestep-1.5` |
+| `slowed-producer` | **Slowed + Reverb Produtor** | Produtor | Stems originais tratados (`0.85x`, voz + harmonia em hall) | `78%` *(se usado em IA)* | `stem-remix` |
+
+> **Fidelidade:** os valores acima são os padrões reais do catálogo (`style_catalog.py`). A tabela antiga dizia 45–58 %, e a pesquisa Lo-Fi (Fase 9) encontrou a diferença.
+>
+> **Lo-Fi com voz original:** desde a R0c, a receita `lofi-chillhop` usa a **mixagem de produtor** (`app/ai/producer_mix.py`). Ela abafa a mistura, reforça o grave, sobe a bateria e o instrumento do meio, e coloca a voz ~4 dB abaixo da base, no mesmo ambiente. Na escuta às cegas, ela ganhou do motor antigo em todos os critérios ([`pesquisa-estilo-lofi.md`](pesquisa-estilo-lofi.md)). Em todos os estilos ACE-Step, a IA gera 6 s a mais e o excesso é cortado, para a base não "acabar" antes do fim do trecho.
 
 ---
 

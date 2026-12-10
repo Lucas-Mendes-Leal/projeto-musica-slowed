@@ -13,6 +13,7 @@ import soundfile as sf
 
 from app.ai import stem_separator
 from app.ai.gpu_runtime import VramMonitor, probe_http_endpoint, resolve_compute_device
+from app.ai.producer_mix import mix_producer_style, producer_bus
 from app.ai.stem_mixer import mix_stems_producer
 from app.ai.stem_separator import (
     SeparatorCallable,
@@ -34,6 +35,19 @@ GeneratorCallable = Callable[
 ]
 AceStepGeneratorCallable = Callable[..., tuple[np.ndarray, int]]
 AceStepHttpCallable = Callable[..., tuple[np.ndarray, int]]
+
+# O ACE-Step "encerra a música" na duração pedida (a base some nos últimos 2–3 s). Gerar com
+# folga e cortar deixa esse fim de fora (pesquisa Lo-Fi, fraqueza P2).
+ACESTEP_TAIL_PAD_SECONDS = 6.0
+
+
+def _beat_times(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Batidas (em segundos) do trecho original, para prender a base gerada à grade da voz."""
+    mono = np.mean(audio, axis=0).astype(np.float32) if audio.ndim == 2 else audio
+    if mono.size < sample_rate * 2 or float(np.max(np.abs(mono))) < 1e-4:
+        return np.zeros(0, dtype=np.float64)
+    _, beats = librosa.beat.beat_track(y=mono, sr=sample_rate, units="time")
+    return np.asarray(beats, dtype=np.float64)
 
 
 def _load_wav_stereo(path: Path) -> tuple[np.ndarray, int]:
@@ -101,8 +115,8 @@ def _mix_original_vocals_over_accompaniment(
     copy_len = min(target_len, vocals_44k.shape[1])
     aligned_vocals[:, :copy_len] = vocals_44k[:, :copy_len]
 
-    voc_rms = float(np.sqrt(np.mean(aligned_vocals ** 2)))
-    acc_rms = float(np.sqrt(np.mean(acc_44k ** 2)))
+    voc_rms = float(np.sqrt(np.mean(aligned_vocals**2)))
+    acc_rms = float(np.sqrt(np.mean(acc_44k**2)))
     if voc_rms > 1e-4 and acc_rms > 1e-5:
         scale = min(3.0, max(0.3, (voc_rms * 1.15) / acc_rms))
         acc_balanced = acc_44k * scale
@@ -160,9 +174,7 @@ def _build_harmonic_window_for_key(
             other_st, sr_o = _load_wav_stereo(other_wav)
             if sr_b != sr_o:
                 bass_st = _to_stereo_sr(bass_st, sr_b, sr_o)
-            bass_slice = _slice_audio_window(
-                bass_st, sr_o, start_offset_seconds, duration_seconds
-            )
+            bass_slice = _slice_audio_window(bass_st, sr_o, start_offset_seconds, duration_seconds)
             other_slice = _slice_audio_window(
                 other_st, sr_o, start_offset_seconds, duration_seconds
             )
@@ -349,9 +361,8 @@ def _acestep_http_generate_array(
                 )
             submit_resp.raise_for_status()
             submit_payload = submit_resp.json()
-            task_id = (
-                (submit_payload.get("data") or {}).get("task_id")
-                or submit_payload.get("task_id")
+            task_id = (submit_payload.get("data") or {}).get("task_id") or submit_payload.get(
+                "task_id"
             )
             if not isinstance(task_id, str) or not task_id.strip():
                 raise RuntimeError("Servidor ACE-Step 1.5 não retornou um task_id válido.")
@@ -599,9 +610,7 @@ def run_style_transfer(
         if not guide_wav.is_file() and vocals_wav is not None and vocals_wav.is_file():
             guide_wav = vocals_wav
         if not guide_wav.is_file():
-            raise RuntimeError(
-                "Não foi encontrada faixa melódica nos stems para guiar o MusicGen."
-            )
+            raise RuntimeError("Não foi encontrada faixa melódica nos stems para guiar o MusicGen.")
         guide_stereo, guide_sr = _load_wav_stereo(guide_wav)
         if (
             vocals_wav is not None
@@ -622,6 +631,7 @@ def run_style_transfer(
         guide_stereo, guide_sr = decode_audio_stereo(source_path, ffmpeg_bin=ffmpeg_bin)
 
     start_idx = max(0, int(round(start_offset_seconds * guide_sr)))
+    slice_start = start_idx
     max_cap = 30.0 if engine == "musicgen-melody" else 120.0
     requested_duration = max(5.0, min(max_cap, float(max_duration_seconds)))
     window_samples = int(round(requested_duration * guide_sr))
@@ -630,9 +640,21 @@ def run_style_transfer(
     end_idx = min(guide_stereo.shape[1], start_idx + window_samples)
     guide_slice = guide_stereo[:, start_idx:end_idx]
     if guide_slice.shape[1] < guide_sr:
+        slice_start = 0
         guide_slice = guide_stereo[:, : min(guide_stereo.shape[1], window_samples)]
 
     slice_duration_s = max(5.0, min(max_cap, round(guide_slice.shape[1] / float(guide_sr), 3)))
+
+    # Guia com folga no fim (só ACE-Step): a geração passa do trecho e o excesso é cortado.
+    gen_slice, gen_duration_s = guide_slice, slice_duration_s
+    if engine in ("acestep-1.5", "acestep-local"):
+        pad_end = min(
+            guide_stereo.shape[1],
+            slice_start + guide_slice.shape[1] + int(round(ACESTEP_TAIL_PAD_SECONDS * guide_sr)),
+        )
+        if pad_end > slice_start + guide_slice.shape[1]:
+            gen_slice = guide_stereo[:, slice_start:pad_end]
+            gen_duration_s = round(gen_slice.shape[1] / float(guide_sr), 3)
 
     resolved_bpm: int | None = None
     resolved_keyscale: str | None = None
@@ -667,11 +689,11 @@ def run_style_transfer(
             if engine == "acestep-1.5":
                 acestep_runner = acestep_generator_fn or _acestep_diffusers_generate_array
                 generated_raw, gen_sr = acestep_runner(
-                    guide_slice,
+                    gen_slice,
                     guide_sr,
                     prompt_used,
                     lyrics_used,
-                    slice_duration_s,
+                    gen_duration_s,
                     effective_cover_strength,
                     int(inference_steps),
                     float(guidance_scale),
@@ -684,11 +706,11 @@ def run_style_transfer(
             else:
                 http_runner = acestep_http_fn or _acestep_http_generate_array
                 generated_raw, gen_sr = http_runner(
-                    guide_slice,
+                    gen_slice,
                     guide_sr,
                     prompt_used,
                     lyrics_used,
-                    slice_duration_s,
+                    gen_duration_s,
                     effective_cover_strength,
                     int(inference_steps),
                     resolved_bpm,
@@ -716,6 +738,10 @@ def run_style_transfer(
             )
 
     generated_44k = _to_stereo_44100(generated_raw, gen_sr)
+    if gen_duration_s > slice_duration_s:
+        keep = int(round(slice_duration_s * 44100))
+        generated_44k = np.ascontiguousarray(generated_44k[:, :keep], dtype=np.float32)
+    producer_settings = recipe.producer_mix if engine in ("acestep-1.5", "acestep-local") else None
     post_sep_elapsed = 0.0
     post_sep_vram: float | None = None
 
@@ -749,21 +775,31 @@ def run_style_transfer(
             post_sep_elapsed = sep_monitor.elapsed_seconds
             post_sep_vram = sep_monitor.peak_vram_mb
 
-            acc_parts = [
-                _to_stereo_44100(gen_stems[name], 44100)
+            acc_stems = {
+                name: _to_stereo_44100(gen_stems[name], 44100)
                 for name in ("drums", "bass", "other")
                 if name in gen_stems
-            ]
-            accompaniment_44k = (
-                np.sum(acc_parts, axis=0, dtype=np.float32)
-                if acc_parts
-                else generated_44k
-            )
-            mixed = _mix_original_vocals_over_accompaniment(
-                vocals_44k,
-                accompaniment_44k,
-                vocal_blend,
-            )
+            }
+            if producer_settings is not None and acc_stems:
+                # Mixagem de produtor (R0c): base abafada, voz para dentro, mesmo ambiente.
+                mixed = mix_producer_style(
+                    stems=acc_stems,
+                    vocals=vocals_44k,
+                    settings=producer_settings,
+                    beats=_beat_times(guide_slice, guide_sr),
+                    vocal_gain_db=float(20.0 * np.log10(max(vocal_blend, 1e-3) / 0.85)),
+                )
+            else:
+                accompaniment_44k = (
+                    np.sum(list(acc_stems.values()), axis=0, dtype=np.float32)
+                    if acc_stems
+                    else generated_44k
+                )
+                mixed = _mix_original_vocals_over_accompaniment(
+                    vocals_44k,
+                    accompaniment_44k,
+                    vocal_blend,
+                )
         else:
             target_len = generated_44k.shape[1]
             aligned_vocals = np.zeros((2, target_len), dtype=np.float32)
@@ -779,6 +815,8 @@ def run_style_transfer(
                 generated_44k + float(vocal_blend) * aligned_vocals,
                 dtype=np.float32,
             )
+    elif producer_settings is not None:
+        mixed = producer_bus(generated_44k, producer_settings)
     else:
         mixed = generated_44k
 

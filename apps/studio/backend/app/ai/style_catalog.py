@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from app.ai.producer_mix import LOFI_PRODUCER_MIX, ProducerMixSettings
 from app.schemas.producer import StemChannelSettings, StyleCategory, StyleEngine, StylePresetInfo
 
 
@@ -22,6 +23,8 @@ class StyleRecipe:
     prompt_template: str
     suggested_bpm_hint: str
     default_cover_strength: float = 0.78
+    # Mixagem "de produtor" da voz original sobre a base gerada pela IA (None = mixagem padrão).
+    producer_mix: ProducerMixSettings | None = None
 
     def to_public_info(self) -> StylePresetInfo:
         """Converte a receita para o schema público exposto na API."""
@@ -196,6 +199,7 @@ OFFICIAL_STYLES: tuple[StyleRecipe, ...] = (
         ),
         suggested_bpm_hint="72 - 90 BPM",
         default_cover_strength=0.80,
+        producer_mix=LOFI_PRODUCER_MIX,
     ),
     StyleRecipe(
         id="bossa-acustica",
