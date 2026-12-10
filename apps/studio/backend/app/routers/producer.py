@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.ai.gpu_runtime import detect_gpu_capabilities
+from app.ai.lofi_fit import assess_separation_lofi_fit
 from app.ai.stem_mixer import mix_stems_producer
 from app.ai.stem_separator import (
     list_separations,
@@ -24,6 +25,8 @@ from app.routers.tracks import infer_audio_media_type
 from app.schemas.audio_presets import load_official_presets
 from app.schemas.producer import (
     GpuCapabilitiesResponse,
+    LofiFitRequest,
+    LofiFitResponse,
     ProducerRenderResponse,
     StemMixRequest,
     StemSeparateRequest,
@@ -199,6 +202,34 @@ def separate_track_stems(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Não foi possível separar os instrumentos: {exc}",
         ) from exc
+
+
+@router.post("/lofi-fit", response_model=LofiFitResponse)
+def get_lofi_fit(payload: LofiFitRequest, request: Request) -> LofiFitResponse:
+    """Estima se a música tende a ficar boa em Lo-Fi (voz estridente? música agitada?)."""
+    stems_dir = Path(request.app.state.stems_dir)
+    try:
+        sep_dir, manifest = load_separation_manifest(stems_dir, payload.separation_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    try:
+        result, seconds = assess_separation_lofi_fit(sep_dir, manifest.stems)
+    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Não foi possível avaliar a música: {exc}",
+        ) from exc
+    return LofiFitResponse(
+        level=result.level,
+        label=result.label,
+        reasons=result.reasons,
+        vocal_upper_mid_share=result.vocal_upper_mid_share,
+        onsets_per_second=result.onsets_per_second,
+        vocal_level_db=result.vocal_level_db,
+        analyzed_seconds=seconds,
+    )
 
 
 @router.get("/stems/{separation_id}/{filename}")

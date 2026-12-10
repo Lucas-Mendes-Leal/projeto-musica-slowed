@@ -245,6 +245,19 @@ export interface ProducerRenderResponse {
   elapsedSeconds: number;
 }
 
+export type LofiFitLevel = 'boa' | 'media' | 'dificil' | 'instrumental';
+
+/** Aviso de aptidão para Lo-Fi (estimativa, nunca bloqueio). */
+export interface LofiFitResponse {
+  level: LofiFitLevel;
+  label: string;
+  reasons: string[];
+  vocalUpperMidShare: number | null;
+  onsetsPerSecond: number | null;
+  vocalLevelDb: number | null;
+  analyzedSeconds: number;
+}
+
 export interface StyleTransferResponse {
   styleId: string;
   styleName: string;

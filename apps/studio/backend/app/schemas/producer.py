@@ -220,3 +220,21 @@ class StyleTransferResponse(UtcFormattedModel):
     device_used: str = Field(alias="deviceUsed")
     elapsed_seconds: float = Field(alias="elapsedSeconds")
     peak_vram_mb: float | None = Field(default=None, alias="peakVramMb")
+
+
+class LofiFitRequest(UtcFormattedModel):
+    """Pede a estimativa de aptidão para Lo-Fi de uma separação já feita."""
+
+    separation_id: str = Field(alias="separationId", min_length=1, max_length=120)
+
+
+class LofiFitResponse(UtcFormattedModel):
+    """Aviso (nunca bloqueio) de quão bem a música tende a ficar em Lo-Fi, com os motivos."""
+
+    level: Literal["boa", "media", "dificil", "instrumental"]
+    label: str
+    reasons: list[str]
+    vocal_upper_mid_share: float | None = Field(default=None, alias="vocalUpperMidShare")
+    onsets_per_second: float | None = Field(default=None, alias="onsetsPerSecond")
+    vocal_level_db: float | None = Field(default=None, alias="vocalLevelDb")
+    analyzed_seconds: float = Field(alias="analyzedSeconds")

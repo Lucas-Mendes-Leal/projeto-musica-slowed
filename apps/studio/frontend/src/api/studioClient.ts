@@ -18,6 +18,7 @@ import type {
   JobMode,
   OutputFormat,
   PresetImportResponse,
+  LofiFitResponse,
   ProducerRenderResponse,
   StemChannelSettings,
   StemSeparation,
@@ -276,6 +277,13 @@ export const studioClient = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    }),
+
+  getLofiFit: (separationId: string) =>
+    requestJson<LofiFitResponse>('/api/producer/lofi-fit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ separationId }),
     }),
 
   runStyleTransfer: (payload: {
