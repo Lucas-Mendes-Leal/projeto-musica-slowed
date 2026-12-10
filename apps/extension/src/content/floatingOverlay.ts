@@ -24,6 +24,7 @@ import {
   EMPTY_LOOP_STATE,
   applyTypedLoopTime,
   formatSectionPoint,
+  formatSectionSummary,
   type LoopPoint,
   type LoopState,
 } from '../shared/loopRange.js';
@@ -262,6 +263,11 @@ export class FloatingOverlayController {
 
   private loopSectionEl: HTMLElement | null = null;
   private loopTrackBtn!: HTMLButtonElement;
+  private loopTrackStateEl!: HTMLSpanElement;
+  private loopPanelBtn!: HTMLButtonElement;
+  private loopPanelStateEl!: HTMLSpanElement;
+  private loopPanelEl: HTMLDivElement | null = null;
+  private loopPanelOpen = false;
   private loopMarkStartBtn!: HTMLButtonElement;
   private loopMarkEndBtn!: HTMLButtonElement;
   private loopStartInput!: HTMLInputElement;
@@ -706,20 +712,15 @@ export class FloatingOverlayController {
     }
   }
 
-  /** Fase 10: bloco "Repetir" (música inteira e trecho). */
+  /**
+   * Fase 10: "Repetir" numa linha só — "Repetir música" (um toque) e "Trecho", que abre
+   * as opções de início/fim só quando a pessoa quer.
+   */
   private buildLoopSection(body: HTMLElement): void {
     const section = this.doc.createElement('section');
     section.className = 'sc-loop';
     section.dataset.loopSection = 'true';
     section.setAttribute('aria-label', 'Repetir');
-
-    const head = this.doc.createElement('div');
-    head.className = 'sc-section-head';
-    const title = this.doc.createElement('h3');
-    title.className = 'sc-section-title';
-    title.textContent = 'Repetir';
-    head.appendChild(title);
-    section.appendChild(head);
 
     const makeBtn = (label: string, onClick: () => void): HTMLButtonElement => {
       const btn = this.doc.createElement('button');
@@ -729,18 +730,39 @@ export class FloatingOverlayController {
       btn.addEventListener('click', onClick);
       return btn;
     };
+    /** Botão de duas linhas: nome em cima, estado embaixo. */
+    const makeMainBtn = (name: string, onClick: () => void): [HTMLButtonElement, HTMLSpanElement] => {
+      const btn = makeBtn('', onClick);
+      btn.classList.add('sc-loop-main');
+      const nameEl = this.doc.createElement('span');
+      nameEl.className = 'sc-loop-name';
+      nameEl.textContent = name;
+      const stateEl = this.doc.createElement('span');
+      stateEl.className = 'sc-loop-state';
+      btn.append(nameEl, stateEl);
+      return [btn, stateEl];
+    };
     const currentLoop = (): LoopState => this.currentStatus?.loop ?? EMPTY_LOOP_STATE;
 
-    this.loopTrackBtn = makeBtn('Repetir música: Desligado', () => {
+    const row = this.doc.createElement('div');
+    row.className = 'sc-loop-row';
+    [this.loopTrackBtn, this.loopTrackStateEl] = makeMainBtn('Repetir música', () => {
       const loop = currentLoop();
       this.callbacks.onLoopChange?.({ ...loop, repeatTrack: !loop.repeatTrack });
     });
-    this.loopTrackBtn.classList.add('sc-loop-track');
     this.loopTrackBtn.setAttribute('aria-pressed', 'false');
-    section.appendChild(this.loopTrackBtn);
+    [this.loopPanelBtn, this.loopPanelStateEl] = makeMainBtn('Trecho', () => {
+      this.loopPanelOpen = !this.loopPanelOpen;
+      this.syncLoopPanel();
+    });
+    this.loopPanelBtn.setAttribute('aria-expanded', 'false');
+    row.append(this.loopTrackBtn, this.loopPanelBtn);
+    section.appendChild(row);
 
     const grid = this.doc.createElement('div');
     grid.className = 'sc-loop-grid';
+    grid.hidden = true;
+    this.loopPanelEl = grid;
 
     this.loopMarkStartBtn = makeBtn('Marcar início', () =>
       this.callbacks.onMarkLoopPoint?.('start'),
@@ -807,6 +829,13 @@ export class FloatingOverlayController {
     body.appendChild(section);
   }
 
+  private syncLoopPanel(): void {
+    if (!this.loopPanelEl) return;
+    this.loopPanelEl.hidden = !this.loopPanelOpen;
+    this.loopPanelBtn.setAttribute('aria-expanded', String(this.loopPanelOpen));
+    this.loopPanelBtn.classList.toggle('sc-loop-main--open', this.loopPanelOpen);
+  }
+
   private syncLoopUi(status: TabMediaStatus): void {
     if (!this.loopSectionEl) return;
     const loop = status.loop ?? EMPTY_LOOP_STATE;
@@ -815,9 +844,14 @@ export class FloatingOverlayController {
     const sectionOn = hasSection && loop.sectionActive;
 
     this.loopTrackBtn.disabled = !usable;
-    this.loopTrackBtn.textContent = `Repetir música: ${loop.repeatTrack ? 'Ligado' : 'Desligado'}`;
+    this.loopTrackStateEl.textContent = loop.repeatTrack ? 'Ligado' : 'Desligado';
     this.loopTrackBtn.setAttribute('aria-pressed', String(loop.repeatTrack));
     this.loopTrackBtn.classList.toggle('sc-btn--loop-on', loop.repeatTrack);
+
+    this.loopPanelBtn.disabled = !usable;
+    this.loopPanelStateEl.textContent = formatSectionSummary(loop);
+    this.loopPanelBtn.classList.toggle('sc-btn--loop-on', sectionOn);
+    this.syncLoopPanel();
 
     this.loopMarkStartBtn.disabled = !usable;
     this.loopMarkEndBtn.disabled = !usable;

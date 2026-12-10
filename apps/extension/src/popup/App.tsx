@@ -583,6 +583,16 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           )
         )}
 
+        <PresetGrid
+          activeSettings={currentSettings}
+          onSelectPreset={handleSelectPreset}
+          onSelectCustom={handleSelectCustom}
+          onSelectAmbience={handleSelectAmbience}
+          isCustomPresetActive={Boolean(activeCustomPreset)}
+          activeCustomPresetName={activeCustomPreset?.name ?? null}
+          customMixBase={customMixBase}
+        />
+
         {tabStatus.supported && tabStatus.platform !== 'tab-capture' && (
           <LoopControls
             loop={tabStatus.loop ?? EMPTY_LOOP_STATE}
@@ -597,16 +607,6 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
             onMarkPoint={handleMarkLoopPoint}
           />
         )}
-
-        <PresetGrid
-          activeSettings={currentSettings}
-          onSelectPreset={handleSelectPreset}
-          onSelectCustom={handleSelectCustom}
-          onSelectAmbience={handleSelectAmbience}
-          isCustomPresetActive={Boolean(activeCustomPreset)}
-          activeCustomPresetName={activeCustomPreset?.name ?? null}
-          customMixBase={customMixBase}
-        />
 
         <CustomPresetsSection
           tabStatus={tabStatus}

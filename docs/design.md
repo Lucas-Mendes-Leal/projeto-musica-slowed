@@ -220,21 +220,24 @@ Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compact
 
 ## 7. Bloco "Repetir" (Fase 10)
 
-O mesmo bloco aparece no **popup do PC** (abaixo do cabeçalho, só em aba de vídeo), na **gaveta do YouTube** no celular e no app, e no **Arquivo Local** (abaixo de Tocar / Comparar A/B).
+O foco do SlowCore são os presets (Slowed, Nightcore, Sped Up…), então o "Repetir" ocupa **uma linha só**. Aparece no **popup do PC** (abaixo dos presets rápidos, só em aba de vídeo), na **gaveta do YouTube** no celular e no app, e no **Arquivo Local** (abaixo de Tocar / Comparar A/B).
 
 ```text
-Repetir
-[🔂 Repetir música: Desligado        ]
-Trecho (ex.: do 0:10 ao 0:30)
+Fechado (padrão):
+[🔂 Repetir música ]  [⏱ Trecho          ▾]
+[   Desligado      ]  [   0:10–0:30 · ligado ]
+
+Aberto (toque em "Trecho"):
 [ ⚑ Marcar início ] [ ⚑ Marcar fim ]
 Início [ 0:10 ]      Fim [ 0:30 ]
 [ 🔁 Repetir trecho: Ligado ] [ ✕ Limpar ]
 ```
 
-- **Nomes:** "Repetir música" e "Repetir trecho", sempre com o estado em texto (Ligado / Desligado). Nunca "A-B", para não confundir com **Comparar A/B**.
+- **Nomes:** "Repetir música" e "Trecho" / "Repetir trecho", sempre com o estado em texto (Ligado / Desligado). Nunca "A-B", para não confundir com **Comparar A/B**.
+- **Repetir música:** um toque liga e desliga. Ligado com o vídeo já acabado (ou a menos de 1 s do fim), recomeça na hora.
+- **Trecho:** fechado, mostra "Escolher" ou o trecho marcado ("0:10–0:30 · ligado"); fica âmbar quando o trecho está repetindo, para a pessoa saber sem abrir. O toque abre e fecha as opções (`aria-expanded`).
 - **Cores:** ligado em âmbar (`border-amber-400`, fundo `amber-500/15`), como o "Comparar A/B" e o "Lembrar música"; desligado no cartão padrão. Os exemplos `0:00` / `0:30` dos campos vazios ficam apagados.
 - **Toque:** botões e campos com pelo menos 44 px; os campos aceitam `1:05`, `65` ou `1:05,5` e voltam ao valor de antes se o texto não for um tempo.
-- **Marcar fim** já liga o trecho; digitar não liga sozinho. "Repetir trecho" e "Limpar" ficam desativados sem trecho marcado; sem vídeo tocando, o bloco todo fica desativado com a dica "Dê play na música para poder repetir."
+- **Marcar fim** já liga o trecho; digitar não liga sozinho. "Repetir trecho" e "Limpar" ficam desativados sem trecho marcado; sem vídeo tocando, os botões ficam desativados com a dica "Dê play na música para poder repetir."
 - **Forma de onda (Arquivo Local):** o trecho aparece como faixa âmbar com bordas nas marcas de início e fim (tracejada e cinza quando desligado) e a legenda "Trecho: 00:05 – 00:09 (repetindo)".
 - **Notificação do app Android:** terceiro botão **Repetir: ligado / desligado** (ícone `repeat_one` cheio quando ligado, `repeat` apagado quando desligado), também na visão compacta e na tela de bloqueio.
-

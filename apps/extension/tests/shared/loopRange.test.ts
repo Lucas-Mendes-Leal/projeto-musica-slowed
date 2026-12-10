@@ -5,6 +5,7 @@ import {
   applyTypedLoopTime,
   formatClock,
   formatSectionPoint,
+  formatSectionSummary,
   isLoopEngaged,
   isOutsideSection,
   loopStatesEqual,
@@ -201,5 +202,14 @@ describe('applyTypedLoopTime e formatSectionPoint', () => {
       section: { start: 0, end: 20 },
       sectionActive: false,
     });
+  });
+});
+
+describe('formatSectionSummary', () => {
+  it('resume o trecho para o botão fechado', () => {
+    expect(formatSectionSummary(EMPTY_LOOP_STATE)).toBe('Escolher');
+    const section = { start: 10, end: 30 };
+    expect(formatSectionSummary({ repeatTrack: false, section, sectionActive: true })).toBe('0:10–0:30 · ligado');
+    expect(formatSectionSummary({ repeatTrack: false, section, sectionActive: false })).toBe('0:10–0:30 · desligado');
   });
 });

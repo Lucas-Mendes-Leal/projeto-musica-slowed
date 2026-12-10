@@ -926,12 +926,18 @@ describe('Popup App · Repetir (Fase 10)', () => {
     });
     render(<App bridge={bridge} />);
 
-    const repeatTrack = await screen.findByRole('button', { name: /Repetir música: Desligado/i });
+    const repeatTrack = await screen.findByRole('button', { name: /Repetir música\s*Desligado/i });
+    // fechado: só a linha com os dois botões
+    expect(screen.queryByRole('button', { name: /Marcar início/i })).toBeNull();
+    const sectionToggle = screen.getByRole('button', { name: /Trecho\s*Escolher/i });
+    expect(sectionToggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(sectionToggle);
+    expect(sectionToggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /Repetir trecho: Desligado/i })).toBeDisabled();
 
     await user.click(repeatTrack);
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Repetir música: Ligado/i })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /Repetir música\s*Ligado/i })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
@@ -954,6 +960,10 @@ describe('Popup App · Repetir (Fase 10)', () => {
       'aria-pressed',
       'true',
     );
+    // fechado de novo, o botão mostra o trecho ligado
+    await user.click(screen.getByRole('button', { name: /Trecho\s*0:10–0:30 · ligado/i }));
+    expect(screen.queryByRole('button', { name: /Marcar início/i })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Trecho\s*0:10–0:30/i }));
 
     const endInput = screen.getByLabelText('Fim');
     await user.clear(endInput);

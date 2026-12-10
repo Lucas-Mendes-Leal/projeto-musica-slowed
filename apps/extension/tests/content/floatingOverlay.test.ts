@@ -702,8 +702,17 @@ describe('FloatingOverlayController · Repetir (Fase 10)', () => {
   it('liga "Repetir música" e marca início e fim', () => {
     const { onLoopChange, onMarkLoopPoint, button } = mountWithLoop();
     const track = button(/Repetir música/);
-    expect(track.textContent).toBe('Repetir música: Desligado');
+    expect(track.textContent).toBe('Repetir músicaDesligado');
     expect(track.getAttribute('aria-pressed')).toBe('false');
+
+    // fechado: só a linha "Repetir música" + "Trecho"; o toque em Trecho abre as opções
+    const panelToggle = button(/^Trecho/);
+    const panel = button(/Marcar início/).parentElement as HTMLElement;
+    expect(panelToggle.textContent).toBe('TrechoEscolher');
+    expect(panel.hidden).toBe(true);
+    fireEvent.click(panelToggle);
+    expect(panel.hidden).toBe(false);
+    expect(panelToggle.getAttribute('aria-expanded')).toBe('true');
 
     fireEvent.click(track);
     expect(onLoopChange).toHaveBeenCalledWith({ repeatTrack: true, section: null, sectionActive: false });
@@ -719,6 +728,10 @@ describe('FloatingOverlayController · Repetir (Fase 10)', () => {
     const { onLoopChange, button, input } = mountWithLoop(createStatus({ loop, duration: 200 }));
 
     expect(button(/Repetir música/).classList.contains('sc-btn--loop-on')).toBe(true);
+    // fechado, o botão Trecho mostra o trecho ligado em âmbar
+    const panelToggle = button(/^Trecho/);
+    expect(panelToggle.textContent).toBe('Trecho0:10–0:30 · ligado');
+    expect(panelToggle.classList.contains('sc-btn--loop-on')).toBe(true);
     expect(input('Início').value).toBe('0:10');
     expect(input('Fim').value).toBe('0:30');
     const sectionBtn = button(/Repetir trecho/);

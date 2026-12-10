@@ -8,6 +8,20 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.12.1-repetir-ajustes] — Ajustes do Repetir
+
+### Mudou
+- **Bloco "Repetir" compacto:** agora é uma linha só, com **Repetir música** (um toque liga e desliga) e **Trecho**, que abre as opções de início e fim só quando você toca. Fechado, o botão Trecho mostra o trecho marcado e fica âmbar quando está repetindo. No popup do PC, ele fica abaixo dos presets rápidos.
+
+### Corrigido
+- Ligar "Repetir música" (ou o trecho) com o vídeo já acabado agora recomeça na hora, sem precisar voltar a barra.
+- Numa playlist do YouTube ou do YouTube Music, a música não pula mais para a próxima: com "Repetir música" ligado, ela volta ao começo 0,4 s antes do fim.
+
+### Qualidade e segurança
+- Nenhuma mudança no áudio. Extensão `0.7.1`; app Android `versionCode = 11` / `versionName = "0.12.1"`.
+
+---
+
 ## [v0.12.0-repetir] — Fase 10: Repetir música e trecho
 
 ### Adicionado

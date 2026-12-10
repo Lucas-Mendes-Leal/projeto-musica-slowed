@@ -550,7 +550,7 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
     const { user, mockPlayer } = await loadTwoTracks();
     await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
 
-    await user.click(screen.getByRole('button', { name: /Repetir música: Desligado/i }));
+    await user.click(screen.getByRole('button', { name: /Repetir música\s*Desligado/i }));
     expect(mockPlayer.setLoop).toHaveBeenLastCalledWith({
       repeatTrack: true,
       section: null,
@@ -566,6 +566,7 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
     const { user, mockPlayer } = await loadTwoTracks();
 
     act(() => mockPlayer.seek(12));
+    await user.click(screen.getByRole('button', { name: /Trecho\s*Escolher/i }));
     await user.click(screen.getByRole('button', { name: /Marcar início/i }));
     act(() => mockPlayer.seek(34));
     await user.click(screen.getByRole('button', { name: /Marcar fim/i }));
@@ -608,13 +609,13 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
       act(() => {
         expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat?.()).toBe(true);
       });
-      expect(screen.getByRole('button', { name: /Repetir música: Ligado/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Repetir música\s*Ligado/i })).toBeInTheDocument();
       expect(notifyRepeatState).toHaveBeenLastCalledWith(true);
 
       act(() => {
         scope.__SLOWCORE_ANDROID_CONTROL__?.toggleRepeat?.();
       });
-      expect(screen.getByRole('button', { name: /Repetir música: Desligado/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Repetir música\s*Desligado/i })).toBeInTheDocument();
       expect(notifyRepeatState).toHaveBeenLastCalledWith(false);
     } finally {
       delete scope.SlowCoreAndroid;

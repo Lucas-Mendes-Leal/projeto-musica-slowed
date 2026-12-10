@@ -138,6 +138,13 @@ export function formatSectionPoint(state: LoopState, point: LoopPoint): string {
   return formatClock(point === 'start' ? state.section.start : state.section.end);
 }
 
+/** Resumo do botão "Trecho": "Escolher", "0:10–0:30 · ligado" ou "0:10–0:30 · desligado". */
+export function formatSectionSummary(state: LoopState): string {
+  if (!state.section) return 'Escolher';
+  const range = `${formatSectionPoint(state, 'start')}–${formatSectionPoint(state, 'end')}`;
+  return state.sectionActive ? `${range} · ligado` : `${range} · desligado`;
+}
+
 /**
  * A pessoa digitou um tempo no campo de início ou fim. Devolve o estado novo, ou `null`
  * quando não há nada a mudar (texto igual, vazio ou inválido) e o campo deve voltar ao valor

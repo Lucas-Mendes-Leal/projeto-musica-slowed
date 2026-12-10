@@ -293,6 +293,40 @@ export const FLOATING_OVERLAY_CSS = `
   min-height: 44px;
 }
 
+.sc-loop-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sc-btn.sc-loop-main {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  text-align: left;
+}
+
+.sc-loop-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sc-loop-state {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-loop-grid[hidden] {
+  display: none;
+}
+
 .sc-loop-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

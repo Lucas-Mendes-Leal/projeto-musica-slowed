@@ -342,6 +342,7 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 - [x] **Etapa 10.4 — Arquivo Local:** loop nativo do Web Audio (`loop`, `loopStart`, `loopEnd`), a posição dá a volta junto, a fila não avança enquanto repete, o trecho zera ao trocar de faixa e aparece destacado na forma de onda. Conferido no navegador: um trecho de 0:05 a 0:09 ficou dando a volta, e "Repetir música" voltou a 0:00 no fim sem parar.
 - [x] **Etapa 10.5 — Notificação do app Android:** terceiro botão **Repetir** (ligado/desligado) na notificação e na tela de bloqueio; a `MediaSession` aceita o pedido de repetir de fones e relógios. O botão desliga a repetição se houver alguma ligada, ou liga "Repetir música".
 - [x] **Etapa 10.6 — Fechamento:** extensão `0.7.0`, APK `versionCode = 10` / `0.12.0`, CHANGELOG, `design.md` §7, pacotes mobile e assets do APK.
+- [x] **Etapa 10.6b — Ajustes depois do primeiro uso:** (extensão `0.7.1`, APK `versionCode = 11` / `0.12.1`) o bloco virou uma linha com "Repetir música" e "Trecho", que abre as opções só quando a pessoa quer, e no popup desceu para baixo dos presets rápidos; ligar com o vídeo já acabado recomeça na hora; com "Repetir música" ligado a música volta a 0:00 0,4 s antes do fim, para a playlist do YouTube / YouTube Music não pular para a próxima.
 - [ ] **Etapa 10.7 — Estúdio do PC:** o mesmo bloco **Repetir** no player do Estúdio V3.
 
 **Fora desta fase:** o modo Compatibilidade em sites com DRM (`src/compat/mediaRateHook.ts`) não tem canal de mensagens com a página, então não repete.
