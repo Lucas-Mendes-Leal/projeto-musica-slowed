@@ -284,5 +284,42 @@ As três pesquisas apontaram que boa parte do problema estava na regulagem e na 
 
 Com a força menor, o G5 reinterpreta um pouco mais a harmonia em dois trechos. Isso é esperado, e a escuta decide se é bom ou ruim.
 
-A escuta às cegas R0c (`data/lofi-r0/escuta-r0c/`, chave em `chave-escuta-r0c.json`) está **pendente**.
+A escuta às cegas R0c está em `data/lofi-r0/escuta-r0c/`, chave em `chave-escuta-r0c.json` e notas em `notas-r0c.json`.
+
+### Resultado da escuta às cegas (R0c)
+
+Médias de 1 a 5 em T1–T7. A T8 é instrumental e ficou sem nota: "sai basicamente um som Lo-Fi, nada a ver com o original" nas três versões.
+
+| Grupo | Harmonia | Encaixe | Soa Lo-Fi | "Playlist sim" |
+|---|---|---|---|---|
+| G0 | 3,3 | 3,6 | 3,7 | 0 de 6 |
+| **G5m** (só a mixagem de produtor) | **3,7** | **4,3** | **4,4** | **3 de 7** |
+| G5 (geração nova + mixagem) | 3,6 | 3,3 | 4,4 | 1 de 5 |
+
+**Trecho a trecho:**
+- O **G5m** foi o preferido ou empatou no topo em 6 de 7 (T1, T3, T4, T5, T6, T7). Teve nota máxima (5/5/5) na T6 e na T7.
+- O **G5** foi o melhor só na T2, com 4/4/5 e o comentário "bruxaria… o ritmo pegou perfeito". Mas perdeu ritmo na T1 e na T7: "o som do fundo parece aumentar e diminuir do nada".
+- O **G0** nunca ganhou sozinho. Empatou com o G5m na T7.
+
+**O que os comentários dizem da mixagem:**
+- "a voz mais abafada dá para sentir melhor o ritmo";
+- "corrige o maior problema, a voz do cantor estridente… mais confortável e relaxante";
+- "calma e relaxante com a voz mais abafada, bem Lo-Fi mesmo".
+
+**Os limites continuam:**
+- **Voz gritada:** a T5 tem "o cara gritando e a música toda calma", e continua sem combinar com Lo-Fi (P3).
+- **Fim da base:** o G5m usa a base do G0, por isso ela ainda "fica sem som" no fim da T7. Só o G5, que gera com folga, corrige isso.
+
+### Conclusão da R0c
+
+**A mixagem de produtor é a melhora mais clara de toda a pesquisa.** Sobre a mesma base gerada, ela subiu:
+- Harmonia: +0,4;
+- Encaixe: +0,7;
+- Soa Lo-Fi: +0,7;
+- "Playlist sim": de 0 para 3.
+
+Não chega ao critério formal de "≥ 1 ponto". Mesmo assim, é a mesma direção em todos os critérios e em 6 de 7 trechos, e a comparação foi feita na mesma rodada, contra o mesmo áudio do G0. Ela custa pouco e é previsível, porque é só DSP, sem IA nova.
+
+**A geração nova (G5) ficou dividida.** O guia sem voz e a força 0,65 deram o melhor resultado da T2. Por outro lado, tiraram encaixe de ritmo em outros trechos. Como guia sem voz e força menor mudaram juntos, ainda não dá para saber qual dos dois ajudou e qual atrapalhou.
+
 
