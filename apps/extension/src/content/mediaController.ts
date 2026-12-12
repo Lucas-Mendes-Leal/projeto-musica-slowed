@@ -21,12 +21,28 @@ export interface MediaControllerOptions {
    * O APK passa `false`: o WebView dele libera áudio sem toque.
    */
   readonly resumeOnlyAfterUserActivation?: boolean;
+  /**
+   * Etapa 10.9: sites que já ligaram o elemento ao AudioContext deles (SoundCloud no APK).
+   * Devolve o ponto de encaixe, `'pending'` se o site ainda não fez a ligação (nunca criar uma
+   * antes dele: o site quebraria) ou `null` para o caminho normal.
+   */
+  readonly resolveSharedSource?: (
+    media: HTMLMediaElement,
+  ) => SharedMediaSourceLike | 'pending' | null;
+}
+
+export interface SharedMediaSourceLike {
+  readonly context: BaseAudioContext;
+  readonly input: AudioNode;
+  readonly output: AudioNode;
 }
 
 interface AttachedMediaEntry {
   readonly context: MediaAudioContextLike;
-  readonly sourceNode: MediaElementAudioSourceNode;
+  readonly sourceNode: AudioNode;
   readonly graphController: AudioGraphController;
+  /** Contexto do próprio site: ao desligar, devolve a ligação e nunca fecha. */
+  readonly shared: SharedMediaSourceLike | null;
 }
 
 interface ExtendedMediaElement extends HTMLMediaElement {
@@ -65,6 +81,11 @@ export class MediaController {
   private readonly createAudioContext: () => MediaAudioContextLike;
   private readonly mediaRegistry = new WeakMap<HTMLMediaElement, AttachedMediaEntry>();
   private readonly activeEntries = new Set<AttachedMediaEntry>();
+  /** Elementos que o navegador não deixou ligar aos efeitos: só velocidade e tom. */
+  private readonly refusedMedia = new WeakSet<HTMLMediaElement>();
+  private readonly resolveSharedSource: NonNullable<
+    MediaControllerOptions['resolveSharedSource']
+  >;
 
   private currentVideo: HTMLMediaElement | null = null;
   private desiredSettings: AudioSettings;
@@ -123,6 +144,7 @@ export class MediaController {
   constructor(options: MediaControllerOptions = {}) {
     this.createAudioContext = options.createAudioContext ?? defaultCreateAudioContext;
     this.resumeOnlyAfterUserActivation = options.resumeOnlyAfterUserActivation ?? true;
+    this.resolveSharedSource = options.resolveSharedSource ?? (() => null);
     this.desiredSettings = computeGraphParameters(
       options.initialSettings ?? getPresetById('normal').settings,
     ).settings;
@@ -149,6 +171,13 @@ export class MediaController {
       this.syncCurrentVideo();
     }
     return this.getEffectiveParameters();
+  }
+
+  /** O site acabou de ligar o som dele: tenta encaixar os efeitos agora. */
+  refreshSource(): void {
+    if (!this.disposed) {
+      this.syncCurrentVideo();
+    }
   }
 
   setAdPlaying(adPlaying: boolean): void {
@@ -187,6 +216,8 @@ export class MediaController {
     readonly audioContextState: AudioContextState | 'uninitialized';
     readonly settings: AudioSettings;
     readonly effectiveParameters: AudioGraphParameters;
+    /** Neste player só velocidade e tom funcionam (o site não libera o som para os efeitos). */
+    readonly effectsLimited: boolean;
   } {
     const entry = this.currentVideo
       ? this.mediaRegistry.get(this.currentVideo)
@@ -198,6 +229,8 @@ export class MediaController {
       audioContextState: entry ? entry.context.state : 'uninitialized',
       settings: { ...this.desiredSettings },
       effectiveParameters: this.getEffectiveParameters(),
+      effectsLimited:
+        this.currentVideo !== null && !entry && this.isEffectsLimited(this.currentVideo),
     };
   }
 
@@ -216,6 +249,10 @@ export class MediaController {
         entry.sourceNode.disconnect();
       } catch {
         // Ignora caso ja desconectado
+      }
+      if (entry.shared) {
+        entry.shared.input.connect(entry.shared.output);
+        continue;
       }
       if (typeof entry.context.close === 'function') {
         void entry.context.close().catch(() => undefined);
@@ -270,17 +307,7 @@ export class MediaController {
 
     // Anexacao preguiçosa: nunca intercepta o <video> enquanto estiver em bypass inicial
     if (!entry && !params.isBypassed) {
-      const context = this.createAudioContext();
-      const sourceNode = context.createMediaElementSource(this.currentVideo);
-      const graphController = new AudioGraphController(
-        context,
-        sourceNode,
-        context.destination,
-        params.settings,
-      );
-      entry = { context, sourceNode, graphController };
-      this.mediaRegistry.set(this.currentVideo, entry);
-      this.activeEntries.add(entry);
+      entry = this.attachEffects(this.currentVideo, params.settings);
     } else if (entry) {
       entry.graphController.applySettings(params.settings);
     }
@@ -298,6 +325,63 @@ export class MediaController {
     }
 
     this.syncPlaybackRate(params);
+  }
+
+  private isEffectsLimited(media: HTMLMediaElement): boolean {
+    return this.refusedMedia.has(media) || isAudioLockedByOrigin(media);
+  }
+
+  /** `undefined` quando ainda não dá (ou nunca dá) para ligar os efeitos: só velocidade e tom. */
+  private attachEffects(
+    media: HTMLMediaElement,
+    settings: AudioSettings,
+  ): AttachedMediaEntry | undefined {
+    const shared = this.resolveSharedSource(media);
+    if (shared === 'pending' || this.isEffectsLimited(media) || hasNoMediaYet(media)) {
+      return undefined;
+    }
+
+    let entry: AttachedMediaEntry;
+    if (shared) {
+      const context = shared.context as MediaAudioContextLike;
+      shared.input.disconnect();
+      entry = {
+        context,
+        sourceNode: shared.input,
+        graphController: new AudioGraphController(
+          context,
+          shared.input,
+          shared.output,
+          settings,
+        ),
+        shared,
+      };
+    } else {
+      const context = this.createAudioContext();
+      let sourceNode: MediaElementAudioSourceNode;
+      try {
+        sourceNode = context.createMediaElementSource(media);
+      } catch {
+        // o próprio site já ligou este elemento ao som dele
+        this.refusedMedia.add(media);
+        void context.close?.().catch(() => undefined);
+        return undefined;
+      }
+      entry = {
+        context,
+        sourceNode,
+        graphController: new AudioGraphController(
+          context,
+          sourceNode,
+          context.destination,
+          settings,
+        ),
+        shared: null,
+      };
+    }
+    this.mediaRegistry.set(media, entry);
+    this.activeEntries.add(entry);
+    return entry;
   }
 
   private resumeCurrentEntryIfNeeded(): void {
@@ -373,6 +457,29 @@ function pageHasUserActivation(video: HTMLMediaElement): boolean {
     | (Navigator & { readonly userActivation?: { readonly hasBeenActive: boolean } })
     | undefined;
   return nav?.userActivation?.hasBeenActive ?? true;
+}
+
+/**
+ * Arquivo de outro domínio sem CORS (Bandcamp): o navegador entrega silêncio para a Web Audio API.
+ * Ligar os efeitos deixaria a música muda; velocidade e tom são do próprio elemento e funcionam.
+ */
+export function isAudioLockedByOrigin(media: HTMLMediaElement): boolean {
+  const source = media.currentSrc || media.src;
+  const pageOrigin = media.ownerDocument?.defaultView?.location?.origin;
+  if (!source || !pageOrigin || media.crossOrigin !== null) return false;
+  try {
+    const url = new URL(source);
+    return /^https?:$/.test(url.protocol) && url.origin !== pageOrigin;
+  } catch {
+    return false;
+  }
+}
+
+/** Sem arquivo escolhido não dá para saber se o som é liberado: espera o "play". */
+function hasNoMediaYet(media: HTMLMediaElement): boolean {
+  return (
+    media.src === '' && media.currentSrc === '' && !media.srcObject && media.readyState === 0
+  );
 }
 
 /** Volume efetivo do elemento (mudo = 0); mocks sem `volume` contam como volume máximo. */

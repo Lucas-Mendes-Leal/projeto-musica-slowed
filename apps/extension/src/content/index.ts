@@ -94,6 +94,7 @@ function buildTabStatus(): TabMediaStatus {
     audioContextState: mediaStatus.audioContextState,
     rememberedForVideo,
     settings: mediaStatus.settings,
+    effectsLimited: mediaStatus.effectsLimited,
     loop: loopController.getState(),
     currentTime: playback?.currentTime ?? null,
     duration: playback?.duration ?? null,
@@ -325,6 +326,7 @@ async function resolveAndApplyForTrack(videoKey: string | null): Promise<void> {
 }
 
 const sessionObserver = new YouTubeSessionObserver({
+  onPageMutation: () => floatingOverlay.ensureAttached(),
   onStateChange(snapshot) {
     const videoKeyChanged = snapshot.videoKey !== lastResolvedVideoKey;
     latestSnapshot = snapshot;

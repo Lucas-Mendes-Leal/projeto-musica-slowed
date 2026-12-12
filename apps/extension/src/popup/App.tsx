@@ -29,6 +29,7 @@ import {
   type PopupBridge,
 } from './api';
 import { CustomPresetsSection } from './components/CustomPresetsSection';
+import { LIMITED_EFFECTS_NOTICE } from '../shared/siteSupport';
 import { LoopControls } from './components/LoopControls';
 import { ManualControls } from './components/ManualControls';
 import { OptionalSitesSection } from './components/OptionalSitesSection';
@@ -592,6 +593,12 @@ export function App({ bridge = chromePopupBridge }: AppProps) {
           activeCustomPresetName={activeCustomPreset?.name ?? null}
           customMixBase={customMixBase}
         />
+
+        {tabStatus.effectsLimited && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
+            {LIMITED_EFFECTS_NOTICE}
+          </div>
+        )}
 
         {tabStatus.supported && tabStatus.platform !== 'tab-capture' && (
           <LoopControls

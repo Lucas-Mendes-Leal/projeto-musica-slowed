@@ -12,7 +12,10 @@ import {
   type AndroidBridgeGlobalScope,
   type SlowCoreAndroidBridge,
 } from '../../src/android/androidBridge.js';
-import { createAndroidPlaybackSync } from '../../src/android/androidPlaybackControl.js';
+import {
+  createAndroidPlaybackSync,
+  NEXT_TRACK_GRACE_MS,
+} from '../../src/android/androidPlaybackControl.js';
 import { createPlaybackDetailsReporter } from '../../src/android/playbackDetails.js';
 
 describe('androidBridge', () => {
@@ -300,5 +303,41 @@ describe('barrinha de tempo (Etapa 10.8)', () => {
     expect(send).toHaveBeenCalledTimes(3);
     reporter.report({ ...base, positionSeconds: 0, durationSeconds: Infinity }); // ao vivo
     expect(JSON.parse(send.mock.calls[3]![0]).durationMs).toBe(0);
+  });
+});
+
+describe('serviço de música entre faixas (Etapa 10.9)', () => {
+  it('no fim da faixa espera a próxima; só fecha se nada tocar', () => {
+    vi.useFakeTimers();
+    try {
+      const notifyPlaybackState = vi.fn();
+      const scope: AndroidBridgeGlobalScope = { SlowCoreAndroid: { notifyPlaybackState } };
+      const target = new EventTarget();
+      const media = Object.assign(target, { paused: false, ended: false, currentTime: 0 });
+      const sync = createAndroidPlaybackSync(scope);
+      sync.updateMedia(media as unknown as HTMLMediaElement, 'Faixa 1');
+
+      const finishTrack = () => {
+        media.paused = true;
+        media.ended = true;
+        media.dispatchEvent(new Event('ended'));
+      };
+      finishTrack();
+      expect(notifyPlaybackState).toHaveBeenLastCalledWith(false, 'Faixa 1');
+
+      vi.advanceTimersByTime(NEXT_TRACK_GRACE_MS / 2);
+      media.paused = false;
+      media.ended = false;
+      media.dispatchEvent(new Event('playing'));
+      vi.advanceTimersByTime(NEXT_TRACK_GRACE_MS * 2);
+      expect(notifyPlaybackState).toHaveBeenLastCalledWith(true, 'Faixa 1');
+
+      finishTrack();
+      vi.advanceTimersByTime(NEXT_TRACK_GRACE_MS);
+      expect(notifyPlaybackState).toHaveBeenLastCalledWith(false, '');
+      sync.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

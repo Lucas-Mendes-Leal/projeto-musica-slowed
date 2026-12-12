@@ -19,7 +19,7 @@ import {
   mixBaseForCustom,
   mixLabelForCurrent,
 } from '../shared/presetSelection.js';
-import { formatPlatformDisplayName } from '../shared/siteSupport.js';
+import { formatPlatformDisplayName, LIMITED_EFFECTS_NOTICE } from '../shared/siteSupport.js';
 import {
   EMPTY_LOOP_STATE,
   applyTypedLoopTime,
@@ -236,6 +236,7 @@ export class FloatingOverlayController {
   private powerBtn!: HTMLButtonElement;
   private closeBtn!: HTMLButtonElement;
   private adBannerEl!: HTMLDivElement;
+  private limitedBannerEl!: HTMLDivElement;
   private rememberBtn!: HTMLButtonElement;
   private localStudioBtn!: HTMLButtonElement;
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
@@ -357,6 +358,12 @@ export class FloatingOverlayController {
     this.callbacks = options.callbacks;
     this.compatMode = options.compatMode;
     this.topPercent = clampTriggerTopPercent(options.initialTopPercent ?? 62);
+  }
+
+  /** Etapa 10.9: sites que refazem a página inteira (SoundCloud) apagam o botão; põe de volta. */
+  ensureAttached(): void {
+    if (this.disposed || !this.mounted || !this.host || this.host.isConnected) return;
+    (this.doc.body ?? this.doc.documentElement)?.appendChild(this.host);
   }
 
   mount(): void {
@@ -508,6 +515,7 @@ export class FloatingOverlayController {
       this.powerBtn.classList.toggle('sc-btn--power-on', isEffectOn);
 
       this.adBannerEl.hidden = !status.adPlaying;
+      this.limitedBannerEl.hidden = !status.effectsLimited;
 
       const canRemember = status.supported && Boolean(status.videoKey);
       this.rememberBtn.disabled = !canRemember;
@@ -1213,6 +1221,12 @@ export class FloatingOverlayController {
     this.adBannerEl.textContent =
       'Anúncio em reprodução · efeito pausado temporariamente';
     body.appendChild(this.adBannerEl);
+
+    this.limitedBannerEl = this.doc.createElement('div');
+    this.limitedBannerEl.className = 'sc-ad-banner';
+    this.limitedBannerEl.hidden = true;
+    this.limitedBannerEl.textContent = LIMITED_EFFECTS_NOTICE;
+    body.appendChild(this.limitedBannerEl);
 
     // Acoes rapidas: Lembrar nesta musica + Arquivo local
     const quickActions = this.doc.createElement('div');

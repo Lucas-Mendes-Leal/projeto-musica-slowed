@@ -36,6 +36,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -165,6 +167,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        MediaPlaybackService.renewFromVisibleApp()
         // A tela de Configurações pode devolver o resultado antes de o usuário
         // voltar (outra tarefa): a conferência de verdade acontece aqui.
         onOverlayPermissionResult()
@@ -247,6 +250,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         youtubeWebView.addJavascriptInterface(SlowCoreJsBridge(SOURCE_WEB), "SlowCoreAndroid")
+
+        // Etapa 10.9: o SoundCloud monta o player antes de a página terminar de abrir; o gancho
+        // precisa entrar primeiro. Sem esse recurso no WebView, sobram só velocidade e tom.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            val mediaHook = assets.open(MEDIA_HOOK_ASSET).bufferedReader().use { it.readText() }
+            WebViewCompat.addDocumentStartJavaScript(
+                youtubeWebView,
+                mediaHook,
+                SITE_MEDIA_HOOK_ORIGINS,
+            )
+        }
 
         youtubeWebView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -1060,6 +1074,9 @@ class MainActivity : AppCompatActivity() {
         private const val YOUTUBE_MOBILE_URL = "https://m.youtube.com"
         private const val YOUTUBE_MUSIC_URL = "https://music.youtube.com"
         private const val SOUNDCLOUD_URL = "https://soundcloud.com"
+        private const val MEDIA_HOOK_ASSET = "slowcore-media-hook.js"
+        private val SITE_MEDIA_HOOK_ORIGINS =
+            setOf("https://soundcloud.com", "https://*.soundcloud.com")
         private const val BANDCAMP_URL = "https://bandcamp.com"
         private const val SOURCE_LOCAL = "local"
         private const val SOURCE_WEB = "web"

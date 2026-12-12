@@ -26,6 +26,10 @@ export const BUILTIN_YOUTUBE_ORIGIN_PATTERNS = new Set([
   'https://music.youtube.com/*',
 ]);
 
+/** Etapa 10.9: aviso do popup e da gaveta em sites que não liberam o som (ex.: Bandcamp). */
+export const LIMITED_EFFECTS_NOTICE =
+  'Este site só libera velocidade e tom. Eco, graves e ambientes não funcionam aqui.';
+
 export const SOUNDCLOUD_ORIGINS: readonly string[] = [
   'https://soundcloud.com/*',
   'https://*.soundcloud.com/*',

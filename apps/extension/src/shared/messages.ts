@@ -42,6 +42,8 @@ export interface TabMediaStatus {
   readonly audioContextState: AudioContextState | 'uninitialized';
   readonly rememberedForVideo: boolean;
   readonly settings: AudioSettings;
+  /** Etapa 10.9: neste site só velocidade e tom funcionam (o som não é liberado para efeitos). */
+  readonly effectsLimited?: boolean;
   readonly tabUrl?: string | null;
   readonly drmRestricted?: DrmRestrictedInfo | null;
   readonly optionalSite?: OptionalSiteStatus | null;

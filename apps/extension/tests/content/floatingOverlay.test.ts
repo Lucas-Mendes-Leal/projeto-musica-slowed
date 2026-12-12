@@ -773,3 +773,42 @@ describe('FloatingOverlayController · Repetir (Fase 10)', () => {
     expect(button(/Limpar trecho/).disabled).toBe(true);
   });
 });
+
+describe('sites que refazem a página ou seguram o som (Etapa 10.9)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('volta a colocar o botão quando o site apaga a página, sem perder o estado', () => {
+    const overlay = new FloatingOverlayController({ callbacks: createCallbacks() });
+    overlay.ensureAttached();
+    expect(document.getElementById(FLOATING_OVERLAY_HOST_ID)).toBeNull();
+
+    overlay.mount();
+    overlay.update(createStatus(), { visible: true });
+    const host = document.getElementById(FLOATING_OVERLAY_HOST_ID);
+    document.body.innerHTML = '<main>site</main>';
+    overlay.ensureAttached();
+    expect(document.getElementById(FLOATING_OVERLAY_HOST_ID)).toBe(host);
+    overlay.dispose();
+  });
+
+  it('avisa quando o site só libera velocidade e tom', () => {
+    const overlay = new FloatingOverlayController({ callbacks: createCallbacks() });
+    overlay.mount();
+    const notice = () =>
+      [
+        ...document
+          .getElementById(FLOATING_OVERLAY_HOST_ID)!
+          .shadowRoot!.querySelectorAll<HTMLElement>('.sc-ad-banner'),
+      ].find((el) => el.textContent?.includes('velocidade e tom'))!;
+
+    overlay.update(createStatus({ platform: 'bandcamp' }), { visible: true });
+    expect(notice().hidden).toBe(true);
+    overlay.update(createStatus({ platform: 'bandcamp', effectsLimited: true }), {
+      visible: true,
+    });
+    expect(notice().hidden).toBe(false);
+    overlay.dispose();
+  });
+});

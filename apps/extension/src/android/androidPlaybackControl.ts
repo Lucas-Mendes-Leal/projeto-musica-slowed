@@ -10,6 +10,12 @@ import { createPlaybackDetailsReporter } from './playbackDetails.js';
 /** Eventos do player que mudam a posição, a duração ou a velocidade. */
 const DETAIL_EVENTS = ['timeupdate', 'seeked', 'ratechange', 'durationchange'] as const;
 
+/**
+ * Etapa 10.9: espera pela próxima faixa antes de fechar a notificação. No Android 15+, sem o
+ * serviço de música ligado, o sistema não deixa a faixa seguinte começar com a tela apagada.
+ */
+export const NEXT_TRACK_GRACE_MS = 20_000;
+
 export interface AndroidPlaybackSyncController {
   updateMedia(
     element: HTMLMediaElement | null,
@@ -37,6 +43,19 @@ export function createAndroidPlaybackSync(
   let currentArtworkUrl: string | null = null;
   let activeSessionOpened = false;
   let lastRepeatState: boolean | null = null;
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function cancelClose(): void {
+    if (closeTimer !== null) clearTimeout(closeTimer);
+    closeTimer = null;
+  }
+
+  function closeSession(): void {
+    cancelClose();
+    if (!activeSessionOpened) return;
+    activeSessionOpened = false;
+    getAndroidBridge(scope)?.notifyPlaybackState?.(false, '');
+  }
 
   const detailsReporter = createPlaybackDetailsReporter((json) =>
     getAndroidBridge(scope)?.notifyPlaybackDetails?.(json),
@@ -60,15 +79,13 @@ export function createAndroidPlaybackSync(
       return;
     }
     if (!currentElement) {
-      if (activeSessionOpened) {
-        activeSessionOpened = false;
-        bridge.notifyPlaybackState(false, '');
-      }
+      closeSession();
       return;
     }
 
     const isPlaying = !currentElement.paused && !currentElement.ended;
     if (isPlaying) {
+      cancelClose();
       activeSessionOpened = true;
       bridge.notifyPlaybackState(true, currentTitle);
     } else if (activeSessionOpened) {
@@ -80,11 +97,9 @@ export function createAndroidPlaybackSync(
   const onPlay = () => notifyState();
   const onPause = () => notifyState();
   const onEnded = () => {
-    const bridge = getAndroidBridge(scope);
-    if (activeSessionOpened) {
-      activeSessionOpened = false;
-      bridge?.notifyPlaybackState?.(false, '');
-    }
+    notifyState();
+    cancelClose();
+    closeTimer = setTimeout(closeSession, NEXT_TRACK_GRACE_MS);
   };
 
   function detachElement(element: HTMLMediaElement | null): void {
@@ -133,8 +148,8 @@ export function createAndroidPlaybackSync(
       } catch {
         // Ignora streams ao vivo sem seekable time
       }
-      activeSessionOpened = false;
-      getAndroidBridge(scope)?.notifyPlaybackState?.(false, '');
+      activeSessionOpened = true;
+      closeSession();
       return true;
     },
     seekTo(seconds) {
@@ -181,10 +196,7 @@ export function createAndroidPlaybackSync(
     dispose() {
       detachElement(currentElement);
       currentElement = null;
-      if (activeSessionOpened) {
-        activeSessionOpened = false;
-        getAndroidBridge(scope)?.notifyPlaybackState?.(false, '');
-      }
+      closeSession();
       unregisterAndroidMediaControl(control, scope);
     },
   };

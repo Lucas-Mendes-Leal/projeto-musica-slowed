@@ -328,6 +328,25 @@ describe('YouTubeSessionObserver', () => {
     expect(winListeners.get('state-navigateend')?.size ?? 0).toBe(0);
   });
 
+  it('acha o player fora da pagina e, pausado, ignora um <video> vazio', () => {
+    const media = (over: object) =>
+      ({ paused: true, ended: false, src: '', readyState: 0, ...over }) as HTMLMediaElement;
+    const docWith = (list: HTMLMediaElement[]) =>
+      ({
+        querySelectorAll: () => list,
+        querySelector: () => null,
+      }) as unknown as Document;
+
+    const detached = media({ paused: false, readyState: 4 });
+    expect(findPrimaryMediaElement(docWith([]), 'soundcloud', detached)).toBe(detached);
+
+    const emptyVideo = media({ src: 'https://artista.bandcamp.com/album/x' });
+    const loadedAudio = media({ src: 'https://cdn.exemplo.org/a.mp3', readyState: 4 });
+    expect(findPrimaryMediaElement(docWith([emptyVideo, loadedAudio]), 'bandcamp')).toBe(
+      loadedAudio,
+    );
+  });
+
   it('detecta <audio> em SoundCloud, Bandcamp e player HTML5 generico via evento play', async () => {
     const audioPaused = {
       tagName: 'AUDIO',

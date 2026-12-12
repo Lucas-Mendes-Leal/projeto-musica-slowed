@@ -28,6 +28,7 @@ import {
 } from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
 import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
+import { getSiteMediaHook, SITE_MEDIA_EVENT } from './siteMediaHook.js';
 import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
 
 interface AndroidInjectedWindow extends Window {
@@ -62,6 +63,18 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
   win.__SLOWCORE_ANDROID_INJECTED__ = true;
 
+  // O app pode entrar antes de a página existir: sem <body> não há o que vigiar nem onde pôr o
+  // botão, e o gancho do SoundCloud talvez ainda não tenha rodado (Etapa 10.9).
+  if (document.body) {
+    startAndroidInjector(win);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => startAndroidInjector(win), {
+      once: true,
+    });
+  }
+}
+
+function startAndroidInjector(win: AndroidInjectedWindow): void {
   const store = new AndroidLocalStorageStore();
   const androidBridge = getAndroidBridge();
   // Bolha Flutuante → "Slowed/Nightcore/Sped Up completo": vira o efeito ativo desta página,
@@ -93,10 +106,17 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
   const initialState = store.loadState();
 
+  // Etapa 10.9: player escondido do SoundCloud (o gancho entra antes da página, pelo app)
+  const siteMedia = getSiteMediaHook(win);
+
   const mediaController = new MediaController({
     initialSettings: initialState.activeSettings,
     // o WebView do APK libera áudio sem toque (autoplay do handoff da bolha)
     resumeOnlyAfterUserActivation: false,
+    resolveSharedSource(media) {
+      if (!siteMedia || siteMedia.getMedia() !== media) return null;
+      return siteMedia.getSharedSource(media) ?? 'pending';
+    },
   });
   mediaController.setRateOnlyMode(initialState.rateOnlyMode);
   const loopController = new MediaLoopController();
@@ -150,6 +170,7 @@ function bootstrapAndroidYouTubeInjector(): void {
       audioContextState: mediaStatus.audioContextState,
       rememberedForVideo,
       settings: mediaStatus.settings,
+      effectsLimited: mediaStatus.effectsLimited,
       loop: loopController.getState(),
       currentTime: playback?.currentTime ?? null,
       duration: playback?.duration ?? null,
@@ -373,6 +394,8 @@ function bootstrapAndroidYouTubeInjector(): void {
   }
 
   const observer = new YouTubeSessionObserver({
+    getDetachedMedia: () => siteMedia?.getMedia() ?? null,
+    onPageMutation: () => overlay.ensureAttached(),
     onStateChange(snapshot) {
       const videoKeyChanged = snapshot.videoKey !== lastResolvedVideoKey;
       latestSnapshot = snapshot;
@@ -406,6 +429,13 @@ function bootstrapAndroidYouTubeInjector(): void {
   });
 
   observer.start();
+  if (siteMedia) {
+    win.addEventListener(SITE_MEDIA_EVENT, () => {
+      observer.refresh();
+      mediaController.refreshSource();
+      syncOverlay();
+    });
+  }
   syncOverlay();
   syncDownloadButtonState();
 }

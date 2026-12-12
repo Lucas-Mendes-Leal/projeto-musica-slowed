@@ -84,6 +84,23 @@ async function buildAndroidAssets() {
     },
   });
 
+  // 2b. Gancho que entra no SoundCloud antes dos scripts do site (Etapa 10.9)
+  await build({
+    configFile: false,
+    root: extensionDir,
+    build: {
+      outDir: androidAssetsDir,
+      emptyOutDir: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(extensionDir, 'src/android/siteMediaHookEntry.ts'),
+        name: 'SlowCoreSiteMediaHook',
+        formats: ['iife'],
+        fileName: () => 'slowcore-media-hook.js',
+      },
+    },
+  });
+
   // 3. Catalogo oficial de presets (fonte unica) para o motor AudioEffect nativo (Etapa 5B)
   writeFileSync(
     resolve(androidAssetsDir, 'audio-presets.json'),

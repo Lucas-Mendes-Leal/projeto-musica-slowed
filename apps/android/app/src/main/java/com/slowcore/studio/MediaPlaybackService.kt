@@ -427,6 +427,18 @@ class MediaPlaybackService : Service() {
             }
         }
 
+        /**
+         * Etapa 10.9: chamar com o app aberto. Se o serviço nasceu em segundo plano, o Android 15+
+         * nega o som à próxima faixa do SoundCloud; refazer o startForeground com o app visível
+         * devolve essa permissão.
+         */
+        fun renewFromVisibleApp() {
+            val service = activeInstance ?: return
+            if (!service.isInForeground) return
+            service.isInForeground = false
+            service.refreshSessionAndNotification()
+        }
+
         fun stop(context: Context) {
             val intent = Intent(context, MediaPlaybackService::class.java)
             context.stopService(intent)

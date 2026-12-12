@@ -19,6 +19,10 @@ export interface YouTubeSessionObserverOptions {
   readonly doc?: Document;
   readonly win?: Window;
   readonly onStateChange: (snapshot: YouTubeSessionSnapshot) => void;
+  /** Player que o site toca sem colocar na página (SoundCloud no APK). */
+  readonly getDetachedMedia?: () => HTMLMediaElement | null;
+  /** A página mudou (ex.: o site refez o conteúdo e apagou o botão do SlowCore). */
+  readonly onPageMutation?: () => void;
 }
 
 function extractVideoIdFromUrl(rawUrl: string): string | null {
@@ -108,6 +112,7 @@ export function findPrimaryVideoElement(doc: Document): HTMLMediaElement | null 
 export function findPrimaryMediaElement(
   doc: Document,
   platform?: SupportedPlatform | null,
+  detachedMedia: HTMLMediaElement | null = null,
 ): HTMLMediaElement | null {
   if (
     platform === 'youtube' ||
@@ -121,14 +126,19 @@ export function findPrimaryMediaElement(
     const candidates = Array.from(
       doc.querySelectorAll<HTMLMediaElement>('audio, video'),
     );
+    // Etapa 10.9: o SoundCloud toca por um <audio> que nunca entra na página
+    if (detachedMedia && !candidates.includes(detachedMedia)) {
+      candidates.unshift(detachedMedia);
+    }
     if (candidates.length > 0) {
       const playing = candidates.find((el) => !el.paused && !el.ended);
       if (playing) {
         return playing;
       }
-      const ready = candidates.find((el) =>
-        Boolean(el.currentSrc || el.src || (el.readyState ?? 0) > 0),
-      );
+      // pausado: fica no que já carregou (no Bandcamp há um <video> vazio antes do <audio>)
+      const ready =
+        candidates.find((el) => (el.readyState ?? 0) > 0) ??
+        candidates.find((el) => Boolean(el.currentSrc || el.src));
       return ready ?? candidates[0] ?? null;
     }
   }
@@ -137,9 +147,13 @@ export function findPrimaryMediaElement(
 }
 
 function findSoundCloudTrackTitle(doc: Document): string | null {
-  const el = doc.querySelector<HTMLElement>(
-    '.playbackSoundTitle__title span:last-child, .playbackSoundTitle__title, h1.soundTitle__title span',
-  );
+  const el =
+    doc.querySelector<HTMLElement>(
+      '.playbackSoundTitle__title span:last-child, .playbackSoundTitle__title, h1.soundTitle__title span',
+    ) ??
+    // site de celular: primeiro o player do rodapé (a faixa que toca), depois a página aberta
+    doc.querySelector<HTMLElement>('[class*="MiniPlayer_MiniPlayerTrack"]') ??
+    doc.querySelector<HTMLElement>('h1[class*="PlayableHeader_Title"]');
   const raw = el?.textContent?.trim() ?? '';
   return raw.length > 0 ? cleanTrackTitle(raw) : null;
 }
@@ -199,6 +213,8 @@ export class YouTubeSessionObserver {
   private readonly doc: Document;
   private readonly win: Window;
   private readonly onStateChange: (snapshot: YouTubeSessionSnapshot) => void;
+  private readonly getDetachedMedia: () => HTMLMediaElement | null;
+  private readonly onPageMutation: () => void;
 
   private mutationObserver: MutationObserver | null = null;
   private lastSnapshot: YouTubeSessionSnapshot | null = null;
@@ -213,6 +229,8 @@ export class YouTubeSessionObserver {
     this.doc = options.doc ?? document;
     this.win = options.win ?? window;
     this.onStateChange = options.onStateChange;
+    this.getDetachedMedia = options.getDetachedMedia ?? (() => null);
+    this.onPageMutation = options.onPageMutation ?? (() => undefined);
   }
 
   start(): void {
@@ -232,9 +250,11 @@ export class YouTubeSessionObserver {
 
     if (typeof MutationObserver === 'function' && this.doc.documentElement) {
       this.mutationObserver = new MutationObserver(() => {
+        this.onPageMutation();
         this.scheduleRefresh();
       });
-      this.mutationObserver.observe(this.doc.documentElement, {
+      // no documento, e não no <html>: o SoundCloud troca o <html> inteiro ao iniciar
+      this.mutationObserver.observe(this.doc, {
         childList: true,
         subtree: true,
         attributes: true,
@@ -253,7 +273,11 @@ export class YouTubeSessionObserver {
       platform === 'youtube-mobile' ||
       platform === 'youtube-music';
 
-    let videoElement = findPrimaryMediaElement(this.doc, platform);
+    let videoElement = findPrimaryMediaElement(
+      this.doc,
+      platform,
+      this.getDetachedMedia(),
+    );
     if (platform === null && detectDrmRestrictedSite(href) === null) {
       const html5Media = findPrimaryMediaElement(this.doc, 'html5');
       if (html5Media !== null && /^https?:/i.test(href)) {

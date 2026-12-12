@@ -8,6 +8,24 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.14.0-soundcloud] — Efeitos no SoundCloud e Bandcamp sem ficar mudo
+
+### Adicionado
+- **Todos os presets funcionam no SoundCloud** dentro do app Android, com a música tocando também com o app minimizado e a tela apagada. O site já liga o tocador ao som dele; um gancho carregado antes da página (`siteMediaHook.ts`) abre um encaixe no meio dessa ligação, sem quebrar o site.
+- **Próxima faixa do SoundCloud com a tela apagada:** o serviço de música agora espera 20 s no fim de cada faixa em vez de fechar, e abrir o app renova a permissão de som dele (exigência do Android 15).
+- Aviso na gaveta e no popup quando o site só libera velocidade e tom.
+
+### Corrigido
+- **Bandcamp ficava mudo** ao ligar um efeito. Agora usa só velocidade e tom, e a música continua tocando. Vale para qualquer site cujo áudio venha de outro domínio sem liberação (CORS), também na extensão do PC.
+- O botão do SlowCore às vezes não aparecia, quando o app entrava na página antes de ela existir.
+
+### Limites
+- Faixas do SoundCloud com DRM não tocam no app, e o projeto não contorna isso. Faixas marcadas pelo site como prévia tocam só um trecho.
+- Os efeitos no SoundCloud valem só no app Android; na extensão do PC ficam para depois.
+- Extensão `0.9.0`; app Android `versionCode = 14` / `versionName = "0.14.0"`.
+
+---
+
 ## [v0.13.0-notificacao] — Notificação completa no app Android
 
 ### Adicionado
