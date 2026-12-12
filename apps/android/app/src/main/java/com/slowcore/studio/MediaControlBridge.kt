@@ -7,6 +7,10 @@ object MediaControlBridge {
     const val COMMAND_STOP = "stop"
     /** Fase 10: botão Repetir (liga "Repetir música" ou desliga a repetição). */
     const val COMMAND_TOGGLE_REPEAT = "toggleRepeat"
+    /** Etapa 10.8: próxima, anterior e barrinha de tempo ("seekTo:milissegundos"). */
+    const val COMMAND_NEXT = "next"
+    const val COMMAND_PREVIOUS = "previous"
+    const val COMMAND_SEEK_TO = "seekTo"
 
     @Volatile
     private var listener: ((String) -> Unit)? = null

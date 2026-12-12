@@ -28,6 +28,8 @@ export interface LocalPlayerState {
   readonly currentTime: number;
   readonly duration: number;
   readonly compareOriginal: boolean;
+  /** Velocidade que está tocando agora (a barrinha da notificação anda nela). */
+  readonly playbackRate?: number;
 }
 
 export interface LocalPlayerController {
@@ -288,6 +290,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       currentTime: this.getCurrentTime(),
       duration: this.buffer?.duration ?? 0,
       compareOriginal: this.compareOriginal,
+      playbackRate: this.getEffectiveParams().playbackRate,
     };
   }
 

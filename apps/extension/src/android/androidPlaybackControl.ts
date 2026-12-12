@@ -5,12 +5,17 @@ import {
   type AndroidBridgeGlobalScope,
   type SlowCoreAndroidMediaControl,
 } from './androidBridge.js';
+import { createPlaybackDetailsReporter } from './playbackDetails.js';
+
+/** Eventos do player que mudam a posição, a duração ou a velocidade. */
+const DETAIL_EVENTS = ['timeupdate', 'seeked', 'ratechange', 'durationchange'] as const;
 
 export interface AndroidPlaybackSyncController {
   updateMedia(
     element: HTMLMediaElement | null,
     trackTitle: string | null,
     adPlaying?: boolean,
+    artworkUrl?: string | null,
   ): void;
   /** Fase 10: mostra na notificação se a repetição está ligada. */
   setRepeatState(on: boolean): void;
@@ -29,8 +34,25 @@ export function createAndroidPlaybackSync(
   let currentElement: HTMLMediaElement | null = null;
   let currentTitle = 'SlowCore Studio';
   let currentAdPlaying = false;
+  let currentArtworkUrl: string | null = null;
   let activeSessionOpened = false;
   let lastRepeatState: boolean | null = null;
+
+  const detailsReporter = createPlaybackDetailsReporter((json) =>
+    getAndroidBridge(scope)?.notifyPlaybackDetails?.(json),
+  );
+
+  /** Etapa 10.8: barrinha de tempo da notificação (anúncio não conta). */
+  function reportDetails(): void {
+    if (!currentElement || !activeSessionOpened || currentAdPlaying) return;
+    detailsReporter.report({
+      playing: !currentElement.paused && !currentElement.ended,
+      positionSeconds: currentElement.currentTime,
+      durationSeconds: currentElement.duration,
+      speed: currentElement.playbackRate,
+      artworkUrl: currentArtworkUrl,
+    });
+  }
 
   function notifyState(): void {
     const bridge = getAndroidBridge(scope);
@@ -52,6 +74,7 @@ export function createAndroidPlaybackSync(
     } else if (activeSessionOpened) {
       bridge.notifyPlaybackState(false, currentTitle);
     }
+    reportDetails();
   }
 
   const onPlay = () => notifyState();
@@ -70,6 +93,7 @@ export function createAndroidPlaybackSync(
     element.removeEventListener('playing', onPlay);
     element.removeEventListener('pause', onPause);
     element.removeEventListener('ended', onEnded);
+    for (const type of DETAIL_EVENTS) element.removeEventListener(type, reportDetails);
   }
 
   function attachElement(element: HTMLMediaElement | null): void {
@@ -78,6 +102,7 @@ export function createAndroidPlaybackSync(
     element.addEventListener('playing', onPlay);
     element.addEventListener('pause', onPause);
     element.addEventListener('ended', onEnded);
+    for (const type of DETAIL_EVENTS) element.addEventListener(type, reportDetails);
   }
 
   const control: SlowCoreAndroidMediaControl = {
@@ -112,6 +137,13 @@ export function createAndroidPlaybackSync(
       getAndroidBridge(scope)?.notifyPlaybackState?.(false, '');
       return true;
     },
+    seekTo(seconds) {
+      if (!currentElement || currentAdPlaying || !Number.isFinite(seconds)) return false;
+      const { duration } = currentElement;
+      if (!Number.isFinite(duration) || duration <= 0) return false;
+      currentElement.currentTime = Math.min(duration, Math.max(0, seconds));
+      return true;
+    },
     ...(options.onToggleRepeat
       ? { toggleRepeat: () => options.onToggleRepeat?.() ?? false }
       : {}),
@@ -120,13 +152,14 @@ export function createAndroidPlaybackSync(
   registerAndroidMediaControl(control, scope);
 
   return {
-    updateMedia(element, trackTitle, adPlaying = false) {
+    updateMedia(element, trackTitle, adPlaying = false, artworkUrl = null) {
       const resolvedTitle =
         trackTitle && trackTitle.trim().length > 0
           ? trackTitle.trim()
           : 'SlowCore Studio';
       currentTitle = resolvedTitle;
       currentAdPlaying = adPlaying;
+      currentArtworkUrl = artworkUrl;
 
       if (currentElement !== element) {
         detachElement(currentElement);

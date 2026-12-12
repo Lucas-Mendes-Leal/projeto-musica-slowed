@@ -8,8 +8,11 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
@@ -24,12 +27,16 @@ class MediaPlaybackService : Service() {
     private var currentTitle: String = "SlowCore Studio"
     private var currentIsPlaying: Boolean = true
     private var isInForeground: Boolean = false
+    private lateinit var artworkLoader: ArtworkLoader
+    private var artworkUrl: String = ""
+    private var artwork: Bitmap? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
+        artworkLoader = ArtworkLoader(this)
         ensureNotificationChannel()
         val session = MediaSessionCompat(this, "SlowCoreMediaSession").apply {
             setCallback(object : MediaSessionCompat.Callback() {
@@ -47,6 +54,30 @@ class MediaPlaybackService : Service() {
 
                 override fun onStop() {
                     handleStopRequested()
+                }
+
+                // Etapa 10.8: barrinha de tempo e troca de música (notificação, bloqueio e fone)
+                override fun onSeekTo(pos: Long) {
+                    MediaControlBridge.dispatch(MediaCommandScript.seekCommand(pos))
+                    // a barrinha já fica no ponto escolhido; a página confirma em seguida
+                    updateDetails(details.copy(positionMs = pos, receivedAtMs = SystemClock.elapsedRealtime()))
+                }
+
+                override fun onSkipToNext() {
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_NEXT)
+                }
+
+                override fun onSkipToPrevious() {
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PREVIOUS)
+                }
+
+                // No Android 13+ os botões extras vêm da sessão, não da notificação
+                override fun onCustomAction(action: String?, extras: Bundle?) {
+                    when (action) {
+                        ACTION_TOGGLE_REPEAT ->
+                            MediaControlBridge.dispatch(MediaControlBridge.COMMAND_TOGGLE_REPEAT)
+                        ACTION_STOP -> handleStopRequested()
+                    }
                 }
 
                 // Fase 10: tela de bloqueio, fone ou relógio pedindo repetir
@@ -77,6 +108,14 @@ class MediaPlaybackService : Service() {
                 currentIsPlaying = false
                 MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
                 refreshSessionAndNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_NEXT -> {
+                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_NEXT)
+                return START_NOT_STICKY
+            }
+            ACTION_PREVIOUS -> {
+                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PREVIOUS)
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_REPEAT -> {
@@ -114,6 +153,7 @@ class MediaPlaybackService : Service() {
         mediaSession?.isActive = false
         mediaSession?.release()
         mediaSession = null
+        artworkLoader.close()
         super.onDestroy()
     }
 
@@ -148,12 +188,34 @@ class MediaPlaybackService : Service() {
         }
     }
 
+    /** Busca a capa nova fora da thread principal; enquanto não chega, fica sem capa. */
+    private fun syncArtwork() {
+        val url = details.artworkUrl
+        if (url == artworkUrl) return
+        artworkUrl = url
+        artwork = null
+        if (url.isEmpty()) return
+        artworkLoader.load(url) { bitmap ->
+            if (url == artworkUrl && activeInstance === this && isInForeground) {
+                artwork = bitmap
+                refreshSessionAndNotification()
+            }
+        }
+    }
+
     private fun updateMediaSessionState() {
         val session = mediaSession ?: return
+        syncArtwork()
+        val info = details
+        val now = SystemClock.elapsedRealtime()
         session.setMetadata(
             MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentTitle)
-                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, getString(R.string.app_name))
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, info.artist.ifEmpty { getString(R.string.app_name) })
+                .apply {
+                    if (info.canSeek) putLong(MediaMetadataCompat.METADATA_KEY_DURATION, info.durationMs)
+                    artwork?.let { putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it) }
+                }
                 .build(),
         )
 
@@ -162,19 +224,33 @@ class MediaPlaybackService : Service() {
         } else {
             PlaybackStateCompat.STATE_PAUSED
         }
-        val actions =
+        var actions =
             PlaybackStateCompat.ACTION_PLAY or
                 PlaybackStateCompat.ACTION_PAUSE or
                 PlaybackStateCompat.ACTION_PLAY_PAUSE or
                 PlaybackStateCompat.ACTION_STOP or
                 PlaybackStateCompat.ACTION_SET_REPEAT_MODE
+        if (info.canSeek) actions = actions or PlaybackStateCompat.ACTION_SEEK_TO
+        if (info.canNext) actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+        if (info.canPrevious) actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
 
         session.setRepeatMode(RepeatModeMapper.toSessionMode(repeatOn))
 
         session.setPlaybackState(
             PlaybackStateCompat.Builder()
                 .setActions(actions)
-                .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1.0f)
+                .setState(
+                    state,
+                    if (info.canSeek) info.positionAt(now) else PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN,
+                    if (currentIsPlaying) info.speed else 0f,
+                    now,
+                )
+                .addCustomAction(
+                    ACTION_TOGGLE_REPEAT,
+                    getString(if (repeatOn) R.string.notif_repeat_on else R.string.notif_repeat_off),
+                    if (repeatOn) R.drawable.ic_media_repeat_on else R.drawable.ic_media_repeat,
+                )
+                .addCustomAction(ACTION_STOP, getString(R.string.notif_stop), R.drawable.ic_media_stop)
                 .build(),
         )
     }
@@ -235,6 +311,8 @@ class MediaPlaybackService : Service() {
             getString(R.string.notif_paused_prefix, trackTitle)
         }
 
+        val info = details
+        // fechada, a notificação mostra os três primeiros botões
         val style = MediaStyle().setShowActionsInCompactView(0, 1, 2)
         mediaSession?.sessionToken?.let { token ->
             style.setMediaSession(token)
@@ -248,7 +326,24 @@ class MediaPlaybackService : Service() {
             .setOngoing(isPlaying)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPending)
-            .addAction(toggleIcon, toggleLabel, togglePending)
+            .setLargeIcon(artwork)
+            .apply {
+                if (info.canPrevious) {
+                    addAction(
+                        R.drawable.ic_media_previous,
+                        getString(R.string.notif_previous),
+                        buildServicePendingIntent(4, ACTION_PREVIOUS),
+                    )
+                }
+                addAction(toggleIcon, toggleLabel, togglePending)
+                if (info.canNext) {
+                    addAction(
+                        R.drawable.ic_media_next,
+                        getString(R.string.notif_next),
+                        buildServicePendingIntent(5, ACTION_NEXT),
+                    )
+                }
+            }
             .addAction(R.drawable.ic_media_stop, getString(R.string.notif_stop), stopPending)
             .addAction(repeatIcon, repeatLabel, repeatPending)
             .setStyle(style)
@@ -262,6 +357,8 @@ class MediaPlaybackService : Service() {
         private const val ACTION_PLAY = "com.slowcore.studio.action.PLAY"
         private const val ACTION_PAUSE = "com.slowcore.studio.action.PAUSE"
         private const val ACTION_STOP = "com.slowcore.studio.action.STOP"
+        private const val ACTION_NEXT = "com.slowcore.studio.action.NEXT"
+        private const val ACTION_PREVIOUS = "com.slowcore.studio.action.PREVIOUS"
         private const val ACTION_TOGGLE_REPEAT = "com.slowcore.studio.action.TOGGLE_REPEAT"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_IS_PLAYING = "extra_is_playing"
@@ -277,6 +374,17 @@ class MediaPlaybackService : Service() {
          */
         @Volatile
         private var repeatOn: Boolean = false
+
+        /** Etapa 10.8: posição, duração e capa da página que está tocando. */
+        @Volatile
+        private var details: PlaybackDetails = PlaybackDetails.EMPTY
+
+        fun updateDetails(next: PlaybackDetails) {
+            details = next
+            activeInstance?.let { service ->
+                if (service.isInForeground) service.refreshSessionAndNotification()
+            }
+        }
 
         /** Fase 10: a página avisou que a repetição mudou; atualiza botão e tela de bloqueio. */
         fun updateRepeatState(on: Boolean) {

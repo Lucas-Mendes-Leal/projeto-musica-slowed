@@ -8,6 +8,23 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.13.0-notificacao] — Notificação completa no app Android
+
+### Adicionado
+- **Barrinha de tempo** na notificação e na tela de bloqueio: mostra onde a música está e deixa avançar e voltar. Anda na velocidade certa (ex.: 0,85×). Vale no **Arquivo Local** e nas abas do YouTube; em transmissão ao vivo e durante anúncio, não aparece ou não responde.
+- **Anterior e Próxima** no Arquivo Local, também pelos botões do fone. "Anterior" no meio da faixa volta ao começo; nos 3 primeiros segundos, troca de música.
+- **Capa e nome do canal** na notificação, vindos da Minha Playlist ou da miniatura do YouTube.
+
+### Corrigido
+- No Android 13 ou mais novo, o sistema lê os botões do cartão de mídia direto da sessão, e não da notificação. **Repetir** e **Parar** agora são enviados por esse caminho e aparecem no cartão.
+
+### Qualidade e segurança
+- A página só aciona comandos conhecidos, e a barrinha só aceita número. A capa da internet só vem da miniatura do YouTube, por HTTPS.
+- A aba YouTube continua parando ao minimizar: tocar em segundo plano é recurso do YouTube Premium, e o app não contorna isso.
+- Nenhuma mudança no áudio. Extensão `0.8.0`; app Android `versionCode = 13` / `versionName = "0.13.0"`.
+
+---
+
 ## [v0.12.2-sem-chiado] — Fim do chiado e das travadas no celular
 
 ### Corrigido

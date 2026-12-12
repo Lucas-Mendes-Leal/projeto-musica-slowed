@@ -39,6 +39,7 @@ import {
   unregisterAndroidMediaControl,
   type PersonalPlaylistTrack,
 } from '../android/androidBridge.js';
+import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
 import {
@@ -77,6 +78,7 @@ import {
   createQueueItems,
   getCurrentItem,
   hasNext,
+  hasPrevious,
   moveItem,
   removeItem,
   replaceQueue,
@@ -92,6 +94,14 @@ interface LocalStudioAppProps {
 }
 
 type ProcessingMode = 'auto' | 'manual';
+
+/** Como nos players de música: passou disso, "anterior" recomeça a faixa atual. */
+const RESTART_TRACK_AFTER_SECONDS = 3;
+
+/** Na notificação aparece o nome da música, sem ".m4a". */
+function stripAudioExtension(name: string): string {
+  return name.replace(/\.[A-Za-z0-9]{2,5}$/, '') || name;
+}
 
 export function buildExportFilename(
   originalName: string,
@@ -168,6 +178,10 @@ export function LocalStudioApp({
   const loadTokenRef = useRef(0);
   const queueRef = useRef<PlaylistQueueState>(EMPTY_QUEUE);
   const advanceOnEndRef = useRef<() => void>(() => undefined);
+  const detailsReporterRef = useRef(
+    createPlaybackDetailsReporter((json) => getAndroidBridge()?.notifyPlaybackDetails?.(json)),
+  );
+  const skipTrackRef = useRef<(direction: -1 | 1) => boolean>(() => false);
   // Fase 10: "Repetir música" / "Repetir trecho" (ref para o fim da faixa e a notificação)
   const loopRef = useRef<LoopState>(EMPTY_LOOP_STATE);
   const [loopState, setLoopState] = useState<LoopState>(EMPTY_LOOP_STATE);
@@ -263,9 +277,25 @@ export function LocalStudioApp({
   useEffect(() => {
     getAndroidBridge()?.notifyPlaybackState?.(
       playerState.isPlaying,
-      fileName ?? '',
+      stripAudioExtension(fileName ?? ''),
     );
   }, [playerState.isPlaying, fileName]);
+
+  // Etapa 10.8: barrinha de tempo, capa e próxima/anterior na notificação do app
+  const canPlayNext = hasNext(queue);
+  useEffect(() => {
+    if (!audioBuffer) return;
+    detailsReporterRef.current.report({
+      playing: playerState.isPlaying,
+      positionSeconds: playerState.currentTime,
+      durationSeconds: playerState.duration,
+      speed: playerState.playbackRate ?? 1,
+      artist: activeTrackAuthor,
+      artworkUrl: activeTrackThumbnail,
+      canNext: canPlayNext,
+      canPrevious: true,
+    });
+  }, [playerState, audioBuffer, activeTrackAuthor, activeTrackThumbnail, canPlayNext]);
 
   useEffect(() => {
     const control = {
@@ -310,6 +340,14 @@ export function LocalStudioApp({
         );
         return true;
       },
+      seekTo: (seconds: number) => {
+        const player = playerRef.current;
+        if (!player || !Number.isFinite(seconds)) return false;
+        player.seek(seconds);
+        return true;
+      },
+      next: () => skipTrackRef.current(1),
+      previous: () => skipTrackRef.current(-1),
     };
     registerAndroidMediaControl(control);
     return () => {
@@ -506,6 +544,24 @@ export function LocalStudioApp({
     if (hasNext(current)) {
       playQueueIndex(current.currentIndex + 1, true);
     }
+  };
+
+  /** Próxima/anterior da notificação: sempre tocam. "Anterior" no meio da faixa volta ao começo. */
+  skipTrackRef.current = (direction) => {
+    const player = playerRef.current;
+    const current = queueRef.current;
+    if (!player) return false;
+    if (direction === 1) {
+      if (!hasNext(current)) return false;
+      playQueueIndex(current.currentIndex + 1, true);
+      return true;
+    }
+    if (player.getCurrentTime() > RESTART_TRACK_AFTER_SECONDS || !hasPrevious(current)) {
+      player.seek(0);
+      return true;
+    }
+    playQueueIndex(current.currentIndex - 1, true);
+    return true;
   };
 
   function handleQueueNext(): void {

@@ -730,14 +730,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleMediaControlCommand(command: String) {
-        if (command !in ALLOWED_MEDIA_COMMANDS) {
-            return
-        }
+        val script = MediaCommandScript.build(command) ?: return
         val targetView = if (lastPlayingSource == SOURCE_WEB) youtubeWebView else localWebView
-        targetView.evaluateJavascript(
-            "window.__SLOWCORE_ANDROID_CONTROL__?.$command?.()",
-            null,
-        )
+        targetView.evaluateJavascript(script, null)
         if (command == MediaControlBridge.COMMAND_STOP) {
             hasActiveMediaSession = false
         }
@@ -820,6 +815,8 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 val cleanTitle = title.trim()
                 if (isPlaying) {
+                    // outra aba começou a tocar: a barrinha e a capa da anterior não valem mais
+                    if (lastPlayingSource != source) MediaPlaybackService.updateDetails(PlaybackDetails.EMPTY)
                     lastPlayingSource = source
                     hasActiveMediaSession = true
                     ensureNotificationPermissionOnce()
@@ -857,6 +854,15 @@ class MainActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
                 MediaPlaybackService.updateRepeatState(on)
+            }
+        }
+
+        /** Etapa 10.8: posição, duração, velocidade e capa para a barrinha da notificação. */
+        @JavascriptInterface
+        fun notifyPlaybackDetails(json: String) {
+            val details = PlaybackDetails.parse(json, SystemClock.elapsedRealtime()) ?: return
+            runOnUiThread {
+                if (lastPlayingSource == source) MediaPlaybackService.updateDetails(details)
             }
         }
 
@@ -1057,12 +1063,5 @@ class MainActivity : AppCompatActivity() {
         private const val BANDCAMP_URL = "https://bandcamp.com"
         private const val SOURCE_LOCAL = "local"
         private const val SOURCE_WEB = "web"
-        private val ALLOWED_MEDIA_COMMANDS = setOf(
-            MediaControlBridge.COMMAND_PLAY,
-            MediaControlBridge.COMMAND_PAUSE,
-            MediaControlBridge.COMMAND_TOGGLE,
-            MediaControlBridge.COMMAND_STOP,
-            MediaControlBridge.COMMAND_TOGGLE_REPEAT,
-        )
     }
 }

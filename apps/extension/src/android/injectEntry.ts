@@ -385,6 +385,7 @@ function bootstrapAndroidYouTubeInjector(): void {
         snapshot.videoElement,
         snapshot.trackTitle,
         snapshot.adPlaying,
+        snapshot.videoId ? `https://i.ytimg.com/vi/${snapshot.videoId}/hqdefault.jpg` : null,
       );
 
       if (videoKeyChanged) {

@@ -621,4 +621,42 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('notificação: próxima, anterior e barrinha mexem no player e na fila', async () => {
+    const notifyPlaybackDetails = vi.fn();
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: { notifyPlaybackDetails: typeof notifyPlaybackDetails };
+      __SLOWCORE_ANDROID_CONTROL__?: {
+        next?: () => boolean;
+        previous?: () => boolean;
+        seekTo?: (seconds: number) => boolean;
+      };
+    };
+    scope.SlowCoreAndroid = { notifyPlaybackDetails };
+    const last = () => JSON.parse(notifyPlaybackDetails.mock.lastCall![0]);
+    try {
+      const { mockPlayer } = await loadTwoTracks();
+      const control = () => scope.__SLOWCORE_ANDROID_CONTROL__!;
+      expect(last()).toMatchObject({ canNext: true, canPrevious: true, playing: false });
+
+      act(() => void control().seekTo?.(42));
+      expect(mockPlayer.seek).toHaveBeenLastCalledWith(42);
+      expect(last().positionMs).toBe(42000);
+
+      // no meio da faixa, "anterior" volta ao começo em vez de trocar
+      act(() => void control().previous?.());
+      expect(mockPlayer.seek).toHaveBeenLastCalledWith(0);
+      expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+
+      act(() => void control().next?.());
+      await screen.findByRole('heading', { name: 'segunda.wav' });
+      await waitFor(() => expect(last()).toMatchObject({ canNext: false, playing: true }));
+      expect(control().next?.()).toBe(false);
+
+      act(() => void control().previous?.());
+      await screen.findByRole('heading', { name: 'primeira.wav' });
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

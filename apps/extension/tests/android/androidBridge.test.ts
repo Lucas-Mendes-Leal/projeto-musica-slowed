@@ -13,6 +13,7 @@ import {
   type SlowCoreAndroidBridge,
 } from '../../src/android/androidBridge.js';
 import { createAndroidPlaybackSync } from '../../src/android/androidPlaybackControl.js';
+import { createPlaybackDetailsReporter } from '../../src/android/playbackDetails.js';
 
 describe('androidBridge', () => {
   it('converte ArrayBuffer vazio, curto e grande (>64 kB) para Base64 sem estourar pilha', () => {
@@ -250,5 +251,54 @@ describe('botão Repetir da notificação (Fase 10)', () => {
     expect(notifyPlaybackState).toHaveBeenCalledWith(true, 'Faixa');
     expect(notifyRepeatState).toHaveBeenLastCalledWith(true);
     sync.dispose();
+  });
+
+  it('manda posição e capa para a barrinha e obedece ao seekTo, menos no anúncio', () => {
+    const notifyPlaybackDetails = vi.fn();
+    const scope: AndroidBridgeGlobalScope = {
+      SlowCoreAndroid: { notifyPlaybackState: vi.fn(), notifyPlaybackDetails },
+    };
+    const media = Object.assign(createMedia(), { playbackRate: 0.85 });
+    Object.defineProperty(media, 'duration', { value: 200 });
+    const sync = createAndroidPlaybackSync(scope);
+    sync.updateMedia(media, 'Faixa', false, 'https://i.ytimg.com/vi/x/hqdefault.jpg');
+    expect(JSON.parse(notifyPlaybackDetails.mock.calls[0]![0])).toMatchObject({
+      positionMs: 0,
+      durationMs: 200000,
+      speed: 0.85,
+      playing: true,
+      artworkUrl: 'https://i.ytimg.com/vi/x/hqdefault.jpg',
+      canNext: false,
+    });
+
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.(90)).toBe(true);
+    expect(media.currentTime).toBe(90);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.(999)).toBe(true);
+    expect(media.currentTime).toBe(200);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.(Number.NaN)).toBe(false);
+
+    sync.updateMedia(media, 'Faixa', true);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.(5)).toBe(false);
+    sync.dispose();
+  });
+});
+
+describe('barrinha de tempo (Etapa 10.8)', () => {
+  it('só avisa quando muda algo ou a posição pula', () => {
+    let now = 0;
+    const send = vi.fn();
+    const reporter = createPlaybackDetailsReporter(send, () => now);
+    const base = { playing: true, durationSeconds: 100, speed: 0.5 };
+    reporter.report({ ...base, positionSeconds: 10 });
+    now = 4000;
+    reporter.report({ ...base, positionSeconds: 12 }); // andou como esperado
+    expect(send).toHaveBeenCalledTimes(1);
+    reporter.report({ ...base, positionSeconds: 60 }); // pulou
+    reporter.report({ ...base, positionSeconds: 60, playing: false }); // pausou
+    now = 60000;
+    reporter.report({ ...base, positionSeconds: 60, playing: false }); // pausado, parado
+    expect(send).toHaveBeenCalledTimes(3);
+    reporter.report({ ...base, positionSeconds: 0, durationSeconds: Infinity }); // ao vivo
+    expect(JSON.parse(send.mock.calls[3]![0]).durationMs).toBe(0);
   });
 });

@@ -44,6 +44,10 @@ export interface SlowCoreAndroidMediaControl {
   stop(): boolean;
   /** Fase 10: botão Repetir da notificação (liga "Repetir música" ou desliga a repetição). */
   toggleRepeat?(): boolean;
+  /** Etapa 10.8: barrinha de tempo, próxima e anterior da notificação. */
+  seekTo?(seconds: number): boolean;
+  next?(): boolean;
+  previous?(): boolean;
 }
 
 export interface SlowCoreAndroidBridge {
@@ -52,6 +56,8 @@ export interface SlowCoreAndroidBridge {
   notifyPlaybackState?(isPlaying: boolean, title: string): void;
   /** Fase 10: avisa a notificação se há repetição ligada (música inteira ou trecho). */
   notifyRepeatState?(on: boolean): void;
+  /** Etapa 10.8: posição, duração, velocidade e capa em JSON (ver playbackDetails.ts). */
+  notifyPlaybackDetails?(json: string): void;
   switchTab?(tab: AndroidTabName): void;
   /** Lista de presets salvos compartilhada entre as abas do app (JSON de array ou ""). */
   loadCustomPresetsJson?(): string;
