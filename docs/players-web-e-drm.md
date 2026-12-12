@@ -24,7 +24,9 @@ O **SlowCore Studio** opera 100% localmente no navegador sobre as APIs padrão d
 
 ## 2. Limite técnico conhecido em HTML5 genérico (CORS)
 Quando a extensão aplica `createMediaElementSource()` sobre um elemento `<audio>` ou `<video>` cujo arquivo vem de outro domínio (*CDN externa*) sem cabeçalho `Access-Control-Allow-Origin` compatível, a política de segurança do navegador (*CORS*) silencia a saída do `MediaElementAudioSourceNode`.
-- Em **YouTube / YT Music**, **SoundCloud**, **Bandcamp** e sites configurados com CORS aberto, o áudio completo (reverb, EQ, saturação, filtro anti-chiado e 8D) funciona normalmente.
+- Em **YouTube / YT Music** e sites configurados com CORS aberto, o áudio completo (reverb, EQ, saturação, filtro anti-chiado e 8D) funciona normalmente.
+- **Bandcamp** (medido no app Android em 2026-12-12): o áudio vem de outro domínio, sem CORS, e ligar um efeito completo deixa a música **muda**. Só velocidade e tom funcionam.
+- **SoundCloud** (medido no app Android em 2026-12-12): o áudio chega limpo (sem DRM na faixa testada e com CORS), mas o site cria o `<audio>` fora da página e já o liga ao próprio `AudioContext`. Hoje o SlowCore não o encontra; ver a Etapa 10.9 do plano.
 - Caso um site terceirizado genérico apresente bloqueio CORS do servidor externo, use o modo **Arquivo local** na extensão ou no **SlowCore Studio** de desktop para arquivos próprios.
 
 ---
