@@ -21,6 +21,7 @@ import {
   type LoopSection,
   type LoopState,
 } from '../shared/loopRange.js';
+import { createLiveAudioContext } from '../audio/liveContext.js';
 
 export interface LocalPlayerState {
   readonly isPlaying: boolean;
@@ -71,7 +72,7 @@ interface LocalAudioContextLike extends BaseAudioContext {
 }
 
 function defaultCreateContext(): LocalAudioContextLike {
-  return new AudioContext() as unknown as LocalAudioContextLike;
+  return createLiveAudioContext() as unknown as LocalAudioContextLike;
 }
 
 export class LocalAudioPlayer implements LocalPlayerController {

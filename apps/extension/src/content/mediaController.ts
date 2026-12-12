@@ -4,6 +4,7 @@ import {
   computeGraphParameters,
   type AudioGraphParameters,
 } from '../audio/audioGraph.js';
+import { createLiveAudioContext } from '../audio/liveContext.js';
 
 export interface MediaAudioContextLike extends BaseAudioContext {
   readonly state: AudioContextState;
@@ -57,7 +58,7 @@ function getMediaPreservesPitch(element: HTMLMediaElement): boolean {
 }
 
 function defaultCreateAudioContext(): MediaAudioContextLike {
-  return new AudioContext() as unknown as MediaAudioContextLike;
+  return createLiveAudioContext() as unknown as MediaAudioContextLike;
 }
 
 export class MediaController {

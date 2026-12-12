@@ -8,6 +8,18 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.12.2-sem-chiado] — Fim do chiado e das travadas no celular
+
+### Corrigido
+- **Chiado e travadas na aba YouTube do app Android**, principalmente no Slowed e com fone Bluetooth. O navegador preparava só 5 ms de som por vez; com o eco ligado, o celular não dava conta a tempo. Agora o app prepara cerca de 0,1 s. Vale também para o Arquivo Local e para a extensão em navegadores Android. No PC nada muda.
+
+### Qualidade e segurança
+- Medido no moto g05 com fone Bluetooth e a tela ligada, cerca de 30 s por modo: Slowed + Reverb caiu de 516 falhas de som para 0, Ultra Slowed de 1.965 para 0 e Nightcore de 207 para 0.
+- Os efeitos e o *limiter* não mudaram. O som sai um pouco mais tarde que a imagem (atraso de saída informado pelo navegador: de ~40 ms para ~250 ms no Bluetooth).
+- Extensão `0.7.2`; app Android `versionCode = 12` / `versionName = "0.12.2"`.
+
+---
+
 ## [v0.12.1-repetir-ajustes] — Ajustes do Repetir
 
 ### Mudou
