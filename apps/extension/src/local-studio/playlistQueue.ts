@@ -9,6 +9,7 @@ export interface QueueItem {
   readonly id: string;
   readonly file: File;
   readonly loadFile?: () => Promise<File>;
+  readonly trackId?: string;
   readonly author?: string;
   readonly thumbnailUrl?: string;
   readonly videoId?: string;
@@ -20,6 +21,7 @@ export function createLazyQueueItem(
   mimeType: string,
   loadFile: () => Promise<File>,
   metadata?: {
+    readonly trackId?: string;
     readonly author?: string;
     readonly thumbnailUrl?: string;
     readonly videoId?: string;
@@ -29,6 +31,7 @@ export function createLazyQueueItem(
     id,
     file: new File([], fileName, { type: mimeType || 'audio/mp4' }),
     loadFile,
+    ...(metadata?.trackId ? { trackId: metadata.trackId } : {}),
     author: metadata?.author,
     thumbnailUrl: metadata?.thumbnailUrl,
     ...(metadata?.videoId ? { videoId: metadata.videoId } : {}),

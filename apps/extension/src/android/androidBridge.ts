@@ -173,6 +173,11 @@ export interface SlowCoreAndroidBridge {
   pickDeviceAudioFiles?(targetPlaylistId: string): boolean;
   /** Fase 13 (Etapa 13.1): abre a rádio da música no YouTube Music mantendo o efeito atual. */
   openTrackRadio?(payloadJson: string): boolean;
+  /** Fase 13 (Etapa 13.2): histórico de reproduções local e seção Ouvir de novo. */
+  recordTrackPlay?(trackId: string): boolean;
+  getPlayHistoryJson?(): string;
+  getListenAgainJson?(): string;
+  clearPlayHistory?(): boolean;
 }
 
 type StringOrEmpty = string;
@@ -299,6 +304,46 @@ export const IDLE_YOUTUBE_DOWNLOAD_STATUS: YoutubeDownloadStatus = {
   busy: false,
 };
 
+function parsePersonalPlaylistTrack(item: unknown): PersonalPlaylistTrack | null {
+  if (!item || typeof item !== 'object') return null;
+  const obj = item as Record<string, unknown>;
+  const id = typeof obj.id === 'string' ? obj.id : '';
+  const title = typeof obj.title === 'string' ? obj.title : '';
+  const audioUrl = typeof obj.audioUrl === 'string' ? obj.audioUrl : '';
+  const fileName = typeof obj.fileName === 'string' ? obj.fileName : '';
+  if (!id || !title || !audioUrl || !fileName) return null;
+  return {
+    id,
+    title,
+    author: typeof obj.author === 'string' ? obj.author : '',
+    durationSeconds:
+      typeof obj.durationSeconds === 'number' && Number.isFinite(obj.durationSeconds)
+        ? Math.max(0, Math.round(obj.durationSeconds))
+        : 0,
+    sourceUrl: typeof obj.sourceUrl === 'string' ? obj.sourceUrl : '',
+    videoId: typeof obj.videoId === 'string' ? obj.videoId : '',
+    fileName,
+    mimeType: typeof obj.mimeType === 'string' && obj.mimeType ? obj.mimeType : 'audio/mp4',
+    sizeBytes:
+      typeof obj.sizeBytes === 'number' && Number.isFinite(obj.sizeBytes)
+        ? Math.max(0, obj.sizeBytes)
+        : 0,
+    addedAtMs:
+      typeof obj.addedAtMs === 'number' && Number.isFinite(obj.addedAtMs)
+        ? Math.max(0, obj.addedAtMs)
+        : 0,
+    audioUrl,
+    thumbnailUrl: typeof obj.thumbnailUrl === 'string' ? obj.thumbnailUrl : '',
+    audioBitrateKbps:
+      typeof obj.audioBitrateKbps === 'number' && Number.isFinite(obj.audioBitrateKbps)
+        ? Math.max(0, Math.round(obj.audioBitrateKbps))
+        : 0,
+    ...(typeof obj.contentHash === 'string' && obj.contentHash
+      ? { contentHash: obj.contentHash }
+      : {}),
+  };
+}
+
 export function parsePersonalPlaylistJson(raw: string | undefined | null): PersonalPlaylistTrack[] {
   if (!raw || typeof raw !== 'string') return [];
   try {
@@ -306,43 +351,8 @@ export function parsePersonalPlaylistJson(raw: string | undefined | null): Perso
     if (!Array.isArray(parsed)) return [];
     const tracks: PersonalPlaylistTrack[] = [];
     for (const item of parsed) {
-      if (!item || typeof item !== 'object') continue;
-      const obj = item as Record<string, unknown>;
-      const id = typeof obj.id === 'string' ? obj.id : '';
-      const title = typeof obj.title === 'string' ? obj.title : '';
-      const audioUrl = typeof obj.audioUrl === 'string' ? obj.audioUrl : '';
-      const fileName = typeof obj.fileName === 'string' ? obj.fileName : '';
-      if (!id || !title || !audioUrl || !fileName) continue;
-      tracks.push({
-        id,
-        title,
-        author: typeof obj.author === 'string' ? obj.author : '',
-        durationSeconds:
-          typeof obj.durationSeconds === 'number' && Number.isFinite(obj.durationSeconds)
-            ? Math.max(0, Math.round(obj.durationSeconds))
-            : 0,
-        sourceUrl: typeof obj.sourceUrl === 'string' ? obj.sourceUrl : '',
-        videoId: typeof obj.videoId === 'string' ? obj.videoId : '',
-        fileName,
-        mimeType: typeof obj.mimeType === 'string' && obj.mimeType ? obj.mimeType : 'audio/mp4',
-        sizeBytes:
-          typeof obj.sizeBytes === 'number' && Number.isFinite(obj.sizeBytes)
-            ? Math.max(0, obj.sizeBytes)
-            : 0,
-        addedAtMs:
-          typeof obj.addedAtMs === 'number' && Number.isFinite(obj.addedAtMs)
-            ? Math.max(0, obj.addedAtMs)
-            : 0,
-        audioUrl,
-        thumbnailUrl: typeof obj.thumbnailUrl === 'string' ? obj.thumbnailUrl : '',
-        audioBitrateKbps:
-          typeof obj.audioBitrateKbps === 'number' && Number.isFinite(obj.audioBitrateKbps)
-            ? Math.max(0, Math.round(obj.audioBitrateKbps))
-            : 0,
-        ...(typeof obj.contentHash === 'string' && obj.contentHash
-          ? { contentHash: obj.contentHash }
-          : {}),
-      });
+      const track = parsePersonalPlaylistTrack(item);
+      if (track) tracks.push(track);
     }
     return tracks;
   } catch {
@@ -477,5 +487,108 @@ export function parsePlaylistsJson(
     return out;
   } catch {
     return [];
+  }
+}
+
+export interface PlayHistoryEntry {
+  readonly trackId: string;
+  readonly playCount: number;
+  readonly lastPlayedAtMs: number;
+}
+
+export interface ListenAgainItem {
+  readonly track: PersonalPlaylistTrack;
+  readonly playCount: number;
+  readonly lastPlayedAtMs: number;
+  readonly neverPlayed: boolean;
+}
+
+export interface ListenAgainSnapshot {
+  readonly updatedAtMs: number;
+  readonly staleDays: number;
+  readonly totalHistoryCount: number;
+  readonly tracks: readonly ListenAgainItem[];
+}
+
+export const EMPTY_LISTEN_AGAIN_SNAPSHOT: ListenAgainSnapshot = {
+  updatedAtMs: 0,
+  staleDays: 14,
+  totalHistoryCount: 0,
+  tracks: [],
+};
+
+export function parsePlayHistoryJson(raw: string | undefined | null): PlayHistoryEntry[] {
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: PlayHistoryEntry[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const trackId = typeof obj.trackId === 'string' ? obj.trackId.trim() : '';
+      if (!trackId) continue;
+      const playCount =
+        typeof obj.playCount === 'number' && Number.isFinite(obj.playCount)
+          ? Math.max(0, Math.round(obj.playCount))
+          : 0;
+      const lastPlayedAtMs =
+        typeof obj.lastPlayedAtMs === 'number' && Number.isFinite(obj.lastPlayedAtMs)
+          ? Math.max(0, Math.round(obj.lastPlayedAtMs))
+          : 0;
+      if (playCount <= 0 && lastPlayedAtMs <= 0) continue;
+      out.push({ trackId, playCount, lastPlayedAtMs });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function parseListenAgainJson(raw: string | undefined | null): ListenAgainSnapshot {
+  if (!raw || typeof raw !== 'string') return EMPTY_LISTEN_AGAIN_SNAPSHOT;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return EMPTY_LISTEN_AGAIN_SNAPSHOT;
+    }
+    const obj = parsed as Record<string, unknown>;
+    const updatedAtMs =
+      typeof obj.updatedAtMs === 'number' && Number.isFinite(obj.updatedAtMs)
+        ? Math.max(0, Math.round(obj.updatedAtMs))
+        : 0;
+    const staleDays =
+      typeof obj.staleDays === 'number' && Number.isFinite(obj.staleDays)
+        ? Math.max(1, Math.round(obj.staleDays))
+        : 14;
+    const totalHistoryCount =
+      typeof obj.totalHistoryCount === 'number' && Number.isFinite(obj.totalHistoryCount)
+        ? Math.max(0, Math.round(obj.totalHistoryCount))
+        : 0;
+    const rawTracks = Array.isArray(obj.tracks) ? obj.tracks : [];
+    const tracks: ListenAgainItem[] = [];
+    for (const entry of rawTracks) {
+      if (!entry || typeof entry !== 'object') continue;
+      const rec = entry as Record<string, unknown>;
+      const track = parsePersonalPlaylistTrack(rec.track);
+      if (!track) continue;
+      const playCount =
+        typeof rec.playCount === 'number' && Number.isFinite(rec.playCount)
+          ? Math.max(0, Math.round(rec.playCount))
+          : 0;
+      const lastPlayedAtMs =
+        typeof rec.lastPlayedAtMs === 'number' && Number.isFinite(rec.lastPlayedAtMs)
+          ? Math.max(0, Math.round(rec.lastPlayedAtMs))
+          : 0;
+      tracks.push({
+        track,
+        playCount,
+        lastPlayedAtMs,
+        neverPlayed: Boolean(rec.neverPlayed),
+      });
+    }
+    return { updatedAtMs, staleDays, totalHistoryCount, tracks };
+  } catch {
+    return EMPTY_LISTEN_AGAIN_SNAPSHOT;
   }
 }

@@ -53,6 +53,7 @@ import {
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { createEffectStateReporter } from '../android/effectState.js';
+import { createPlayHistoryTracker } from './playHistoryTracker';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
 import {
@@ -175,6 +176,7 @@ function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
       });
     },
     {
+      trackId: track.id,
       author: track.author || undefined,
       thumbnailUrl: resolvedThumb || undefined,
       videoId: track.videoId || undefined,
@@ -211,6 +213,11 @@ export function LocalStudioApp({
   // Fase 11: a Bolha troca o efeito e recebe o retrato atual sem recriar o controle
   const effectReporterRef = useRef(
     createEffectStateReporter((json) => getAndroidBridge()?.notifyEffectState?.(json)),
+  );
+  const playHistoryTrackerRef = useRef(
+    createPlayHistoryTracker((trackId) => {
+      getAndroidBridge()?.recordTrackPlay?.(trackId);
+    }),
   );
   const setPresetRef = useRef<(id: string) => boolean>(() => false);
   const toggleAmbienceRef = useRef<(id: string) => boolean>(() => false);
@@ -290,6 +297,7 @@ export function LocalStudioApp({
     player.setLoop?.(loopRef.current);
     const unsubscribe = player.onStateChange((next) => {
       setPlayerState(next);
+      playHistoryTrackerRef.current.onPlayerState(next);
     });
     const unsubscribeEnded = player.onEnded?.(() => {
       advanceOnEndRef.current();
@@ -487,10 +495,12 @@ export function LocalStudioApp({
 
       setFileName(file.name);
       if (source instanceof File) {
+        playHistoryTrackerRef.current.setActiveTrack(null);
         setActiveTrackAuthor(null);
         setActiveTrackThumbnail(null);
         setActiveTrackVideoId(null);
       } else {
+        playHistoryTrackerRef.current.setActiveTrack(source.trackId ?? null);
         setActiveTrackAuthor(source.author ?? null);
         setActiveTrackThumbnail(source.thumbnailUrl ?? null);
         setActiveTrackVideoId(source.videoId ?? null);

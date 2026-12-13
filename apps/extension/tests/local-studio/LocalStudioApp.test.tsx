@@ -1065,4 +1065,115 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('conta reprodução local após 30 s ativos ao tocar faixa da playlist e ignora arquivo avulso', async () => {
+    const tracks = [
+      {
+        id: 'yt-hist-1',
+        title: 'Sinal Calmo',
+        author: 'Canal Demo',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=hist0000011',
+        videoId: 'hist0000011',
+        fileName: 'yt_hist.opus',
+        mimeType: 'audio/ogg',
+        sizeBytes: 1_500_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_hist.opus',
+        thumbnailUrl: '',
+        audioBitrateKbps: 160,
+      },
+    ];
+    const playlists = [
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: '#EC4899',
+        isFavorites: true,
+        effect: null,
+        trackIds: ['yt-hist-1'],
+      },
+    ];
+    const recordTrackPlay = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: string) => void;
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        recordTrackPlay?: (trackId: string) => boolean;
+        switchTab?: (tab: string) => void;
+      };
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(['audio'], { type: 'audio/ogg' }),
+      })),
+    );
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => JSON.stringify(playlists),
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      recordTrackPlay,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      // Arquivo solto (sem trackId) tocando 30 s não registra histórico
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'avulsa-local.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'avulsa-local.wav' });
+      await user.click(screen.getByRole('button', { name: /^Tocar$/i }));
+      for (let t = 3; t <= 33; t += 3) {
+        act(() => {
+          mockPlayer.seek(t);
+        });
+      }
+      expect(recordTrackPlay).not.toHaveBeenCalled();
+
+      // Carrega faixa da playlist e acumula 30 s em passos normais (<= 5 s)
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+      await user.click(screen.getByRole('button', { name: /^Favoritas/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+      });
+
+      for (let t = 3; t <= 27; t += 3) {
+        act(() => {
+          mockPlayer.seek(t);
+        });
+      }
+      expect(recordTrackPlay).not.toHaveBeenCalled();
+
+      act(() => {
+        mockPlayer.seek(30);
+      });
+      expect(recordTrackPlay).toHaveBeenCalledTimes(1);
+      expect(recordTrackPlay).toHaveBeenCalledWith('yt-hist-1');
+
+      act(() => {
+        mockPlayer.seek(33);
+      });
+      expect(recordTrackPlay).toHaveBeenCalledTimes(1);
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

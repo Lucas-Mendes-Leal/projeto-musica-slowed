@@ -638,3 +638,116 @@ describe('PlaylistsView · Rádio desta música (Etapa 13.1)', () => {
     );
   });
 });
+
+describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
+  it('exibe seção Descobrir com data offline, toque direto, rádio e confirmação ao limpar histórico', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const nowMs = 1_760_000_000_000;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const baseTracks = sampleTracks();
+
+    const extraTracks = Array.from({ length: 6 }, (_, idx) => ({
+      ...baseTracks[0]!,
+      id: `yt-extra-${idx}`,
+      title: `Faixa Extra ${idx + 1}`,
+      author: 'Autor Demo',
+      videoId: `ex${idx}`,
+      fileName: `yt_ex${idx}.opus`,
+      audioUrl: `https://appassets.androidplatform.net/playlist/yt_ex${idx}.opus`,
+    }));
+
+    let snapshot = {
+      updatedAtMs: nowMs,
+      staleDays: 14,
+      totalHistoryCount: 2,
+      tracks: [
+        {
+          track: baseTracks[0]!,
+          playCount: 4,
+          lastPlayedAtMs: nowMs - 18 * dayMs,
+          neverPlayed: false,
+        },
+        {
+          track: baseTracks[1]!,
+          playCount: 0,
+          lastPlayedAtMs: 0,
+          neverPlayed: true,
+        },
+        ...extraTracks.map((t) => ({
+          track: t,
+          playCount: 0,
+          lastPlayedAtMs: 0,
+          neverPlayed: true,
+        })),
+      ],
+    };
+
+    bridge.getListenAgainJson = vi.fn(() => JSON.stringify(snapshot));
+    bridge.clearPlayHistory = vi.fn(() => {
+      snapshot = {
+        ...snapshot,
+        totalHistoryCount: 0,
+        tracks: [],
+      };
+      return true;
+    });
+
+    const onPlayTracks = vi.fn();
+    const onOpenRadio = vi.fn();
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={onPlayTracks}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onOpenRadio={onOpenRadio}
+      />,
+    );
+
+    const discover = screen.getByLabelText('Descobrir — Ouvir de novo');
+    expect(within(discover).getByText(/Atualizado offline/i)).toBeInTheDocument();
+    expect(within(discover).getByText(/histórico guardado só neste aparelho/i)).toBeInTheDocument();
+    expect(within(discover).getByText(/há 18 dias · 4x antes/i)).toBeInTheDocument();
+    expect(within(discover).getAllByText(/Nunca tocada/i).length).toBeGreaterThan(0);
+
+    // Mostra 6 inicialmente e permite expandir para ver os demais
+    expect(within(discover).getAllByRole('listitem')).toHaveLength(6);
+    fireEvent.click(within(discover).getByRole('button', { name: /Ver mais/i }));
+    expect(within(discover).getAllByRole('listitem')).toHaveLength(8);
+
+    // Tocar e abrir rádio direto da seção Descobrir
+    fireEvent.click(within(discover).getByRole('button', { name: 'Tocar Melodia Sintética' }));
+    expect(onPlayTracks).toHaveBeenCalledWith(expect.any(Array), 0);
+
+    fireEvent.click(within(discover).getByRole('button', { name: 'Rádio de Batida Noturna' }));
+    expect(onOpenRadio).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'yt-b2', title: 'Batida Noturna' }),
+    );
+
+    // Oculta durante busca e dentro de playlist aberta
+    fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
+      target: { value: 'Melodia' },
+    });
+    expect(screen.queryByLabelText('Descobrir — Ouvir de novo')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
+      target: { value: '' },
+    });
+    const discoverAgain = screen.getByLabelText('Descobrir — Ouvir de novo');
+
+    // Confirmação antes de limpar histórico
+    fireEvent.click(within(discoverAgain).getByRole('button', { name: 'Limpar histórico' }));
+    expect(bridge.clearPlayHistory).not.toHaveBeenCalled();
+
+    fireEvent.click(within(discoverAgain).getByRole('button', { name: 'Confirmar limpeza' }));
+    expect(bridge.clearPlayHistory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Descobrir — Ouvir de novo')).not.toBeInTheDocument();
+  });
+});

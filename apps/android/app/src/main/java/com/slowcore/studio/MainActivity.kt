@@ -1417,6 +1417,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun recordTrackPlay(trackId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.recordTrackPlay(this@MainActivity, trackId) != null
+        }
+
+        @JavascriptInterface
+        fun getPlayHistoryJson(): String {
+            if (source != SOURCE_LOCAL) return "[]"
+            return PersonalPlaylistManager.getPlayHistoryJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getListenAgainJson(): String {
+            if (source != SOURCE_LOCAL) return "{}"
+            return PersonalPlaylistManager.getListenAgainJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun clearPlayHistory(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            PersonalPlaylistManager.clearPlayHistory(this@MainActivity)
+            return true
+        }
+
+        @JavascriptInterface
         fun switchTab(tab: String) {
             runOnUiThread {
                 val targetId = when (tab) {

@@ -23,17 +23,20 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+  EMPTY_LISTEN_AGAIN_SNAPSHOT,
   FAVORITES_PLAYLIST_COLOR,
   FAVORITES_PLAYLIST_ID,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
   PLAYLIST_MAX_NAME_LENGTH,
   PLAYLIST_PALETTE_COLORS,
   getAndroidBridge,
+  parseListenAgainJson,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   type AndroidBridgeGlobalScope,
+  type ListenAgainSnapshot,
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
   type SavePlaylistPayload,
@@ -42,6 +45,7 @@ import {
   type YouTubeAccountStatus,
   type YoutubeDownloadStatus,
 } from '../../android/androidBridge';
+import { DiscoverSection } from './DiscoverSection';
 import {
   PlaylistDownloadBox,
   TrackThumbnail,
@@ -214,6 +218,11 @@ export function PlaylistsView({
       ? parseYouTubeAccountStatusJson(androidBridge.getYouTubeAccountStatusJson())
       : DEFAULT_YOUTUBE_ACCOUNT_STATUS,
   );
+  const [listenAgain, setListenAgain] = useState<ListenAgainSnapshot>(() =>
+    androidBridge?.getListenAgainJson
+      ? parseListenAgainJson(androidBridge.getListenAgainJson())
+      : EMPTY_LISTEN_AGAIN_SNAPSHOT,
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [opened, setOpened] = useState<OpenedCollection | null>(null);
@@ -247,6 +256,9 @@ export function PlaylistsView({
     }
     if (androidBridge.getYouTubeAccountStatusJson) {
       setAccountStatus(parseYouTubeAccountStatusJson(androidBridge.getYouTubeAccountStatusJson()));
+    }
+    if (androidBridge.getListenAgainJson) {
+      setListenAgain(parseListenAgainJson(androidBridge.getListenAgainJson()));
     }
   }, [androidBridge]);
 
@@ -392,6 +404,14 @@ export function PlaylistsView({
     }
     setEditorMode({ open: false, editing: null });
     refreshFromBridge();
+  }
+
+  function handleClearPlayHistory(): boolean {
+    const cleared = androidBridge?.clearPlayHistory?.() ?? false;
+    if (cleared) {
+      refreshFromBridge();
+    }
+    return cleared;
   }
 
   function handleConfirmDeletePlaylist() {
@@ -716,6 +736,18 @@ export function PlaylistsView({
 
         {opened === null ? (
           <>
+            {normalizedQuery.length === 0 &&
+              typeof androidBridge?.getListenAgainJson === 'function' &&
+              (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0) && (
+                <DiscoverSection
+                  snapshot={listenAgain}
+                  busy={busy}
+                  onPlayTrack={onPlayTracks}
+                  onOpenRadio={onOpenRadio}
+                  onClearHistory={handleClearPlayHistory}
+                />
+              )}
+
             <section className="rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
               <PlaylistDownloadBox
                 bridge={androidBridge}

@@ -221,7 +221,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
         )
     }
 
-    private fun trackToJson(track: PersonalPlaylistTrack): JSONObject {
+    fun trackToJson(track: PersonalPlaylistTrack): JSONObject {
         val thumbUrl = if (
             track.thumbnailFileName.isNotEmpty() &&
             resolveTrackFile(track.thumbnailFileName) != null

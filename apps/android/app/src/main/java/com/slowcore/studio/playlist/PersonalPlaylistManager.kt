@@ -44,6 +44,9 @@ object PersonalPlaylistManager {
     @Volatile
     private var cachedCollectionStore: PlaylistCollectionStore? = null
 
+    @Volatile
+    private var cachedHistoryStore: PlayHistoryStore? = null
+
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
             mkdirs()
@@ -67,6 +70,14 @@ object PersonalPlaylistManager {
         }
     }
 
+    fun getHistoryStore(context: Context): PlayHistoryStore {
+        return cachedHistoryStore ?: synchronized(this) {
+            cachedHistoryStore ?: PlayHistoryStore(playlistDir(context)).also {
+                cachedHistoryStore = it
+            }
+        }
+    }
+
     /** Fase 12: avisa as páginas quando as playlists mudam (criar, editar, reordenar). */
     fun notifyCollectionsChanged() {
         notifyListeners()
@@ -76,10 +87,66 @@ object PersonalPlaylistManager {
     fun removeTrackFromDevice(context: Context, trackId: String): Boolean {
         val removedTrack = getStore(context).remove(trackId)
         val removedFromCollections = getCollectionStore(context).removeTrackFromAll(trackId)
-        if (removedTrack || removedFromCollections) {
+        val removedFromHistory = getHistoryStore(context).removeTrack(trackId)
+        if (removedTrack || removedFromCollections || removedFromHistory) {
             notifyListeners()
         }
         return removedTrack
+    }
+
+    /** Etapa 13.2: registra 1 reprodução local quando a faixa passa do limite mínimo (só no aparelho). */
+    fun recordTrackPlay(context: Context, trackId: String): PlayHistoryEntry? {
+        val cleanId = trackId.trim()
+        if (cleanId.isEmpty()) return null
+        val store = getStore(context)
+        if (store.findById(cleanId) == null) return null
+        val entry = getHistoryStore(context).recordPlay(cleanId) ?: return null
+        notifyListeners()
+        return entry
+    }
+
+    fun getPlayHistoryJson(context: Context): String {
+        val store = getStore(context)
+        val historyStore = getHistoryStore(context)
+        val validIds = store.list().mapTo(HashSet()) { it.id }
+        historyStore.pruneMissingTracks(validIds)
+        val array = org.json.JSONArray()
+        for (entry in historyStore.list()) {
+            array.put(entry.toJson())
+        }
+        return array.toString()
+    }
+
+    fun getListenAgainJson(context: Context, nowMs: Long = System.currentTimeMillis()): String {
+        val store = getStore(context)
+        val historyStore = getHistoryStore(context)
+        val tracks = store.list()
+        val validIds = tracks.mapTo(HashSet()) { it.id }
+        historyStore.pruneMissingTracks(validIds)
+        val historyCount = historyStore.list().size
+        val selected = historyStore.listenAgain(tracks = tracks, nowMsOverride = nowMs)
+        val tracksJson = org.json.JSONArray()
+        for (item in selected) {
+            tracksJson.put(
+                JSONObject().apply {
+                    put("track", store.trackToJson(item.track))
+                    put("playCount", item.playCount)
+                    put("lastPlayedAtMs", item.lastPlayedAtMs)
+                    put("neverPlayed", item.neverPlayed)
+                },
+            )
+        }
+        return JSONObject().apply {
+            put("updatedAtMs", nowMs)
+            put("staleDays", PlayHistoryStore.DEFAULT_STALE_DAYS)
+            put("totalHistoryCount", historyCount)
+            put("tracks", tracksJson)
+        }.toString()
+    }
+
+    fun clearPlayHistory(context: Context) {
+        getHistoryStore(context).clear()
+        notifyListeners()
     }
 
     fun getState(): DownloadProgressState = currentState
