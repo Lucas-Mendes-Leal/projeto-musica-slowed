@@ -8,6 +8,17 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.17.0-descobrir] — Fase 13: Recomendações para quem ouve offline (13.1–13.5)
+
+### Adicionado
+- **Rádio desta música (Etapa 13.1):** botão de rádio em cada faixa, nos resultados de busca, no mini tocador e no player do **Arquivo Local**, abrindo fila do YouTube Music (`list=RDAMVM<videoId>`) ou busca automática para arquivos sem `videoId` já com o preset e os ambientes ativos.
+- **Histórico no aparelho e `Ouvir de novo` (Etapa 13.2):** contagem 100% local após 30 s ativos (ou metade da duração em faixas < 60 s, ignorando pausas e *seeks*) em `PlayHistoryStore.kt` + seção **Descobrir · Ouvir de novo** para faixas paradas há 14+ dias e faixas nunca tocadas, com data offline e botão **Limpar histórico**.
+- **`Lançamentos` via RSS dos canais (Etapa 13.3):** armazenamento de `channelId` nos downloads e preenchimento gradual de faixas antigas (1 por ciclo, sem baixar o áudio de novo), leitura RSS no máximo a cada 12 h apenas com rede, filtro contra *Shorts* e faixas já baixadas, parser XML protegido contra XXE e cache offline (`ChannelReleasesStore.kt`).
+- **`Guardar esta rádio` no YouTube Music — Plano B offline (Etapa 13.4):** como o teste empírico de cobertura (20 artistas variados) atingiu apenas **3/20** no MusicBrainz (`503 search-shed`) e os endpoints de gravações/lookup do ListenBrainz passaram a responder **HTTP 401**, a gaveta do **YouTube Music** ganhou o botão **Guardar esta rádio** para salvar até 12 filas (50 faixas cada) no aparelho (`SavedRadioStore.kt`) e consultá-las sem internet em **Descobrir · Rádios guardadas**, sem enviar dados a serviços externos.
+- **Documentação e versões:** criado [ADR 010](docs/decisoes/010-descoberta-offline-radio-rss-e-filas-guardadas.md); extensão `0.12.0`; app Android `versionCode = 21` / `versionName = "0.17.0"`.
+
+---
+
 ## [v0.16.1-arquivos-celular] — Etapa 12.6: Importar arquivos de áudio do celular
 
 ### Adicionado

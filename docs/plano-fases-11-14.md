@@ -1,6 +1,6 @@
 # Plano das Fases 11 a 14 — Bolha, playlists, recomendações e som
 
-> **Estado em 2026-12-13:** **Fase 11 concluída** (extensão `0.10.0`, APK `versionCode = 18` / `0.15.0`). Fases 12 a 14 planejadas — próxima etapa: **12.1**. Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
+> **Estado em 2026-12-13:** **Fases 11, 12 e 13 concluídas** (extensão `0.12.0`, APK `versionCode = 21` / `0.17.0`). Próxima etapa: **14.1**. Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
 
 ## Ordem de construção recomendada
 1. **Fase 11** — a Bolha troca o efeito do próprio SlowCore.
@@ -203,10 +203,10 @@ Seção **Descobrir** no topo da aba Playlists: Ouvir de novo, Lançamentos, Sug
 4. Chave desligada por padrão e explicação do que é enviado. Desligar apaga a lista.
 5. **Se não passar:** botão "Guardar esta rádio" no YouTube Music, que salva os nomes da fila aberta para ver depois sem internet.
 
-Pendente do usuário: um contato para identificar o app (e-mail criado só para isso ou página pública). Não usar o e-mail pessoal.
+Pendente do usuário: encerrado — no teste empírico de 2026-12-13 (20 artistas, `1,1 s`/pedido), o ListenBrainz respondeu `401` e o MusicBrainz `3/20` (`503 search-shed`), ativando o **Plano B (item 5: Guardar esta rádio)** 100% offline sem envio de dados externos.
 
-#### 13.5 · Fechamento
-- Docs, ADR da fonte escolhida, CHANGELOG, versões.
+#### 13.5 · Fechamento *(concluído em 2026-12-13)*
+- Docs, [ADR 010](decisoes/010-descoberta-offline-radio-rss-e-filas-guardadas.md), `CHANGELOG.md` (`v0.17.0-descobrir`) e versões (`0.12.0` / Android `versionCode = 21`, `0.17.0`).
 
 ### Verificação
 - Automática: endereço da rádio, regra do Ouvir de novo, leitura do RSS com XML inválido, limpeza de nomes, limite de pedidos, nada é enviado com a chave desligada.

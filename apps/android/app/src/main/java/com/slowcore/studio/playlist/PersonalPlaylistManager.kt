@@ -217,8 +217,8 @@ object PersonalPlaylistManager {
                 if (candidateToBackfill != null) {
                     attemptedBackfillVideoIds.add(candidateToBackfill.videoId)
                     val watchHtml = fetchTextUrl(
-                        "https://www.youtube.com/watch?v=${candidateToBackfill.videoId}",
-                        maxBytes = 512 * 1024,
+                        "https://m.youtube.com/watch?v=${candidateToBackfill.videoId}",
+                        maxBytes = 1536 * 1024,
                     )
                     val foundChannelId = YouTubeRssReleases.extractChannelIdFromWatchHtml(watchHtml)
                     if (!foundChannelId.isNullOrEmpty()) {
@@ -323,10 +323,14 @@ object PersonalPlaylistManager {
     private fun fetchTextUrl(urlString: String, maxBytes: Int): String? {
         return runCatching {
             val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5000
-                readTimeout = 5000
+                connectTimeout = 7000
+                readTimeout = 7000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) SlowCoreStudio/1.0")
+                setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+                )
+                setRequestProperty("Cookie", "CONSENT=YES+cb.20210328-17-p0.en+FX+634")
             }
             try {
                 if (conn.responseCode !in 200..299) return@runCatching null
