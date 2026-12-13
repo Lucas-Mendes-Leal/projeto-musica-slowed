@@ -10,6 +10,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - **Nomes com acento no Estúdio do PC:** no Windows, título, artista e álbum com acento saíam embaralhados ao ler os dados do arquivo. A saída do FFmpeg agora é lida sempre em UTF-8.
 
 ### Melhorado
+- **Prioridade em Opus nativo + suporte a YouTube Premium 256 kbps (`v0.14.3`):**
+  - Downloads da **Minha Playlist** passam a priorizar **Opus** nativo sem reconversão (`--audio-format best`, ~160 kbps · 48 kHz no gratuito) e, quando o usuário estiver logado na aba YouTube com conta Premium (`YouTubeCookieExporter`), exportam os cookies da sessão temporariamente para tentar os fluxos **256 kbps** (`itag 774` Opus / `141` M4A), com fallback automático para o modo anônimo caso a sessão falhe.
+  - Card **Minha Playlist** exibe o status da conta YouTube (`Entrar no YouTube` / alternar `Usar conta nos downloads`) e destaca faixas `>= 200 kbps` com `★`.
+  - App Android `versionCode = 17` / `versionName = "0.14.3"`.
 - **Qualidade de áudio M4A (`MP4` só áudio) na Minha Playlist (`v0.14.1`):**
   - Seleção de formato prioriza fluxos AAC/M4A de maior taxa (`bestaudio[ext=m4a][abr>=128]/bestaudio[acodec^=mp4a][abr>=128]/bestaudio/best`, ordenando por `-S abr,asr`) e usa `--audio-quality 256K` caso seja necessário converter de Opus/WebM para `.m4a`.
   - Cada item da **Minha Playlist** passa a exibir o formato (`M4A`) e a taxa de bits real em `kbps` junto à duração e tamanho.

@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_YOUTUBE_ACCOUNT_STATUS,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
   arrayBufferToBase64,
   getAndroidBridge,
   parsePersonalPlaylistJson,
+  parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   registerAndroidMediaControl,
   saveJsonWithFallback,
@@ -199,6 +201,16 @@ describe('androidBridge', () => {
       message: 'Baixando...',
       busy: true,
     });
+
+    expect(parseYouTubeAccountStatusJson('')).toEqual(DEFAULT_YOUTUBE_ACCOUNT_STATUS);
+    expect(parseYouTubeAccountStatusJson('invalido')).toEqual(
+      DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+    );
+    expect(
+      parseYouTubeAccountStatusJson(
+        JSON.stringify({ loggedIn: true, useAccount: false }),
+      ),
+    ).toEqual({ loggedIn: true, useAccount: false });
   });
 });
 

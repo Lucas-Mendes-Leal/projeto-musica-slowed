@@ -16,6 +16,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PersonalPlaylistManager {
 
     private const val PLAYLIST_DIR_NAME = "personal_playlist"
+    private const val PREFS_NAME = "slowcore_playlist_prefs"
+    private const val PREF_USE_YOUTUBE_ACCOUNT = "use_youtube_account"
+    private const val OPUS_FIRST_FORMAT_SELECTOR =
+        "bestaudio[acodec=opus][abr>=200]/bestaudio[abr>=200]/bestaudio[acodec=opus]/bestaudio[ext=webm]/bestaudio[ext=m4a][abr>=128]/bestaudio/best"
 
     private val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "slowcore-playlist-dl").apply { isDaemon = true }
@@ -57,6 +61,24 @@ object PersonalPlaylistManager {
         val valid = YouTubeUrlValidator.validate(rawUrl) as? YouTubeValidationResult.Valid
             ?: return false
         return getStore(context).findByVideoId(valid.videoId) != null
+    }
+
+    fun isUseYouTubeAccountEnabled(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(PREF_USE_YOUTUBE_ACCOUNT, true)
+    }
+
+    fun setUseYouTubeAccountEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(PREF_USE_YOUTUBE_ACCOUNT, enabled).apply()
+        notifyListeners()
+    }
+
+    fun getYouTubeAccountStatusJson(context: Context): String {
+        return JSONObject().apply {
+            put("loggedIn", YouTubeCookieExporter.isLoggedIn())
+            put("useAccount", isUseYouTubeAccountEnabled(context))
+        }.toString()
     }
 
     fun addListener(listener: () -> Unit) {
@@ -243,51 +265,54 @@ object PersonalPlaylistManager {
             )
 
             val outputTemplate = File(tempDir, "audio.%(ext)s").absolutePath
-            val request = YoutubeDLRequest(canonicalUrl).apply {
-                addOption("--no-playlist")
-                addOption("-f", "bestaudio[ext=m4a][abr>=128]/bestaudio[acodec^=mp4a][abr>=128]/bestaudio/best")
-                addOption("-S", "abr,asr")
-                addOption("-x")
-                addOption("--audio-format", "m4a")
-                addOption("--audio-quality", "256K")
-                addOption("--write-info-json")
-                addOption("--write-thumbnail")
-                addOption("--no-mtime")
-                addOption("--no-warnings")
-                addOption("-o", outputTemplate)
-            }
+            val rawCookiesFile = File(tempDir, "cookies.txt")
+            val useCookies = isUseYouTubeAccountEnabled(appContext) &&
+                YouTubeCookieExporter.exportToFile(rawCookiesFile)
+            val activeCookiesFile: File? = if (useCookies) rawCookiesFile else null
 
-            YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
-                if (cancelRequested.get()) return@execute
-                val isConverting = line.contains("[ExtractAudio]") || line.contains("[Fixup")
-                if (isConverting) {
-                    updateState(
-                        DownloadProgressState(
-                            stage = DownloadStage.CONVERTING,
-                            progressPercent = 95,
-                            etaSeconds = -1L,
-                            sourceUrl = canonicalUrl,
-                            message = "Convertendo áudio para sua playlist...",
-                            busy = true,
-                        ),
-                    )
-                } else {
-                    val pct = if (progress >= 0f) progress.toInt().coerceIn(0, 100) else currentState.progressPercent
-                    updateState(
-                        DownloadProgressState(
-                            stage = DownloadStage.DOWNLOADING,
-                            progressPercent = pct,
-                            etaSeconds = etaInSeconds,
-                            sourceUrl = canonicalUrl,
-                            message = if (pct > 0) {
-                                "Baixando áudio ($pct%)..."
-                            } else {
-                                "Baixando áudio..."
-                            },
-                            busy = true,
-                        ),
-                    )
+            updateState(
+                DownloadProgressState(
+                    stage = DownloadStage.EXTRACTING,
+                    progressPercent = 0,
+                    sourceUrl = canonicalUrl,
+                    message = if (activeCookiesFile != null) {
+                        "Buscando áudio (Opus · tentando conta Premium 256 kbps)..."
+                    } else {
+                        "Buscando melhor áudio do YouTube (Opus)..."
+                    },
+                    busy = true,
+                ),
+            )
+
+            try {
+                executeDownloadRequest(
+                    canonicalUrl = canonicalUrl,
+                    outputTemplate = outputTemplate,
+                    processId = processId,
+                    cookiesFile = activeCookiesFile,
+                )
+            } catch (firstError: Exception) {
+                if (activeCookiesFile == null || cancelRequested.get()) {
+                    throw firstError
                 }
+                // Fallback transparente: se cookies expirarem ou falharem, tenta sem sessão (Opus ~160 kbps)
+                runCatching { activeCookiesFile.delete() }
+                cleanTempAudioArtifacts(tempDir)
+                updateState(
+                    DownloadProgressState(
+                        stage = DownloadStage.EXTRACTING,
+                        progressPercent = 0,
+                        sourceUrl = canonicalUrl,
+                        message = "Tentando sem sessão da conta (Opus ~160 kbps)...",
+                        busy = true,
+                    ),
+                )
+                executeDownloadRequest(
+                    canonicalUrl = canonicalUrl,
+                    outputTemplate = outputTemplate,
+                    processId = processId,
+                    cookiesFile = null,
+                )
             }
 
             if (cancelRequested.get()) {
@@ -391,12 +416,86 @@ object PersonalPlaylistManager {
         }
     }
 
+    private fun buildDownloadRequest(
+        canonicalUrl: String,
+        outputTemplate: String,
+        cookiesFile: File?,
+    ): YoutubeDLRequest {
+        return YoutubeDLRequest(canonicalUrl).apply {
+            addOption("--no-playlist")
+            addOption("-f", OPUS_FIRST_FORMAT_SELECTOR)
+            addOption("-S", "abr,acodec:opus,asr")
+            addOption("-x")
+            addOption("--audio-format", "best")
+            addOption("--write-info-json")
+            addOption("--write-thumbnail")
+            addOption("--no-mtime")
+            addOption("--no-warnings")
+            addOption("-o", outputTemplate)
+            if (cookiesFile != null) {
+                addOption("--cookies", cookiesFile.absolutePath)
+            }
+        }
+    }
+
+    private fun executeDownloadRequest(
+        canonicalUrl: String,
+        outputTemplate: String,
+        processId: String,
+        cookiesFile: File?,
+    ) {
+        val request = buildDownloadRequest(canonicalUrl, outputTemplate, cookiesFile)
+        YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
+            if (cancelRequested.get()) return@execute
+            val isExtracting = line.contains("[ExtractAudio]") || line.contains("[Fixup")
+            if (isExtracting) {
+                updateState(
+                    DownloadProgressState(
+                        stage = DownloadStage.CONVERTING,
+                        progressPercent = 95,
+                        etaSeconds = -1L,
+                        sourceUrl = canonicalUrl,
+                        message = "Finalizando faixa de áudio...",
+                        busy = true,
+                    ),
+                )
+            } else {
+                val pct = if (progress >= 0f) progress.toInt().coerceIn(0, 100) else currentState.progressPercent
+                updateState(
+                    DownloadProgressState(
+                        stage = DownloadStage.DOWNLOADING,
+                        progressPercent = pct,
+                        etaSeconds = etaInSeconds,
+                        sourceUrl = canonicalUrl,
+                        message = if (pct > 0) {
+                            "Baixando áudio ($pct%)..."
+                        } else {
+                            "Baixando áudio..."
+                        },
+                        busy = true,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun cleanTempAudioArtifacts(tempDir: File) {
+        val files = tempDir.listFiles() ?: return
+        for (file in files) {
+            if (file.isFile) {
+                file.delete()
+            }
+        }
+    }
+
     private fun findDownloadedAudioFile(tempDir: File): File? {
-        val audioExtensions = setOf("m4a", "mp3", "aac", "opus", "ogg", "webm", "wav", "flac")
+        val audioExtensions = setOf("opus", "m4a", "webm", "ogg", "mp3", "aac", "wav", "flac")
         val files = tempDir.listFiles()?.filter {
             it.isFile && it.extension.lowercase() in audioExtensions
         }.orEmpty()
-        return files.firstOrNull { it.name.equals("audio.m4a", ignoreCase = true) }
+        return files.firstOrNull { it.name.equals("audio.opus", ignoreCase = true) }
+            ?: files.firstOrNull { it.name.equals("audio.m4a", ignoreCase = true) }
+            ?: files.firstOrNull { it.name.equals("audio.webm", ignoreCase = true) }
             ?: files.maxByOrNull { it.length() }
     }
 
@@ -548,6 +647,10 @@ object PersonalPlaylistManager {
 
     private fun updateState(next: DownloadProgressState) {
         currentState = next
+        notifyListeners()
+    }
+
+    private fun notifyListeners() {
         for (listener in listeners) {
             runCatching { listener() }
         }

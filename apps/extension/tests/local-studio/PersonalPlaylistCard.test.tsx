@@ -16,13 +16,13 @@ function sampleTracks(): PersonalPlaylistTrack[] {
       durationSeconds: 185,
       sourceUrl: 'https://www.youtube.com/watch?v=abc1234',
       videoId: 'abc1234',
-      fileName: 'yt_abc1234.m4a',
-      mimeType: 'audio/mp4',
+      fileName: 'yt_abc1234.opus',
+      mimeType: 'audio/ogg',
       sizeBytes: 2_621_440,
       addedAtMs: 1_700_000_000_000,
-      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_abc1234.m4a',
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_abc1234.opus',
       thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_abc1234.jpg',
-      audioBitrateKbps: 128,
+      audioBitrateKbps: 256,
     },
     {
       id: 'yt-xyz9876',
@@ -31,13 +31,13 @@ function sampleTracks(): PersonalPlaylistTrack[] {
       durationSeconds: 92,
       sourceUrl: 'https://www.youtube.com/watch?v=xyz9876',
       videoId: 'xyz9876',
-      fileName: 'yt_xyz9876.m4a',
-      mimeType: 'audio/mp4',
+      fileName: 'yt_xyz9876.opus',
+      mimeType: 'audio/ogg',
       sizeBytes: 1_048_576,
       addedAtMs: 1_700_000_001_000,
-      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_xyz9876.m4a',
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_xyz9876.opus',
       thumbnailUrl: '',
-      audioBitrateKbps: 0,
+      audioBitrateKbps: 160,
     },
   ];
 }
@@ -160,8 +160,8 @@ describe('PersonalPlaylistCard', () => {
     expect(screen.getByText('Salvas no aparelho (2 faixas)')).toBeInTheDocument();
     expect(screen.getByText(/Tema Acústico Teste/)).toBeInTheDocument();
     expect(screen.getByText('Canal: Canal Demo')).toBeInTheDocument();
-    expect(screen.getByText('M4A · 128 kbps · 03:05 · 2.5 MB')).toBeInTheDocument();
-    expect(screen.getByText('M4A · 01:32 · 1.0 MB')).toBeInTheDocument();
+    expect(screen.getByText('OPUS · 256 kbps ★ · 03:05 · 2.5 MB')).toBeInTheDocument();
+    expect(screen.getByText('OPUS · 160 kbps · 01:32 · 1.0 MB')).toBeInTheDocument();
     const coverImg = screen.getByAltText('Capa de Tema Acústico Teste') as HTMLImageElement;
     expect(coverImg.src).toBe(
       'https://appassets.androidplatform.net/playlist/thumb_abc1234.jpg',
@@ -195,5 +195,48 @@ describe('PersonalPlaylistCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar motor' }));
     expect(bridge.updateYoutubeDownloaderEngine).toHaveBeenCalledTimes(1);
+  });
+
+  it('mostra status da conta YouTube para Premium 256 kbps e alterna uso nos downloads', () => {
+    let accountJson = JSON.stringify({ loggedIn: false, useAccount: true });
+    const switchTab = vi.fn();
+    const setUseYouTubeAccountForDownloads = vi.fn((enabled: boolean) => {
+      accountJson = JSON.stringify({ loggedIn: true, useAccount: enabled });
+      return true;
+    });
+
+    const bridge: SlowCoreAndroidBridge = {
+      getPersonalPlaylistJson: vi.fn(() => '[]'),
+      getYoutubeDownloadStatusJson: vi.fn(() => ''),
+      startYoutubeAudioDownload: vi.fn(() => true),
+      getYouTubeAccountStatusJson: vi.fn(() => accountJson),
+      setUseYouTubeAccountForDownloads,
+      switchTab,
+    };
+
+    render(
+      <PersonalPlaylistCard
+        bridge={bridge}
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Modo gratuito \(Opus ~160 kbps\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar no YouTube' }));
+    expect(switchTab).toHaveBeenCalledWith('youtube');
+
+    accountJson = JSON.stringify({ loggedIn: true, useAccount: true });
+    act(() => {
+      (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_PLAYLIST_UPDATED__?.();
+    });
+
+    expect(
+      screen.getByText(/Conta YouTube conectada · Tenta 256 kbps \(Premium\)/),
+    ).toBeInTheDocument();
+    const toggle = screen.getByRole('checkbox', { name: 'Usar conta nos downloads' });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(setUseYouTubeAccountForDownloads).toHaveBeenCalledWith(false);
   });
 });

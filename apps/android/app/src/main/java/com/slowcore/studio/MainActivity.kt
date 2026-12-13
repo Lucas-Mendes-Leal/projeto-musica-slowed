@@ -723,6 +723,7 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_local -> {
                 localWebView.visibility = View.VISIBLE
                 youtubeWebView.visibility = View.GONE
+                localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
             }
             R.id.nav_youtube -> {
                 localWebView.visibility = View.GONE
@@ -1037,6 +1038,19 @@ class MainActivity : AppCompatActivity() {
         fun updateYoutubeDownloaderEngine(): Boolean {
             if (source != SOURCE_LOCAL) return false
             return PersonalPlaylistManager.updateEngine(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getYouTubeAccountStatusJson(): String {
+            if (source != SOURCE_LOCAL) return ""
+            return PersonalPlaylistManager.getYouTubeAccountStatusJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun setUseYouTubeAccountForDownloads(enabled: Boolean): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            PersonalPlaylistManager.setUseYouTubeAccountEnabled(this@MainActivity, enabled)
+            return true
         }
 
         @JavascriptInterface

@@ -13,13 +13,16 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  DEFAULT_YOUTUBE_ACCOUNT_STATUS,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
   getAndroidBridge,
   parsePersonalPlaylistJson,
+  parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   type AndroidBridgeGlobalScope,
   type PersonalPlaylistTrack,
   type SlowCoreAndroidBridge,
+  type YouTubeAccountStatus,
   type YoutubeDownloadStatus,
 } from '../../android/androidBridge';
 
@@ -108,6 +111,11 @@ export function PersonalPlaylistCard({
       ? parseYoutubeDownloadStatusJson(androidBridge.getYoutubeDownloadStatusJson())
       : IDLE_YOUTUBE_DOWNLOAD_STATUS,
   );
+  const [accountStatus, setAccountStatus] = useState<YouTubeAccountStatus>(() =>
+    androidBridge?.getYouTubeAccountStatusJson
+      ? parseYouTubeAccountStatusJson(androidBridge.getYouTubeAccountStatusJson())
+      : DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+  );
   const [organizing, setOrganizing] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -118,6 +126,9 @@ export function PersonalPlaylistCard({
     }
     if (androidBridge.getYoutubeDownloadStatusJson) {
       setStatus(parseYoutubeDownloadStatusJson(androidBridge.getYoutubeDownloadStatusJson()));
+    }
+    if (androidBridge.getYouTubeAccountStatusJson) {
+      setAccountStatus(parseYouTubeAccountStatusJson(androidBridge.getYouTubeAccountStatusJson()));
     }
   }, [androidBridge]);
 
@@ -215,8 +226,9 @@ export function PersonalPlaylistCard({
               Minha Playlist · YouTube Offline
             </h2>
             <p className="mt-0.5 text-xs text-gray-400">
-              Baixe o áudio original do YouTube em M4A (MP4 só áudio) na maior qualidade
-              disponível — sem converter para MP3 — e toque com Slowed ou Nightcore.
+              Prioriza Opus original (~160 kbps · 48 kHz) sem reconversão e libera
+              256 kbps (Opus/M4A) automaticamente se sua conta YouTube Premium
+              estiver conectada.
             </p>
           </div>
         </div>
@@ -236,6 +248,48 @@ export function PersonalPlaylistCard({
           </button>
         )}
       </div>
+
+      {androidBridge.getYouTubeAccountStatusJson && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-border bg-studio-bg/70 px-3 py-2 text-xs">
+          {accountStatus.loggedIn ? (
+            <>
+              <span className="font-medium text-emerald-200">
+                Conta YouTube conectada · Tenta 256 kbps (Premium) automaticamente
+              </span>
+              {androidBridge.setUseYouTubeAccountForDownloads && (
+                <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={accountStatus.useAccount}
+                    onChange={(e) => {
+                      androidBridge.setUseYouTubeAccountForDownloads?.(e.target.checked);
+                      refreshFromBridge();
+                    }}
+                    className="h-4 w-4 accent-violet-500"
+                  />
+                  <span>Usar conta nos downloads</span>
+                </label>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="text-gray-300">
+                Modo gratuito (Opus ~160 kbps) · Para liberar 256 kbps com YouTube
+                Premium, entre na sua conta na aba YouTube.
+              </span>
+              {androidBridge.switchTab && (
+                <button
+                  type="button"
+                  onClick={() => androidBridge.switchTab?.('youtube')}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-violet-500/50 bg-violet-500/15 px-3 text-xs font-semibold text-violet-100 transition hover:bg-violet-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                >
+                  Entrar no YouTube
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <form onSubmit={handleDownloadSubmit} className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -348,8 +402,11 @@ export function PersonalPlaylistCard({
               const sizeText = formatSizeMb(track.sizeBytes);
               const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';
               const formatLabel = formatAudioFormatLabel(track.fileName);
+              const isHighBitrate = track.audioBitrateKbps >= 200;
               const bitrateLabel =
-                track.audioBitrateKbps > 0 ? `${track.audioBitrateKbps} kbps` : null;
+                track.audioBitrateKbps > 0
+                  ? `${track.audioBitrateKbps} kbps${isHighBitrate ? ' ★' : ''}`
+                  : null;
               const metaParts = [
                 formatLabel,
                 bitrateLabel,

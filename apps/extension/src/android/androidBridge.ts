@@ -38,6 +38,11 @@ export interface YoutubeDownloadStatus {
   readonly busy: boolean;
 }
 
+export interface YouTubeAccountStatus {
+  readonly loggedIn: boolean;
+  readonly useAccount: boolean;
+}
+
 export interface SlowCoreAndroidMediaControl {
   play(): boolean;
   pause(): boolean;
@@ -88,6 +93,8 @@ export interface SlowCoreAndroidBridge {
   exportPersonalPlaylistTrackToDownloads?(trackId: string): boolean;
   updateYoutubeDownloaderEngine?(): boolean;
   isYoutubeVideoInPlaylist?(url: string): boolean;
+  getYouTubeAccountStatusJson?(): string;
+  setUseYouTubeAccountForDownloads?(enabled: boolean): boolean;
 }
 
 type StringOrEmpty = string;
@@ -178,6 +185,28 @@ const VALID_STAGES: ReadonlySet<YoutubeDownloadStage> = new Set([
   'CANCELLED',
   'ERROR',
 ]);
+
+export const DEFAULT_YOUTUBE_ACCOUNT_STATUS: YouTubeAccountStatus = {
+  loggedIn: false,
+  useAccount: true,
+};
+
+export function parseYouTubeAccountStatusJson(
+  raw: string | undefined | null,
+): YouTubeAccountStatus {
+  if (!raw || typeof raw !== 'string') return DEFAULT_YOUTUBE_ACCOUNT_STATUS;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_YOUTUBE_ACCOUNT_STATUS;
+    const obj = parsed as Record<string, unknown>;
+    return {
+      loggedIn: Boolean(obj.loggedIn),
+      useAccount: obj.useAccount === undefined ? true : Boolean(obj.useAccount),
+    };
+  } catch {
+    return DEFAULT_YOUTUBE_ACCOUNT_STATUS;
+  }
+}
 
 export const IDLE_YOUTUBE_DOWNLOAD_STATUS: YoutubeDownloadStatus = {
   stage: 'IDLE',
