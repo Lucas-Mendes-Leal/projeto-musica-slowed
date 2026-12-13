@@ -164,33 +164,135 @@ export function loadRainTexture(
   return promise;
 }
 
+export const LOUDNESS_NORMALIZATION_CONFIG = {
+  targetLufs: -14,
+  maxBoostDb: 6,
+  maxCutDb: -18,
+  absoluteGateLufs: -70,
+  relativeGateOffsetLu: -10,
+  blockDurationSeconds: 0.4,
+  minValidLufs: -39.5,
+} as const;
+
+export function computeNormalizationGainDb(
+  measuredLufs: number | null | undefined,
+): number {
+  if (
+    measuredLufs === null ||
+    measuredLufs === undefined ||
+    !Number.isFinite(measuredLufs) ||
+    measuredLufs <= LOUDNESS_NORMALIZATION_CONFIG.minValidLufs
+  ) {
+    return 0;
+  }
+  const delta = LOUDNESS_NORMALIZATION_CONFIG.targetLufs - measuredLufs;
+  return Math.min(
+    LOUDNESS_NORMALIZATION_CONFIG.maxBoostDb,
+    Math.max(LOUDNESS_NORMALIZATION_CONFIG.maxCutDb, delta),
+  );
+}
+
+export function computeNormalizationGainLinear(
+  measuredLufs: number | null | undefined,
+  enabled: boolean,
+): number {
+  if (!enabled) return 1;
+  const db = computeNormalizationGainDb(measuredLufs);
+  return db === 0 ? 1 : Math.pow(10, db / 20);
+}
+
 /**
- * Volume percebido aproximado (LUFS sem gate, filtro K do BS.1770) de um trecho de áudio.
- * Usado na exportação WAV, onde não dá para medir a música enquanto ela toca.
+ * Volume percebido (LUFS com descarte de trechos silenciosos, BS.1770-4):
+ * usa blocos de 400 ms, corte absoluto (-70 LUFS) e relativo (-10 LU).
  */
-export function measureLoudnessLufs(channels: readonly Float32Array[], sampleRate: number): number {
+export function measureLoudnessLufs(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+): number {
+  if (channels.length === 0) return RAIN_LEVEL_CONFIG.minMusicLufs;
+  const safeRate =
+    Number.isFinite(sampleRate) && sampleRate > 0 ? sampleRate : 48000;
+  const maxLength = channels.reduce((acc, ch) => Math.max(acc, ch.length), 0);
+  if (maxLength === 0) return RAIN_LEVEL_CONFIG.minMusicLufs;
+
+  const blockSize = Math.max(
+    1,
+    Math.min(
+      maxLength,
+      Math.round(safeRate * LOUDNESS_NORMALIZATION_CONFIG.blockDurationSeconds),
+    ),
+  );
+  const blockCount = Math.ceil(maxLength / blockSize);
+  const blockPowerSums = new Float64Array(blockCount);
+
   // Coeficientes do BS.1770 para 48 kHz; em 44,1 kHz o erro fica abaixo de 0,5 dB.
-  void sampleRate;
   const b1 = [1.53512485958697, -2.69169618940638, 1.19839281085285];
   const a1 = [-1.69065929318241, 0.73248077421585];
   const b2 = [1, -2, 1];
   const a2 = [-1.99004745483398, 0.99007225036621];
-  let sum = 0;
-  let count = 0;
+
   for (const data of channels) {
+    if (data.length === 0) continue;
     let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, z1 = 0, z2 = 0;
-    let channelSum = 0;
+    let blockIndex = 0;
+    let blockSum = 0;
+    let samplesInBlock = 0;
+
     for (let i = 0; i < data.length; i++) {
       const x = data[i] ?? 0;
       const y = b1[0]! * x + b1[1]! * x1 + b1[2]! * x2 - a1[0]! * y1 - a1[1]! * y2;
       x2 = x1; x1 = x; y2 = y1; y1 = y;
       const z = b2[0]! * y + b2[1]! * u1 + b2[2]! * u2 - a2[0]! * z1 - a2[1]! * z2;
       u2 = u1; u1 = y; z2 = z1; z1 = z;
-      channelSum += z * z;
+
+      blockSum += z * z;
+      samplesInBlock++;
+
+      if (samplesInBlock === blockSize || i === data.length - 1) {
+        blockPowerSums[blockIndex]! += blockSum / samplesInBlock;
+        blockIndex++;
+        blockSum = 0;
+        samplesInBlock = 0;
+      }
     }
-    sum += data.length > 0 ? channelSum / data.length : 0;
-    count = Math.max(count, data.length);
   }
-  if (count === 0 || sum <= 0) return RAIN_LEVEL_CONFIG.minMusicLufs;
-  return -0.691 + 10 * Math.log10(sum);
+
+  // Porta absoluta (-70 LUFS): ignora silêncio total e pausas
+  const absThresholdPower = Math.pow(
+    10,
+    (LOUDNESS_NORMALIZATION_CONFIG.absoluteGateLufs + 0.691) / 10,
+  );
+  let absSum = 0;
+  let absCount = 0;
+  for (let b = 0; b < blockCount; b++) {
+    const p = blockPowerSums[b]!;
+    if (p >= absThresholdPower) {
+      absSum += p;
+      absCount++;
+    }
+  }
+  if (absCount === 0 || absSum <= 0) {
+    return RAIN_LEVEL_CONFIG.minMusicLufs;
+  }
+
+  // Porta relativa (-10 LU abaixo da média não silenciada)
+  const relThresholdPower =
+    (absSum / absCount) *
+    Math.pow(10, LOUDNESS_NORMALIZATION_CONFIG.relativeGateOffsetLu / 10);
+  let gatedSum = 0;
+  let gatedCount = 0;
+  for (let b = 0; b < blockCount; b++) {
+    const p = blockPowerSums[b]!;
+    if (p >= absThresholdPower && p >= relThresholdPower) {
+      gatedSum += p;
+      gatedCount++;
+    }
+  }
+  if (gatedCount === 0 || gatedSum <= 0) {
+    return RAIN_LEVEL_CONFIG.minMusicLufs;
+  }
+  return Math.max(
+    RAIN_LEVEL_CONFIG.minMusicLufs,
+    -0.691 + 10 * Math.log10(gatedSum / gatedCount),
+  );
 }

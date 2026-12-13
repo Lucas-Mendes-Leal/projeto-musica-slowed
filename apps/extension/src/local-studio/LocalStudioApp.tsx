@@ -39,6 +39,7 @@ import {
   ShieldCheck,
   Sparkles,
   Upload,
+  Volume2,
 } from 'lucide-react';
 import {
   getAndroidBridge,
@@ -60,6 +61,7 @@ import { createEffectStateReporter } from '../android/effectState.js';
 import { createPlayHistoryTracker } from './playHistoryTracker';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
+import { computeNormalizationGainDb } from '../audio/rainTextures.js';
 import {
   createRuntimePopupBridge,
   isErrorResponse,
@@ -161,12 +163,33 @@ export function buildExportFilename(
 }
 
 const CROSSFADE_STORAGE_KEY = 'slowcore:crossfade:v1';
+const LOUDNESS_NORM_STORAGE_KEY = 'slowcore:loudness-norm:v1';
 
 interface PreparedQueueItem {
   readonly itemId: string;
   readonly fileName: string;
   readonly buffer: AudioBuffer;
   readonly analysis: CachedTrackAnalysis;
+}
+
+function loadLoudnessNormEnabled(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return true;
+    const raw = localStorage.getItem(LOUDNESS_NORM_STORAGE_KEY);
+    if (raw === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function saveLoudnessNormEnabled(enabled: boolean): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(LOUDNESS_NORM_STORAGE_KEY, String(enabled));
+  } catch {
+    // Ignore storage quota/access issues
+  }
 }
 
 function loadCrossfadeConfig(): CrossfadeConfig {
@@ -285,6 +308,7 @@ export function LocalStudioApp({
   const [detectedBpm, setDetectedBpm] = useState<number | null>(null);
   const [effectiveBpm, setEffectiveBpm] = useState<number | null>(null);
   const [spectralProfile, setSpectralProfile] = useState<SpectralProfile | null>(null);
+  const [activeTrackLoudnessLufs, setActiveTrackLoudnessLufs] = useState<number | null>(null);
   const [bpmInput, setBpmInput] = useState<string>('');
 
   const [mode, setMode] = useState<ProcessingMode>('auto');
@@ -311,6 +335,10 @@ export function LocalStudioApp({
   });
   const [crossfade, setCrossfade] = useState<CrossfadeConfig>(loadCrossfadeConfig);
   const crossfadeRef = useRef(crossfade);
+  const [loudnessNormEnabled, setLoudnessNormEnabled] = useState<boolean>(
+    loadLoudnessNormEnabled,
+  );
+  const loudnessNormRef = useRef(loudnessNormEnabled);
 
   const [dragActive, setDragActive] = useState(false);
   const [decoding, setDecoding] = useState(false);
@@ -348,6 +376,7 @@ export function LocalStudioApp({
     playerRef.current = player;
     player.setLoop?.(loopRef.current);
     player.setCrossfade?.(crossfadeRef.current);
+    player.setLoudnessNormalization?.(loudnessNormRef.current);
     const unsubscribe = player.onStateChange((next) => {
       setPlayerState(next);
       playHistoryTrackerRef.current.onPlayerState(next);
@@ -375,6 +404,12 @@ export function LocalStudioApp({
     playerRef.current?.setCrossfade?.(crossfade);
     saveCrossfadeConfig(crossfade);
   }, [crossfade]);
+
+  useEffect(() => {
+    loudnessNormRef.current = loudnessNormEnabled;
+    playerRef.current?.setLoudnessNormalization?.(loudnessNormEnabled);
+    saveLoudnessNormEnabled(loudnessNormEnabled);
+  }, [loudnessNormEnabled]);
 
   useEffect(() => {
     playerRef.current?.applySettings(activeSettings);
@@ -576,6 +611,7 @@ export function LocalStudioApp({
     setDetectedBpm(analysis.bpm);
     setEffectiveBpm(analysis.bpm);
     setSpectralProfile(analysis.spectral);
+    setActiveTrackLoudnessLufs(analysis.loudnessLufs);
     setBpmInput(analysis.bpm !== null ? String(analysis.bpm) : '');
 
     // o trecho marcado era da faixa anterior; "Repetir música" continua
@@ -618,6 +654,7 @@ export function LocalStudioApp({
       playerRef.current?.prepareNext?.({
         id: nextItem.id,
         buffer: decoded,
+        loudnessLufs: analysis.loudnessLufs,
       });
     } catch {
       // Se falhar o pre-carregamento, o fluxo normal em onEnded continua funcionando
@@ -693,7 +730,7 @@ export function LocalStudioApp({
       applyLoadedTrackState(source, resolvedFileName, decoded, analysis);
       const player = playerRef.current;
       if (player) {
-        player.loadBuffer(decoded);
+        player.loadBuffer(decoded, analysis.loudnessLufs);
         player.setCompareOriginal(false);
         if (autoPlay) {
           await player.play().catch(() => undefined);
@@ -1548,6 +1585,34 @@ export function LocalStudioApp({
                     {playerState.compareOriginal
                       ? 'Comparar A/B: ORIGINAL'
                       : 'Comparar A/B: COM EFEITO'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLoudnessNormEnabled((prev) => !prev)}
+                  aria-pressed={loudnessNormEnabled}
+                  aria-label="Mesmo volume em todas"
+                  title="Mantém todas as músicas próximas de −14 LUFS com aumento máximo de +6 dB e limiter no final"
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                    loudnessNormEnabled
+                      ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-100'
+                      : 'border-studio-border bg-studio-bg text-gray-300 hover:border-emerald-400/50 hover:text-white'
+                  }`}
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  <span>
+                    {!loudnessNormEnabled
+                      ? 'Mesmo volume: Desligado'
+                      : activeTrackLoudnessLufs === null
+                        ? 'Mesmo volume: Ligado'
+                        : (() => {
+                            const db =
+                              Math.round(
+                                computeNormalizationGainDb(activeTrackLoudnessLufs) * 10,
+                              ) / 10;
+                            return `Mesmo volume: ${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
+                          })()}
                   </span>
                 </button>
 

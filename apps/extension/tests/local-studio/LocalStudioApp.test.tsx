@@ -82,11 +82,13 @@ function createMockPlayer() {
   const setCrossfade = vi.fn((cfg: CrossfadeConfig) => {
     crossfadeConfig = cfg;
   });
+  const setLoudnessNormalization = vi.fn();
 
   const controller: LocalPlayerController = {
     loadBuffer,
     applySettings,
     setCompareOriginal,
+    setLoudnessNormalization,
     setLoop,
     play,
     pause,
@@ -140,6 +142,7 @@ function createMockPlayer() {
     prepareNext,
     getPreparedNextId: () => preparedNext?.id ?? null,
     setCrossfade,
+    setLoudnessNormalization,
     finishTrack,
   };
 }
@@ -1430,5 +1433,35 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     await screen.findByRole('heading', { name: 'faixa-3.wav' });
     expect(mockPlayer.loadBuffer).not.toHaveBeenCalled();
     expect(adapter.decodeAudioFile).toHaveBeenCalledTimes(decodeCountBeforeTransition);
+  });
+
+  it('Mesmo volume começa ligado com ajuste -14 LUFS e pode ser desligado sem pausar (Etapa 14.2)', async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem('slowcore:loudness-norm:v1');
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: {
+        files: [new File(['a'], 'norm-demo.wav', { type: 'audio/wav' })],
+      },
+    });
+    await screen.findByRole('heading', { name: 'norm-demo.wav' });
+
+    const normBtn = screen.getByRole('button', { name: 'Mesmo volume em todas' });
+    expect(normBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(mockPlayer.setLoudnessNormalization).toHaveBeenCalledWith(true);
+    expect(mockPlayer.loadBuffer).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      expect.any(Number),
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Tocar$/i }));
+    await user.click(normBtn);
+
+    expect(normBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(normBtn).toHaveTextContent('Mesmo volume: Desligado');
+    expect(mockPlayer.setLoudnessNormalization).toHaveBeenLastCalledWith(false);
+    expect(mockPlayer.pause).not.toHaveBeenCalled();
   });
 });

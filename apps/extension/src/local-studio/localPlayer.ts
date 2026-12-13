@@ -9,6 +9,7 @@ import {
   LIMITER_CONFIG,
   computeGraphParameters,
 } from '../audio/audioGraph.js';
+import { computeNormalizationGainLinear } from '../audio/rainTextures.js';
 import {
   analyzeSpectralProfileFromBuffer,
   estimateBpmFromBuffer,
@@ -58,6 +59,7 @@ export function sanitizeCrossfadeConfig(
 export interface PreparedNextTrack {
   readonly id: string;
   readonly buffer: AudioBuffer;
+  readonly loudnessLufs?: number | null;
 }
 
 export interface PreparedTransitionEvent {
@@ -75,9 +77,11 @@ export interface LocalPlayerState {
 }
 
 export interface LocalPlayerController {
-  loadBuffer(buffer: AudioBuffer): void;
+  loadBuffer(buffer: AudioBuffer, loudnessLufs?: number | null): void;
   applySettings(settings: AudioSettings): void;
   setCompareOriginal(compareOriginal: boolean): void;
+  /** Etapa 14.2: nivelamento -14 LUFS antes dos efeitos (+6 dB max). */
+  setLoudnessNormalization?(enabled: boolean): void;
   /** Fase 10: "Repetir música" (faixa inteira) ou "Repetir trecho" (o trecho tem precedência). */
   setLoop?(loop: LoopState): void;
   play(): Promise<void>;
@@ -133,13 +137,17 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private context: LocalAudioContextLike | null = null;
   private buffer: AudioBuffer | null = null;
   private activeSource: AudioBufferSourceNode | null = null;
+  private inputGain: GainNode | null = null;
   private graphController: AudioGraphController | null = null;
   private deckGain: GainNode | null = null;
   private masterLimiter: DynamicsCompressorNode | null = null;
   private preparedNext: PreparedNextTrack | null = null;
   private crossfade: CrossfadeConfig = DEFAULT_CROSSFADE_CONFIG;
+  private loudnessNormalizationEnabled = true;
+  private currentLoudnessLufs: number | null = null;
   private fadingOut: {
     readonly source: AudioBufferSourceNode;
+    readonly inputGain: GainNode;
     readonly graphController: AudioGraphController;
     readonly gain: GainNode;
     readonly timer: ReturnType<typeof setTimeout>;
@@ -159,13 +167,22 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.createAudioContext = createAudioContext;
   }
 
-  loadBuffer(buffer: AudioBuffer): void {
+  loadBuffer(buffer: AudioBuffer, loudnessLufs: number | null = null): void {
     if (this.disposed) return;
     this.pause();
     this.buffer = buffer;
+    this.currentLoudnessLufs = loudnessLufs ?? null;
     this.anchorBufferOffset = 0;
     this.anchorContextTime = 0;
     this.emitState();
+  }
+
+  setLoudnessNormalization(enabled: boolean): void {
+    if (this.disposed) return;
+    const next = Boolean(enabled);
+    if (this.loudnessNormalizationEnabled === next) return;
+    this.loudnessNormalizationEnabled = next;
+    this.syncInputGain();
   }
 
   applySettings(settings: AudioSettings): void {
@@ -184,6 +201,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.graphController.applySettings(effectiveParams.settings);
     }
 
+    this.syncInputGain();
     this.emitState();
   }
 
@@ -205,6 +223,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.graphController.applySettings(effectiveParams.settings);
     }
 
+    this.syncInputGain();
     this.emitState();
   }
 
@@ -258,7 +277,13 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.anchorBufferOffset = region.start;
     }
 
-    this.startDeck(this.buffer, this.anchorBufferOffset, 1, 0);
+    this.startDeck(
+      this.buffer,
+      this.anchorBufferOffset,
+      1,
+      0,
+      this.currentLoudnessLufs,
+    );
     this.startTickTimer();
     this.emitState();
   }
@@ -446,11 +471,29 @@ export class LocalAudioPlayer implements LocalPlayerController {
     return limiter;
   }
 
+  private computeActiveInputGain(loudnessLufs: number | null | undefined): number {
+    if (this.compareOriginal) return 1;
+    return computeNormalizationGainLinear(
+      loudnessLufs,
+      this.loudnessNormalizationEnabled,
+    );
+  }
+
+  private syncInputGain(): void {
+    if (!this.inputGain || !this.context) return;
+    const gainValue = this.computeActiveInputGain(this.currentLoudnessLufs);
+    const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+    this.inputGain.gain.cancelScheduledValues?.(now);
+    this.inputGain.gain.setTargetAtTime?.(gainValue, now, 0.03);
+    this.inputGain.gain.value = gainValue;
+  }
+
   private startDeck(
     buffer: AudioBuffer,
     startOffset: number,
     initialGain: number,
     fadeInSeconds: number,
+    loudnessLufs: number | null | undefined,
   ): void {
     const ctx = this.context!;
     const effectiveParams = this.getEffectiveParams();
@@ -461,8 +504,14 @@ export class LocalAudioPlayer implements LocalPlayerController {
     source.detune.value = effectiveParams.detuneCents;
     this.applyLoopToSource(source, region);
 
-    const deckGain = ctx.createGain();
     const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+    const inputGain = ctx.createGain();
+    const normGain = this.computeActiveInputGain(loudnessLufs);
+    inputGain.gain.value = normGain;
+    inputGain.gain.setValueAtTime?.(normGain, now);
+    source.connect(inputGain);
+
+    const deckGain = ctx.createGain();
     if (fadeInSeconds > 0) {
       deckGain.gain.value = 0;
       deckGain.gain.setValueAtTime?.(0, now);
@@ -477,12 +526,13 @@ export class LocalAudioPlayer implements LocalPlayerController {
 
     const controller = new AudioGraphController(
       ctx,
-      source,
+      inputGain,
       deckGain,
       effectiveParams.settings,
     );
 
     this.activeSource = source;
+    this.inputGain = inputGain;
     this.graphController = controller;
     this.deckGain = deckGain;
     this.activePlaybackRate = effectiveParams.playbackRate;
@@ -506,7 +556,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.preparedNext = null;
       this.cleanupActivePlayback();
       this.buffer = next.buffer;
-      this.startDeck(next.buffer, 0, 1, 0);
+      this.currentLoudnessLufs = next.loudnessLufs ?? null;
+      this.startDeck(next.buffer, 0, 1, 0, this.currentLoudnessLufs);
       this.startTickTimer();
       this.emitState();
       this.emitPreparedTransition({ id: next.id, crossfaded: false });
@@ -552,10 +603,12 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
 
     const outgoingSource = this.activeSource;
+    const outgoingInputGain = this.inputGain!;
     const outgoingController = this.graphController;
     const outgoingGain = this.deckGain;
 
     this.activeSource = null;
+    this.inputGain = null;
     this.graphController = null;
     this.deckGain = null;
 
@@ -573,6 +626,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
 
     this.fadingOut = {
       source: outgoingSource,
+      inputGain: outgoingInputGain,
       graphController: outgoingController,
       gain: outgoingGain,
       timer,
@@ -581,7 +635,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const next = this.preparedNext;
     this.preparedNext = null;
     this.buffer = next.buffer;
-    this.startDeck(next.buffer, 0, 0, fadeSeconds);
+    this.currentLoudnessLufs = next.loudnessLufs ?? null;
+    this.startDeck(next.buffer, 0, 0, fadeSeconds, this.currentLoudnessLufs);
     this.startTickTimer();
     this.emitState();
     this.emitPreparedTransition({ id: next.id, crossfaded: true });
@@ -604,6 +659,11 @@ export class LocalAudioPlayer implements LocalPlayerController {
       // Ja desconectado
     }
     fading.graphController.dispose();
+    try {
+      fading.inputGain.disconnect();
+    } catch {
+      // Ja desconectado
+    }
     try {
       fading.gain.disconnect();
     } catch {
@@ -636,6 +696,15 @@ export class LocalAudioPlayer implements LocalPlayerController {
     if (this.graphController) {
       this.graphController.dispose();
       this.graphController = null;
+    }
+
+    if (this.inputGain) {
+      try {
+        this.inputGain.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.inputGain = null;
     }
 
     if (this.deckGain) {

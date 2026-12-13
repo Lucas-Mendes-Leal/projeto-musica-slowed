@@ -4,7 +4,7 @@ import type { AudioBufferLike } from '../audio/wavEncoder.js';
 import type { LocalStudioAudioAdapter } from './localPlayer.js';
 import type { QueueItem } from './playlistQueue.js';
 
-export const TRACK_ANALYSIS_STORAGE_KEY = 'slowcore:track-analysis-cache:v1';
+export const TRACK_ANALYSIS_STORAGE_KEY = 'slowcore:track-analysis-cache:v2';
 export const MAX_CACHED_TRACK_ANALYSES = 160;
 const MIN_CACHEABLE_FILE_BYTES = 1024;
 

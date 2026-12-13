@@ -280,3 +280,41 @@ describe('LocalAudioPlayer · Sem silêncio e Transição suave (Etapa 14.1)', (
     }
   });
 });
+
+describe('LocalAudioPlayer · Mesmo volume em todas (Etapa 14.2)', () => {
+  it('aplica ganho pré-efeito para -14 LUFS (+6 dB max), alterna ao vivo e preserva A/B original', async () => {
+    const mock = createMockContext();
+    const player = new LocalAudioPlayer(() => mock.context as never);
+    player.applySettings(getPresetById('normal').settings);
+
+    // Música muito baixa (-26 LUFS) recebe no máximo +6 dB
+    player.loadBuffer(createBuffer(120), -26);
+    await player.play();
+    const firstInputGain = mock.context.createGain.mock.results[0]!.value as {
+      gain: { value: number };
+    };
+    expect(firstInputGain.gain.value).toBeCloseTo(Math.pow(10, 6 / 20), 4);
+
+    // Desligar ao vivo volta o ganho de entrada para 1 sem pausar
+    player.setLoudnessNormalization(false);
+    expect(firstInputGain.gain.value).toBe(1);
+    expect(player.getState().isPlaying).toBe(true);
+
+    // Religar reaplica e Comparar A/B neutraliza durante original
+    player.setLoudnessNormalization(true);
+    expect(firstInputGain.gain.value).toBeCloseTo(Math.pow(10, 6 / 20), 4);
+    player.setCompareOriginal(true);
+    expect(firstInputGain.gain.value).toBe(1);
+    player.setCompareOriginal(false);
+    expect(firstInputGain.gain.value).toBeCloseTo(Math.pow(10, 6 / 20), 4);
+
+    // Próxima faixa preparada (-8 LUFS -> -6 dB) assume seu próprio ganho na passagem direta
+    const gainsBeforeNext = mock.context.createGain.mock.results.length;
+    player.prepareNext({ id: 'loud-2', buffer: createBuffer(90), loudnessLufs: -8 });
+    mock.sources[0]!.onended?.();
+    const secondInputGain = mock.context.createGain.mock.results[gainsBeforeNext]!.value as {
+      gain: { value: number };
+    };
+    expect(secondInputGain.gain.value).toBeCloseTo(Math.pow(10, -6 / 20), 4);
+  });
+});

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   RAIN_TEXTURES,
+  computeNormalizationGainDb,
+  computeNormalizationGainLinear,
   computeRainGain,
   getLoadedRainTexture,
   loadRainTexture,
@@ -121,5 +123,38 @@ describe('chuva no APK (Etapa 6.5)', () => {
     const context = { decodeAudioData: vi.fn() } as unknown as BaseAudioContext;
     expect(await loadRainTexture(context, 'storm')).toBeNull();
     expect(context.decodeAudioData).not.toHaveBeenCalled();
+  });
+});
+
+describe('mesmo volume em todas (-14 LUFS com descarte de silêncio, Etapa 14.2)', () => {
+  it('descarta trechos em silêncio da média de LUFS (porta BS.1770)', () => {
+    const sampleRate = 48000;
+    const toneSamples = Math.round(sampleRate * 1.2);
+    const toneBlock = new Float32Array(toneSamples);
+    for (let i = 0; i < toneBlock.length; i++) {
+      toneBlock[i] = 0.5 * Math.sin((2 * Math.PI * 997 * i) / sampleRate);
+    }
+    const pureLufs = measureLoudnessLufs([toneBlock, toneBlock], sampleRate);
+
+    // 0,8 s de silêncio + 1,2 s de tom + 2,8 s de silêncio = 75% silêncio
+    const withSilence = new Float32Array(Math.round(sampleRate * 4.8));
+    withSilence.set(toneBlock, Math.round(sampleRate * 0.8));
+    const gatedLufs = measureLoudnessLufs([withSilence, withSilence], sampleRate);
+
+    expect(Math.abs(gatedLufs - pureLufs)).toBeLessThan(0.2);
+  });
+
+  it('calcula ganho para -14 LUFS respeitando teto de +6 dB e silêncio em 0 dB', () => {
+    expect(computeNormalizationGainDb(-14)).toBe(0);
+    expect(computeNormalizationGainDb(-8)).toBeCloseTo(-6, 4);
+    // -26 LUFS precisaria de +12 dB -> limitado em +6 dB
+    expect(computeNormalizationGainDb(-26)).toBe(6);
+    expect(computeNormalizationGainDb(-40)).toBe(0);
+    expect(computeNormalizationGainDb(null)).toBe(0);
+    expect(computeNormalizationGainDb(Number.NaN)).toBe(0);
+
+    expect(computeNormalizationGainLinear(-8, true)).toBeCloseTo(Math.pow(10, -6 / 20), 4);
+    expect(computeNormalizationGainLinear(-26, true)).toBeCloseTo(Math.pow(10, 6 / 20), 4);
+    expect(computeNormalizationGainLinear(-26, false)).toBe(1);
   });
 });
