@@ -9,9 +9,12 @@ import {
 } from '@slowcore/audio-presets';
 import type { PopupBridge } from '../../src/popup/api';
 import type {
+  CrossfadeConfig,
   LocalPlayerController,
   LocalPlayerState,
   LocalStudioAudioAdapter,
+  PreparedNextTrack,
+  PreparedTransitionEvent,
 } from '../../src/local-studio/localPlayer';
 import {
   LocalStudioApp,
@@ -41,6 +44,9 @@ function createMockPlayer() {
   };
   const listeners = new Set<(next: LocalPlayerState) => void>();
   const endedListeners = new Set<() => void>();
+  const transitionListeners = new Set<(event: PreparedTransitionEvent) => void>();
+  let preparedNext: PreparedNextTrack | null = null;
+  let crossfadeConfig: CrossfadeConfig = { enabled: false, durationSeconds: 4 };
 
   const emit = () => {
     for (const cb of listeners) cb(state);
@@ -69,6 +75,13 @@ function createMockPlayer() {
   });
   const dispose = vi.fn();
   const setLoop = vi.fn();
+  const prepareNext = vi.fn((next: PreparedNextTrack | null) => {
+    preparedNext = next;
+    return true;
+  });
+  const setCrossfade = vi.fn((cfg: CrossfadeConfig) => {
+    crossfadeConfig = cfg;
+  });
 
   const controller: LocalPlayerController = {
     loadBuffer,
@@ -88,11 +101,28 @@ function createMockPlayer() {
       endedListeners.add(listener);
       return () => endedListeners.delete(listener);
     },
+    prepareNext,
+    getPreparedNextId: () => preparedNext?.id ?? null,
+    setCrossfade,
+    onPreparedTransition: (listener) => {
+      transitionListeners.add(listener);
+      return () => transitionListeners.delete(listener);
+    },
     dispose,
   };
 
   /** Simula a faixa chegando ao fim naturalmente. */
   const finishTrack = () => {
+    if (preparedNext) {
+      const next = preparedNext;
+      preparedNext = null;
+      state = { ...state, isPlaying: true, currentTime: 0, duration: next.buffer.duration };
+      emit();
+      for (const cb of transitionListeners) {
+        cb({ id: next.id, crossfaded: crossfadeConfig.enabled });
+      }
+      return;
+    }
     state = { ...state, isPlaying: false, currentTime: 0 };
     emit();
     for (const cb of endedListeners) cb();
@@ -107,6 +137,9 @@ function createMockPlayer() {
     pause,
     seek,
     setLoop,
+    prepareNext,
+    getPreparedNextId: () => preparedNext?.id ?? null,
+    setCrossfade,
     finishTrack,
   };
 }
@@ -1336,5 +1369,66 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     } finally {
       delete scope.SlowCoreAndroid;
     }
+  });
+
+  it('pré-carrega a próxima faixa ~30 s antes do fim, descarta se mudar a fila e controla transição suave (Etapa 14.1)', async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem('slowcore:crossfade:v1');
+    const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+    render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+    const f1 = new File(['a'], 'faixa-1.wav', { type: 'audio/wav' });
+    const f2 = new File(['b'], 'faixa-2.wav', { type: 'audio/wav' });
+    const f3 = new File(['c'], 'faixa-3.wav', { type: 'audio/wav' });
+    fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+      target: { files: [f1, f2, f3] },
+    });
+
+    await screen.findByRole('heading', { name: 'faixa-1.wav' });
+    expect(adapter.decodeAudioFile).toHaveBeenCalledTimes(1);
+
+    // Transição suave começa desligada; ao ligar mostra slider 2–12 s
+    const crossfadeBtn = screen.getByRole('button', { name: 'Desligada' });
+    expect(crossfadeBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(crossfadeBtn);
+    const slider = screen.getByLabelText('Duração da transição suave');
+    fireEvent.change(slider, { target: { value: '6' } });
+    expect(mockPlayer.setCrossfade).toHaveBeenLastCalledWith({
+      enabled: true,
+      durationSeconds: 6,
+    });
+
+    // Inicia e entra nos últimos 30 s da faixa-1 -> pré-carrega faixa-2
+    await user.click(screen.getByRole('button', { name: /^Tocar$/i }));
+    act(() => {
+      mockPlayer.seek(155);
+    });
+    await waitFor(() => {
+      expect(mockPlayer.prepareNext).toHaveBeenCalledWith(
+        expect.objectContaining({ buffer: expect.any(Object) }),
+      );
+    });
+    expect(adapter.decodeAudioFile).toHaveBeenCalledTimes(2);
+
+    // Ao remover a faixa-2 preparada, descarta a preparação e passa a preparar a nova próxima (faixa-3)
+    mockPlayer.prepareNext.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Organizar' }));
+    await user.click(screen.getByRole('button', { name: 'Remover faixa 2 da fila' }));
+    expect(mockPlayer.prepareNext).toHaveBeenCalledWith(null);
+
+    await waitFor(() => {
+      expect(mockPlayer.getPreparedNextId()).toBeTruthy();
+    });
+
+    // Ao chegar ao fim, promove faixa-3 direto sem chamar loadBuffer novamente
+    mockPlayer.loadBuffer.mockClear();
+    const decodeCountBeforeTransition = (adapter.decodeAudioFile as ReturnType<typeof vi.fn>).mock
+      .calls.length;
+    act(() => {
+      mockPlayer.finishTrack();
+    });
+    await screen.findByRole('heading', { name: 'faixa-3.wav' });
+    expect(mockPlayer.loadBuffer).not.toHaveBeenCalled();
+    expect(adapter.decodeAudioFile).toHaveBeenCalledTimes(decodeCountBeforeTransition);
   });
 });

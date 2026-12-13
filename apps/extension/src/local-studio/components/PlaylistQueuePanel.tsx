@@ -12,6 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import type { PlaylistQueueState } from '../playlistQueue';
+import {
+  CROSSFADE_MAX_SECONDS,
+  CROSSFADE_MIN_SECONDS,
+  type CrossfadeConfig,
+} from '../localPlayer';
 
 export interface PlaylistQueuePanelProps {
   readonly queue: PlaylistQueueState;
@@ -20,6 +25,8 @@ export interface PlaylistQueuePanelProps {
   readonly speedLabel: string;
   readonly busy?: boolean;
   readonly isShuffled?: boolean;
+  readonly crossfade?: CrossfadeConfig;
+  readonly loopEngaged?: boolean;
   onTogglePlay(): void;
   onPrevious(): void;
   onNext(): void;
@@ -29,6 +36,7 @@ export interface PlaylistQueuePanelProps {
   onAddClick(): void;
   onDropFiles(files: FileList): void;
   onToggleShuffle?(): void;
+  onCrossfadeChange?(next: CrossfadeConfig): void;
 }
 
 const iconButtonClass =
@@ -43,6 +51,8 @@ export function PlaylistQueuePanel({
   speedLabel,
   busy = false,
   isShuffled = false,
+  crossfade,
+  loopEngaged = false,
   onTogglePlay,
   onPrevious,
   onNext,
@@ -52,6 +62,7 @@ export function PlaylistQueuePanel({
   onAddClick,
   onDropFiles,
   onToggleShuffle,
+  onCrossfadeChange,
 }: PlaylistQueuePanelProps) {
   const [dragActive, setDragActive] = useState(false);
   const [organizing, setOrganizing] = useState(false);
@@ -245,6 +256,60 @@ export function PlaylistQueuePanel({
           );
         })}
       </ol>
+
+      {total > 1 && crossfade && onCrossfadeChange && (
+        <div className="space-y-2 rounded-lg border border-studio-border/80 bg-studio-card/70 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-gray-200">Transição suave</p>
+              <p className="text-[11px] text-gray-400">
+                {loopEngaged
+                  ? 'Desativada enquanto Repetir estiver ligado'
+                  : crossfade.enabled
+                    ? `Mistura as faixas por ${crossfade.durationSeconds} s com proteção de volume`
+                    : 'Passagem direta, sem silêncio entre músicas'}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-pressed={crossfade.enabled}
+              onClick={() =>
+                onCrossfadeChange({ ...crossfade, enabled: !crossfade.enabled })
+              }
+              className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                crossfade.enabled
+                  ? 'border-violet-400 bg-violet-600/25 text-violet-100'
+                  : 'border-studio-border bg-studio-bg text-gray-300 hover:text-white'
+              }`}
+            >
+              {crossfade.enabled ? `Ligada · ${crossfade.durationSeconds} s` : 'Desligada'}
+            </button>
+          </div>
+          {crossfade.enabled && (
+            <label className="flex items-center gap-3 text-[11px] text-gray-300">
+              <span className="shrink-0">Duração</span>
+              <input
+                type="range"
+                min={CROSSFADE_MIN_SECONDS}
+                max={CROSSFADE_MAX_SECONDS}
+                step={1}
+                value={crossfade.durationSeconds}
+                onChange={(e) =>
+                  onCrossfadeChange({
+                    ...crossfade,
+                    durationSeconds: Number(e.target.value),
+                  })
+                }
+                aria-label="Duração da transição suave"
+                className="w-full accent-violet-500"
+              />
+              <span className="w-8 shrink-0 text-right font-semibold text-violet-200">
+                {crossfade.durationSeconds} s
+              </span>
+            </label>
+          )}
+        </div>
+      )}
 
       <p className="text-[11px] text-gray-500">
         Ao terminar, a próxima faixa toca sozinha com o mesmo efeito. A fila

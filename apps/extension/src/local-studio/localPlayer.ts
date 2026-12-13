@@ -4,7 +4,11 @@ import {
   type SpectralProfile,
 } from '@slowcore/audio-presets';
 import { saveWavWithFallback } from '../android/androidBridge.js';
-import { AudioGraphController, computeGraphParameters } from '../audio/audioGraph.js';
+import {
+  AudioGraphController,
+  LIMITER_CONFIG,
+  computeGraphParameters,
+} from '../audio/audioGraph.js';
 import {
   analyzeSpectralProfileFromBuffer,
   estimateBpmFromBuffer,
@@ -15,6 +19,7 @@ import { renderAudioOffline } from '../audio/offlineRenderer.js';
 import type { AudioBufferLike } from '../audio/wavEncoder.js';
 import {
   EMPTY_LOOP_STATE,
+  isLoopEngaged,
   isOutsideSection,
   normalizeSection,
   sanitizeLoopState,
@@ -22,6 +27,43 @@ import {
   type LoopState,
 } from '../shared/loopRange.js';
 import { createLiveAudioContext } from '../audio/liveContext.js';
+
+export const PRELOAD_LEAD_SECONDS = 30;
+export const MAX_PREPARED_DURATION_SECONDS = 600;
+export const CROSSFADE_MIN_SECONDS = 2;
+export const CROSSFADE_MAX_SECONDS = 12;
+
+export interface CrossfadeConfig {
+  readonly enabled: boolean;
+  readonly durationSeconds: number;
+}
+
+export const DEFAULT_CROSSFADE_CONFIG: CrossfadeConfig = {
+  enabled: false,
+  durationSeconds: 4,
+};
+
+export function sanitizeCrossfadeConfig(
+  raw: Partial<CrossfadeConfig> | null | undefined,
+): CrossfadeConfig {
+  const enabled = Boolean(raw?.enabled);
+  const rawDuration = raw?.durationSeconds;
+  const durationSeconds =
+    typeof rawDuration === 'number' && Number.isFinite(rawDuration)
+      ? Math.min(CROSSFADE_MAX_SECONDS, Math.max(CROSSFADE_MIN_SECONDS, Math.round(rawDuration)))
+      : DEFAULT_CROSSFADE_CONFIG.durationSeconds;
+  return { enabled, durationSeconds };
+}
+
+export interface PreparedNextTrack {
+  readonly id: string;
+  readonly buffer: AudioBuffer;
+}
+
+export interface PreparedTransitionEvent {
+  readonly id: string;
+  readonly crossfaded: boolean;
+}
 
 export interface LocalPlayerState {
   readonly isPlaying: boolean;
@@ -46,6 +88,11 @@ export interface LocalPlayerController {
   onStateChange(listener: (state: LocalPlayerState) => void): () => void;
   /** Avisa quando a faixa chega ao fim naturalmente (nao dispara em pausa/troca manual). */
   onEnded?(listener: () => void): () => void;
+  /** Etapa 14.1: pre-carrega 1 proxima faixa (~30 s antes do fim) para troca sem silencio. */
+  prepareNext?(next: PreparedNextTrack | null): boolean;
+  getPreparedNextId?(): string | null;
+  setCrossfade?(config: CrossfadeConfig): void;
+  onPreparedTransition?(listener: (event: PreparedTransitionEvent) => void): () => void;
   dispose(): void;
 }
 
@@ -81,11 +128,22 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private readonly createAudioContext: () => LocalAudioContextLike;
   private readonly listeners = new Set<(state: LocalPlayerState) => void>();
   private readonly endedListeners = new Set<() => void>();
+  private readonly preparedTransitionListeners = new Set<(event: PreparedTransitionEvent) => void>();
 
   private context: LocalAudioContextLike | null = null;
   private buffer: AudioBuffer | null = null;
   private activeSource: AudioBufferSourceNode | null = null;
   private graphController: AudioGraphController | null = null;
+  private deckGain: GainNode | null = null;
+  private masterLimiter: DynamicsCompressorNode | null = null;
+  private preparedNext: PreparedNextTrack | null = null;
+  private crossfade: CrossfadeConfig = DEFAULT_CROSSFADE_CONFIG;
+  private fadingOut: {
+    readonly source: AudioBufferSourceNode;
+    readonly graphController: AudioGraphController;
+    readonly gain: GainNode;
+    readonly timer: ReturnType<typeof setTimeout>;
+  } | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
 
   private desiredSettings: AudioSettings = getPresetById('slowed-reverb').settings;
@@ -200,45 +258,13 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.anchorBufferOffset = region.start;
     }
 
-    const effectiveParams = this.getEffectiveParams();
-    const source = this.context.createBufferSource();
-    source.buffer = this.buffer;
-    source.playbackRate.value = effectiveParams.playbackRate;
-    source.detune.value = effectiveParams.detuneCents;
-    this.applyLoopToSource(source, region);
-
-    const controller = new AudioGraphController(
-      this.context,
-      source,
-      this.context.destination,
-      effectiveParams.settings,
-    );
-
-    this.activeSource = source;
-    this.graphController = controller;
-    this.activePlaybackRate = effectiveParams.playbackRate;
-    this.anchorContextTime = this.context.currentTime;
-    this.isPlaying = true;
-
-    source.onended = () => {
-      if (this.activeSource !== source) {
-        return;
-      }
-      this.cleanupActivePlayback();
-      this.anchorBufferOffset = 0;
-      this.isPlaying = false;
-      this.emitState();
-      for (const listener of this.endedListeners) {
-        listener();
-      }
-    };
-
-    source.start(0, this.anchorBufferOffset);
+    this.startDeck(this.buffer, this.anchorBufferOffset, 1, 0);
     this.startTickTimer();
     this.emitState();
   }
 
   pause(): void {
+    this.cleanupFadingOut();
     if (!this.isPlaying) {
       return;
     }
@@ -308,13 +334,54 @@ export class LocalAudioPlayer implements LocalPlayerController {
     };
   }
 
+  prepareNext(next: PreparedNextTrack | null): boolean {
+    if (this.disposed) return false;
+    if (!next) {
+      this.preparedNext = null;
+      return true;
+    }
+    const dur = next.buffer.duration;
+    if (!Number.isFinite(dur) || dur <= 0 || dur > MAX_PREPARED_DURATION_SECONDS) {
+      this.preparedNext = null;
+      return false;
+    }
+    this.preparedNext = next;
+    return true;
+  }
+
+  getPreparedNextId(): string | null {
+    return this.preparedNext?.id ?? null;
+  }
+
+  setCrossfade(config: CrossfadeConfig): void {
+    if (this.disposed) return;
+    this.crossfade = sanitizeCrossfadeConfig(config);
+  }
+
+  onPreparedTransition(listener: (event: PreparedTransitionEvent) => void): () => void {
+    this.preparedTransitionListeners.add(listener);
+    return () => {
+      this.preparedTransitionListeners.delete(listener);
+    };
+  }
+
   dispose(): void {
     if (this.disposed) {
       return;
     }
     this.disposed = true;
     this.isPlaying = false;
+    this.preparedNext = null;
+    this.cleanupFadingOut();
     this.cleanupActivePlayback();
+    if (this.masterLimiter) {
+      try {
+        this.masterLimiter.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.masterLimiter = null;
+    }
     if (this.context && typeof this.context.close === 'function') {
       void this.context.close().catch(() => undefined);
     }
@@ -322,6 +389,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.buffer = null;
     this.listeners.clear();
     this.endedListeners.clear();
+    this.preparedTransitionListeners.clear();
   }
 
   /** Trecho ligado e válido para a faixa atual, ou `null`. */
@@ -357,6 +425,192 @@ export class LocalAudioPlayer implements LocalPlayerController {
     return computeGraphParameters(effective);
   }
 
+  private ensureMasterLimiter(): DynamicsCompressorNode {
+    if (this.masterLimiter) {
+      return this.masterLimiter;
+    }
+    const ctx = this.context!;
+    const limiter = ctx.createDynamicsCompressor();
+    const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+    const setParam = (param: AudioParam, value: number) => {
+      param.value = value;
+      param.setValueAtTime?.(value, now);
+    };
+    setParam(limiter.threshold, LIMITER_CONFIG.threshold);
+    setParam(limiter.knee, LIMITER_CONFIG.knee);
+    setParam(limiter.ratio, LIMITER_CONFIG.ratio);
+    setParam(limiter.attack, LIMITER_CONFIG.attack);
+    setParam(limiter.release, LIMITER_CONFIG.release);
+    limiter.connect(ctx.destination);
+    this.masterLimiter = limiter;
+    return limiter;
+  }
+
+  private startDeck(
+    buffer: AudioBuffer,
+    startOffset: number,
+    initialGain: number,
+    fadeInSeconds: number,
+  ): void {
+    const ctx = this.context!;
+    const effectiveParams = this.getEffectiveParams();
+    const region = this.getLoopRegion();
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = effectiveParams.playbackRate;
+    source.detune.value = effectiveParams.detuneCents;
+    this.applyLoopToSource(source, region);
+
+    const deckGain = ctx.createGain();
+    const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+    if (fadeInSeconds > 0) {
+      deckGain.gain.value = 0;
+      deckGain.gain.setValueAtTime?.(0, now);
+      deckGain.gain.linearRampToValueAtTime?.(1, now + fadeInSeconds);
+    } else {
+      deckGain.gain.value = initialGain;
+      deckGain.gain.setValueAtTime?.(initialGain, now);
+    }
+
+    const limiter = this.ensureMasterLimiter();
+    deckGain.connect(limiter);
+
+    const controller = new AudioGraphController(
+      ctx,
+      source,
+      deckGain,
+      effectiveParams.settings,
+    );
+
+    this.activeSource = source;
+    this.graphController = controller;
+    this.deckGain = deckGain;
+    this.activePlaybackRate = effectiveParams.playbackRate;
+    this.anchorBufferOffset = startOffset;
+    this.anchorContextTime = now;
+    this.isPlaying = true;
+
+    source.onended = () => {
+      if (this.activeSource !== source) {
+        return;
+      }
+      this.handleNaturalEnd();
+    };
+
+    source.start(0, startOffset);
+  }
+
+  private handleNaturalEnd(): void {
+    const next = this.preparedNext;
+    if (!this.disposed && next && !isLoopEngaged(this.loop) && this.context) {
+      this.preparedNext = null;
+      this.cleanupActivePlayback();
+      this.buffer = next.buffer;
+      this.startDeck(next.buffer, 0, 1, 0);
+      this.startTickTimer();
+      this.emitState();
+      this.emitPreparedTransition({ id: next.id, crossfaded: false });
+      return;
+    }
+
+    this.cleanupActivePlayback();
+    this.anchorBufferOffset = 0;
+    this.isPlaying = false;
+    this.emitState();
+    for (const listener of this.endedListeners) {
+      listener();
+    }
+  }
+
+  private checkCrossfadeTrigger(): void {
+    if (
+      this.disposed ||
+      !this.crossfade.enabled ||
+      !this.isPlaying ||
+      !this.context ||
+      !this.buffer ||
+      !this.preparedNext ||
+      this.fadingOut ||
+      isLoopEngaged(this.loop) ||
+      !this.activeSource ||
+      !this.graphController ||
+      !this.deckGain
+    ) {
+      return;
+    }
+
+    const currentOffset = this.getCurrentTime();
+    const rate = Math.max(0.25, this.activePlaybackRate);
+    const remainingRealSeconds = (this.buffer.duration - currentOffset) / rate;
+    const maxSafeFade = Math.min(
+      (this.buffer.duration / rate) * 0.25,
+      this.preparedNext.buffer.duration * 0.25,
+    );
+    const fadeSeconds = Math.min(this.crossfade.durationSeconds, maxSafeFade);
+    if (fadeSeconds < 0.5 || remainingRealSeconds > fadeSeconds || remainingRealSeconds <= 0.02) {
+      return;
+    }
+
+    const outgoingSource = this.activeSource;
+    const outgoingController = this.graphController;
+    const outgoingGain = this.deckGain;
+
+    this.activeSource = null;
+    this.graphController = null;
+    this.deckGain = null;
+
+    outgoingSource.onended = null;
+    outgoingController.setSourcePlaying(false);
+
+    const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+    outgoingGain.gain.cancelScheduledValues?.(now);
+    outgoingGain.gain.setValueAtTime?.(outgoingGain.gain.value, now);
+    outgoingGain.gain.linearRampToValueAtTime?.(0, now + fadeSeconds);
+
+    const timer = setTimeout(() => {
+      this.cleanupFadingOut();
+    }, Math.round((fadeSeconds + 0.15) * 1000));
+
+    this.fadingOut = {
+      source: outgoingSource,
+      graphController: outgoingController,
+      gain: outgoingGain,
+      timer,
+    };
+
+    const next = this.preparedNext;
+    this.preparedNext = null;
+    this.buffer = next.buffer;
+    this.startDeck(next.buffer, 0, 0, fadeSeconds);
+    this.startTickTimer();
+    this.emitState();
+    this.emitPreparedTransition({ id: next.id, crossfaded: true });
+  }
+
+  private cleanupFadingOut(): void {
+    const fading = this.fadingOut;
+    if (!fading) return;
+    this.fadingOut = null;
+    clearTimeout(fading.timer);
+    fading.source.onended = null;
+    try {
+      fading.source.stop();
+    } catch {
+      // Ja encerrado
+    }
+    try {
+      fading.source.disconnect();
+    } catch {
+      // Ja desconectado
+    }
+    fading.graphController.dispose();
+    try {
+      fading.gain.disconnect();
+    } catch {
+      // Ja desconectado
+    }
+  }
+
   private cleanupActivePlayback(): void {
     if (this.tickTimer !== null) {
       clearInterval(this.tickTimer);
@@ -383,6 +637,15 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.graphController.dispose();
       this.graphController = null;
     }
+
+    if (this.deckGain) {
+      try {
+        this.deckGain.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.deckGain = null;
+    }
   }
 
   private startTickTimer(): void {
@@ -391,9 +654,16 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
     this.tickTimer = setInterval(() => {
       if (this.isPlaying) {
+        this.checkCrossfadeTrigger();
         this.emitState();
       }
     }, 120);
+  }
+
+  private emitPreparedTransition(event: PreparedTransitionEvent): void {
+    for (const listener of this.preparedTransitionListeners) {
+      listener(event);
+    }
   }
 
   private emitState(): void {

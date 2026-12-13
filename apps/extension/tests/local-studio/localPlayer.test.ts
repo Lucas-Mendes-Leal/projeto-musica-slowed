@@ -210,3 +210,73 @@ describe('LocalAudioPlayer · Repetir (Fase 10)', () => {
     expect(sources.at(-1)!.loopEnd).toBe(20);
   });
 });
+
+describe('LocalAudioPlayer · Sem silêncio e Transição suave (Etapa 14.1)', () => {
+  it('rejeita faixa preparada acima de 10 min e inicia a próxima no onended sem silêncio nem onEnded', async () => {
+    const { player, sources, context } = await createPlayingPlayer(120);
+    expect(player.prepareNext({ id: 'longa', buffer: createBuffer(650) })).toBe(false);
+    expect(player.getPreparedNextId()).toBeNull();
+
+    const nextBuf = createBuffer(90);
+    expect(player.prepareNext({ id: 'next-1', buffer: nextBuf })).toBe(true);
+    expect(player.getPreparedNextId()).toBe('next-1');
+
+    const onEnded = vi.fn();
+    const onTransition = vi.fn();
+    player.onEnded(onEnded);
+    player.onPreparedTransition(onTransition);
+
+    await player.play();
+    const firstSource = sources[0]!;
+    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(2); // 1 do AudioGraph + 1 masterLimiter único
+
+    // Simula fim natural da faixa atual
+    firstSource.onended?.();
+
+    expect(sources).toHaveLength(2);
+    expect(sources[1]!.buffer).toBe(nextBuf);
+    expect(sources[1]!.start).toHaveBeenCalledWith(0, 0);
+    expect(onEnded).not.toHaveBeenCalled();
+    expect(onTransition).toHaveBeenCalledWith({ id: 'next-1', crossfaded: false });
+    expect(player.getPreparedNextId()).toBeNull();
+    // Limiter final único reutilizado entre trocas
+    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(3); // apenas +1 do novo AudioGraph
+  });
+
+  it('executa transição suave com único limiter final e respeita Repetir', async () => {
+    vi.useFakeTimers();
+    try {
+      const { player, sources, context } = await createPlayingPlayer(100);
+      player.setCrossfade({ enabled: true, durationSeconds: 4 });
+      const nextBuf = createBuffer(100);
+      player.prepareNext({ id: 'xfade-1', buffer: nextBuf });
+
+      const onTransition = vi.fn();
+      player.onPreparedTransition(onTransition);
+
+      // Com Repetir ligado, transição suave não dispara
+      player.setLoop({ repeatTrack: true, section: null, sectionActive: false });
+      await player.play();
+      context.currentTime = 97;
+      vi.advanceTimersByTime(150);
+      expect(sources).toHaveLength(1);
+      expect(onTransition).not.toHaveBeenCalled();
+
+      // Desligando Repetir e entrando na janela de 4 s -> crossfade começa
+      player.setLoop({ repeatTrack: false, section: null, sectionActive: false });
+      vi.advanceTimersByTime(150);
+
+      expect(sources).toHaveLength(2);
+      expect(sources[1]!.buffer).toBe(nextBuf);
+      expect(sources[1]!.start).toHaveBeenCalledWith(0, 0);
+      expect(onTransition).toHaveBeenCalledWith({ id: 'xfade-1', crossfaded: true });
+
+      // Pausar durante crossfade encerra também a faixa que estava saindo
+      player.pause();
+      expect(sources[0]!.stop).toHaveBeenCalled();
+      expect(sources[1]!.stop).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

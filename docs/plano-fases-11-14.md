@@ -251,7 +251,11 @@ Da pesquisa do Spotify e de outros tocadores, o que mais falta no app é tocar s
 - A contagem fica no `MediaPlaybackService` (com a tela apagada, o relógio da página atrasa). Comando novo `sleepStop` pelo `MediaCommandScript`. Vale também no SoundCloud. Atalho na Bolha.
 
 #### 14.5 · Letra da música
-- Fonte: LRCLIB, grátis e sem conta. Teste em 2026-12-12: 6 de 8 buscas acharam letra, com tempo.
+- Arquitetura em camadas para não depender de um único site externo:
+  1. **Camada 1 — 100% offline (sempre primeiro):** cache `.lrc` guardado no aparelho, leitura de letras embutidas nas tags do áudio (`USLT`/`SYLT`/`LYRICS`/`©lyr`) e opção de importar arquivo `.lrc` ou colar/editar letra manual.
+  2. **Camada 2 — Legendas do vídeo (`yt-dlp`):** para músicas baixadas do YouTube sem letra local, poder aproveitar legendas sincronizadas do vídeo convertidas para `.lrc`.
+  3. **Camada 3 — Online plugável (LRCLIB como padrão):** grátis e sem conta (6 de 8 buscas acharam letra sincronizada no teste de 2026-12-12), isolado atrás da interface `LyricsProvider` com endereço configurável opcional (pronto para espelho local ou outro provedor como NetEase se o público sair do ar).
+  4. **Camada 4 — Opcional futuro no Estúdio PC (V3/V4):** gerar `.lrc` offline na RTX 3060 com Demucs (vocal) + Whisper.
 - **Novo `lyrics.ts`** (funções puras): limpar título ("Official Video", "HD", "slowed + reverb"), escolher por nome e duração, ler o formato LRC.
 - Painel com a linha atual em destaque; tocar numa linha vai até ela. Como a posição é a da música original, acompanha em 0,85x ou 1,28x sozinho.
 - Música que já foi baixada lenta tem outra duração: ajustar pela proporção e botões "adiantar/atrasar".

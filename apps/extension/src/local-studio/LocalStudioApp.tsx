@@ -79,11 +79,22 @@ import {
   type LoopState,
 } from '../shared/loopRange';
 import {
+  DEFAULT_CROSSFADE_CONFIG,
+  MAX_PREPARED_DURATION_SECONDS,
+  PRELOAD_LEAD_SECONDS,
   createBrowserLocalStudioAdapter,
+  sanitizeCrossfadeConfig,
+  type CrossfadeConfig,
   type LocalPlayerController,
   type LocalPlayerState,
   type LocalStudioAudioAdapter,
+  type PreparedTransitionEvent,
 } from './localPlayer';
+import {
+  buildTrackAnalysisKey,
+  resolveTrackAnalysis,
+  type CachedTrackAnalysis,
+} from './trackAnalysisCache';
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
@@ -149,6 +160,35 @@ export function buildExportFilename(
   return `${safeBase}-${presetId}${mix}.wav`;
 }
 
+const CROSSFADE_STORAGE_KEY = 'slowcore:crossfade:v1';
+
+interface PreparedQueueItem {
+  readonly itemId: string;
+  readonly fileName: string;
+  readonly buffer: AudioBuffer;
+  readonly analysis: CachedTrackAnalysis;
+}
+
+function loadCrossfadeConfig(): CrossfadeConfig {
+  try {
+    if (typeof localStorage === 'undefined') return DEFAULT_CROSSFADE_CONFIG;
+    const raw = localStorage.getItem(CROSSFADE_STORAGE_KEY);
+    if (!raw) return DEFAULT_CROSSFADE_CONFIG;
+    return sanitizeCrossfadeConfig(JSON.parse(raw) as Partial<CrossfadeConfig>);
+  } catch {
+    return DEFAULT_CROSSFADE_CONFIG;
+  }
+}
+
+function saveCrossfadeConfig(config: CrossfadeConfig): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(CROSSFADE_STORAGE_KEY, JSON.stringify(config));
+  } catch {
+    // Ignore storage quota/access issues
+  }
+}
+
 function buildTrackDisplayFileName(track: PersonalPlaylistTrack): string {
   const extMatch = /\.([A-Za-z0-9]{2,5})$/.exec(track.fileName);
   const ext = extMatch ? extMatch[1] : 'm4a';
@@ -205,6 +245,12 @@ export function LocalStudioApp({
   const addFilesInputRef = useRef<HTMLInputElement | null>(null);
   const loadTokenRef = useRef(0);
   const queueRef = useRef<PlaylistQueueState>(EMPTY_QUEUE);
+  const preparedNextRef = useRef<PreparedQueueItem | null>(null);
+  const preparingItemIdRef = useRef<string | null>(null);
+  const preloadTriggerRef = useRef<(state: LocalPlayerState) => void>(() => undefined);
+  const preparedTransitionRef = useRef<(event: PreparedTransitionEvent) => void>(
+    () => undefined,
+  );
   const advanceOnEndRef = useRef<() => void>(() => undefined);
   const detailsReporterRef = useRef(
     createPlaybackDetailsReporter((json) => getAndroidBridge()?.notifyPlaybackDetails?.(json)),
@@ -263,6 +309,8 @@ export function LocalStudioApp({
     duration: 0,
     compareOriginal: false,
   });
+  const [crossfade, setCrossfade] = useState<CrossfadeConfig>(loadCrossfadeConfig);
+  const crossfadeRef = useRef(crossfade);
 
   const [dragActive, setDragActive] = useState(false);
   const [decoding, setDecoding] = useState(false);
@@ -299,20 +347,34 @@ export function LocalStudioApp({
     const player = adapter.createPlayer();
     playerRef.current = player;
     player.setLoop?.(loopRef.current);
+    player.setCrossfade?.(crossfadeRef.current);
     const unsubscribe = player.onStateChange((next) => {
       setPlayerState(next);
       playHistoryTrackerRef.current.onPlayerState(next);
+      preloadTriggerRef.current(next);
     });
     const unsubscribeEnded = player.onEnded?.(() => {
       advanceOnEndRef.current();
     });
+    const unsubscribePrepared = player.onPreparedTransition?.((event) => {
+      preparedTransitionRef.current(event);
+    });
     return () => {
       unsubscribe();
       unsubscribeEnded?.();
+      unsubscribePrepared?.();
+      preparedNextRef.current = null;
+      preparingItemIdRef.current = null;
       player.dispose();
       playerRef.current = null;
     };
   }, [adapter]);
+
+  useEffect(() => {
+    crossfadeRef.current = crossfade;
+    playerRef.current?.setCrossfade?.(crossfade);
+    saveCrossfadeConfig(crossfade);
+  }, [crossfade]);
 
   useEffect(() => {
     playerRef.current?.applySettings(activeSettings);
@@ -481,45 +543,154 @@ export function LocalStudioApp({
   function setQueue(next: PlaylistQueueState): void {
     queueRef.current = next;
     setQueueState(next);
+    const expectedNext = hasNext(next) ? (next.items[next.currentIndex + 1] ?? null) : null;
+    if (preparedNextRef.current && preparedNextRef.current.itemId !== expectedNext?.id) {
+      preparedNextRef.current = null;
+      playerRef.current?.prepareNext?.(null);
+    }
+    if (playerRef.current) {
+      preloadTriggerRef.current(playerRef.current.getState());
+    }
   }
+
+  function applyLoadedTrackState(
+    source: File | QueueItem,
+    resolvedFileName: string,
+    decoded: AudioBuffer,
+    analysis: CachedTrackAnalysis,
+  ): void {
+    setFileName(resolvedFileName);
+    if (source instanceof File) {
+      playHistoryTrackerRef.current.setActiveTrack(null);
+      setActiveTrackAuthor(null);
+      setActiveTrackThumbnail(null);
+      setActiveTrackVideoId(null);
+    } else {
+      playHistoryTrackerRef.current.setActiveTrack(source.trackId ?? null);
+      setActiveTrackAuthor(source.author ?? null);
+      setActiveTrackThumbnail(source.thumbnailUrl ?? null);
+      setActiveTrackVideoId(source.videoId ?? null);
+    }
+    setAudioBuffer(decoded);
+    setWaveformPeaks([...analysis.waveformPeaks]);
+    setDetectedBpm(analysis.bpm);
+    setEffectiveBpm(analysis.bpm);
+    setSpectralProfile(analysis.spectral);
+    setBpmInput(analysis.bpm !== null ? String(analysis.bpm) : '');
+
+    // o trecho marcado era da faixa anterior; "Repetir música" continua
+    if (loopRef.current.section) {
+      updateLoop({ ...loopRef.current, section: null, sectionActive: false });
+    }
+  }
+
+  async function preloadNextQueueItem(nextItem: QueueItem): Promise<void> {
+    preparingItemIdRef.current = nextItem.id;
+    try {
+      const file = await resolveQueueItemFile(nextItem);
+      const stillNext =
+        hasNext(queueRef.current) &&
+        queueRef.current.items[queueRef.current.currentIndex + 1]?.id === nextItem.id;
+      if (!stillNext || isLoopEngaged(loopRef.current)) return;
+
+      const decoded = await adapter.decodeAudioFile(file);
+      const stillNextAfterDecode =
+        hasNext(queueRef.current) &&
+        queueRef.current.items[queueRef.current.currentIndex + 1]?.id === nextItem.id;
+      if (
+        !stillNextAfterDecode ||
+        isLoopEngaged(loopRef.current) ||
+        !Number.isFinite(decoded.duration) ||
+        decoded.duration <= 0 ||
+        decoded.duration > MAX_PREPARED_DURATION_SECONDS
+      ) {
+        return;
+      }
+
+      const analysisKey = buildTrackAnalysisKey(nextItem, file);
+      const analysis = resolveTrackAnalysis(analysisKey, decoded, adapter, 100);
+      preparedNextRef.current = {
+        itemId: nextItem.id,
+        fileName: file.name,
+        buffer: decoded,
+        analysis,
+      };
+      playerRef.current?.prepareNext?.({
+        id: nextItem.id,
+        buffer: decoded,
+      });
+    } catch {
+      // Se falhar o pre-carregamento, o fluxo normal em onEnded continua funcionando
+    } finally {
+      if (preparingItemIdRef.current === nextItem.id) {
+        preparingItemIdRef.current = null;
+      }
+    }
+  }
+
+  preloadTriggerRef.current = (state) => {
+    if (!state.isPlaying || isLoopEngaged(loopRef.current) || !hasNext(queueRef.current)) {
+      return;
+    }
+    if (!Number.isFinite(state.duration) || state.duration <= 0) {
+      return;
+    }
+    const rate = Math.max(0.25, state.playbackRate ?? 1);
+    const remainingRealSeconds = Math.max(0, (state.duration - state.currentTime) / rate);
+    if (remainingRealSeconds > PRELOAD_LEAD_SECONDS) {
+      return;
+    }
+    const nextItem = queueRef.current.items[queueRef.current.currentIndex + 1];
+    if (
+      !nextItem ||
+      preparedNextRef.current?.itemId === nextItem.id ||
+      preparingItemIdRef.current === nextItem.id
+    ) {
+      return;
+    }
+    void preloadNextQueueItem(nextItem);
+  };
+
+  preparedTransitionRef.current = ({ id }) => {
+    const prepared = preparedNextRef.current;
+    if (!prepared || prepared.itemId !== id) return;
+    const idx = queueRef.current.items.findIndex((item) => item.id === id);
+    if (idx < 0) return;
+    const item = queueRef.current.items[idx]!;
+    preparedNextRef.current = null;
+    setQueue(selectIndex(queueRef.current, idx));
+    applyLoadedTrackState(item, prepared.fileName, prepared.buffer, prepared.analysis);
+  };
 
   async function loadAudioFile(source: File | QueueItem, autoPlay = false): Promise<void> {
     const token = ++loadTokenRef.current;
-    setDecoding(true);
+    const prepared =
+      !(source instanceof File) && preparedNextRef.current?.itemId === source.id
+        ? preparedNextRef.current
+        : null;
+    setDecoding(!prepared);
     setLoadError(null);
     setExportStatus(null);
     try {
-      const file = source instanceof File ? source : await resolveQueueItemFile(source);
-      if (token !== loadTokenRef.current) return;
-      const decoded = await adapter.decodeAudioFile(file);
-      if (token !== loadTokenRef.current) return;
-      const bpmResult = adapter.estimateBpm(decoded);
-      const spectral = adapter.analyzeSpectral?.(decoded) ?? null;
-      const peaks = adapter.extractWaveform(decoded, 100);
-
-      setFileName(file.name);
-      if (source instanceof File) {
-        playHistoryTrackerRef.current.setActiveTrack(null);
-        setActiveTrackAuthor(null);
-        setActiveTrackThumbnail(null);
-        setActiveTrackVideoId(null);
+      let resolvedFileName: string;
+      let decoded: AudioBuffer;
+      let analysis: CachedTrackAnalysis;
+      if (prepared) {
+        preparedNextRef.current = null;
+        resolvedFileName = prepared.fileName;
+        decoded = prepared.buffer;
+        analysis = prepared.analysis;
       } else {
-        playHistoryTrackerRef.current.setActiveTrack(source.trackId ?? null);
-        setActiveTrackAuthor(source.author ?? null);
-        setActiveTrackThumbnail(source.thumbnailUrl ?? null);
-        setActiveTrackVideoId(source.videoId ?? null);
+        const file = source instanceof File ? source : await resolveQueueItemFile(source);
+        if (token !== loadTokenRef.current) return;
+        decoded = await adapter.decodeAudioFile(file);
+        if (token !== loadTokenRef.current) return;
+        resolvedFileName = file.name;
+        const analysisKey = buildTrackAnalysisKey(source, file);
+        analysis = resolveTrackAnalysis(analysisKey, decoded, adapter, 100);
       }
-      setAudioBuffer(decoded);
-      setWaveformPeaks(peaks);
-      setDetectedBpm(bpmResult.bpm);
-      setEffectiveBpm(bpmResult.bpm);
-      setSpectralProfile(spectral);
-      setBpmInput(bpmResult.bpm !== null ? String(bpmResult.bpm) : '');
 
-      // o trecho marcado era da faixa anterior; "Repetir música" continua
-      if (loopRef.current.section) {
-        updateLoop({ ...loopRef.current, section: null, sectionActive: false });
-      }
+      applyLoadedTrackState(source, resolvedFileName, decoded, analysis);
       const player = playerRef.current;
       if (player) {
         player.loadBuffer(decoded);
@@ -677,6 +848,14 @@ export function LocalStudioApp({
     loopRef.current = next;
     setLoopState(next);
     playerRef.current?.setLoop?.(next);
+    if (isLoopEngaged(next)) {
+      if (preparedNextRef.current) {
+        preparedNextRef.current = null;
+        playerRef.current?.prepareNext?.(null);
+      }
+    } else if (playerRef.current) {
+      preloadTriggerRef.current(playerRef.current.getState());
+    }
   }
   updateLoopRef.current = updateLoop;
 
@@ -1432,6 +1611,9 @@ export function LocalStudioApp({
                 onAddClick={() => addFilesInputRef.current?.click()}
                 onDropFiles={addToQueue}
                 onToggleShuffle={handleToggleQueueShuffle}
+                crossfade={crossfade}
+                loopEngaged={isLoopEngaged(loopState)}
+                onCrossfadeChange={setCrossfade}
               />
             )}
           </section>
