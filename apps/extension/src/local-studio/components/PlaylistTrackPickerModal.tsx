@@ -179,7 +179,7 @@ export function PlaylistTrackPickerModal({
                           {track.title}
                         </p>
                         <p className="truncate text-[11px] text-gray-400">
-                          {track.author || 'YouTube'}
+                          {track.author || (track.videoId ? 'YouTube' : 'Arquivo do celular')}
                         </p>
                       </div>
                     </label>

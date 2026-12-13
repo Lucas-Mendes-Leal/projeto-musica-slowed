@@ -14,6 +14,7 @@ import {
   Search,
   Shuffle,
   SlidersHorizontal,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
@@ -517,14 +518,26 @@ export function PlaylistsView({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateEditor}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Nova playlist</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!opened && androidBridge.pickDeviceAudioFiles && (
+              <button
+                type="button"
+                onClick={() => androidBridge.pickDeviceAudioFiles?.('')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-studio-border bg-studio-bg px-3.5 text-sm font-medium text-gray-100 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              >
+                <Smartphone className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                <span>Adicionar do celular</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={openCreateEditor}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Nova playlist</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -908,7 +921,7 @@ export function PlaylistsView({
                                 {track.title}
                               </p>
                               <p className="truncate text-[11px] text-gray-400">
-                                {track.author || 'YouTube'}
+                                {track.author || (track.videoId ? 'YouTube' : 'Arquivo do celular')}
                               </p>
                             </div>
                           </button>
@@ -978,6 +991,18 @@ export function PlaylistsView({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {androidBridge.pickDeviceAudioFiles && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      androidBridge.pickDeviceAudioFiles?.(activeOpenedPlaylist?.id ?? '')
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                  >
+                    <Smartphone className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+                    <span>Adicionar do celular</span>
+                  </button>
+                )}
                 {activeOpenedPlaylist && (
                   <>
                     <button
@@ -1127,7 +1152,13 @@ export function PlaylistsView({
                 {activeDetailTracks.map((track, index) => {
                   const isFav = favoritesIdSet.has(track.id);
                   const sizeText = formatTrackSizeMb(track.sizeBytes);
-                  const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';
+                  const channelLabel = track.author
+                    ? track.videoId
+                      ? `Canal: ${track.author}`
+                      : track.author
+                    : track.videoId
+                      ? 'YouTube'
+                      : 'Arquivo do celular';
                   const formatLabel = formatTrackFormatLabel(track.fileName);
                   const bitrateLabel =
                     track.audioBitrateKbps > 0

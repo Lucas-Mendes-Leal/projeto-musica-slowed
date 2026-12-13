@@ -148,4 +148,54 @@ class PersonalPlaylistStoreTest {
         assertEquals("lixo-ilegivel", archived.readText(Charsets.UTF_8))
         assertEquals(listOf("yt-b1"), freshStore.list().map { it.id })
     }
+
+    @Test
+    fun persistsTracksWithoutVideoIdUsingContentHashAndAvoidsCollisions() {
+        val root = tempFolder.newFolder("local_device_tracks")
+        createTrackFile(root, "local_111.mp3", "audio-local-1")
+        createTrackFile(root, "local_222.m4a", "audio-local-2")
+
+        val store = PersonalPlaylistStore(root)
+        store.addOrUpdate(
+            PersonalPlaylistTrack(
+                id = "local-111",
+                title = "Faixa Celular Um",
+                author = "Artista Local",
+                durationSeconds = 140,
+                sourceUrl = "",
+                videoId = "",
+                fileName = "local_111.mp3",
+                mimeType = "audio/mpeg",
+                sizeBytes = 13,
+                addedAtMs = 1_000L,
+                contentHash = "aaaa1111bbbb2222",
+            ),
+        )
+        store.addOrUpdate(
+            PersonalPlaylistTrack(
+                id = "local-222",
+                title = "Faixa Celular Dois",
+                author = "",
+                durationSeconds = 95,
+                sourceUrl = "",
+                videoId = "",
+                fileName = "local_222.m4a",
+                mimeType = "audio/mp4",
+                sizeBytes = 13,
+                addedAtMs = 2_000L,
+                contentHash = "cccc3333dddd4444",
+            ),
+        )
+
+        val reloaded = PersonalPlaylistStore(root)
+        val list = reloaded.list()
+        assertEquals(2, list.size)
+        assertNotNull(reloaded.findByContentHash("AAAA1111BBBB2222"))
+        assertNull(reloaded.findByVideoId(""))
+
+        val json = JSONArray(reloaded.toJsonArrayString())
+        assertEquals(2, json.length())
+        assertEquals("", json.getJSONObject(0).getString("videoId"))
+        assertEquals("aaaa1111bbbb2222", json.getJSONObject(0).getString("contentHash"))
+    }
 }

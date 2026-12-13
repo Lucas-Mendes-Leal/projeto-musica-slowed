@@ -513,3 +513,79 @@ describe('PlaylistsView · Atalho pós-download (Etapa 12.5)', () => {
     expect(screen.queryByRole('button', { name: 'Adicionar a uma playlist' })).toBeNull();
   });
 });
+
+describe('PlaylistsView · Arquivos do celular (Etapa 12.6)', () => {
+  it('aciona seletor nativo fora e dentro da playlist e exibe faixa local sem videoId', () => {
+    const localTracks: PersonalPlaylistTrack[] = [
+      ...sampleTracks(),
+      {
+        id: 'local-abc123',
+        title: 'Demo Gravada Local',
+        author: '',
+        durationSeconds: 145,
+        sourceUrl: '',
+        videoId: '',
+        fileName: 'local_abc123.mp3',
+        mimeType: 'audio/mpeg',
+        sizeBytes: 3_100_000,
+        addedAtMs: 5_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/local_abc123.mp3',
+        thumbnailUrl: '',
+        audioBitrateKbps: 320,
+        contentHash: 'deadbeef1234',
+      },
+    ];
+    const { bridge, setTracks } = createMockPlaylistBridge([
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: '#EC4899',
+        coverTrackId: '',
+        isFavorites: true,
+        effect: null,
+        trackIds: [],
+        createdAtMs: 0,
+        updatedAtMs: 0,
+      },
+      {
+        id: 'pl-estudo',
+        name: 'Estudo Calmo',
+        color: '#06B6D4',
+        coverTrackId: '',
+        isFavorites: false,
+        effect: null,
+        trackIds: ['local-abc123'],
+        createdAtMs: 100,
+        updatedAtMs: 100,
+      },
+    ]);
+    setTracks(localTracks);
+    const pickDeviceAudioFiles = vi.fn(() => true);
+    bridge.pickDeviceAudioFiles = pickDeviceAudioFiles;
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar do celular' }));
+    expect(pickDeviceAudioFiles).toHaveBeenLastCalledWith('');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+    expect(screen.getByText(/Demo Gravada Local/)).toBeInTheDocument();
+    expect(screen.getByText('Arquivo do celular')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar do celular' }));
+    expect(pickDeviceAudioFiles).toHaveBeenLastCalledWith('pl-estudo');
+  });
+});

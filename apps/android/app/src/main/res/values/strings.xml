@@ -140,4 +140,9 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="add_to_playlist_saved">Playlists atualizadas para “%1$s”.</string>
     <string name="add_to_playlist_saved_none">Música mantida em Todas as músicas.</string>
     <string name="add_to_playlist_created">Playlist “%1$s” criada com a música.</string>
+    <string name="import_local_added_one">1 música adicionada do celular.</string>
+    <string name="import_local_added_many">%1$d músicas adicionadas do celular.</string>
+    <string name="import_local_duplicate_only">Esta música já está salva no aparelho.</string>
+    <string name="import_local_added_with_duplicates">%1$d adicionada(s) · %2$d já estava(m) no aparelho.</string>
+    <string name="import_local_failed">Não foi possível adicionar o arquivo selecionado.</string>
 </resources>

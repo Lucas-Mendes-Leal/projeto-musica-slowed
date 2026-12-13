@@ -17,6 +17,7 @@ data class PersonalPlaylistTrack(
     val addedAtMs: Long,
     val thumbnailFileName: String = "",
     val audioBitrateKbps: Int = 0,
+    val contentHash: String = "",
 )
 
 class PersonalPlaylistStore(private val rootDir: File) {
@@ -38,7 +39,18 @@ class PersonalPlaylistStore(private val rootDir: File) {
 
     @Synchronized
     fun findByVideoId(videoId: String): PersonalPlaylistTrack? {
-        return readTracksInternal().firstOrNull { it.videoId == videoId }
+        val clean = videoId.trim()
+        if (clean.isEmpty()) return null
+        return readTracksInternal().firstOrNull { it.videoId == clean }
+    }
+
+    @Synchronized
+    fun findByContentHash(contentHash: String): PersonalPlaylistTrack? {
+        val clean = contentHash.trim().lowercase()
+        if (clean.isEmpty()) return null
+        return readTracksInternal().firstOrNull {
+            it.contentHash.isNotEmpty() && it.contentHash.equals(clean, ignoreCase = true)
+        }
     }
 
     @Synchronized
@@ -49,7 +61,11 @@ class PersonalPlaylistStore(private val rootDir: File) {
     @Synchronized
     fun addOrUpdate(track: PersonalPlaylistTrack): List<PersonalPlaylistTrack> {
         val current = readTracksInternal().toMutableList()
-        val existingIdx = current.indexOfFirst { it.id == track.id || it.videoId == track.videoId }
+        val existingIdx = current.indexOfFirst { existing ->
+            existing.id == track.id ||
+                (track.videoId.isNotEmpty() && existing.videoId == track.videoId) ||
+                (track.contentHash.isNotEmpty() && existing.contentHash.equals(track.contentHash, ignoreCase = true))
+        }
         if (existingIdx >= 0) {
             current[existingIdx] = track
         } else {
@@ -180,8 +196,12 @@ class PersonalPlaylistStore(private val rootDir: File) {
         val id = obj.optString("id", "").trim()
         val title = obj.optString("title", "").trim()
         val videoId = obj.optString("videoId", "").trim()
+        val contentHash = obj.optString("contentHash", "").trim().lowercase()
         val fileName = obj.optString("fileName", "").trim()
-        if (id.isEmpty() || title.isEmpty() || videoId.isEmpty() || fileName.isEmpty()) {
+        if (id.isEmpty() || title.isEmpty() || fileName.isEmpty()) {
+            return null
+        }
+        if (videoId.isEmpty() && contentHash.isEmpty()) {
             return null
         }
         return PersonalPlaylistTrack(
@@ -197,6 +217,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             addedAtMs = obj.optLong("addedAtMs", 0L).coerceAtLeast(0L),
             thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
             audioBitrateKbps = obj.optInt("audioBitrateKbps", 0).coerceAtLeast(0),
+            contentHash = contentHash,
         )
     }
 
@@ -224,6 +245,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             put("thumbnailFileName", track.thumbnailFileName)
             put("thumbnailUrl", thumbUrl)
             put("audioBitrateKbps", track.audioBitrateKbps)
+            put("contentHash", track.contentHash)
         }
     }
 

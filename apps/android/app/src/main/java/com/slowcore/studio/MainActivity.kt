@@ -133,6 +133,35 @@ class MainActivity : AppCompatActivity() {
 
     private var awaitingOverlayPermission = false
     private var pendingAutoShowEnable = false
+    private var pendingDeviceImportPlaylistId: String? = null
+
+    private val deviceAudioPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        val targetPlaylistId = pendingDeviceImportPlaylistId
+        pendingDeviceImportPlaylistId = null
+        if (uris.isEmpty()) return@registerForActivityResult
+        PersonalPlaylistManager.importDeviceAudioFiles(
+            context = this,
+            uris = uris,
+            targetPlaylistId = targetPlaylistId,
+        ) { result ->
+            runOnUiThread {
+                val addedCount = result.addedTracks.size
+                val dupCount = result.duplicateTracks.size
+                val message = when {
+                    addedCount == 1 && dupCount == 0 -> getString(R.string.import_local_added_one)
+                    addedCount > 1 && dupCount == 0 ->
+                        getString(R.string.import_local_added_many, addedCount)
+                    addedCount > 0 && dupCount > 0 ->
+                        getString(R.string.import_local_added_with_duplicates, addedCount, dupCount)
+                    dupCount > 0 -> getString(R.string.import_local_duplicate_only)
+                    else -> getString(R.string.import_local_failed)
+                }
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     /** Pedido da Bolha (5C.1); só a página do endereço pedido lê, uma única vez. */
     @Volatile
@@ -1327,6 +1356,25 @@ class MainActivity : AppCompatActivity() {
             val track = PersonalPlaylistManager.resolveDownloadedTrack(this@MainActivity, trackRef)
                 ?: return false
             runOnUiThread { showAddToPlaylistDialog(track) }
+            return true
+        }
+
+        @JavascriptInterface
+        fun pickDeviceAudioFiles(targetPlaylistId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            pendingDeviceImportPlaylistId = targetPlaylistId.trim().ifEmpty { null }
+            runOnUiThread {
+                runCatching {
+                    deviceAudioPickerLauncher.launch(arrayOf("audio/*"))
+                }.onFailure {
+                    pendingDeviceImportPlaylistId = null
+                    Toast.makeText(
+                        this@MainActivity,
+                        R.string.import_local_failed,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
             return true
         }
 

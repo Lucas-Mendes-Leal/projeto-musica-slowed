@@ -63,6 +63,7 @@ export interface PersonalPlaylistTrack {
   readonly audioUrl: string;
   readonly thumbnailUrl: string;
   readonly audioBitrateKbps: number;
+  readonly contentHash?: string;
 }
 
 export type YoutubeDownloadStage =
@@ -159,6 +160,8 @@ export interface SlowCoreAndroidBridge {
   setPlaylistTracks?(playlistId: string, trackIdsJson: string): boolean;
   /** Fase 12 (Etapa 12.5): abre janela nativa do app para escolher em quais playlists pôr a faixa. */
   openAddToPlaylistDialog?(trackRef: string): boolean;
+  /** Fase 12 (Etapa 12.6): abre o seletor nativo de áudio do celular sem pedir permissão. */
+  pickDeviceAudioFiles?(targetPlaylistId: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -325,6 +328,9 @@ export function parsePersonalPlaylistJson(raw: string | undefined | null): Perso
           typeof obj.audioBitrateKbps === 'number' && Number.isFinite(obj.audioBitrateKbps)
             ? Math.max(0, Math.round(obj.audioBitrateKbps))
             : 0,
+        ...(typeof obj.contentHash === 'string' && obj.contentHash
+          ? { contentHash: obj.contentHash }
+          : {}),
       });
     }
     return tracks;

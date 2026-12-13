@@ -8,6 +8,16 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.16.1-arquivos-celular] — Etapa 12.6: Importar arquivos de áudio do celular
+
+### Adicionado
+- **Botão "Adicionar do celular" na aba `Playlists`:** disponível na tela inicial de **Playlists Offline** e dentro de qualquer playlist aberta, abrindo o seletor nativo de áudio do Android (`ACTION_OPEN_DOCUMENT` múltiplo) sem pedir permissão de armazenamento e sem varrer pastas do usuário.
+- **Leitura local de metadados e deduplicação:** copia o arquivo escolhido para o armazenamento interno do app, lê título, artista, duração, taxa de bits e capa embutida com `MediaMetadataRetriever`, permite cadastrar faixas sem `videoId` e identifica arquivos repetidos pelo hash SHA-256 do conteúdo (`LocalDeviceTrackImporter`).
+- **Conferência em aparelho real (`moto g05`, Android 15):** instalação sobre versão anterior mantendo todas as músicas salvas, 5 abas inferiores legíveis, alternância entre Estúdio e Playlists sem pausar a reprodução, playlists com efeitos diferentes (`Slowed + Reverb + Chuva` e `Nightcore`), troca de faixa com tela apagada e persistência após fechar e reabrir o app.
+- **Versões:** extensão `0.11.1`; app Android `versionCode = 20` / `versionName = "0.16.1"`.
+
+---
+
 ## [v0.16.0-playlists] — Fase 12: Várias playlists em aba própria (12.1–12.5)
 
 ### Adicionado

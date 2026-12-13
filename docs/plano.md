@@ -366,7 +366,7 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 
 ---
 
-## Fase 12 — Várias playlists em aba própria (em andamento · 12.1 a 12.5 concluídas)
+## Fase 12 — Várias playlists em aba própria (concluída)
 
 **Objetivo:** transformar a lista única (*Minha Playlist*) em uma aba **Playlists** completa no app Android, mantendo o áudio salvo uma única vez e permitindo organizar em **Favoritas**, **Todas as músicas** e playlists personalizadas com cor, capa, busca, ordem, aleatório e efeito próprio. Detalhamento completo em [`plano-fases-11-14.md`](plano-fases-11-14.md).
 
@@ -374,16 +374,16 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 - [x] **Etapa 12.2 — Ponte segura e 5ª aba Playlists:** (`res/menu`, `MainActivity.kt`, `androidBridge.ts`) escrita restrita a `SOURCE_LOCAL`, `switchTab` e `getLocalScreen`/`__SLOWCORE_SET_LOCAL_SCREEN__` compartilhando o mesmo `localWebView`.
 - [x] **Etapa 12.3 — Tela das playlists e mini tocador:** (`PlaylistsView.tsx`, `PlaylistsShortcutCard.tsx`, `PlaylistDownloadBox.tsx`, `PlaylistMiniPlayer.tsx`, `LocalStudioApp.tsx`) alternância entre Estúdio e Playlists sem pausar a música, cards em 2 colunas com capa automática 2×2 ou capa escolhida, paleta de cores e mini tocador fixo no rodapé.
 - [x] **Etapa 12.4 — Dentro da playlist:** (`playlistQueue.ts`, `PlaylistEffectPicker.tsx`, `PlaylistTrackPickerModal.tsx`, `PlaylistQueuePanel.tsx`, `PlaylistsView.tsx`, `LocalStudioApp.tsx`) `shuffleQueue` e `unshuffleQueue` sem repetir até o fim da lista, adicionar várias faixas de uma vez, reordenar (`Organizar`), coração (`Favoritas`), busca sem acentos/maiúsculas por música e canal, e efeito por playlist (oficiais com até 2 ambientes ou personalizado salvo).
-- [x] **Etapa 12.5 — Atalho pós-download e fechamento:** (`PlaylistCollectionStore.setTrackMembership`, `PersonalPlaylistManager.resolveDownloadedTrack`, `MainActivity.openAddToPlaylistDialog`, `PlaylistDownloadBox.tsx`, `floatingOverlay.ts`, `injectEntry.ts`) janela nativa **"Adicionar a uma playlist"** após concluir download (segura também pela gaveta do YouTube sem expor escrita à página), docs, `CHANGELOG.md`, extensão `0.11.0`, APK `versionCode = 19` / `0.16.0`.
-- [ ] **Etapa 12.6 — Arquivos do celular:** botão "Adicionar do celular" com o seletor nativo do Android e leitura de metadados/capa via `MediaMetadataRetriever`.
+- [x] **Etapa 12.5 — Atalho pós-download e fechamento:** (`PlaylistCollectionStore.setTrackMembership`, `PersonalPlaylistManager.resolveDownloadedTrack`, `MainActivity.openAddToPlaylistDialog`, `PlaylistDownloadBox.tsx`, `floatingOverlay.ts`, `injectEntry.ts`) janela nativa **"Adicionar a uma playlist"** após concluir download (segura também pela gaveta do YouTube sem expor escrita à página), docs, `CHANGELOG.md`, extensão `0.11.0`, APK `versionCode = 19` / `0.16.0`. Conferido no moto g05: atualização sem perder faixas, 5 abas legíveis, playlists com efeitos diferentes (`Slowed + Reverb + Chuva` e `Nightcore`), troca de aba e tela apagada sem pausar, persistência após fechar e reabrir o app.
+- [x] **Etapa 12.6 — Arquivos do celular:** (`LocalDeviceTrackImporter.kt`, `PersonalPlaylistStore.kt`, `PersonalPlaylistManager.kt`, `MainActivity.kt`, `PlaylistsView.tsx`) botão **"Adicionar do celular"** com seletor nativo do Android (`ACTION_OPEN_DOCUMENT`, sem permissão de armazenamento nem varredura de pastas), leitura de nome, artista, duração, taxa e capa embutida via `MediaMetadataRetriever`, e deduplicação por hash SHA-256 para faixas sem `videoId`. Extensão `0.11.1`, APK `versionCode = 20` / `0.16.1`.
 
 ---
 
 ## Fases 12 a 14 — Playlists, recomendações e som
 
-Plano completo, com decisões do usuário, arquivos, verificação e limites, em [`plano-fases-11-14.md`](plano-fases-11-14.md). Próxima: **12.6**.
+Plano completo, com decisões do usuário, arquivos, verificação e limites, em [`plano-fases-11-14.md`](plano-fases-11-14.md). Próxima: **13.1**.
 
 - [x] **Fase 11 — Trocar o efeito fora do app, pela Bolha** (11.1 a 11.5)
-- [ ] **Fase 12 — Várias playlists em aba própria** (12.1 a 12.5 concluídas; falta **12.6**)
+- [x] **Fase 12 — Várias playlists em aba própria** (12.1 a 12.6)
 - [ ] **Fase 13 — Recomendações para quem ouve offline** (13.1 a 13.5)
 - [ ] **Fase 14 — Som e praticidade** (14.1 a 14.7; a 14.1 resolve a pendência 10.P2)

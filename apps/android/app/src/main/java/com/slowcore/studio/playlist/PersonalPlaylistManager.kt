@@ -1,6 +1,7 @@
 package com.slowcore.studio.playlist
 
 import android.content.Context
+import android.net.Uri
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -98,6 +99,41 @@ object PersonalPlaylistManager {
         val valid = YouTubeUrlValidator.validate(clean) as? YouTubeValidationResult.Valid
             ?: return null
         return store.findByVideoId(valid.videoId)
+    }
+
+    /** Etapa 12.6: copia músicas selecionadas no aparelho (SAF) sem permissão nem varredura. */
+    fun importDeviceAudioFiles(
+        context: Context,
+        uris: List<Uri>,
+        targetPlaylistId: String? = null,
+        onComplete: ((LocalDeviceTrackImporter.ImportBatchResult) -> Unit)? = null,
+    ) {
+        if (uris.isEmpty()) return
+        val appContext = context.applicationContext
+        val cleanTargetPlaylist = targetPlaylistId?.trim()?.takeIf { it.isNotEmpty() }
+
+        worker.execute {
+            val store = getStore(appContext)
+            val result = LocalDeviceTrackImporter.importFromUris(
+                context = appContext,
+                uris = uris,
+                store = store,
+                rootDir = playlistDir(appContext),
+            )
+            var collectionsUpdated = false
+            if (cleanTargetPlaylist != null) {
+                val collectionStore = getCollectionStore(appContext)
+                for (track in result.addedTracks + result.duplicateTracks) {
+                    if (collectionStore.addTrack(cleanTargetPlaylist, track.id) != null) {
+                        collectionsUpdated = true
+                    }
+                }
+            }
+            if (result.addedTracks.isNotEmpty() || collectionsUpdated) {
+                notifyListeners()
+            }
+            onComplete?.invoke(result)
+        }
     }
 
     fun isUseYouTubeAccountEnabled(context: Context): Boolean {
