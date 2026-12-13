@@ -156,6 +156,7 @@ describe('androidBridge', () => {
             audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
             thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_1.jpg',
             durationSeconds: 120.4,
+            audioBitrateKbps: 128.6,
           },
           { id: 'incompleta' },
         ]),
@@ -174,6 +175,7 @@ describe('androidBridge', () => {
         addedAtMs: 0,
         audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.m4a',
         thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_1.jpg',
+        audioBitrateKbps: 129,
       },
     ]);
 

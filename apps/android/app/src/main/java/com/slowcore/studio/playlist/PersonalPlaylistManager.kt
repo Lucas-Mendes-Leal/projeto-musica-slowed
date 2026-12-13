@@ -245,10 +245,11 @@ object PersonalPlaylistManager {
             val outputTemplate = File(tempDir, "audio.%(ext)s").absolutePath
             val request = YoutubeDLRequest(canonicalUrl).apply {
                 addOption("--no-playlist")
-                addOption("-f", "bestaudio[ext=m4a]/bestaudio/best")
+                addOption("-f", "bestaudio[ext=m4a][abr>=128]/bestaudio[acodec^=mp4a][abr>=128]/bestaudio/best")
+                addOption("-S", "abr,asr")
                 addOption("-x")
                 addOption("--audio-format", "m4a")
-                addOption("--audio-quality", "0")
+                addOption("--audio-quality", "256K")
                 addOption("--write-info-json")
                 addOption("--write-thumbnail")
                 addOption("--no-mtime")
@@ -326,6 +327,7 @@ object PersonalPlaylistManager {
                 sizeBytes = finalFile.length(),
                 addedAtMs = System.currentTimeMillis(),
                 thumbnailFileName = thumbnailFileName,
+                audioBitrateKbps = metadata.audioBitrateKbps,
             )
             store.addOrUpdate(track)
 
@@ -403,6 +405,7 @@ object PersonalPlaylistManager {
         val author: String,
         val durationSeconds: Int,
         val thumbnailUrl: String,
+        val audioBitrateKbps: Int,
     )
 
     private fun firstNonBlankJsonString(json: JSONObject, vararg keys: String): String {
@@ -431,6 +434,7 @@ object PersonalPlaylistManager {
                 author = "",
                 durationSeconds = 0,
                 thumbnailUrl = "",
+                audioBitrateKbps = 0,
             )
         }
         return try {
@@ -445,11 +449,19 @@ object PersonalPlaylistManager {
             )
             val duration = json.optDouble("duration", 0.0).toInt().coerceAtLeast(0)
             val thumbUrl = firstNonBlankJsonString(json, "thumbnail")
+            val rawAbr = json.optDouble("abr", Double.NaN)
+            val rawTbr = json.optDouble("tbr", Double.NaN)
+            val bitrateKbps = when {
+                !rawAbr.isNaN() && rawAbr > 0.0 -> rawAbr.toInt().coerceAtLeast(0)
+                !rawTbr.isNaN() && rawTbr > 0.0 -> rawTbr.toInt().coerceAtLeast(0)
+                else -> 0
+            }
             ParsedMetadata(
                 title = title,
                 author = author,
                 durationSeconds = duration,
                 thumbnailUrl = thumbUrl,
+                audioBitrateKbps = bitrateKbps,
             )
         } catch (_: Exception) {
             ParsedMetadata(
@@ -457,6 +469,7 @@ object PersonalPlaylistManager {
                 author = "",
                 durationSeconds = 0,
                 thumbnailUrl = "",
+                audioBitrateKbps = 0,
             )
         }
     }

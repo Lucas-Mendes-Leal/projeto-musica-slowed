@@ -26,6 +26,7 @@ class PersonalPlaylistStoreTest {
         title: String,
         fileName: String,
         thumbnailFileName: String = "",
+        audioBitrateKbps: Int = 0,
     ): PersonalPlaylistTrack {
         return PersonalPlaylistTrack(
             id = id,
@@ -39,6 +40,7 @@ class PersonalPlaylistStoreTest {
             sizeBytes = 5,
             addedAtMs = 1_700_000_000_000L,
             thumbnailFileName = thumbnailFileName,
+            audioBitrateKbps = audioBitrateKbps,
         )
     }
 
@@ -50,7 +52,7 @@ class PersonalPlaylistStoreTest {
         createTrackFile(root, "yt_vid002.m4a", "1234")
 
         val store = PersonalPlaylistStore(root)
-        store.addOrUpdate(sampleTrack("yt-vid001", "vid001", "Faixa Um", "yt_vid001.m4a", "thumb_vid001.jpg"))
+        store.addOrUpdate(sampleTrack("yt-vid001", "vid001", "Faixa Um", "yt_vid001.m4a", "thumb_vid001.jpg", 128))
         store.addOrUpdate(sampleTrack("yt-vid002", "vid002", "Faixa Dois", "yt_vid002.m4a"))
         // Nao tem arquivo em disco -> deve ser ignorada ao listar
         store.addOrUpdate(sampleTrack("yt-missing", "missing", "Sem Arquivo", "yt_missing.m4a"))
@@ -61,6 +63,8 @@ class PersonalPlaylistStoreTest {
         assertEquals("Faixa Um", tracks[0].title)
         assertEquals(8L, tracks[0].sizeBytes)
         assertEquals("thumb_vid001.jpg", tracks[0].thumbnailFileName)
+        assertEquals(128, tracks[0].audioBitrateKbps)
+        assertEquals(0, tracks[1].audioBitrateKbps)
         assertNotNull(reloaded.findByVideoId("vid002"))
         assertNull(reloaded.findByVideoId("missing"))
 
@@ -74,6 +78,7 @@ class PersonalPlaylistStoreTest {
             "${PersonalPlaylistStore.PLAYLIST_URL_PREFIX}thumb_vid001.jpg",
             json.getJSONObject(0).getString("thumbnailUrl"),
         )
+        assertEquals(128, json.getJSONObject(0).getInt("audioBitrateKbps"))
         assertEquals("", json.getJSONObject(1).getString("thumbnailUrl"))
     }
 

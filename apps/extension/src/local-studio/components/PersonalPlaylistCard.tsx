@@ -45,6 +45,11 @@ function formatSizeMb(sizeBytes: number): string {
   return `${mb < 1 ? mb.toFixed(1) : mb.toFixed(1)} MB`;
 }
 
+function formatAudioFormatLabel(fileName: string): string {
+  const match = /\.([A-Za-z0-9]{2,5})$/.exec(fileName);
+  return match ? match[1]!.toUpperCase() : 'M4A';
+}
+
 function resolveCoverUrl(track: PersonalPlaylistTrack): string {
   if (track.thumbnailUrl) return track.thumbnailUrl;
   if (track.videoId) return `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`;
@@ -210,8 +215,8 @@ export function PersonalPlaylistCard({
               Minha Playlist · YouTube Offline
             </h2>
             <p className="mt-0.5 text-xs text-gray-400">
-              Baixe o áudio de vídeos do YouTube direto para sua playlist pessoal
-              no aparelho (uso pessoal e acadêmico) e toque com Slowed ou Nightcore.
+              Baixe o áudio original do YouTube em M4A (MP4 só áudio) na maior qualidade
+              disponível — sem converter para MP3 — e toque com Slowed ou Nightcore.
             </p>
           </div>
         </div>
@@ -342,7 +347,12 @@ export function PersonalPlaylistCard({
             {tracks.map((track, index) => {
               const sizeText = formatSizeMb(track.sizeBytes);
               const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';
+              const formatLabel = formatAudioFormatLabel(track.fileName);
+              const bitrateLabel =
+                track.audioBitrateKbps > 0 ? `${track.audioBitrateKbps} kbps` : null;
               const metaParts = [
+                formatLabel,
+                bitrateLabel,
                 formatDuration(track.durationSeconds),
                 sizeText || null,
               ].filter(Boolean);

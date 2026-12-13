@@ -16,6 +16,7 @@ data class PersonalPlaylistTrack(
     val sizeBytes: Long,
     val addedAtMs: Long,
     val thumbnailFileName: String = "",
+    val audioBitrateKbps: Int = 0,
 )
 
 class PersonalPlaylistStore(private val rootDir: File) {
@@ -203,6 +204,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             sizeBytes = obj.optLong("sizeBytes", 0L).coerceAtLeast(0L),
             addedAtMs = obj.optLong("addedAtMs", 0L).coerceAtLeast(0L),
             thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
+            audioBitrateKbps = obj.optInt("audioBitrateKbps", 0).coerceAtLeast(0),
         )
     }
 
@@ -229,6 +231,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             put("audioUrl", "$PLAYLIST_URL_PREFIX${track.fileName}")
             put("thumbnailFileName", track.thumbnailFileName)
             put("thumbnailUrl", thumbUrl)
+            put("audioBitrateKbps", track.audioBitrateKbps)
         }
     }
 

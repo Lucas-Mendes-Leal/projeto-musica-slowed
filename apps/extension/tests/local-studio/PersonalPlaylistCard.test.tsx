@@ -22,6 +22,7 @@ function sampleTracks(): PersonalPlaylistTrack[] {
       addedAtMs: 1_700_000_000_000,
       audioUrl: 'https://appassets.androidplatform.net/playlist/yt_abc1234.m4a',
       thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_abc1234.jpg',
+      audioBitrateKbps: 128,
     },
     {
       id: 'yt-xyz9876',
@@ -36,6 +37,7 @@ function sampleTracks(): PersonalPlaylistTrack[] {
       addedAtMs: 1_700_000_001_000,
       audioUrl: 'https://appassets.androidplatform.net/playlist/yt_xyz9876.m4a',
       thumbnailUrl: '',
+      audioBitrateKbps: 0,
     },
   ];
 }
@@ -158,7 +160,8 @@ describe('PersonalPlaylistCard', () => {
     expect(screen.getByText('Salvas no aparelho (2 faixas)')).toBeInTheDocument();
     expect(screen.getByText(/Tema Acústico Teste/)).toBeInTheDocument();
     expect(screen.getByText('Canal: Canal Demo')).toBeInTheDocument();
-    expect(screen.getByText('03:05 · 2.5 MB')).toBeInTheDocument();
+    expect(screen.getByText('M4A · 128 kbps · 03:05 · 2.5 MB')).toBeInTheDocument();
+    expect(screen.getByText('M4A · 01:32 · 1.0 MB')).toBeInTheDocument();
     const coverImg = screen.getByAltText('Capa de Tema Acústico Teste') as HTMLImageElement;
     expect(coverImg.src).toBe(
       'https://appassets.androidplatform.net/playlist/thumb_abc1234.jpg',

@@ -6,6 +6,12 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+### Melhorado
+- **Qualidade de áudio M4A (`MP4` só áudio) na Minha Playlist (`v0.14.1`):**
+  - Seleção de formato prioriza fluxos AAC/M4A de maior taxa (`bestaudio[ext=m4a][abr>=128]/bestaudio[acodec^=mp4a][abr>=128]/bestaudio/best`, ordenando por `-S abr,asr`) e usa `--audio-quality 256K` caso seja necessário converter de Opus/WebM para `.m4a`.
+  - Cada item da **Minha Playlist** passa a exibir o formato (`M4A`) e a taxa de bits real em `kbps` junto à duração e tamanho.
+  - App Android `versionCode = 15` / `versionName = "0.14.1"`.
+
 ---
 
 ## [v0.14.0-soundcloud] — Efeitos no SoundCloud e Bandcamp sem ficar mudo

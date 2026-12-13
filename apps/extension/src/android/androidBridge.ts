@@ -13,6 +13,7 @@ export interface PersonalPlaylistTrack {
   readonly addedAtMs: number;
   readonly audioUrl: string;
   readonly thumbnailUrl: string;
+  readonly audioBitrateKbps: number;
 }
 
 export type YoutubeDownloadStage =
@@ -225,6 +226,10 @@ export function parsePersonalPlaylistJson(raw: string | undefined | null): Perso
             : 0,
         audioUrl,
         thumbnailUrl: typeof obj.thumbnailUrl === 'string' ? obj.thumbnailUrl : '',
+        audioBitrateKbps:
+          typeof obj.audioBitrateKbps === 'number' && Number.isFinite(obj.audioBitrateKbps)
+            ? Math.max(0, Math.round(obj.audioBitrateKbps))
+            : 0,
       });
     }
     return tracks;
