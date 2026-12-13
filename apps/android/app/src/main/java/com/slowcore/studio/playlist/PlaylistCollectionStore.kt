@@ -176,6 +176,41 @@ class PlaylistCollectionStore(
         }
     }
 
+    /** Atualiza em quais playlists a faixa está (usado na janela pós-download sem duplicar o áudio). */
+    @Synchronized
+    fun setTrackMembership(trackId: String, selectedPlaylistIds: Set<String>): Boolean {
+        val cleanTrack = trackId.trim()
+        if (cleanTrack.isEmpty()) return false
+        val current = ensureFavorites(readPlaylistsInternal())
+        val now = clock()
+        var changed = false
+        val next = current.map { playlist ->
+            val shouldContain = playlist.id in selectedPlaylistIds
+            val currentlyContains = cleanTrack in playlist.trackIds
+            when {
+                shouldContain && !currentlyContains -> {
+                    changed = true
+                    playlist.copy(
+                        trackIds = playlist.trackIds + cleanTrack,
+                        updatedAtMs = now,
+                    )
+                }
+                !shouldContain && currentlyContains -> {
+                    changed = true
+                    playlist.copy(
+                        trackIds = playlist.trackIds.filter { it != cleanTrack },
+                        updatedAtMs = now,
+                    )
+                }
+                else -> playlist
+            }
+        }
+        if (changed) {
+            writePlaylistsInternal(next)
+        }
+        return changed
+    }
+
     @Synchronized
     fun removeTrackFromAll(trackId: String): Boolean {
         val cleanTrack = trackId.trim()

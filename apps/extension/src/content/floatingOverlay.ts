@@ -54,6 +54,8 @@ export interface FloatingOverlayCallbacks {
   onRequestCustomPresets?(): void;
   /** Baixa o audio do video atual para a Minha Playlist (disponivel no APK Android). */
   onDownloadToPlaylist?(videoUrl: string, trackTitle: string | null): void;
+  /** Etapa 12.5: pede ao app para abrir a janela nativa "Adicionar a uma playlist". */
+  onAddDownloadedToPlaylist?(videoUrl: string): void;
   /** Fase 10: troca "Repetir música" / "Repetir trecho". Sem ele (e o de marcar), o bloco não aparece. */
   onLoopChange?(loop: LoopState): void;
   /** Fase 10: "Marcar início" / "Marcar fim" com o tempo atual do vídeo. */
@@ -240,6 +242,7 @@ export class FloatingOverlayController {
   private rememberBtn!: HTMLButtonElement;
   private localStudioBtn!: HTMLButtonElement;
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
+  private addToPlaylistBtn: HTMLButtonElement | null = null;
   private downloadState: FloatingOverlayDownloadState = { status: 'idle' };
   private customBadgeEl!: HTMLSpanElement;
   private mixBadgeEl!: HTMLSpanElement;
@@ -676,6 +679,8 @@ export class FloatingOverlayController {
     this.savedFilterTabs.clear();
     this.savedSectionEl = null;
     this.lastSavedRenderKey = null;
+    this.downloadPlaylistBtn = null;
+    this.addToPlaylistBtn = null;
   }
 
   private syncDownloadButtonUi(): void {
@@ -717,6 +722,12 @@ export class FloatingOverlayController {
           this.downloadState.label ?? 'Baixar áudio p/ Minha Playlist';
         btn.disabled = !canDownload;
         break;
+    }
+
+    if (this.addToPlaylistBtn) {
+      const showAdd = canDownload && this.downloadState.status === 'done';
+      this.addToPlaylistBtn.hidden = !showAdd;
+      this.addToPlaylistBtn.disabled = !showAdd;
     }
   }
 
@@ -1263,6 +1274,22 @@ export class FloatingOverlayController {
       });
       this.downloadPlaylistBtn = dlBtn;
       quickActions.appendChild(dlBtn);
+    }
+
+    if (this.callbacks.onAddDownloadedToPlaylist) {
+      const addBtn = this.doc.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'sc-btn sc-btn--playlist-add';
+      addBtn.style.gridColumn = '1 / -1';
+      addBtn.dataset.action = 'add-to-playlist';
+      addBtn.textContent = 'Adicionar a uma playlist';
+      addBtn.hidden = true;
+      addBtn.addEventListener('click', () => {
+        const href = this.win.location?.href ?? '';
+        this.callbacks.onAddDownloadedToPlaylist?.(href);
+      });
+      this.addToPlaylistBtn = addBtn;
+      quickActions.appendChild(addBtn);
     }
 
     body.appendChild(quickActions);

@@ -811,4 +811,38 @@ describe('sites que refazem a página ou seguram o som (Etapa 10.9)', () => {
     expect(notice().hidden).toBe(false);
     overlay.dispose();
   });
+
+  it('mostra "Adicionar a uma playlist" na gaveta só após baixar e dispara callback com URL (Etapa 12.5)', () => {
+    const callbacks = createCallbacks();
+    const onDownloadToPlaylist = vi.fn();
+    const onAddDownloadedToPlaylist = vi.fn();
+    const overlay = new FloatingOverlayController({
+      callbacks: {
+        ...callbacks,
+        onDownloadToPlaylist,
+        onAddDownloadedToPlaylist,
+      },
+    });
+    overlay.mount();
+    overlay.update(createStatus(), { visible: true });
+    overlay.open();
+
+    const shadow = overlay.getShadowRoot()!;
+    const addBtn = shadow.querySelector('[data-action="add-to-playlist"]') as HTMLButtonElement;
+    expect(addBtn).not.toBeNull();
+    expect(addBtn.hidden).toBe(true);
+
+    overlay.setDownloadState({ status: 'busy', label: 'Baixando áudio (45%)...' });
+    expect(addBtn.hidden).toBe(true);
+
+    overlay.setDownloadState({ status: 'done', label: '✓ Baixado com sucesso' });
+    expect(addBtn.hidden).toBe(false);
+    expect(addBtn.disabled).toBe(false);
+    fireEvent.click(addBtn);
+    expect(onAddDownloadedToPlaylist).toHaveBeenCalledWith(window.location.href);
+
+    overlay.setDownloadState({ status: 'idle' });
+    expect(addBtn.hidden).toBe(true);
+    overlay.dispose();
+  });
 });

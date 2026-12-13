@@ -244,3 +244,15 @@ Início [ 0:10 ]      Fim [ 0:30 ]
 - **Marcar fim** já liga o trecho; digitar não liga sozinho. "Repetir trecho" e "Limpar" ficam desativados sem trecho marcado; sem vídeo tocando, os botões ficam desativados com a dica "Dê play na música para poder repetir."
 - **Forma de onda (Arquivo Local):** o trecho aparece como faixa âmbar com bordas nas marcas de início e fim (tracejada e cinza quando desligado) e a legenda "Trecho: 00:05 – 00:09 (repetindo)".
 - **Notificação do app Android:** terceiro botão **Repetir: ligado / desligado** (ícone `repeat_one` cheio quando ligado, `repeat` apagado quando desligado), também na visão compacta e na tela de bloqueio.
+
+---
+
+## 8. Aba Playlists e atalho pós-download (Fase 12)
+
+- **Barra inferior com 5 abas (`Arquivo Local`, `Playlists`, `YouTube`, `YT Music`, `Web / Links`):** `Arquivo Local` e `Playlists` compartilham a mesma tela do estúdio no `localWebView`, trocando apenas a visualização (`studio` ↔ `playlists`) para nunca parar a música nem reiniciar o motor Web Audio. No `Arquivo Local`, fica um cartão compacto de atalho (**Suas Playlists Offline · Abrir Playlists**).
+- **Tela inicial de Playlists:** caixa de download por link (com atualização do motor e status YouTube Premium 256 kbps), campo de busca sem diferenciar acentos/maiúsculas por faixa ou canal e grade em 2 colunas:
+  - **Todas as músicas** (todas as faixas guardadas no aparelho) e **Favoritas** (fixa, rosa `#EC4899`, não pode ser apagada).
+  - **Playlists personalizadas:** cor da paleta, capa automática em mosaico 2×2 ou capa de uma faixa escolhida, selo de efeito próprio e botões de tocar/editar.
+- **Dentro da playlist:** botões **Tocar** (em ordem) e **Aleatório** (embaralhamento sem repetição até o fim da lista; desligar restaura a ordem original sem pausar a música atual), **Adicionar músicas** em lote com busca, modo **Organizar** com setas para reordenar, coração de **Favoritas** por faixa, busca interna e seletor **Efeito da playlist** (presets oficiais com até 2 ambientes ou personalizado salvo).
+- **Mini tocador fixo no rodapé:** mostra capa, faixa tocando, efeito ativo, botão de aleatório (quando a fila tem mais de uma faixa), pausar/tocar e próxima; tocar na faixa retorna direto aos efeitos do estúdio.
+- **Atalho pós-download ("Adicionar a uma playlist"):** ao terminar o download na aba **Playlists** ou na gaveta do YouTube/YT Music, aparece o botão **Adicionar a uma playlist**, abrindo uma janela nativa do app Android com caixas de seleção das playlists existentes e opção de criar uma nova playlist na hora — sem expor leitura ou gravação de playlists para páginas externas.

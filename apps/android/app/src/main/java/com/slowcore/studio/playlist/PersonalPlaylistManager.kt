@@ -89,6 +89,17 @@ object PersonalPlaylistManager {
         return getStore(context).findByVideoId(valid.videoId) != null
     }
 
+    /** Resolve uma faixa já baixada pelo ID interno ou pelo link do YouTube/YT Music. */
+    fun resolveDownloadedTrack(context: Context, trackRef: String): PersonalPlaylistTrack? {
+        val clean = trackRef.trim()
+        if (clean.isEmpty()) return null
+        val store = getStore(context)
+        store.findById(clean)?.let { return it }
+        val valid = YouTubeUrlValidator.validate(clean) as? YouTubeValidationResult.Valid
+            ?: return null
+        return store.findByVideoId(valid.videoId)
+    }
+
     fun isUseYouTubeAccountEnabled(context: Context): Boolean {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return prefs.getBoolean(PREF_USE_YOUTUBE_ACCOUNT, true)

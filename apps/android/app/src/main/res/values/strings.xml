@@ -130,4 +130,14 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="bubble_app_unavailable">Abra o SlowCore para trocar o efeito.</string>
     <string name="bubble_a11y_collapsed_slowcore">Bolha SlowCore, %1$s. Toque para trocar o efeito.</string>
     <string name="bubble_auto_show_enabled">Bolha automática ligada: ela vai aparecer ao sair do app com música.</string>
+    <string name="add_to_playlist_title">Adicionar a uma playlist</string>
+    <string name="add_to_playlist_save">Salvar</string>
+    <string name="add_to_playlist_new">Nova playlist</string>
+    <string name="add_to_playlist_new_title">Nova playlist</string>
+    <string name="add_to_playlist_new_hint">Nome da playlist</string>
+    <string name="add_to_playlist_new_create">Criar e adicionar</string>
+    <string name="add_to_playlist_new_empty">Digite um nome para a playlist.</string>
+    <string name="add_to_playlist_saved">Playlists atualizadas para “%1$s”.</string>
+    <string name="add_to_playlist_saved_none">Música mantida em Todas as músicas.</string>
+    <string name="add_to_playlist_created">Playlist “%1$s” criada com a música.</string>
 </resources>

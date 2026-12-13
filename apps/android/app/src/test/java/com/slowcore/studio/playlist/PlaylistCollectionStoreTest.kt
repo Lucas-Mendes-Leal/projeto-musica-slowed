@@ -179,4 +179,26 @@ class PlaylistCollectionStoreTest {
         assertNull(edited.effect)
         assertEquals(listOf("yt-2", "yt-1"), edited.trackIds)
     }
+
+    @Test
+    fun updatesTrackMembershipAcrossMultiplePlaylistsWithoutTouchingOtherTracks() {
+        val root = tempFolder.newFolder("membership")
+        val store = PlaylistCollectionStore(root)
+        val p1 = store.save(id = null, name = "Treino")!!
+        val p2 = store.save(id = null, name = "Estudo")!!
+        store.setTracks(p2.id, listOf("yt-other"))
+
+        assertTrue(store.setTrackMembership("yt-new", setOf(PlaylistCollectionStore.FAVORITES_ID, p1.id)))
+        assertEquals(listOf("yt-new"), store.findById(PlaylistCollectionStore.FAVORITES_ID)?.trackIds)
+        assertEquals(listOf("yt-new"), store.findById(p1.id)?.trackIds)
+        assertEquals(listOf("yt-other"), store.findById(p2.id)?.trackIds)
+
+        assertTrue(store.setTrackMembership("yt-new", setOf(p2.id)))
+        assertTrue(store.findById(PlaylistCollectionStore.FAVORITES_ID)?.trackIds?.isEmpty() == true)
+        assertTrue(store.findById(p1.id)?.trackIds?.isEmpty() == true)
+        assertEquals(listOf("yt-other", "yt-new"), store.findById(p2.id)?.trackIds)
+
+        assertFalse(store.setTrackMembership("yt-new", setOf(p2.id)))
+        assertFalse(store.setTrackMembership("   ", setOf(p1.id)))
+    }
 }

@@ -1,4 +1,4 @@
-import { Download, ListMusic, Music, RefreshCw, X } from 'lucide-react';
+import { Download, ListMusic, ListPlus, Music, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type {
   PersonalPlaylistTrack,
@@ -129,6 +129,11 @@ export function PlaylistDownloadBox({
   const showStatusBanner =
     localError !== null || (status.stage !== 'IDLE' && status.message.length > 0);
   const isErrorBanner = localError !== null || status.stage === 'ERROR';
+  const canAddToPlaylist =
+    localError === null &&
+    status.stage === 'DONE' &&
+    Boolean(status.trackId) &&
+    typeof bridge.openAddToPlaylistDialog === 'function';
 
   return (
     <div className="space-y-3">
@@ -266,6 +271,18 @@ export function PlaylistDownloadBox({
                   width: `${Math.max(8, status.progressPercent)}%`,
                 }}
               />
+            </div>
+          )}
+          {canAddToPlaylist && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => bridge.openAddToPlaylistDialog?.(status.trackId!)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 px-3 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                <ListPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Adicionar a uma playlist</span>
+              </button>
             </div>
           )}
         </div>

@@ -240,6 +240,17 @@ export const FLOATING_OVERLAY_CSS = `
   color: #ffe4e6;
 }
 
+.sc-btn--playlist-add {
+  border-color: rgba(139, 92, 246, 0.7);
+  background: rgba(139, 92, 246, 0.2);
+  color: #ede9fe;
+  min-height: 44px;
+}
+
+.sc-btn--playlist-add[hidden] {
+  display: none;
+}
+
 .sc-btn--icon {
   width: 40px;
   padding: 0;

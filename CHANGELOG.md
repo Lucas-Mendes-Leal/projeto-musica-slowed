@@ -8,6 +8,21 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.16.0-playlists] — Fase 12: Várias playlists em aba própria (12.1–12.5)
+
+### Adicionado
+- **Aba dedicada `Playlists` no app Android:** 5ª aba na barra inferior dividindo a mesma sessão de áudio com o **Arquivo Local**, mantendo a música tocando ao alternar entre efeitos e playlists (`PlaylistsShortcutCard`, `PlaylistsView`, `PlaylistMiniPlayer`).
+- **Coleções offline personalizadas:** cards de **Todas as músicas**, **Favoritas** (fixa, não excluível) e playlists criadas pelo usuário com nome (até 60 letras), cor, capa automática em grade 2×2 ou capa escolhida de uma faixa, sem duplicar os arquivos de áudio.
+- **Controles completos dentro da playlist:** tocar em ordem ou **Aleatório** sem repetir até acabar a fila (e restaurar a ordem original sem pausa ao desligar), adicionar várias faixas de uma vez (`PlaylistTrackPickerModal`), reordenar manualmente (`Organizar`), favoritar com coração, busca sem acentos/maiúsculas por faixa e canal, e escolher **Efeito da playlist** (presets oficiais com até 2 ambientes ou personalizado salvo).
+- **Atalho pós-download ("Adicionar a uma playlist"):** ao concluir um download na aba **Playlists** ou na gaveta do YouTube/YT Music, exibe o botão para abrir a janela nativa do app e marcar em quais playlists a música entra (ou criar uma playlist nova na hora).
+
+### Corrigido e protegido
+- **Listas protegidas contra corrupção:** escrita atômica com cópia de backup `.bak` (`SafeJsonFile`) para `playlist.json` e `playlists.json`.
+- **Isolamento de segurança WebView:** criação, edição, ordenação e exclusão de playlists aceitam chamadas apenas de `SOURCE_LOCAL`; as abas web externas só podem pedir a abertura da janela nativa para faixas já baixadas, sem acesso para ler ou alterar coleções.
+- **Versões:** extensão `0.11.0`; app Android `versionCode = 19` / `versionName = "0.16.0"`. Pacote de presets e Estúdio do PC permanecem em `0.6.0`.
+
+---
+
 ## [v0.15.0-bolha-slowcore] — Fase 11: Bolha controla o próprio SlowCore
 
 ### Adicionado

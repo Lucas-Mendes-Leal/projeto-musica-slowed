@@ -326,6 +326,11 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
             syncDownloadButtonState();
           }
         : undefined,
+      onAddDownloadedToPlaylist: androidBridge?.openAddToPlaylistDialog
+        ? (videoUrl) => {
+            androidBridge.openAddToPlaylistDialog?.(videoUrl);
+          }
+        : undefined,
     },
   });
 

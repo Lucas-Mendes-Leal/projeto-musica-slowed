@@ -1,7 +1,8 @@
 import { getPresetById, type CustomPreset } from '@slowcore/audio-presets';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type {
+  AndroidBridgeGlobalScope,
   PersonalPlaylistTrack,
   PlaylistEffectConfig,
   SlowCoreAndroidBridge,
@@ -453,5 +454,62 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
         },
       }),
     );
+  });
+});
+
+describe('PlaylistsView · Atalho pós-download (Etapa 12.5)', () => {
+  it('mostra botão Adicionar a uma playlist apenas quando o download termina com trackId', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const openAddToPlaylistDialog = vi.fn(() => true);
+    bridge.openAddToPlaylistDialog = openAddToPlaylistDialog;
+    bridge.getYoutubeDownloadStatusJson = vi.fn(() =>
+      JSON.stringify({
+        stage: 'DONE',
+        progressPercent: 100,
+        etaSeconds: 0,
+        message: 'Concluído: Melodia Sintética',
+        sourceUrl: 'https://www.youtube.com/watch?v=a1',
+        trackId: 'yt-a1',
+        errorMessage: null,
+        busy: false,
+      }),
+    );
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    const shortcutBtn = screen.getByRole('button', { name: 'Adicionar a uma playlist' });
+    fireEvent.click(shortcutBtn);
+    expect(openAddToPlaylistDialog).toHaveBeenCalledWith('yt-a1');
+
+    // Atualização do motor termina com stage DONE mas trackId null: não exibe o atalho
+    bridge.getYoutubeDownloadStatusJson = vi.fn(() =>
+      JSON.stringify({
+        stage: 'DONE',
+        progressPercent: 100,
+        etaSeconds: -1,
+        message: 'Extrator atualizado.',
+        sourceUrl: '',
+        trackId: null,
+        errorMessage: null,
+        busy: false,
+      }),
+    );
+    act(() => {
+      (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_PLAYLIST_UPDATED__?.();
+    });
+    expect(screen.queryByRole('button', { name: 'Adicionar a uma playlist' })).toBeNull();
   });
 });

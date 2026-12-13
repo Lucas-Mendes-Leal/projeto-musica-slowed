@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.InputFilter
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -50,6 +51,8 @@ import com.slowcore.studio.bubble.NowPlayingReader
 import com.slowcore.studio.bubble.WebHandoffPlanner
 import com.slowcore.studio.playlist.DownloadStage
 import com.slowcore.studio.playlist.PersonalPlaylistManager
+import com.slowcore.studio.playlist.PersonalPlaylistTrack
+import com.slowcore.studio.playlist.PlaylistCollectionStore
 import com.slowcore.studio.playlist.YouTubeUrlValidator
 import com.slowcore.studio.playlist.YouTubeValidationResult
 import org.json.JSONObject
@@ -562,7 +565,7 @@ class MainActivity : AppCompatActivity() {
                 openWebUrl(tabId, hostMarker, url)
             }
             .setNeutralButton(R.string.share_yt_action_download) { _, _ ->
-                showLocalTab()
+                showPlaylistsTab()
                 val started = PersonalPlaylistManager.startDownload(this, url)
                 val msgRes = if (started) {
                     R.string.playlist_download_started
@@ -591,6 +594,96 @@ class MainActivity : AppCompatActivity() {
         } else {
             selectTab(R.id.nav_local)
         }
+    }
+
+    private fun showPlaylistsTab() {
+        if (bottomNav.selectedItemId != R.id.nav_playlists) {
+            bottomNav.selectedItemId = R.id.nav_playlists
+        } else {
+            selectTab(R.id.nav_playlists)
+        }
+    }
+
+    /** Janela nativa pós-download: funciona com segurança tanto na aba Playlists quanto na gaveta do YouTube. */
+    private fun showAddToPlaylistDialog(track: PersonalPlaylistTrack) {
+        if (isFinishing || isDestroyed) return
+        val collectionStore = PersonalPlaylistManager.getCollectionStore(this)
+        val playlists = collectionStore.list()
+        val labels = playlists.map { it.name }.toTypedArray()
+        val checked = BooleanArray(playlists.size) { index ->
+            track.id in playlists[index].trackIds
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.add_to_playlist_title)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton(R.string.add_to_playlist_save) { _, _ ->
+                val selectedIds = playlists.indices
+                    .filter { checked[it] }
+                    .map { playlists[it].id }
+                    .toSet()
+                collectionStore.setTrackMembership(track.id, selectedIds)
+                PersonalPlaylistManager.notifyCollectionsChanged()
+                val msg = if (selectedIds.isEmpty()) {
+                    getString(R.string.add_to_playlist_saved_none)
+                } else {
+                    getString(R.string.add_to_playlist_saved, track.title)
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            .setNeutralButton(R.string.add_to_playlist_new) { _, _ ->
+                val selectedIds = playlists.indices
+                    .filter { checked[it] }
+                    .map { playlists[it].id }
+                    .toSet()
+                showCreatePlaylistForTrackDialog(track, selectedIds)
+            }
+            .setNegativeButton(R.string.share_yt_action_cancel, null)
+            .show()
+    }
+
+    private fun showCreatePlaylistForTrackDialog(
+        track: PersonalPlaylistTrack,
+        selectedPlaylistIds: Set<String>,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val padding = (20 * resources.displayMetrics.density).toInt()
+        val input = EditText(this).apply {
+            isSingleLine = true
+            hint = getString(R.string.add_to_playlist_new_hint)
+            filters = arrayOf(InputFilter.LengthFilter(PlaylistCollectionStore.MAX_NAME_LENGTH))
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(input)
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.add_to_playlist_new_title)
+            .setView(container)
+            .setPositiveButton(R.string.add_to_playlist_new_create) { _, _ ->
+                val collectionStore = PersonalPlaylistManager.getCollectionStore(this)
+                val created = collectionStore.save(
+                    id = null,
+                    name = input.text?.toString().orEmpty(),
+                )
+                if (created == null) {
+                    Toast.makeText(this, R.string.add_to_playlist_new_empty, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                collectionStore.setTrackMembership(track.id, selectedPlaylistIds + created.id)
+                PersonalPlaylistManager.notifyCollectionsChanged()
+                Toast.makeText(
+                    this,
+                    getString(R.string.add_to_playlist_created, created.name),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNegativeButton(R.string.share_yt_action_cancel, null)
+            .show()
     }
 
     // ---------- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.4) ----------
@@ -1225,6 +1318,15 @@ class MainActivity : AppCompatActivity() {
             PersonalPlaylistManager.getCollectionStore(this@MainActivity)
                 .setTracksFromJson(playlistId, trackIdsJson) ?: return false
             PersonalPlaylistManager.notifyCollectionsChanged()
+            return true
+        }
+
+        @JavascriptInterface
+        fun openAddToPlaylistDialog(trackRef: String): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            val track = PersonalPlaylistManager.resolveDownloadedTrack(this@MainActivity, trackRef)
+                ?: return false
+            runOnUiThread { showAddToPlaylistDialog(track) }
             return true
         }
 

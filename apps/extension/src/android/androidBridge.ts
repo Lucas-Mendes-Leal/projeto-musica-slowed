@@ -157,6 +157,8 @@ export interface SlowCoreAndroidBridge {
   savePlaylist?(payloadJson: string): string;
   deletePlaylist?(playlistId: string): boolean;
   setPlaylistTracks?(playlistId: string, trackIdsJson: string): boolean;
+  /** Fase 12 (Etapa 12.5): abre janela nativa do app para escolher em quais playlists pôr a faixa. */
+  openAddToPlaylistDialog?(trackRef: string): boolean;
 }
 
 type StringOrEmpty = string;
