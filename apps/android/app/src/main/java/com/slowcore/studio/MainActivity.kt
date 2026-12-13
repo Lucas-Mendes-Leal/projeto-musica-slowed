@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
     private var notificationPermissionRequested = false
     private var hasActiveMediaSession = false
     private var lastPlayingSource: String? = null
+    private val lastEffectBySource = mutableMapOf<String, EffectState>()
     @Volatile
     private var lastNotifiedDoneKey: String? = null
 
@@ -797,6 +798,7 @@ class MainActivity : AppCompatActivity() {
         PersonalPlaylistManager.removeListener(playlistUpdateListener)
         MediaControlBridge.unregister(mediaCommandListener)
         if (isFinishing) {
+            MediaControlBridge.resetEffectState()
             MediaPlaybackService.stop(this)
         }
         localWebView.destroy()
@@ -841,8 +843,11 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 val cleanTitle = title.trim()
                 if (isPlaying) {
-                    // outra aba começou a tocar: a barrinha e a capa da anterior não valem mais
-                    if (lastPlayingSource != source) MediaPlaybackService.updateDetails(PlaybackDetails.EMPTY)
+                    // outra aba começou a tocar: barrinha, capa e efeito da anterior não valem mais
+                    if (lastPlayingSource != source) {
+                        MediaPlaybackService.updateDetails(PlaybackDetails.EMPTY)
+                        MediaControlBridge.updateEffectState(lastEffectBySource[source] ?: EffectState.EMPTY)
+                    }
                     lastPlayingSource = source
                     hasActiveMediaSession = true
                     ensureNotificationPermissionOnce()
@@ -889,6 +894,18 @@ class MainActivity : AppCompatActivity() {
             val details = PlaybackDetails.parse(json, SystemClock.elapsedRealtime()) ?: return
             runOnUiThread {
                 if (lastPlayingSource == source) MediaPlaybackService.updateDetails(details)
+            }
+        }
+
+        /** Fase 11: estado atual do efeito para a Bolha. Só atualiza pela aba que está tocando. */
+        @JavascriptInterface
+        fun notifyEffectState(json: String) {
+            val state = EffectState.parse(json) ?: return
+            runOnUiThread {
+                lastEffectBySource[source] = state
+                if (lastPlayingSource == source) {
+                    MediaControlBridge.updateEffectState(state)
+                }
             }
         }
 

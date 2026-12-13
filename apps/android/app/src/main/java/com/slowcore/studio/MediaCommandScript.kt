@@ -1,8 +1,9 @@
 package com.slowcore.studio
 
 /**
- * Transforma o comando da notificação na chamada que a página entende. Só passam comandos
- * conhecidos e, no `seekTo`, um número inteiro de milissegundos: nada de texto livre no JavaScript.
+ * Transforma o comando da notificação ou da Bolha na chamada que a página entende. Só passam
+ * comandos conhecidos, números inteiros em `seekTo` e ids do catálogo oficial em `setPreset` /
+ * `toggleAmbience`: nada de texto livre no JavaScript.
  */
 object MediaCommandScript {
     private val SIMPLE_COMMANDS = setOf(
@@ -18,13 +19,42 @@ object MediaCommandScript {
     fun seekCommand(positionMs: Long): String =
         "${MediaControlBridge.COMMAND_SEEK_TO}:${positionMs.coerceAtLeast(0)}"
 
+    fun setPresetCommand(presetId: String): String? =
+        if (EffectState.isOfficialPresetId(presetId)) {
+            "${MediaControlBridge.COMMAND_SET_PRESET}:$presetId"
+        } else {
+            null
+        }
+
+    fun toggleAmbienceCommand(ambienceId: String): String? =
+        if (EffectState.isAmbiencePresetId(ambienceId)) {
+            "${MediaControlBridge.COMMAND_TOGGLE_AMBIENCE}:$ambienceId"
+        } else {
+            null
+        }
+
     fun build(command: String): String? {
         if (command in SIMPLE_COMMANDS) {
             return "window.__SLOWCORE_ANDROID_CONTROL__?.$command?.()"
         }
         val parts = command.split(':')
-        if (parts.size != 2 || parts[0] != MediaControlBridge.COMMAND_SEEK_TO) return null
-        val ms = parts[1].toLongOrNull()?.takeIf { it >= 0 } ?: return null
-        return "window.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.($ms / 1000)"
+        if (parts.size != 2) return null
+        val action = parts[0]
+        val arg = parts[1]
+        return when (action) {
+            MediaControlBridge.COMMAND_SEEK_TO -> {
+                val ms = arg.toLongOrNull()?.takeIf { it >= 0 } ?: return null
+                "window.__SLOWCORE_ANDROID_CONTROL__?.seekTo?.($ms / 1000)"
+            }
+            MediaControlBridge.COMMAND_SET_PRESET -> {
+                if (!EffectState.isOfficialPresetId(arg)) return null
+                "window.__SLOWCORE_ANDROID_CONTROL__?.setPreset?.('$arg')"
+            }
+            MediaControlBridge.COMMAND_TOGGLE_AMBIENCE -> {
+                if (!EffectState.isAmbiencePresetId(arg)) return null
+                "window.__SLOWCORE_ANDROID_CONTROL__?.toggleAmbience?.('$arg')"
+            }
+            else -> null
+        }
     }
 }
