@@ -354,3 +354,11 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 
 **Fora desta fase:** o modo Compatibilidade em sites com DRM (`src/compat/mediaRateHook.ts`) não tem canal de mensagens com a página, então não repete.
 
+## Fases 11 a 14 — Bolha, playlists, recomendações e som (planejadas, não iniciadas)
+
+Plano completo, com decisões do usuário, arquivos, verificação e limites, em [`plano-fases-11-14.md`](plano-fases-11-14.md). Começar só quando o usuário pedir. Próxima: **11.1**.
+
+- [ ] **Fase 11 — Trocar o efeito pela Bolha** (11.1 a 11.5)
+- [ ] **Fase 12 — Várias playlists em aba própria** (12.1 a 12.6)
+- [ ] **Fase 13 — Recomendações para quem ouve offline** (13.1 a 13.5)
+- [ ] **Fase 14 — Som e praticidade** (14.1 a 14.7; a 14.1 resolve a pendência 10.P2)
