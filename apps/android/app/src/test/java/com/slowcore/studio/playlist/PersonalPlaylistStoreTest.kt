@@ -109,4 +109,43 @@ class PersonalPlaylistStoreTest {
         assertTrue(file2.exists())
         assertEquals(1, store.list().size)
     }
+
+    @Test
+    fun recoversFromBackupWhenPlaylistJsonIsCorruptedAndArchivesBadFileWithoutBackup() {
+        val root = tempFolder.newFolder("playlist_backup")
+        createTrackFile(root, "yt_a1.m4a", "audio1")
+        createTrackFile(root, "yt_a2.m4a", "audio2")
+
+        val store = PersonalPlaylistStore(root)
+        store.addOrUpdate(sampleTrack("yt-a1", "a1", "Primeira", "yt_a1.m4a"))
+        store.addOrUpdate(sampleTrack("yt-a2", "a2", "Segunda", "yt_a2.m4a"))
+
+        val mainFile = File(root, "playlist.json")
+        val bakFile = File(root, "playlist.json.bak")
+        assertTrue(mainFile.isFile)
+        assertTrue(bakFile.isFile)
+
+        // Simula queda no meio da escrita corrompendo playlist.json
+        mainFile.writeText("{json quebrado", Charsets.UTF_8)
+
+        val recovered = PersonalPlaylistStore(root).list()
+        assertEquals(listOf("yt-a1"), recovered.map { it.id })
+        // O arquivo principal também foi restaurado com o backup válido
+        assertEquals("yt-a1", PersonalPlaylistStore(root).list().single().id)
+
+        // Sem backup válido, a escrita seguinte guarda o conteúdo corrompido em .corrupt
+        val isolated = tempFolder.newFolder("playlist_corrupt_only")
+        createTrackFile(isolated, "yt_b1.m4a", "audioB")
+        val corruptMain = File(isolated, "playlist.json")
+        corruptMain.writeText("lixo-ilegivel", Charsets.UTF_8)
+
+        val freshStore = PersonalPlaylistStore(isolated)
+        assertTrue(freshStore.list().isEmpty())
+        freshStore.addOrUpdate(sampleTrack("yt-b1", "b1", "Salva Depois", "yt_b1.m4a"))
+
+        val archived = File(isolated, "playlist.json.corrupt")
+        assertTrue(archived.isFile)
+        assertEquals("lixo-ilegivel", archived.readText(Charsets.UTF_8))
+        assertEquals(listOf("yt-b1"), freshStore.list().map { it.id })
+    }
 }

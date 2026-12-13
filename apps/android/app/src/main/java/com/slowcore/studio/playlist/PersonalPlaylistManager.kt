@@ -40,6 +40,9 @@ object PersonalPlaylistManager {
     @Volatile
     private var cachedStore: PersonalPlaylistStore? = null
 
+    @Volatile
+    private var cachedCollectionStore: PlaylistCollectionStore? = null
+
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
             mkdirs()
@@ -53,6 +56,24 @@ object PersonalPlaylistManager {
                 cachedStore = it
             }
         }
+    }
+
+    fun getCollectionStore(context: Context): PlaylistCollectionStore {
+        return cachedCollectionStore ?: synchronized(this) {
+            cachedCollectionStore ?: PlaylistCollectionStore(playlistDir(context)).also {
+                cachedCollectionStore = it
+            }
+        }
+    }
+
+    /** Fase 12: excluir do aparelho apaga o áudio e tira a referência de todas as playlists. */
+    fun removeTrackFromDevice(context: Context, trackId: String): Boolean {
+        val removedTrack = getStore(context).remove(trackId)
+        val removedFromCollections = getCollectionStore(context).removeTrackFromAll(trackId)
+        if (removedTrack || removedFromCollections) {
+            notifyListeners()
+        }
+        return removedTrack
     }
 
     fun getState(): DownloadProgressState = currentState

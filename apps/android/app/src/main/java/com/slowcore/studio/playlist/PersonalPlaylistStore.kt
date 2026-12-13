@@ -28,6 +28,9 @@ class PersonalPlaylistStore(private val rootDir: File) {
     private val indexFile: File
         get() = File(rootDir, INDEX_FILE_NAME)
 
+    private val safeFile: SafeJsonFile
+        get() = SafeJsonFile(indexFile)
+
     @Synchronized
     fun list(): List<PersonalPlaylistTrack> {
         return readTracksInternal()
@@ -117,22 +120,19 @@ class PersonalPlaylistStore(private val rootDir: File) {
         }
     }
 
-    private fun readTracksInternal(): List<PersonalPlaylistTrack> {
-        if (!indexFile.isFile) {
-            return emptyList()
-        }
-        val raw = try {
-            indexFile.readText(Charsets.UTF_8)
-        } catch (_: Exception) {
-            return emptyList()
-        }
-        if (raw.isBlank()) {
-            return emptyList()
-        }
-        val jsonArray = try {
+    private fun parseJsonArray(raw: String): JSONArray? {
+        if (raw.isBlank()) return null
+        return try {
             JSONArray(raw)
         } catch (_: Exception) {
-            return emptyList()
+            null
+        }
+    }
+
+    private fun readTracksInternal(): List<PersonalPlaylistTrack> {
+        val jsonArray = when (val res = safeFile.readWithBackup(::parseJsonArray)) {
+            is SafeJsonFile.ReadResult.Ok -> res.value
+            SafeJsonFile.ReadResult.Missing, SafeJsonFile.ReadResult.Corrupted -> return emptyList()
         }
 
         val tracks = mutableListOf<PersonalPlaylistTrack>()
@@ -151,15 +151,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
         for (track in tracks) {
             array.put(trackToJson(track))
         }
-        val tempFile = File(rootDir, "$INDEX_FILE_NAME.tmp")
-        tempFile.writeText(array.toString(), Charsets.UTF_8)
-        if (indexFile.exists()) {
-            indexFile.delete()
-        }
-        if (!tempFile.renameTo(indexFile)) {
-            indexFile.writeText(array.toString(), Charsets.UTF_8)
-            tempFile.delete()
-        }
+        safeFile.writeAtomically(array.toString(), isValidExisting = { parseJsonArray(it) != null })
     }
 
     private fun resolveTrackFile(fileName: String): File? {

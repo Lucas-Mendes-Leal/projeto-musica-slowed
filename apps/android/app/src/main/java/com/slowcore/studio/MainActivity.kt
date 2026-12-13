@@ -1117,7 +1117,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun removePersonalPlaylistTrack(trackId: String): Boolean {
             if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.getStore(this@MainActivity).remove(trackId)
+            return PersonalPlaylistManager.removeTrackFromDevice(this@MainActivity, trackId)
         }
 
         @JavascriptInterface
