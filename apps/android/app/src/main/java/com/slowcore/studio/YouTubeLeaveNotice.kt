@@ -7,9 +7,14 @@ package com.slowcore.studio
 object YouTubeLeaveNotice {
     const val MAX_TIMES = 3
 
-    fun shouldShow(isWebPlaying: Boolean, pageUrl: String?, timesShown: Int): Boolean {
-        if (!isWebPlaying || timesShown >= MAX_TIMES || pageUrl == null) return false
+    fun isYouTubePage(pageUrl: String?): Boolean {
+        if (pageUrl == null) return false
         val target = SharedUrlParser.parse(pageUrl)
         return target is SharedTarget.YouTubeMobile || target is SharedTarget.YouTubeMusic
+    }
+
+    fun shouldShow(isWebPlaying: Boolean, pageUrl: String?, timesShown: Int): Boolean {
+        if (!isWebPlaying || timesShown >= MAX_TIMES) return false
+        return isYouTubePage(pageUrl)
     }
 }

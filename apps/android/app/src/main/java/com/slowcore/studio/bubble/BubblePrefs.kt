@@ -10,6 +10,11 @@ class BubblePrefs(context: Context) {
         get() = prefs.getBoolean(KEY_GLOBAL_MIX, false)
         set(value) = prefs.edit().putBoolean(KEY_GLOBAL_MIX, value).apply()
 
+    /** Fase 11: abrir a Bolha sozinha ao sair do app com música tocando (desligado no início). */
+    var autoShow: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_SHOW, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_SHOW, value).apply()
+
     fun loadSnapshot(): BubbleEffectState.Snapshot? {
         if (!prefs.contains(KEY_ENABLED)) return null
         return BubbleEffectState.Snapshot(
@@ -45,6 +50,7 @@ class BubblePrefs(context: Context) {
     private companion object {
         const val NAME = "slowcore_bubble"
         const val KEY_GLOBAL_MIX = "global_mix_fallback"
+        const val KEY_AUTO_SHOW = "auto_show"
         const val KEY_PRESET = "preset_id"
         const val KEY_ENABLED = "enabled"
         const val KEY_ECHO = "echo_percent"

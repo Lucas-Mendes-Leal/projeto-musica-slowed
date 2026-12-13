@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { SlowCoreAndroidBridge } from '../../src/android/androidBridge';
+import type {
+  AndroidBridgeGlobalScope,
+  SlowCoreAndroidBridge,
+} from '../../src/android/androidBridge';
 import { FloatingBubbleCard } from '../../src/local-studio/components/FloatingBubbleCard';
 
 describe('FloatingBubbleCard', () => {
@@ -53,5 +56,50 @@ describe('FloatingBubbleCard', () => {
     expect(
       screen.getByRole('button', { name: 'Abrir controles da Bolha' }),
     ).toBeInTheDocument();
+  });
+
+  it('chave de aparecer sozinha respeita permissao, atualiza pela ponte e desliga', () => {
+    let autoEnabled = false;
+    let grantOnClick = false;
+    const bridge: SlowCoreAndroidBridge = {
+      openFloatingBubble: vi.fn(() => true),
+      isFloatingBubbleRunning: vi.fn(() => false),
+      isFloatingBubbleAutoShowEnabled: vi.fn(() => autoEnabled),
+      setFloatingBubbleAutoShow: vi.fn((next: boolean) => {
+        if (next && !grantOnClick) {
+          return false;
+        }
+        autoEnabled = next;
+        return autoEnabled;
+      }),
+    };
+
+    render(<FloatingBubbleCard bridge={bridge} />);
+    const toggle = screen.getByRole('switch', {
+      name: /Mostrar a Bolha ao sair do app com música/i,
+    });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(toggle).toHaveTextContent('Desligado');
+
+    // Sem permissão: ponte recusa e a chave volta para desligada
+    fireEvent.click(toggle);
+    expect(bridge.setFloatingBubbleAutoShow).toHaveBeenCalledWith(true);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    // Usuário liberou nas Configurações: app avisa pela ponte global
+    autoEnabled = true;
+    act(() => {
+      (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_BUBBLE_UPDATED__?.();
+    });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    expect(toggle).toHaveTextContent('Ligado');
+
+    // Desliga normalmente e pode ligar direto quando já tem permissão
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+    grantOnClick = true;
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 });

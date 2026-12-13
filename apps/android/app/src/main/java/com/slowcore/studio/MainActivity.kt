@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
@@ -42,6 +43,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.slowcore.studio.bubble.BubbleAutoShow
 import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.NowPlayingReader
@@ -125,6 +127,7 @@ class MainActivity : AppCompatActivity() {
     ) { _ -> }
 
     private var awaitingOverlayPermission = false
+    private var pendingAutoShowEnable = false
 
     /** Pedido da Bolha (5C.1); só a página do endereço pedido lê, uma única vez. */
     @Volatile
@@ -166,12 +169,23 @@ class MainActivity : AppCompatActivity() {
         handleIncomingIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        FloatingBubbleService.stopIfAutoOpened(this)
+    }
+
     override fun onResume() {
         super.onResume()
         MediaPlaybackService.renewFromVisibleApp()
         // A tela de Configurações pode devolver o resultado antes de o usuário
         // voltar (outra tarefa): a conferência de verdade acontece aqui.
         onOverlayPermissionResult()
+        notifyBubbleCardUpdated()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        maybeAutoShowBubble()
     }
 
     /** O usuário saiu pelo botão Início ou Recentes (apagar a tela não passa por aqui). */
@@ -575,17 +589,35 @@ class MainActivity : AppCompatActivity() {
     // ---------- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.4) ----------
 
     /** "Mostrar Bolha Flutuante": a permissão só é pedida aqui, nunca ao abrir o app. */
-    private fun requestFloatingBubble() {
+    private fun requestFloatingBubble(forAutoShow: Boolean = false) {
         if (FloatingBubbleService.canShow(this)) {
-            startFloatingBubble()
+            if (forAutoShow) {
+                BubblePrefs(this).autoShow = true
+                notifyBubbleCardUpdated()
+                Toast.makeText(this, R.string.bubble_auto_show_enabled, Toast.LENGTH_LONG).show()
+            } else {
+                startFloatingBubble()
+            }
             return
         }
+        pendingAutoShowEnable = forAutoShow
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.bubble_setup_title)
             .setMessage(R.string.bubble_setup_message)
             .setPositiveButton(R.string.bubble_setup_allow) { _, _ -> openOverlayPermissionScreen() }
-            .setNeutralButton(R.string.bubble_setup_advanced) { _, _ -> showFloatingBubbleOptions() }
-            .setNegativeButton(R.string.bubble_setup_later, null)
+            .setNeutralButton(R.string.bubble_setup_advanced) { _, _ ->
+                pendingAutoShowEnable = false
+                notifyBubbleCardUpdated()
+                showFloatingBubbleOptions()
+            }
+            .setNegativeButton(R.string.bubble_setup_later) { _, _ ->
+                pendingAutoShowEnable = false
+                notifyBubbleCardUpdated()
+            }
+            .setOnCancelListener {
+                pendingAutoShowEnable = false
+                notifyBubbleCardUpdated()
+            }
             .show()
     }
 
@@ -599,6 +631,9 @@ class MainActivity : AppCompatActivity() {
             overlayPermissionLauncher.launch(intent)
         } catch (error: RuntimeException) {
             awaitingOverlayPermission = false
+            pendingAutoShowEnable = false
+            BubblePrefs(this).autoShow = false
+            notifyBubbleCardUpdated()
             Toast.makeText(this, R.string.bubble_permission_denied, Toast.LENGTH_LONG).show()
         }
     }
@@ -607,7 +642,7 @@ class MainActivity : AppCompatActivity() {
         if (!awaitingOverlayPermission) return
         if (FloatingBubbleService.canShow(this)) {
             awaitingOverlayPermission = false
-            startFloatingBubble()
+            completeOverlayPermissionGranted()
             return
         }
         // Alguns aparelhos demoram um instante para refletir a permissão nova
@@ -620,9 +655,47 @@ class MainActivity : AppCompatActivity() {
         if (!hasWindowFocus()) return@Runnable // ainda nas Configurações: espera o próximo onResume
         awaitingOverlayPermission = false
         if (FloatingBubbleService.canShow(this)) {
-            startFloatingBubble()
+            completeOverlayPermissionGranted()
         } else {
+            pendingAutoShowEnable = false
+            BubblePrefs(this).autoShow = false
+            notifyBubbleCardUpdated()
             Toast.makeText(this, R.string.bubble_permission_denied, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun completeOverlayPermissionGranted() {
+        if (pendingAutoShowEnable) {
+            pendingAutoShowEnable = false
+            BubblePrefs(this).autoShow = true
+            notifyBubbleCardUpdated()
+            Toast.makeText(this, R.string.bubble_auto_show_enabled, Toast.LENGTH_LONG).show()
+        } else {
+            startFloatingBubble()
+            notifyBubbleCardUpdated()
+        }
+    }
+
+    private fun notifyBubbleCardUpdated() {
+        localWebView.evaluateJavascript("window.__SLOWCORE_BUBBLE_UPDATED__?.()", null)
+    }
+
+    private fun maybeAutoShowBubble() {
+        if (isChangingConfigurations || isFinishing || awaitingOverlayPermission || filePathCallback != null) {
+            return
+        }
+        val screenInteractive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        val shouldShow = BubbleAutoShow.shouldShow(
+            autoShowEnabled = BubblePrefs(this).autoShow,
+            hasOverlayPermission = FloatingBubbleService.canShow(this),
+            alreadyRunning = FloatingBubbleService.isRunning,
+            appPlaying = MediaPlaybackService.isAppPlaying,
+            screenInteractive = screenInteractive,
+            playingFromWeb = lastPlayingSource == SOURCE_WEB,
+            webPageUrl = youtubeWebView.url,
+        )
+        if (shouldShow) {
+            FloatingBubbleService.startAuto(this)
         }
     }
 
@@ -967,6 +1040,34 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isFloatingBubbleRunning(): Boolean =
             source == SOURCE_LOCAL && FloatingBubbleService.isRunning
+
+        @JavascriptInterface
+        fun isFloatingBubbleAutoShowEnabled(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val prefs = BubblePrefs(this@MainActivity)
+            if (prefs.autoShow && !FloatingBubbleService.canShow(this@MainActivity)) {
+                prefs.autoShow = false
+                return false
+            }
+            return prefs.autoShow
+        }
+
+        @JavascriptInterface
+        fun setFloatingBubbleAutoShow(enabled: Boolean): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val prefs = BubblePrefs(this@MainActivity)
+            if (!enabled) {
+                prefs.autoShow = false
+                pendingAutoShowEnable = false
+                return false
+            }
+            if (FloatingBubbleService.canShow(this@MainActivity)) {
+                prefs.autoShow = true
+                return true
+            }
+            runOnUiThread { requestFloatingBubble(forAutoShow = true) }
+            return false
+        }
 
         @JavascriptInterface
         fun getPersonalPlaylistJson(): String {

@@ -161,7 +161,11 @@ class FloatingBubbleService : Service() {
         if (!ready) return START_NOT_STICKY
         when (intent?.action) {
             ACTION_CLOSE -> stopSelf()
-            ACTION_EXPAND -> expand()
+            ACTION_EXPAND -> {
+                isAutoOpened = false
+                expand()
+            }
+            ACTION_AUTO_START -> Unit
             ACTION_REFRESH_OPTIONS -> {
                 monitor.globalMixFallback = prefs.globalMixFallback
                 startAdvancedPollingIfGranted()
@@ -172,6 +176,7 @@ class FloatingBubbleService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        isAutoOpened = false
         if (ready) {
             prefs.saveSnapshot(state.toSnapshot())
             snapAnimator?.cancel()
@@ -238,6 +243,10 @@ class FloatingBubbleService : Service() {
 
     private fun applyEffects() {
         if (!ready) return
+        if (BubbleAutoShow.shouldCloseOnPlaybackEnded(isAutoOpened, MediaPlaybackService.hasAppSession)) {
+            stopSelf()
+            return
+        }
         val mode = currentMode()
         lastMode = mode
         if (BubbleMode.shouldApplyNativeEffects(mode)) {
@@ -1325,6 +1334,7 @@ class FloatingBubbleService : Service() {
 
         const val ACTION_CLOSE = "com.slowcore.studio.bubble.CLOSE"
         const val ACTION_EXPAND = "com.slowcore.studio.bubble.EXPAND"
+        const val ACTION_AUTO_START = "com.slowcore.studio.bubble.AUTO_START"
         private const val CHIP_REASON_MS = 4_000L
         private const val RAIN_RECHECK_MS = 700L
         const val ACTION_REFRESH_OPTIONS = "com.slowcore.studio.bubble.REFRESH_OPTIONS"
@@ -1334,6 +1344,11 @@ class FloatingBubbleService : Service() {
         var isRunning: Boolean = false
             private set
 
+        /** Fase 11 (Etapa 11.4): true só quando a Bolha abriu sozinha ao sair do app. */
+        @Volatile
+        var isAutoOpened: Boolean = false
+            private set
+
         fun canShow(context: Context): Boolean = Settings.canDrawOverlays(context)
 
         /** Abre a Bolha (ou expande se já estiver aberta). Chamar com o app em primeiro plano. */
@@ -1341,6 +1356,7 @@ class FloatingBubbleService : Service() {
             if (!canShow(context)) return false
             val intent = Intent(context, FloatingBubbleService::class.java)
             return try {
+                isAutoOpened = false
                 if (isRunning) {
                     // Já está em primeiro plano: só expandir o card
                     context.startService(intent.setAction(ACTION_EXPAND))
@@ -1351,6 +1367,29 @@ class FloatingBubbleService : Service() {
             } catch (error: IllegalStateException) {
                 Log.w(TAG, "Android bloqueou a abertura da Bolha", error)
                 false
+            }
+        }
+
+        /** Etapa 11.4: abre a Bolha automaticamente ao sair do app com música tocando. */
+        fun startAuto(context: Context): Boolean {
+            if (!canShow(context) || isRunning) return false
+            val intent = Intent(context, FloatingBubbleService::class.java).setAction(ACTION_AUTO_START)
+            isAutoOpened = true
+            return try {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            } catch (error: IllegalStateException) {
+                isAutoOpened = false
+                Log.w(TAG, "Android bloqueou a abertura automática da Bolha", error)
+                false
+            }
+        }
+
+        /** Etapa 11.4: fecha ao voltar para o app apenas se abriu sozinha. */
+        fun stopIfAutoOpened(context: Context) {
+            if (BubbleAutoShow.shouldCloseOnReturn(isAutoOpened, isRunning)) {
+                isAutoOpened = false
+                stop(context)
             }
         }
 

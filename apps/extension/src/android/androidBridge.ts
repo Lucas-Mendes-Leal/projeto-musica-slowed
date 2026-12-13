@@ -79,6 +79,8 @@ export interface SlowCoreAndroidBridge {
   /** Opcoes avancadas da Bolha (mix global e deteccao via ADB/Shizuku). */
   openFloatingBubbleOptions?(): boolean;
   isFloatingBubbleRunning?(): boolean;
+  isFloatingBubbleAutoShowEnabled?(): boolean;
+  setFloatingBubbleAutoShow?(enabled: boolean): boolean;
   /** Etapa 6.5: loop de chuva (rain-calm.ogg / rain-storm.ogg) em base64, ou "". */
   readTextureBase64?(fileName: string): string;
   /**
@@ -108,6 +110,7 @@ export interface AndroidBridgeGlobalScope {
   readonly SlowCoreAndroid?: SlowCoreAndroidBridge;
   __SLOWCORE_ANDROID_CONTROL__?: SlowCoreAndroidMediaControl;
   __SLOWCORE_PLAYLIST_UPDATED__?: () => void;
+  __SLOWCORE_BUBBLE_UPDATED__?: () => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {

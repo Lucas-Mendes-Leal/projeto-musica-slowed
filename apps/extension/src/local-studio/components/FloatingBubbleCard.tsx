@@ -2,6 +2,7 @@ import { Layers, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   getAndroidBridge,
+  type AndroidBridgeGlobalScope,
   type SlowCoreAndroidBridge,
 } from '../../android/androidBridge';
 
@@ -17,9 +18,10 @@ interface FloatingBubbleCardProps {
 export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
   const [running, setRunning] = useState(false);
+  const [autoShow, setAutoShow] = useState(false);
 
   useEffect(() => {
-    if (!androidBridge?.isFloatingBubbleRunning) {
+    if (!androidBridge) {
       return undefined;
     }
     const refresh = () => {
@@ -28,11 +30,25 @@ export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
       } catch {
         setRunning(false);
       }
+      try {
+        setAutoShow(Boolean(androidBridge.isFloatingBubbleAutoShowEnabled?.()));
+      } catch {
+        setAutoShow(false);
+      }
     };
     refresh();
-    // A Bolha pode ser fechada pela notificação enquanto esta aba está aberta
+    // A Bolha pode ser fechada pela notificação ou ter a permissão alterada nas Configurações
+    const scope = globalThis as unknown as AndroidBridgeGlobalScope;
+    scope.__SLOWCORE_BUBBLE_UPDATED__ = refresh;
     document.addEventListener('visibilitychange', refresh);
-    return () => document.removeEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      if (scope.__SLOWCORE_BUBBLE_UPDATED__ === refresh) {
+        delete scope.__SLOWCORE_BUBBLE_UPDATED__;
+      }
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, [androidBridge]);
 
   if (!androidBridge?.openFloatingBubble) {
@@ -90,6 +106,41 @@ export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
           </button>
         )}
       </div>
+
+      {androidBridge.setFloatingBubbleAutoShow && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoShow}
+          onClick={() => {
+            const saved = Boolean(androidBridge.setFloatingBubbleAutoShow?.(!autoShow));
+            setAutoShow(saved);
+          }}
+          className={`mt-3 flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+            autoShow
+              ? 'border-violet-500/60 bg-violet-500/10 text-gray-100'
+              : 'border-studio-border bg-studio-bg/60 text-gray-200 hover:border-violet-500/40'
+          }`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold">
+              Mostrar a Bolha ao sair do app com música
+            </span>
+            <span className="mt-0.5 block text-[11px] text-gray-400">
+              Abre sozinha ao sair com música tocando (exceto YouTube) e fecha ao voltar.
+            </span>
+          </span>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              autoShow
+                ? 'bg-violet-500/25 text-violet-200'
+                : 'bg-white/5 text-gray-400'
+            }`}
+          >
+            {autoShow ? 'Ligado' : 'Desligado'}
+          </span>
+        </button>
+      )}
     </section>
   );
 }

@@ -128,4 +128,5 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="bubble_app_limited_notice">Este site só libera velocidade e tom. Eco, graves e ambientes não funcionam aqui.</string>
     <string name="bubble_app_unavailable">Abra o SlowCore para trocar o efeito.</string>
     <string name="bubble_a11y_collapsed_slowcore">Bolha SlowCore, %1$s. Toque para trocar o efeito.</string>
+    <string name="bubble_auto_show_enabled">Bolha automática ligada: ela vai aparecer ao sair do app com música.</string>
 </resources>
