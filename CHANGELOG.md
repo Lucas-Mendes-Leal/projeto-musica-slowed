@@ -11,6 +11,8 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
   - Seleção de formato prioriza fluxos AAC/M4A de maior taxa (`bestaudio[ext=m4a][abr>=128]/bestaudio[acodec^=mp4a][abr>=128]/bestaudio/best`, ordenando por `-S abr,asr`) e usa `--audio-quality 256K` caso seja necessário converter de Opus/WebM para `.m4a`.
   - Cada item da **Minha Playlist** passa a exibir o formato (`M4A`) e a taxa de bits real em `kbps` junto à duração e tamanho.
   - App Android `versionCode = 15` / `versionName = "0.14.1"`.
+- **Aviso ao sair do app com o YouTube tocando (`v0.14.2`):** "O YouTube para ao sair do app. Para ouvir minimizado, use o SoundCloud." Aparece só nas 3 primeiras vezes e não aparece com a música pausada nem em outros sites.
+  - App Android `versionCode = 16` / `versionName = "0.14.2"`.
 
 ---
 

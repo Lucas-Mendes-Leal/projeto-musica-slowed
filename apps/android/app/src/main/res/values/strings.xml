@@ -119,4 +119,5 @@ Na pr√≥xima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi√
     <string name="bubble_advanced_copied">Comando copiado.</string>
     <string name="bubble_advanced_done">Pronto</string>
     <string name="share_drm_action_bubble">Ligar Bolha (EQ)</string>
+    <string name="youtube_leave_notice">O YouTube para ao sair do app. Para ouvir minimizado, use o SoundCloud.</string>
 </resources>

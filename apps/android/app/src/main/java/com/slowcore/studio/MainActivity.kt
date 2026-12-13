@@ -173,6 +173,17 @@ class MainActivity : AppCompatActivity() {
         onOverlayPermissionResult()
     }
 
+    /** O usuário saiu pelo botão Início ou Recentes (apagar a tela não passa por aqui). */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        val prefs = getSharedPreferences(NOTICE_PREFS, MODE_PRIVATE)
+        val timesShown = prefs.getInt(KEY_YOUTUBE_LEAVE_SHOWN, 0)
+        val webPlaying = MediaPlaybackService.isAppPlaying && lastPlayingSource == SOURCE_WEB
+        if (!YouTubeLeaveNotice.shouldShow(webPlaying, youtubeWebView.url, timesShown)) return
+        prefs.edit().putInt(KEY_YOUTUBE_LEAVE_SHOWN, timesShown + 1).apply()
+        Toast.makeText(applicationContext, R.string.youtube_leave_notice, Toast.LENGTH_LONG).show()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -1080,5 +1091,7 @@ class MainActivity : AppCompatActivity() {
         private const val BANDCAMP_URL = "https://bandcamp.com"
         private const val SOURCE_LOCAL = "local"
         private const val SOURCE_WEB = "web"
+        private const val NOTICE_PREFS = "slowcore_notices"
+        private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"
     }
 }
