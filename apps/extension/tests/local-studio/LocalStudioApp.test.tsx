@@ -757,3 +757,75 @@ describe('LocalStudioApp · Bolha troca efeito sem pausar (Etapa 11.1)', () => {
     }
   });
 });
+
+describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.3)', () => {
+  it('troca para tela Playlists mantendo tocando e exibe o mini tocador com efeito', async () => {
+    const switchTab = vi.fn();
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        startYoutubeAudioDownload?: () => boolean;
+        switchTab?: (tab: string) => void;
+      };
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: 'studio' | 'playlists') => void;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () =>
+        JSON.stringify([
+          {
+            id: 'favorites',
+            name: 'Favoritas',
+            color: '#EC4899',
+            isFavorites: true,
+            trackIds: [],
+          },
+        ]),
+      getPersonalPlaylistJson: () => '[]',
+      getYoutubeDownloadStatusJson: () => '',
+      startYoutubeAudioDownload: () => true,
+      switchTab,
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      // No Arquivo Local aparece o cartão de atalho
+      expect(screen.getByText('Suas Playlists Offline')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Abrir Playlists' })).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'tema-sintetico.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'tema-sintetico.wav' });
+      await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+      mockPlayer.pause.mockClear();
+
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+
+      expect(screen.getByRole('heading', { name: 'Playlists Offline' })).toBeInTheDocument();
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      const mini = screen.getByLabelText('Tocador em execução');
+      expect(within(mini).getByText('tema-sintetico')).toBeInTheDocument();
+      expect(within(mini).getByText(/Slowed \+ Reverb · 0\.\d{2}x/i)).toBeInTheDocument();
+
+      // Clicar no mini tocador volta para os efeitos sem pausar
+      await user.click(within(mini).getByRole('button', { name: /Abrir efeitos/i }));
+      expect(switchTab).toHaveBeenCalledWith('local');
+      expect(screen.getByRole('heading', { name: 'tema-sintetico.wav' })).toBeInTheDocument();
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
+});

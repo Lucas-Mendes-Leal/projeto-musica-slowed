@@ -19,6 +19,7 @@ import {
   stripAmbienceTags,
 } from '@slowcore/audio-presets';
 import {
+  mixLabelForCurrent,
   selectPresetKeepingAmbience,
   mixBaseForCustom,
   toggleAmbienceForCurrent,
@@ -37,8 +38,11 @@ import {
 } from 'lucide-react';
 import {
   getAndroidBridge,
+  parseLocalScreen,
   registerAndroidMediaControl,
   unregisterAndroidMediaControl,
+  type AndroidBridgeGlobalScope,
+  type LocalStudioScreen,
   type PersonalPlaylistTrack,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
@@ -72,6 +76,8 @@ import {
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
+import { PlaylistsShortcutCard } from './components/PlaylistsShortcutCard';
+import { PlaylistsView } from './components/PlaylistsView';
 import { PresetJsonTools } from './components/PresetJsonTools';
 import { WaveformView } from './components/WaveformView';
 import {
@@ -195,6 +201,9 @@ export function LocalStudioApp({
   );
   const setPresetRef = useRef<(id: string) => boolean>(() => false);
   const toggleAmbienceRef = useRef<(id: string) => boolean>(() => false);
+  const [activeScreen, setActiveScreen] = useState<LocalStudioScreen>(() =>
+    parseLocalScreen(getAndroidBridge()?.getLocalScreen?.()),
+  );
   const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -422,6 +431,26 @@ export function LocalStudioApp({
       effectReporterRef.current.resend();
     }
   }, [playerState.isPlaying]);
+
+  // Fase 12: alterna entre Arquivo Local e Playlists sem recriar o tocador nem parar a música
+  useEffect(() => {
+    const scope = globalThis as unknown as AndroidBridgeGlobalScope;
+    const prev = scope.__SLOWCORE_SET_LOCAL_SCREEN__;
+    const listener = (screen: LocalStudioScreen) => {
+      setActiveScreen(parseLocalScreen(screen));
+      prev?.(screen);
+    };
+    scope.__SLOWCORE_SET_LOCAL_SCREEN__ = listener;
+    return () => {
+      if (scope.__SLOWCORE_SET_LOCAL_SCREEN__ === listener) {
+        if (prev) {
+          scope.__SLOWCORE_SET_LOCAL_SCREEN__ = prev;
+        } else {
+          delete scope.__SLOWCORE_SET_LOCAL_SCREEN__;
+        }
+      }
+    };
+  }, []);
 
   function setQueue(next: PlaylistQueueState): void {
     queueRef.current = next;
@@ -890,6 +919,53 @@ export function LocalStudioApp({
     }
   }
 
+  function openPlaylistsScreen(): void {
+    setActiveScreen('playlists');
+    getAndroidBridge()?.switchTab?.('playlists');
+  }
+
+  function openStudioScreen(): void {
+    setActiveScreen('studio');
+    getAndroidBridge()?.switchTab?.('local');
+  }
+
+  const activeMixLabel = mixLabelForCurrent(
+    activeSettings,
+    activeCustomPreset?.name ?? null,
+    customMixBase,
+  );
+  const baseEffectName = !activeSettings.enabled
+    ? getPresetById('normal').shortLabel
+    : activeSettings.presetId === 'custom'
+      ? activeCustomPreset?.name ?? 'Personalizado'
+      : getPresetById(activeSettings.presetId).shortLabel;
+  const activeEffectLabel = `${activeMixLabel || baseEffectName} · ${(activeSettings.enabled ? activeSettings.speed : 1).toFixed(2)}x`;
+  const miniPlayerTrack =
+    audioBuffer && fileName
+      ? {
+          title: stripAudioExtension(fileName),
+          author: activeTrackAuthor,
+          thumbnailUrl: activeTrackThumbnail,
+        }
+      : null;
+
+  if (activeScreen === 'playlists') {
+    return (
+      <PlaylistsView
+        busy={decoding}
+        nowPlaying={miniPlayerTrack}
+        isPlaying={playerState.isPlaying}
+        hasNext={canPlayNext}
+        activeEffectLabel={activeEffectLabel}
+        onPlayTracks={handlePlayPersonalPlaylist}
+        onAddTrackToQueue={handleAddPersonalTrackToQueue}
+        onTogglePlay={handleTogglePlay}
+        onNext={handleQueueNext}
+        onOpenStudio={openStudioScreen}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-studio-bg text-gray-100">
       <header className="border-b border-studio-border bg-studio-card/90">
@@ -1155,12 +1231,16 @@ export function LocalStudioApp({
           </section>
         )}
 
-        {/* Minha Playlist offline do YouTube (só aparece no APK Android) */}
-        <PersonalPlaylistCard
-          busy={decoding}
-          onPlayTracks={handlePlayPersonalPlaylist}
-          onAddTrackToQueue={handleAddPersonalTrackToQueue}
-        />
+        {/* Atalho para a aba Playlists (ou card completo em APKs antigos) */}
+        {getAndroidBridge()?.getPlaylistsJson ? (
+          <PlaylistsShortcutCard onOpenPlaylists={openPlaylistsScreen} />
+        ) : (
+          <PersonalPlaylistCard
+            busy={decoding}
+            onPlayTracks={handlePlayPersonalPlaylist}
+            onAddTrackToQueue={handleAddPersonalTrackToQueue}
+          />
+        )}
 
         <input
           ref={fileInputRef}
