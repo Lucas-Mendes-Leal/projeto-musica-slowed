@@ -51,6 +51,8 @@ import {
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
   type ReleaseVideoPayload,
+  type SavedRadioTrack,
+  type SavedRadioTrackOpenPayload,
   type TrackRadioPayload,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
@@ -1061,6 +1063,18 @@ export function LocalStudioApp({
     android.openReleaseVideo(JSON.stringify(payload));
   }
 
+  function handleOpenSavedRadioTrack(track: SavedRadioTrack): void {
+    const android = getAndroidBridge();
+    if (!android?.openSavedRadioTrack) return;
+    const payload: SavedRadioTrackOpenPayload = {
+      videoId: track.videoId || null,
+      title: track.title,
+      artist: track.artist || null,
+      ...getActiveHandoffEffect(),
+    };
+    android.openSavedRadioTrack(JSON.stringify(payload));
+  }
+
   function openPlaylistsScreen(): void {
     setActiveScreen('playlists');
     getAndroidBridge()?.switchTab?.('playlists');
@@ -1134,6 +1148,11 @@ export function LocalStudioApp({
         onOpenRelease={
           typeof getAndroidBridge()?.openReleaseVideo === 'function'
             ? handleOpenRelease
+            : undefined
+        }
+        onOpenSavedRadioTrack={
+          typeof getAndroidBridge()?.openSavedRadioTrack === 'function'
+            ? handleOpenSavedRadioTrack
             : undefined
         }
       />

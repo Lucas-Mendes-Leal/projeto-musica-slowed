@@ -1267,4 +1267,74 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('abre faixa de uma rádio guardada no YouTube Music mantendo efeito e ambientes ativos (Etapa 13.4)', async () => {
+    const nowMs = 1_760_000_000_000;
+    const openSavedRadioTrack = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: string) => void;
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        getSavedRadiosJson?: () => string;
+        openSavedRadioTrack?: (payloadJson: string) => boolean;
+        switchTab?: (tab: string) => void;
+      };
+    };
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => '[]',
+      getYoutubeDownloadStatusJson: () => '',
+      getSavedRadiosJson: () =>
+        JSON.stringify([
+          {
+            id: 'radio-save-1',
+            name: 'Rádio · Madrugada',
+            sourceUrl: 'https://music.youtube.com/watch?v=save0000001',
+            savedAtMs: nowMs,
+            tracks: [
+              {
+                title: 'Eco Sintético',
+                artist: 'Canal Demo',
+                videoId: 'save0000002',
+                thumbnailUrl: 'https://i.ytimg.com/vi/save0000002/hqdefault.jpg',
+                alreadyDownloaded: false,
+              },
+            ],
+          },
+        ]),
+      openSavedRadioTrack,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await user.click(screen.getByRole('button', { name: 'Chuva' }));
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Abrir da rádio Eco Sintético' }));
+
+      expect(openSavedRadioTrack).toHaveBeenCalledWith(
+        JSON.stringify({
+          videoId: 'save0000002',
+          title: 'Eco Sintético',
+          artist: 'Canal Demo',
+          presetId: 'slowed-reverb',
+          ambienceId: 'rain',
+          secondAmbienceId: null,
+        }),
+      );
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

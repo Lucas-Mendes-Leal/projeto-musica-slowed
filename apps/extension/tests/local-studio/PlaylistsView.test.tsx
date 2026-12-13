@@ -835,3 +835,74 @@ describe('PlaylistsView · Lançamentos por RSS (Etapa 13.3)', () => {
     );
   });
 });
+
+describe('PlaylistsView · Rádios guardadas offline (Etapa 13.4 — Plano B)', () => {
+  it('exibe rádios guardadas em Descobrir, abre música da fila e remove rádio', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const nowMs = 1_760_000_000_000;
+    let savedRadios = [
+      {
+        id: 'radio-abc',
+        name: 'Rádio · Tema Sintético',
+        sourceUrl: 'https://music.youtube.com/watch?v=abc12345678&list=RDAMVMabc12345678',
+        savedAtMs: nowMs,
+        tracks: [
+          {
+            title: 'Faixa da Fila 1',
+            artist: 'Artista Demo',
+            videoId: 'abc12345678',
+            thumbnailUrl: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg',
+            alreadyDownloaded: true,
+          },
+          {
+            title: 'Faixa da Fila 2',
+            artist: 'Artista Outro',
+            videoId: '',
+            thumbnailUrl: '',
+            alreadyDownloaded: false,
+          },
+        ],
+      },
+    ];
+
+    bridge.getSavedRadiosJson = vi.fn(() => JSON.stringify(savedRadios));
+    bridge.removeSavedRadio = vi.fn((radioId: string) => {
+      savedRadios = savedRadios.filter((r) => r.id !== radioId);
+      return true;
+    });
+
+    const onOpenSavedRadioTrack = vi.fn();
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onOpenSavedRadioTrack={onOpenSavedRadioTrack}
+      />,
+    );
+
+    const radiosSection = screen.getByLabelText('Descobrir — Rádios guardadas');
+    expect(within(radiosSection).getByText('Rádio · Tema Sintético')).toBeInTheDocument();
+    expect(within(radiosSection).getByText('Já baixada')).toBeInTheDocument();
+
+    fireEvent.click(within(radiosSection).getByRole('button', { name: 'Tocar da rádio Faixa da Fila 2' }));
+    expect(onOpenSavedRadioTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Faixa da Fila 2',
+        artist: 'Artista Outro',
+      }),
+    );
+
+    fireEvent.click(within(radiosSection).getByRole('button', { name: 'Remover Rádio · Tema Sintético' }));
+    expect(bridge.removeSavedRadio).toHaveBeenCalledWith('radio-abc');
+    expect(screen.queryByLabelText('Descobrir — Rádios guardadas')).not.toBeInTheDocument();
+  });
+});

@@ -1485,6 +1485,66 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun saveRadioQueue(payloadJson: String): Boolean {
+            if (source != SOURCE_WEB) return false
+            val saved = PersonalPlaylistManager.saveRadioQueueJson(this@MainActivity, payloadJson)
+            runOnUiThread {
+                val msg = if (saved != null) {
+                    getString(R.string.saved_radio_ok, saved.tracks.size)
+                } else {
+                    getString(R.string.saved_radio_empty)
+                }
+                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+            }
+            return saved != null
+        }
+
+        @JavascriptInterface
+        fun getSavedRadiosJson(): String {
+            if (source != SOURCE_LOCAL) return "[]"
+            return PersonalPlaylistManager.getSavedRadiosJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun removeSavedRadio(radioId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.removeSavedRadio(this@MainActivity, radioId)
+        }
+
+        @JavascriptInterface
+        fun openSavedRadioTrack(payloadJson: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
+            fun optStringOrNull(key: String): String? =
+                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
+            val videoId = optStringOrNull("videoId")
+            val presetId = optStringOrNull("presetId")
+            val ambienceId = optStringOrNull("ambienceId")
+            val secondAmbienceId = optStringOrNull("secondAmbienceId")
+            val handoff = if (WebHandoffPlanner.isValidVideoId(videoId)) {
+                WebHandoffPlanner.planWatchVideo(
+                    videoId = videoId,
+                    presetId = presetId,
+                    ambienceId = ambienceId,
+                    secondAmbienceId = secondAmbienceId,
+                )
+            } else {
+                WebHandoffPlanner.planRadio(
+                    videoId = null,
+                    title = optStringOrNull("title"),
+                    artist = optStringOrNull("artist"),
+                    presetId = presetId,
+                    ambienceId = ambienceId,
+                    secondAmbienceId = secondAmbienceId,
+                )
+            } ?: return false
+            runOnUiThread {
+                openYouTubeMusicHandoff(handoff, R.string.saved_radio_opening)
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun switchTab(tab: String) {
             runOnUiThread {
                 val targetId = when (tab) {

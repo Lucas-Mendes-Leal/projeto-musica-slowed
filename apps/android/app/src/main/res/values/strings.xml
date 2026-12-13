@@ -148,4 +148,7 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="radio_opening">Abrindo rádio desta música no YT Music…</string>
     <string name="radio_opening_search">Buscando esta música no YT Music…</string>
     <string name="release_opening">Abrindo lançamento no YT Music…</string>
+    <string name="saved_radio_ok">Rádio guardada (%1$d músicas) para ver sem internet.</string>
+    <string name="saved_radio_empty">Abra a fila “A seguir” no YT Music para guardar a rádio.</string>
+    <string name="saved_radio_opening">Abrindo música da rádio no YT Music…</string>
 </resources>

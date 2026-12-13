@@ -11,6 +11,7 @@ import {
   parseLocalScreen,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
+  parseSavedRadiosJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   registerAndroidMediaControl,
@@ -589,6 +590,57 @@ describe('ponte de várias playlists (Etapa 12.2)', () => {
         channelName: 'Canal Demo',
         publishedAtMs: 1_759_900_000_000,
         thumbnailUrl: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg',
+      },
+    ]);
+  });
+
+  it('parseSavedRadiosJson lê rádios guardadas offline e ignora entradas inválidas', () => {
+    expect(parseSavedRadiosJson('')).toEqual([]);
+    expect(parseSavedRadiosJson('{quebrado')).toEqual([]);
+
+    const parsed = parseSavedRadiosJson(
+      JSON.stringify([
+        {
+          id: 'radio-1',
+          name: 'Rádio · Tema Noturno',
+          sourceUrl: 'https://music.youtube.com/watch?v=abc12345678&list=RDAMVMabc12345678',
+          savedAtMs: 1_760_000_000_000,
+          tracks: [
+            {
+              title: 'Faixa A',
+              artist: 'Canal A',
+              videoId: 'abc12345678',
+              alreadyDownloaded: true,
+            },
+            {
+              title: '',
+              artist: 'Invalida',
+            },
+          ],
+        },
+        {
+          id: 'radio-vazia',
+          name: 'Vazia',
+          tracks: [],
+        },
+      ]),
+    );
+
+    expect(parsed).toEqual([
+      {
+        id: 'radio-1',
+        name: 'Rádio · Tema Noturno',
+        sourceUrl: 'https://music.youtube.com/watch?v=abc12345678&list=RDAMVMabc12345678',
+        savedAtMs: 1_760_000_000_000,
+        tracks: [
+          {
+            title: 'Faixa A',
+            artist: 'Canal A',
+            videoId: 'abc12345678',
+            thumbnailUrl: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg',
+            alreadyDownloaded: true,
+          },
+        ],
       },
     ]);
   });

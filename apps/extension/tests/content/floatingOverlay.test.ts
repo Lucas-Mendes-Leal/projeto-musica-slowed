@@ -845,4 +845,33 @@ describe('sites que refazem a página ou seguram o som (Etapa 10.9)', () => {
     expect(addBtn.hidden).toBe(true);
     overlay.dispose();
   });
+
+  it('exibe "Guardar esta rádio" apenas no YouTube Music e mostra retorno ao salvar (Etapa 13.4)', () => {
+    const callbacks = createCallbacks();
+    const onSaveRadioQueue = vi.fn(() => ({ ok: true, count: 12 }));
+    const overlay = new FloatingOverlayController({
+      callbacks: {
+        ...callbacks,
+        onSaveRadioQueue,
+      },
+    });
+    overlay.mount();
+    overlay.update(createStatus({ platform: 'youtube-mobile' }), { visible: true });
+    overlay.open();
+
+    const shadow = overlay.getShadowRoot()!;
+    const btn = shadow.querySelector('[data-action="save-radio-queue"]') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect(btn.hidden).toBe(true);
+
+    overlay.update(createStatus({ platform: 'youtube-music' }), { visible: true });
+    expect(btn.hidden).toBe(false);
+    expect(btn.textContent).toBe('Guardar esta rádio');
+
+    fireEvent.click(btn);
+    expect(onSaveRadioQueue).toHaveBeenCalledTimes(1);
+    expect(btn.textContent).toBe('✓ Rádio guardada (12)');
+
+    overlay.dispose();
+  });
 });

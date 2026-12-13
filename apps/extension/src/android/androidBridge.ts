@@ -91,6 +91,44 @@ export interface ReleaseVideoPayload {
   readonly secondAmbienceId?: AmbiencePresetId | null;
 }
 
+export interface SaveRadioQueueTrackInput {
+  readonly title: string;
+  readonly artist: string;
+  readonly videoId?: string;
+  readonly thumbnailUrl?: string;
+}
+
+export interface SaveRadioQueuePayload {
+  readonly name: string;
+  readonly sourceUrl?: string;
+  readonly tracks: readonly SaveRadioQueueTrackInput[];
+}
+
+export interface SavedRadioTrack {
+  readonly title: string;
+  readonly artist: string;
+  readonly videoId: string;
+  readonly thumbnailUrl: string;
+  readonly alreadyDownloaded: boolean;
+}
+
+export interface SavedRadioQueue {
+  readonly id: string;
+  readonly name: string;
+  readonly sourceUrl: string;
+  readonly savedAtMs: number;
+  readonly tracks: readonly SavedRadioTrack[];
+}
+
+export interface SavedRadioTrackOpenPayload {
+  readonly videoId?: string | null;
+  readonly title: string;
+  readonly artist?: string | null;
+  readonly presetId?: OfficialPresetId | null;
+  readonly ambienceId?: AmbiencePresetId | null;
+  readonly secondAmbienceId?: AmbiencePresetId | null;
+}
+
 export type YoutubeDownloadStage =
   | 'IDLE'
   | 'INITIALIZING'
@@ -207,6 +245,11 @@ export interface SlowCoreAndroidBridge {
   getChannelReleasesJson?(): string;
   refreshChannelReleases?(force: boolean): boolean;
   openReleaseVideo?(payloadJson: string): boolean;
+  /** Fase 13 (Etapa 13.4 — Plano B): guardar fila da rádio do YT Music no aparelho. */
+  saveRadioQueue?(payloadJson: string): boolean;
+  getSavedRadiosJson?(): string;
+  removeSavedRadio?(radioId: string): boolean;
+  openSavedRadioTrack?(payloadJson: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -688,5 +731,54 @@ export function parseChannelReleasesJson(
     return { updatedAtMs, refreshIntervalHours, channelCount, refreshing, items };
   } catch {
     return EMPTY_CHANNEL_RELEASES_SNAPSHOT;
+  }
+}
+
+export function parseSavedRadiosJson(raw: string | undefined | null): SavedRadioQueue[] {
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const radios: SavedRadioQueue[] = [];
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== 'object') continue;
+      const obj = entry as Record<string, unknown>;
+      const id = typeof obj.id === 'string' ? obj.id.trim() : '';
+      const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+      if (!id || !name) continue;
+      const sourceUrl = typeof obj.sourceUrl === 'string' ? obj.sourceUrl.trim() : '';
+      const savedAtMs =
+        typeof obj.savedAtMs === 'number' && Number.isFinite(obj.savedAtMs)
+          ? Math.max(0, Math.round(obj.savedAtMs))
+          : 0;
+      const rawTracks = Array.isArray(obj.tracks) ? obj.tracks : [];
+      const tracks: SavedRadioTrack[] = [];
+      for (const item of rawTracks) {
+        if (!item || typeof item !== 'object') continue;
+        const rec = item as Record<string, unknown>;
+        const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+        if (!title) continue;
+        const artist = typeof rec.artist === 'string' ? rec.artist.trim() : '';
+        const videoId = typeof rec.videoId === 'string' ? rec.videoId.trim() : '';
+        const thumbnailUrl =
+          typeof rec.thumbnailUrl === 'string' && rec.thumbnailUrl.trim()
+            ? rec.thumbnailUrl.trim()
+            : videoId
+              ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+              : '';
+        tracks.push({
+          title,
+          artist,
+          videoId,
+          thumbnailUrl,
+          alreadyDownloaded: Boolean(rec.alreadyDownloaded),
+        });
+      }
+      if (tracks.length === 0) continue;
+      radios.push({ id, name, sourceUrl, savedAtMs, tracks });
+    }
+    return radios;
+  } catch {
+    return [];
   }
 }

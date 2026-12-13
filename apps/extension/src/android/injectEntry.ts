@@ -33,6 +33,7 @@ import { buildEffectState, serializeEffectState } from './effectState.js';
 import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
 import { getSiteMediaHook, SITE_MEDIA_EVENT } from './siteMediaHook.js';
 import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
+import { readYouTubeMusicQueue } from './youtubeMusicQueue.js';
 
 interface AndroidInjectedWindow extends Window {
   __SLOWCORE_ANDROID_INJECTED__?: boolean;
@@ -329,6 +330,24 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
       onAddDownloadedToPlaylist: androidBridge?.openAddToPlaylistDialog
         ? (videoUrl) => {
             androidBridge.openAddToPlaylistDialog?.(videoUrl);
+          }
+        : undefined,
+      onSaveRadioQueue: androidBridge?.saveRadioQueue
+        ? () => {
+            const payload = readYouTubeMusicQueue(document, win);
+            if (!payload) {
+              return {
+                ok: false,
+                count: 0,
+                message: 'Abra a fila “A seguir” no YT Music',
+              };
+            }
+            const ok = Boolean(androidBridge.saveRadioQueue?.(JSON.stringify(payload)));
+            return {
+              ok,
+              count: payload.tracks.length,
+              message: ok ? undefined : 'Não foi possível guardar agora',
+            };
           }
         : undefined,
     },

@@ -56,6 +56,8 @@ export interface FloatingOverlayCallbacks {
   onDownloadToPlaylist?(videoUrl: string, trackTitle: string | null): void;
   /** Etapa 12.5: pede ao app para abrir a janela nativa "Adicionar a uma playlist". */
   onAddDownloadedToPlaylist?(videoUrl: string): void;
+  /** Etapa 13.4 (Plano B): guarda a fila de rádio aberta no YouTube Music no aparelho. */
+  onSaveRadioQueue?(): { readonly ok: boolean; readonly count: number; readonly message?: string };
   /** Fase 10: troca "Repetir música" / "Repetir trecho". Sem ele (e o de marcar), o bloco não aparece. */
   onLoopChange?(loop: LoopState): void;
   /** Fase 10: "Marcar início" / "Marcar fim" com o tempo atual do vídeo. */
@@ -243,6 +245,8 @@ export class FloatingOverlayController {
   private localStudioBtn!: HTMLButtonElement;
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
   private addToPlaylistBtn: HTMLButtonElement | null = null;
+  private saveRadioBtn: HTMLButtonElement | null = null;
+  private saveRadioResetTimer: ReturnType<typeof setTimeout> | null = null;
   private downloadState: FloatingOverlayDownloadState = { status: 'idle' };
   private customBadgeEl!: HTMLSpanElement;
   private mixBadgeEl!: HTMLSpanElement;
@@ -529,6 +533,7 @@ export class FloatingOverlayController {
         : 'Lembrar música';
 
       this.syncDownloadButtonUi();
+      this.syncSaveRadioButtonUi();
       this.syncLoopUi(status);
 
       this.customBadgeEl.hidden = !(
@@ -681,6 +686,21 @@ export class FloatingOverlayController {
     this.lastSavedRenderKey = null;
     this.downloadPlaylistBtn = null;
     this.addToPlaylistBtn = null;
+    this.saveRadioBtn = null;
+    if (this.saveRadioResetTimer !== null) {
+      clearTimeout(this.saveRadioResetTimer);
+      this.saveRadioResetTimer = null;
+    }
+  }
+
+  private syncSaveRadioButtonUi(): void {
+    const btn = this.saveRadioBtn;
+    if (!btn) return;
+    const isYtMusic = Boolean(
+      this.currentStatus?.supported && this.currentStatus.platform === 'youtube-music',
+    );
+    btn.hidden = !isYtMusic;
+    btn.disabled = !isYtMusic;
   }
 
   private syncDownloadButtonUi(): void {
@@ -1290,6 +1310,36 @@ export class FloatingOverlayController {
       });
       this.addToPlaylistBtn = addBtn;
       quickActions.appendChild(addBtn);
+    }
+
+    if (this.callbacks.onSaveRadioQueue) {
+      const saveRadioBtn = this.doc.createElement('button');
+      saveRadioBtn.type = 'button';
+      saveRadioBtn.className = 'sc-btn';
+      saveRadioBtn.style.gridColumn = '1 / -1';
+      saveRadioBtn.dataset.action = 'save-radio-queue';
+      saveRadioBtn.textContent = 'Guardar esta rádio';
+      saveRadioBtn.hidden = true;
+      saveRadioBtn.addEventListener('click', () => {
+        const result = this.callbacks.onSaveRadioQueue?.();
+        if (this.saveRadioResetTimer !== null) {
+          clearTimeout(this.saveRadioResetTimer);
+        }
+        if (result?.ok) {
+          saveRadioBtn.textContent = `✓ Rádio guardada (${result.count})`;
+        } else {
+          saveRadioBtn.textContent =
+            result?.message ?? 'Abra a fila no YT Music p/ guardar';
+        }
+        this.saveRadioResetTimer = setTimeout(() => {
+          this.saveRadioResetTimer = null;
+          if (!this.disposed && this.saveRadioBtn) {
+            this.saveRadioBtn.textContent = 'Guardar esta rádio';
+          }
+        }, 3500);
+      });
+      this.saveRadioBtn = saveRadioBtn;
+      quickActions.appendChild(saveRadioBtn);
     }
 
     body.appendChild(quickActions);

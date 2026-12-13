@@ -59,6 +59,9 @@ object PersonalPlaylistManager {
     @Volatile
     private var cachedReleasesStore: ChannelReleasesStore? = null
 
+    @Volatile
+    private var cachedSavedRadioStore: SavedRadioStore? = null
+
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
             mkdirs()
@@ -94,6 +97,14 @@ object PersonalPlaylistManager {
         return cachedReleasesStore ?: synchronized(this) {
             cachedReleasesStore ?: ChannelReleasesStore(playlistDir(context)).also {
                 cachedReleasesStore = it
+            }
+        }
+    }
+
+    fun getSavedRadioStore(context: Context): SavedRadioStore {
+        return cachedSavedRadioStore ?: synchronized(this) {
+            cachedSavedRadioStore ?: SavedRadioStore(playlistDir(context)).also {
+                cachedSavedRadioStore = it
             }
         }
     }
@@ -285,6 +296,28 @@ object PersonalPlaylistManager {
             put("refreshing", releasesRefreshing.get())
             put("items", itemsJson)
         }.toString()
+    }
+
+    /** Etapa 13.4 (Plano B): guarda a fila de rádio aberta no YouTube Music para consultar sem internet. */
+    fun saveRadioQueueJson(context: Context, payloadJson: String): SavedRadioQueue? {
+        val saved = getSavedRadioStore(context).saveFromJson(payloadJson) ?: return null
+        notifyListeners()
+        return saved
+    }
+
+    fun getSavedRadiosJson(context: Context): String {
+        val downloadedVideoIds = getStore(context).list()
+            .mapNotNull { it.videoId.trim().takeIf { vid -> vid.isNotEmpty() } }
+            .toSet()
+        return getSavedRadioStore(context).toJsonArrayString(downloadedVideoIds)
+    }
+
+    fun removeSavedRadio(context: Context, radioId: String): Boolean {
+        val removed = getSavedRadioStore(context).remove(radioId)
+        if (removed) {
+            notifyListeners()
+        }
+        return removed
     }
 
     private fun fetchTextUrl(urlString: String, maxBytes: Int): String? {

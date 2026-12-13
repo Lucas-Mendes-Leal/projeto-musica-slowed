@@ -35,6 +35,7 @@ import {
   parseListenAgainJson,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
+  parseSavedRadiosJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   type AndroidBridgeGlobalScope,
@@ -44,6 +45,8 @@ import {
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
   type SavePlaylistPayload,
+  type SavedRadioQueue,
+  type SavedRadioTrack,
   type SlowCoreAndroidBridge,
   type UserPlaylistCollection,
   type YouTubeAccountStatus,
@@ -97,6 +100,7 @@ export interface PlaylistsViewProps {
   onOpenRadio?(track: PersonalPlaylistTrack): void;
   onOpenCurrentRadio?(): void;
   onOpenRelease?(release: ChannelReleaseItem): void;
+  onOpenSavedRadioTrack?(track: SavedRadioTrack): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
@@ -201,6 +205,7 @@ export function PlaylistsView({
   onOpenRadio,
   onOpenCurrentRadio,
   onOpenRelease,
+  onOpenSavedRadioTrack,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -233,6 +238,11 @@ export function PlaylistsView({
     androidBridge?.getChannelReleasesJson
       ? parseChannelReleasesJson(androidBridge.getChannelReleasesJson())
       : EMPTY_CHANNEL_RELEASES_SNAPSHOT,
+  );
+  const [savedRadios, setSavedRadios] = useState<SavedRadioQueue[]>(() =>
+    androidBridge?.getSavedRadiosJson
+      ? parseSavedRadiosJson(androidBridge.getSavedRadiosJson())
+      : [],
   );
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -273,6 +283,9 @@ export function PlaylistsView({
     }
     if (androidBridge.getChannelReleasesJson) {
       setReleases(parseChannelReleasesJson(androidBridge.getChannelReleasesJson()));
+    }
+    if (androidBridge.getSavedRadiosJson) {
+      setSavedRadios(parseSavedRadiosJson(androidBridge.getSavedRadiosJson()));
     }
   }, [androidBridge]);
 
@@ -438,13 +451,23 @@ export function PlaylistsView({
     return triggered;
   }
 
+  function handleRemoveSavedRadio(radioId: string): boolean {
+    const removed = androidBridge?.removeSavedRadio?.(radioId) ?? false;
+    if (removed) {
+      refreshFromBridge();
+    }
+    return removed;
+  }
+
   const releasesSupported = typeof androidBridge?.getChannelReleasesJson === 'function';
   const listenAgainSupported = typeof androidBridge?.getListenAgainJson === 'function';
+  const savedRadiosSupported = typeof androidBridge?.getSavedRadiosJson === 'function';
   const showDiscoverSection =
     normalizedQuery.length === 0 &&
     ((listenAgainSupported &&
       (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0)) ||
-      (releasesSupported && (tracks.length > 0 || releases.items.length > 0)));
+      (releasesSupported && (tracks.length > 0 || releases.items.length > 0)) ||
+      (savedRadiosSupported && savedRadios.length > 0));
 
   function handleConfirmDeletePlaylist() {
     const editing = editorMode.editing;
@@ -773,12 +796,16 @@ export function PlaylistsView({
                 snapshot={listenAgain}
                 releases={releases}
                 releasesSupported={releasesSupported}
+                savedRadios={savedRadios}
+                savedRadiosSupported={savedRadiosSupported}
                 busy={busy}
                 onPlayTrack={onPlayTracks}
                 onOpenRadio={onOpenRadio}
                 onClearHistory={handleClearPlayHistory}
                 onOpenRelease={onOpenRelease}
                 onRefreshReleases={handleRefreshReleases}
+                onOpenSavedRadioTrack={onOpenSavedRadioTrack}
+                onRemoveSavedRadio={handleRemoveSavedRadio}
               />
             )}
 

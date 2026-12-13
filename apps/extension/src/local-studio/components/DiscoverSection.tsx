@@ -1,4 +1,14 @@
-import { Disc3, History, Music, Play, Radio, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Disc3,
+  History,
+  ListMusic,
+  Music,
+  Play,
+  Radio,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type {
   ChannelReleaseItem,
@@ -6,27 +16,34 @@ import type {
   ListenAgainItem,
   ListenAgainSnapshot,
   PersonalPlaylistTrack,
+  SavedRadioQueue,
+  SavedRadioTrack,
 } from '../../android/androidBridge';
 import { TrackThumbnail, formatTrackDuration } from './PlaylistDownloadBox';
 
 const INITIAL_VISIBLE_COUNT = 6;
+const INITIAL_RADIO_TRACKS_COUNT = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type DiscoverTab = 'listen-again' | 'releases';
+type DiscoverTab = 'listen-again' | 'releases' | 'saved-radios';
 
 export interface DiscoverSectionProps {
   readonly snapshot: ListenAgainSnapshot;
   readonly releases?: ChannelReleasesSnapshot;
   readonly releasesSupported?: boolean;
+  readonly savedRadios?: readonly SavedRadioQueue[];
+  readonly savedRadiosSupported?: boolean;
   readonly busy: boolean;
   readonly onPlayTrack: (tracks: readonly PersonalPlaylistTrack[], startIndex: number) => void;
   readonly onOpenRadio?: (track: PersonalPlaylistTrack) => void;
   readonly onClearHistory: () => boolean;
   readonly onOpenRelease?: (release: ChannelReleaseItem) => void;
   readonly onRefreshReleases?: (force: boolean) => boolean;
+  readonly onOpenSavedRadioTrack?: (track: SavedRadioTrack) => void;
+  readonly onRemoveSavedRadio?: (radioId: string) => boolean;
 }
 
-function formatOfflineUpdatedAt(updatedAtMs: number): string {
+function formatOfflineUpdatedAt(updatedAtMs: number, prefix = 'Atualizado offline em'): string {
   if (!Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
     return 'Atualizado offline agora';
   }
@@ -38,7 +55,7 @@ function formatOfflineUpdatedAt(updatedAtMs: number): string {
       hour: '2-digit',
       minute: '2-digit',
     }).format(new Date(updatedAtMs));
-    return `Atualizado offline em ${formatted}`;
+    return `${prefix} ${formatted}`;
   } catch {
     return 'Atualizado offline no aparelho';
   }
@@ -71,26 +88,40 @@ export function DiscoverSection({
   snapshot,
   releases,
   releasesSupported = false,
+  savedRadios = [],
+  savedRadiosSupported = false,
   busy,
   onPlayTrack,
   onOpenRadio,
   onClearHistory,
   onOpenRelease,
   onRefreshReleases,
+  onOpenSavedRadioTrack,
+  onRemoveSavedRadio,
 }: DiscoverSectionProps) {
   const hasListenAgain = snapshot.tracks.length > 0 || snapshot.totalHistoryCount > 0;
-  const [tab, setTab] = useState<DiscoverTab>(() =>
-    hasListenAgain || !releasesSupported ? 'listen-again' : 'releases',
-  );
+  const availableTabs: DiscoverTab[] = [];
+  if (hasListenAgain || (!releasesSupported && !savedRadiosSupported)) {
+    availableTabs.push('listen-again');
+  }
+  if (releasesSupported) {
+    availableTabs.push('releases');
+  }
+  if (savedRadiosSupported) {
+    availableTabs.push('saved-radios');
+  }
+
+  const [tab, setTab] = useState<DiscoverTab>(availableTabs[0] ?? 'listen-again');
   const [expandedListenAgain, setExpandedListenAgain] = useState(false);
   const [expandedReleases, setExpandedReleases] = useState(false);
+  const [expandedRadioIds, setExpandedRadioIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const effectiveTab: DiscoverTab = !releasesSupported
-    ? 'listen-again'
-    : !hasListenAgain
-      ? 'releases'
-      : tab;
+  const effectiveTab: DiscoverTab = availableTabs.includes(tab)
+    ? tab
+    : (availableTabs[0] ?? 'listen-again');
 
   const orderedTracks = useMemo(
     () => snapshot.tracks.map((entry) => entry.track),
@@ -109,9 +140,29 @@ export function DiscoverSection({
   const hasMoreReleases = releaseItems.length > INITIAL_VISIBLE_COUNT;
 
   const sectionLabel =
-    effectiveTab === 'releases' ? 'Descobrir — Lançamentos' : 'Descobrir — Ouvir de novo';
+    effectiveTab === 'releases'
+      ? 'Descobrir — Lançamentos'
+      : effectiveTab === 'saved-radios'
+        ? 'Descobrir — Rádios guardadas'
+        : 'Descobrir — Ouvir de novo';
   const sectionHeading =
-    effectiveTab === 'releases' ? 'Descobrir · Lançamentos' : 'Descobrir · Ouvir de novo';
+    effectiveTab === 'releases'
+      ? 'Descobrir · Lançamentos'
+      : effectiveTab === 'saved-radios'
+        ? 'Descobrir · Rádios guardadas'
+        : 'Descobrir · Ouvir de novo';
+
+  function toggleRadioExpanded(radioId: string) {
+    setExpandedRadioIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(radioId)) {
+        next.delete(radioId);
+      } else {
+        next.add(radioId);
+      }
+      return next;
+    });
+  }
 
   return (
     <section
@@ -123,6 +174,8 @@ export function DiscoverSection({
           <div className="flex items-center gap-2">
             {effectiveTab === 'releases' ? (
               <Disc3 className="h-4 w-4 shrink-0 text-violet-400" aria-hidden="true" />
+            ) : effectiveTab === 'saved-radios' ? (
+              <ListMusic className="h-4 w-4 shrink-0 text-violet-400" aria-hidden="true" />
             ) : (
               <Sparkles className="h-4 w-4 shrink-0 text-violet-400" aria-hidden="true" />
             )}
@@ -134,6 +187,10 @@ export function DiscoverSection({
               {releases && releases.updatedAtMs > 0
                 ? `${formatOfflineUpdatedAt(releases.updatedAtMs)} · tocar abre no YT Music com o efeito atual`
                 : 'Ainda não atualizado · precisa de internet na primeira vez para ler seus canais'}
+            </p>
+          ) : effectiveTab === 'saved-radios' ? (
+            <p className="text-xs text-gray-400">
+              Filas guardadas do YouTube Music neste aparelho · tocar abre com o efeito atual
             </p>
           ) : (
             <p className="text-xs text-gray-400">
@@ -194,32 +251,50 @@ export function DiscoverSection({
         )}
       </div>
 
-      {releasesSupported && hasListenAgain && (
+      {availableTabs.length > 1 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Abas de descoberta">
-          <button
-            type="button"
-            aria-pressed={effectiveTab === 'listen-again'}
-            onClick={() => setTab('listen-again')}
-            className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-              effectiveTab === 'listen-again'
-                ? 'bg-violet-600 text-white'
-                : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
-            }`}
-          >
-            Ouvir de novo ({snapshot.tracks.length})
-          </button>
-          <button
-            type="button"
-            aria-pressed={effectiveTab === 'releases'}
-            onClick={() => setTab('releases')}
-            className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-              effectiveTab === 'releases'
-                ? 'bg-violet-600 text-white'
-                : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
-            }`}
-          >
-            Lançamentos{releaseItems.length > 0 ? ` (${releaseItems.length})` : ''}
-          </button>
+          {availableTabs.includes('listen-again') && (
+            <button
+              type="button"
+              aria-pressed={effectiveTab === 'listen-again'}
+              onClick={() => setTab('listen-again')}
+              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                effectiveTab === 'listen-again'
+                  ? 'bg-violet-600 text-white'
+                  : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
+              }`}
+            >
+              Ouvir de novo ({snapshot.tracks.length})
+            </button>
+          )}
+          {availableTabs.includes('releases') && (
+            <button
+              type="button"
+              aria-pressed={effectiveTab === 'releases'}
+              onClick={() => setTab('releases')}
+              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                effectiveTab === 'releases'
+                  ? 'bg-violet-600 text-white'
+                  : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
+              }`}
+            >
+              Lançamentos{releaseItems.length > 0 ? ` (${releaseItems.length})` : ''}
+            </button>
+          )}
+          {availableTabs.includes('saved-radios') && (
+            <button
+              type="button"
+              aria-pressed={effectiveTab === 'saved-radios'}
+              onClick={() => setTab('saved-radios')}
+              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                effectiveTab === 'saved-radios'
+                  ? 'bg-violet-600 text-white'
+                  : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
+              }`}
+            >
+              Rádios guardadas{savedRadios.length > 0 ? ` (${savedRadios.length})` : ''}
+            </button>
+          )}
         </div>
       )}
 
@@ -303,7 +378,7 @@ export function DiscoverSection({
             </button>
           )}
         </>
-      ) : (
+      ) : effectiveTab === 'releases' ? (
         <>
           {releaseItems.length === 0 ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
@@ -380,6 +455,116 @@ export function DiscoverSection({
             </button>
           )}
         </>
+      ) : savedRadios.length === 0 ? (
+        <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
+          <ListMusic className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+          <span>
+            Nenhuma rádio guardada ainda. Abra uma rádio na aba YouTube Music, toque no botão
+            flutuante e escolha “Guardar esta rádio” para ver os nomes depois sem internet.
+          </span>
+        </div>
+      ) : (
+        <div className="space-y-3" aria-label="Lista de rádios guardadas">
+          {savedRadios.map((radio) => {
+            const isExpanded = expandedRadioIds.has(radio.id);
+            const shownTracks = isExpanded
+              ? radio.tracks
+              : radio.tracks.slice(0, INITIAL_RADIO_TRACKS_COUNT);
+            const hasMoreTracks = radio.tracks.length > INITIAL_RADIO_TRACKS_COUNT;
+            return (
+              <article
+                key={radio.id}
+                className="space-y-2 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-gray-100">{radio.name}</h3>
+                    <p className="text-xs text-gray-400">
+                      {formatOfflineUpdatedAt(radio.savedAtMs, 'Guardada em')} ·{' '}
+                      {radio.tracks.length}{' '}
+                      {radio.tracks.length === 1 ? 'música' : 'músicas'}
+                    </p>
+                  </div>
+                  {onRemoveSavedRadio && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveSavedRadio(radio.id)}
+                      aria-label={`Remover ${radio.name}`}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-studio-border text-gray-400 transition hover:border-red-500/40 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <ul className="space-y-1.5">
+                  {shownTracks.map((track, idx) => (
+                    <li
+                      key={`${radio.id}-${track.videoId || idx}-${track.title}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-studio-border/60 bg-studio-card/70 p-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenSavedRadioTrack?.(track)}
+                        aria-label={`Abrir da rádio ${track.title}`}
+                        className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                      >
+                        {track.thumbnailUrl ? (
+                          <img
+                            src={track.thumbnailUrl}
+                            alt={`Capa de ${track.title}`}
+                            loading="lazy"
+                            className="h-10 w-10 shrink-0 rounded-lg border border-studio-border bg-studio-bg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-studio-border bg-studio-bg text-violet-300">
+                            <Music className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-xs font-medium text-gray-100">
+                              {track.title}
+                            </p>
+                            {track.alreadyDownloaded && (
+                              <span className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                                Já baixada
+                              </span>
+                            )}
+                          </div>
+                          {track.artist && (
+                            <p className="truncate text-[11px] text-gray-400">{track.artist}</p>
+                          )}
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenSavedRadioTrack?.(track)}
+                        aria-label={`Tocar da rádio ${track.title}`}
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                      >
+                        <Play className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+
+                {hasMoreTracks && (
+                  <button
+                    type="button"
+                    onClick={() => toggleRadioExpanded(radio.id)}
+                    className="min-h-[44px] w-full rounded-xl border border-studio-border text-xs font-medium text-gray-300 transition hover:border-violet-500/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                  >
+                    {isExpanded
+                      ? 'Mostrar menos'
+                      : `Ver todas (${radio.tracks.length})`}
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
       )}
     </section>
   );
