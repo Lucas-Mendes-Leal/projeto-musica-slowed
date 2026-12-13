@@ -120,4 +120,12 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="bubble_advanced_done">Pronto</string>
     <string name="share_drm_action_bubble">Ligar Bolha (EQ)</string>
     <string name="youtube_leave_notice">O YouTube para ao sair do app. Para ouvir minimizado, use o SoundCloud.</string>
+    <string name="bubble_app_title_default">SlowCore</string>
+    <string name="bubble_app_collapse_symbol">—</string>
+    <string name="bubble_app_speed_section">Velocidade</string>
+    <string name="bubble_app_ambience_section">Ambiente (até 2)</string>
+    <string name="bubble_app_ambience_hint">Toque para misturar até 2 ambientes.</string>
+    <string name="bubble_app_limited_notice">Este site só libera velocidade e tom. Eco, graves e ambientes não funcionam aqui.</string>
+    <string name="bubble_app_unavailable">Abra o SlowCore para trocar o efeito.</string>
+    <string name="bubble_a11y_collapsed_slowcore">Bolha SlowCore, %1$s. Toque para trocar o efeito.</string>
 </resources>

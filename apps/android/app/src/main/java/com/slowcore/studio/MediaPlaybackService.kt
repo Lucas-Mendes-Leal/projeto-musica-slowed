@@ -20,6 +20,7 @@ import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.media.app.NotificationCompat.MediaStyle
+import java.util.concurrent.CopyOnWriteArraySet
 
 class MediaPlaybackService : Service() {
 
@@ -44,12 +45,14 @@ class MediaPlaybackService : Service() {
                     currentIsPlaying = true
                     MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
                     refreshSessionAndNotification()
+                    notifyPlaybackStateListeners()
                 }
 
                 override fun onPause() {
                     currentIsPlaying = false
                     MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
                     refreshSessionAndNotification()
+                    notifyPlaybackStateListeners()
                 }
 
                 override fun onStop() {
@@ -90,6 +93,7 @@ class MediaPlaybackService : Service() {
             isActive = true
         }
         mediaSession = session
+        notifyPlaybackStateListeners()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -102,12 +106,14 @@ class MediaPlaybackService : Service() {
                 currentIsPlaying = true
                 MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
                 refreshSessionAndNotification()
+                notifyPlaybackStateListeners()
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> {
                 currentIsPlaying = false
                 MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
                 refreshSessionAndNotification()
+                notifyPlaybackStateListeners()
                 return START_NOT_STICKY
             }
             ACTION_NEXT -> {
@@ -143,6 +149,7 @@ class MediaPlaybackService : Service() {
         }
         currentIsPlaying = isPlaying
         refreshSessionAndNotification()
+        notifyPlaybackStateListeners()
     }
 
     override fun onDestroy() {
@@ -154,6 +161,7 @@ class MediaPlaybackService : Service() {
         mediaSession?.release()
         mediaSession = null
         artworkLoader.close()
+        notifyPlaybackStateListeners()
         super.onDestroy()
     }
 
@@ -398,6 +406,29 @@ class MediaPlaybackService : Service() {
         /** Etapa 8.2: o player do próprio SlowCore está tocando? (a Bolha não chove por cima). */
         val isAppPlaying: Boolean
             get() = activeInstance?.currentIsPlaying == true
+
+        /** Fase 11: há uma sessão ativa do próprio SlowCore (tocando ou pausada)? */
+        val hasAppSession: Boolean
+            get() = activeInstance != null
+
+        val currentTrackTitle: String
+            get() = activeInstance?.currentTitle.orEmpty()
+
+        private val playbackStateListeners = CopyOnWriteArraySet<() -> Unit>()
+
+        fun addPlaybackStateListener(listener: () -> Unit) {
+            playbackStateListeners.add(listener)
+        }
+
+        fun removePlaybackStateListener(listener: () -> Unit) {
+            playbackStateListeners.remove(listener)
+        }
+
+        private fun notifyPlaybackStateListeners() {
+            for (listener in playbackStateListeners) {
+                listener.invoke()
+            }
+        }
 
         /**
          * Inicia o serviço de mídia ou atualiza o que já está rodando.

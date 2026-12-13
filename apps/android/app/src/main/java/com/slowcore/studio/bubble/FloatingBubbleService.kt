@@ -36,7 +36,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import com.slowcore.studio.EffectState
 import com.slowcore.studio.MainActivity
+import com.slowcore.studio.MediaCommandScript
+import com.slowcore.studio.MediaControlBridge
 import com.slowcore.studio.MediaPlaybackService
 import com.slowcore.studio.R
 import com.slowcore.studio.audiofx.AudioEffectEngine
@@ -72,13 +75,24 @@ class FloatingBubbleService : Service() {
 
     private var bubbleView: View? = null
     private var panelView: View? = null
+    private var panelMode: BubbleMode? = null
+    private var lastMode: BubbleMode = BubbleMode.OTHER_APPS
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var panelParams: WindowManager.LayoutParams? = null
     private var snapAnimator: ValueAnimator? = null
     private var target: AudioSessionInfo? = null
     private var lastStatus: AudioEffectEngine.Status? = null
     private var ready = false
+    private var appHintReasonActive = false
     private lateinit var catalog: List<NativePresetSettings>
+    private lateinit var appSpeedChips: List<BubbleChip>
+    private lateinit var appAmbienceChips: List<BubbleChip>
+    private val effectStateListener: (EffectState) -> Unit = {
+        mainHandler.post { if (ready) applyEffects() }
+    }
+    private val playbackStateListener: () -> Unit = {
+        mainHandler.post { if (ready) applyEffects() }
+    }
     private val studioListener = StudioMode.Listener {
         applyEffects()
         scheduleSpeedFollow()
@@ -114,6 +128,8 @@ class FloatingBubbleService : Service() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = BubblePrefs(this)
         catalog = PresetCatalog.load(this)
+        appSpeedChips = BubbleMode.speedChips(catalog)
+        appAmbienceChips = BubbleMode.ambienceChips(catalog)
         StudioMode.antiHissHz = StudioModePlanner.antiHissHz(catalog)
         state = BubbleEffectState(catalog)
         prefs.loadSnapshot()?.let { state.restore(it) }
@@ -132,6 +148,8 @@ class FloatingBubbleService : Service() {
         ready = true
         isRunning = true
         StudioMode.addListener(studioListener)
+        MediaControlBridge.addEffectStateListener(effectStateListener)
+        MediaPlaybackService.addPlaybackStateListener(playbackStateListener)
         monitor.start()
         mediaWatcher.start(mainHandler)
         startAdvancedPollingIfGranted()
@@ -167,6 +185,8 @@ class FloatingBubbleService : Service() {
             mediaWatcher.stop()
             rainPlayer.release()
             StudioMode.removeListener(studioListener)
+            MediaControlBridge.removeEffectStateListener(effectStateListener)
+            MediaPlaybackService.removePlaybackStateListener(playbackStateListener)
             StudioMode.stop(this) // fechar a Bolha desliga tudo
         }
         engine.release()
@@ -209,18 +229,38 @@ class FloatingBubbleService : Service() {
         return target?.sessionId
     }
 
+    private fun currentMode(): BubbleMode =
+        BubbleMode.choose(
+            appSessionActive = MediaPlaybackService.hasAppSession,
+            appPlaying = MediaPlaybackService.isAppPlaying,
+            otherAppPlaying = otherMediaPlaying(),
+        )
+
     private fun applyEffects() {
         if (!ready) return
-        val sessionId = effectSessionId()
-        val plan = state.plan()
-        lastStatus = if (sessionId == null || !plan.active) {
-            engine.release()
-            null
+        val mode = currentMode()
+        lastMode = mode
+        if (BubbleMode.shouldApplyNativeEffects(mode)) {
+            val sessionId = effectSessionId()
+            val plan = state.plan()
+            lastStatus = if (sessionId == null || !plan.active) {
+                engine.release()
+                null
+            } else {
+                engine.apply(sessionId, plan)
+            }
+            updateRain()
         } else {
-            engine.apply(sessionId, plan)
+            // Fase 11: no SlowCore o efeito já roda na página; não aplicar AudioEffect nativo por cima
+            engine.release()
+            lastStatus = null
+            rainPlayer.update(null, 0f, false)
         }
-        updateRain()
-        refreshUi()
+        if (panelView != null && panelMode != mode) {
+            reopenPanelForMode(mode)
+        } else {
+            refreshUi()
+        }
         updateNotification()
     }
 
@@ -229,8 +269,12 @@ class FloatingBubbleService : Service() {
     private fun onMediaActivity(count: Int) {
         if (!ready) return
         activeMediaPlayers = count
-        updateRain()
-        refreshUi(relayout = false)
+        if (currentMode() != lastMode) {
+            applyEffects()
+        } else {
+            updateRain()
+            refreshUi(relayout = false)
+        }
         // O player do SlowCore avisa o próprio estado um pouco depois do som parar: confere de novo.
         mainHandler.removeCallbacks(rainRecheck)
         mainHandler.postDelayed(rainRecheck, RAIN_RECHECK_MS)
@@ -239,8 +283,12 @@ class FloatingBubbleService : Service() {
     private val rainRecheck = Runnable {
         if (!ready) return@Runnable
         activeMediaPlayers = mediaWatcher.current()
-        updateRain()
-        refreshUi(relayout = false)
+        if (currentMode() != lastMode) {
+            applyEffects()
+        } else {
+            updateRain()
+            refreshUi(relayout = false)
+        }
     }
 
     private fun otherMediaPlaying(): Boolean =
@@ -394,12 +442,31 @@ class FloatingBubbleService : Service() {
     }
 
     @SuppressLint("ClickableViewAccessibility", "InflateParams")
+    private fun buildPanelView(mode: BubbleMode): View {
+        val layoutRes = if (mode == BubbleMode.SLOWCORE) R.layout.bubble_panel_app else R.layout.bubble_panel
+        val view = LayoutInflater.from(themedContext).inflate(layoutRes, null)
+        if (mode == BubbleMode.SLOWCORE) bindAppPanel(view) else bindPanel(view)
+        // Toque fora do card = minimizar (não rouba toques do app de baixo)
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                collapse()
+                true
+            } else {
+                false
+            }
+        }
+        return view
+    }
+
     private fun expand() {
         if (panelView != null || bubbleView == null) return
         val bubble = bubbleParams ?: return
-        val view = LayoutInflater.from(themedContext).inflate(R.layout.bubble_panel, null)
-        bindPanel(view)
+        val mode = currentMode()
+        lastMode = mode
+        val view = buildPanelView(mode)
         // Preenche textos/avisos antes de medir: a altura depende deles
+        appHintReasonActive = false
+        panelMode = mode
         panelView = view
         refreshUi(relayout = false)
         scheduleLatencyTicker()
@@ -419,21 +486,47 @@ class FloatingBubbleService : Service() {
             y = bubble.y
         }
         fitPanel(view, params)
-        // Toque fora do card = minimizar (não rouba toques do app de baixo)
-        view.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                collapse()
-                true
-            } else {
-                false
-            }
-        }
         if (!addView(view, params)) {
             panelView = null
+            panelMode = null
             return
         }
         panelParams = params
         removeView(bubbleView)
+    }
+
+    /** Troca entre o painel "SlowCore" e o de "Outros apps" mantendo o card aberto no mesmo lugar. */
+    private fun reopenPanelForMode(mode: BubbleMode) {
+        val oldPanel = panelView ?: return
+        val oldParams = panelParams ?: return
+        val view = buildPanelView(mode)
+        mainHandler.removeCallbacks(restoreAppHint)
+        appHintReasonActive = false
+        panelMode = mode
+        panelView = view
+        refreshUi(relayout = false)
+        scheduleLatencyTicker()
+
+        val newParams = WindowManager.LayoutParams(
+            oldParams.width,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayType(),
+            oldParams.flags,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = oldParams.gravity
+            x = oldParams.x
+            y = oldParams.y
+        }
+        fitPanel(view, newParams)
+        removeView(oldPanel)
+        if (!addView(view, newParams)) {
+            panelView = null
+            panelParams = null
+            panelMode = null
+            return
+        }
+        panelParams = newParams
     }
 
     /** Mede o card e o mantém inteiro dentro da área livre (acima da barra de navegação). */
@@ -452,9 +545,12 @@ class FloatingBubbleService : Service() {
 
     private fun collapse() {
         val panel = panelView ?: return
+        mainHandler.removeCallbacks(restoreAppHint)
+        appHintReasonActive = false
         removeView(panel)
         panelView = null
         panelParams = null
+        panelMode = null
         val bubble = bubbleView
         val params = bubbleParams
         if (bubble != null && params != null && bubble.parent == null) {
@@ -463,14 +559,12 @@ class FloatingBubbleService : Service() {
         refreshUi()
     }
 
-    private fun bindPanel(view: View) {
-        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.panelTitle), true)
-        view.findViewById<TextView>(R.id.btnToggle).setOnClickListener {
-            state.setEnabled(!state.enabled)
-            persistAndApply()
-        }
-        val grid = view.findViewById<LinearLayout>(R.id.chipGrid)
-        state.chips.chunked(2).forEachIndexed { rowIndex, rowChips ->
+    private fun populateTwoColumnGrid(
+        grid: LinearLayout,
+        chips: List<BubbleChip>,
+        createView: (BubbleChip) -> TextView,
+    ) {
+        chips.chunked(2).forEachIndexed { rowIndex, rowChips ->
             val row = LinearLayout(themedContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
@@ -480,7 +574,7 @@ class FloatingBubbleService : Service() {
             }
             rowChips.forEachIndexed { colIndex, chip ->
                 row.addView(
-                    createChip(chip),
+                    createView(chip),
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                         if (colIndex > 0) marginStart = dp(8)
                     },
@@ -491,6 +585,15 @@ class FloatingBubbleService : Service() {
             }
             grid.addView(row)
         }
+    }
+
+    private fun bindPanel(view: View) {
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.panelTitle), true)
+        view.findViewById<TextView>(R.id.btnToggle).setOnClickListener {
+            state.setEnabled(!state.enabled)
+            persistAndApply()
+        }
+        populateTwoColumnGrid(view.findViewById(R.id.chipGrid), state.chips, ::createChip)
 
         view.findViewById<SeekBar>(R.id.sliderEcho).setOnSeekBarChangeListener(
             sliderListener { progress -> state.setEchoPercent(progress) },
@@ -535,6 +638,88 @@ class FloatingBubbleService : Service() {
         view.findViewById<TextView>(R.id.btnStudioOff).setOnClickListener { StudioMode.stop(this) }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
+    }
+
+    private fun bindAppPanel(view: View) {
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.appPanelTitle), true)
+        view.findViewById<TextView>(R.id.appBtnCollapse).setOnClickListener { collapse() }
+        populateTwoColumnGrid(view.findViewById(R.id.appSpeedGrid), appSpeedChips, ::createAppSpeedChip)
+        populateTwoColumnGrid(view.findViewById(R.id.appAmbienceGrid), appAmbienceChips, ::createAppAmbienceChip)
+        view.findViewById<TextView>(R.id.appBtnMinimize).setOnClickListener { collapse() }
+        view.findViewById<TextView>(R.id.appBtnClose).setOnClickListener { stopSelf() }
+    }
+
+    private fun createAppSpeedChip(chip: BubbleChip): TextView =
+        TextView(themedContext).apply {
+            tag = APP_SPEED_TAG_PREFIX + chip.presetId
+            text = chip.label
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(6), 0, dp(6), 0)
+            textSize = 13f
+            maxLines = 2
+            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val cmd = MediaCommandScript.setPresetCommand(chip.presetId) ?: return@setOnClickListener
+                if (!MediaControlBridge.dispatch(cmd)) {
+                    showAppHintReason(getString(R.string.bubble_app_unavailable))
+                }
+            }
+        }
+
+    private fun createAppAmbienceChip(chip: BubbleChip): TextView =
+        TextView(themedContext).apply {
+            tag = APP_AMBIENCE_TAG_PREFIX + chip.presetId
+            text = chip.label
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            setPadding(dp(6), 0, dp(6), 0)
+            textSize = 13f
+            maxLines = 2
+            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
+            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val blocked = MediaControlBridge.effectState.blockedReason(chip.presetId)
+                if (blocked != null) {
+                    showAppHintReason(blocked)
+                    return@setOnClickListener
+                }
+                val cmd = MediaCommandScript.toggleAmbienceCommand(chip.presetId) ?: return@setOnClickListener
+                if (!MediaControlBridge.dispatch(cmd)) {
+                    showAppHintReason(getString(R.string.bubble_app_unavailable))
+                }
+            }
+        }
+
+    private fun showAppHintReason(reason: String) {
+        val hint = panelView?.findViewById<TextView>(R.id.appAmbienceHint) ?: return
+        mainHandler.removeCallbacks(restoreAppHint)
+        appHintReasonActive = true
+        hint.text = "⚠ $reason"
+        hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
+        hint.announceForAccessibility(reason)
+        mainHandler.postDelayed(restoreAppHint, CHIP_REASON_MS)
+    }
+
+    private val restoreAppHint = Runnable {
+        appHintReasonActive = false
+        updateAppAmbienceHint(panelView, MediaControlBridge.effectState)
+    }
+
+    private fun updateAppAmbienceHint(panel: View?, effect: EffectState) {
+        val hint = panel?.findViewById<TextView>(R.id.appAmbienceHint) ?: return
+        if (effect.effectsLimited) {
+            hint.setText(R.string.bubble_app_limited_notice)
+            hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
+        } else {
+            hint.setText(R.string.bubble_app_ambience_hint)
+            hint.setTextColor(ContextCompat.getColor(this, R.color.studio_muted))
+        }
     }
 
     private fun createChip(chip: BubbleChip): TextView =
@@ -788,28 +973,57 @@ class FloatingBubbleService : Service() {
 
     private fun refreshUi(relayout: Boolean = true) {
         if (!ready) return
-        val enabled = state.enabled
+        val mode = lastMode
+        val effect = MediaControlBridge.effectState
+        val bubbleActive = if (mode == BubbleMode.SLOWCORE) effect.enabled else state.enabled
         bubbleView?.let { bubble ->
             bubble.background = ContextCompat.getDrawable(
                 this,
-                if (enabled) R.drawable.bg_bubble_on else R.drawable.bg_bubble_off,
+                if (bubbleActive) R.drawable.bg_bubble_on else R.drawable.bg_bubble_off,
             )
             bubble.findViewById<TextView>(R.id.bubbleState).apply {
-                setText(if (enabled) R.string.bubble_on_short else R.string.bubble_off_short)
-                setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (enabled) R.color.studio_violet_light else R.color.studio_muted,
-                    ),
+                if (mode == BubbleMode.SLOWCORE) {
+                    text = effect.speedLabel
+                    setTextColor(
+                        ContextCompat.getColor(
+                            context,
+                            when {
+                                effect.enabled && effect.speed > 1.01f -> R.color.studio_cyan
+                                effect.enabled -> R.color.studio_violet_light
+                                else -> R.color.studio_muted
+                            },
+                        ),
+                    )
+                } else {
+                    setText(if (bubbleActive) R.string.bubble_on_short else R.string.bubble_off_short)
+                    setTextColor(
+                        ContextCompat.getColor(
+                            context,
+                            if (bubbleActive) R.color.studio_violet_light else R.color.studio_muted,
+                        ),
+                    )
+                }
+            }
+            bubble.contentDescription = if (mode == BubbleMode.SLOWCORE) {
+                getString(
+                    R.string.bubble_a11y_collapsed_slowcore,
+                    BubbleMode.formatSummary(effect, catalog),
+                )
+            } else {
+                getString(
+                    R.string.bubble_a11y_collapsed,
+                    getString(if (bubbleActive) R.string.bubble_a11y_on else R.string.bubble_a11y_off),
                 )
             }
-            bubble.contentDescription = getString(
-                R.string.bubble_a11y_collapsed,
-                getString(if (enabled) R.string.bubble_a11y_on else R.string.bubble_a11y_off),
-            )
         }
 
         val panel = panelView ?: return
+        if (panelMode == BubbleMode.SLOWCORE) {
+            refreshAppPanel(panel, effect, relayout)
+            return
+        }
+
+        val enabled = state.enabled
         panel.findViewById<TextView>(R.id.btnToggle).apply {
             setText(if (enabled) R.string.bubble_state_on else R.string.bubble_state_off)
             isSelected = enabled
@@ -930,6 +1144,66 @@ class FloatingBubbleService : Service() {
         }
 
         // O aviso/detecção mudam a altura: reencaixa o card na tela
+        relayoutPanelIfNeeded(panel, relayout)
+    }
+
+    private fun refreshAppPanel(panel: View, effect: EffectState, relayout: Boolean) {
+        panel.findViewById<TextView>(R.id.appPanelTitle).text =
+            BubbleMode.formatHeader(MediaPlaybackService.currentTrackTitle)
+        panel.findViewById<TextView>(R.id.appEffectSummary).apply {
+            text = BubbleMode.formatSummary(effect, catalog)
+            setTextColor(
+                ContextCompat.getColor(
+                    context,
+                    when {
+                        effect.enabled && effect.speed > 1.01f -> R.color.studio_cyan
+                        effect.enabled -> R.color.studio_violet_light
+                        else -> R.color.studio_muted
+                    },
+                ),
+            )
+        }
+
+        val speedGrid = panel.findViewById<LinearLayout>(R.id.appSpeedGrid)
+        appSpeedChips.forEach { chip ->
+            speedGrid.findViewWithTag<TextView>(APP_SPEED_TAG_PREFIX + chip.presetId)?.let { chipView ->
+                val selected = if (effect.enabled) chip.presetId == effect.presetId else chip.presetId == "normal"
+                chipView.isSelected = selected
+                chipView.text = if (selected) "${chip.label} ✓" else chip.label
+                ViewCompat.setStateDescription(
+                    chipView,
+                    if (selected) getString(R.string.bubble_chip_selected) else null,
+                )
+            }
+        }
+
+        val ambienceGrid = panel.findViewById<LinearLayout>(R.id.appAmbienceGrid)
+        appAmbienceChips.forEach { chip ->
+            ambienceGrid.findViewWithTag<TextView>(APP_AMBIENCE_TAG_PREFIX + chip.presetId)?.let { chipView ->
+                val active = chip.presetId in effect.ambiences
+                val reason = effect.blockedReason(chip.presetId)
+                val disabled = !active && (effect.effectsLimited || reason != null)
+                chipView.isSelected = active
+                chipView.text = if (active) "${chip.label} ✓" else chip.label
+                chipView.alpha = if (disabled) 0.4f else 1f
+                ViewCompat.setStateDescription(
+                    chipView,
+                    when {
+                        active -> getString(R.string.bubble_chip_selected)
+                        disabled -> getString(R.string.bubble_chip_unavailable, reason.orEmpty())
+                        else -> null
+                    },
+                )
+            }
+        }
+
+        if (!appHintReasonActive) {
+            updateAppAmbienceHint(panel, effect)
+        }
+        relayoutPanelIfNeeded(panel, relayout)
+    }
+
+    private fun relayoutPanelIfNeeded(panel: View, relayout: Boolean) {
         val params = panelParams
         if (relayout && params != null && panel.parent != null) {
             val oldHeight = params.height
@@ -976,7 +1250,13 @@ class FloatingBubbleService : Service() {
     }
 
     private fun updateNotification() {
-        val label = if (state.enabled && state.plan().active) state.currentLabel() else null
+        val label = if (lastMode == BubbleMode.SLOWCORE) {
+            BubbleMode.formatNotificationEffect(MediaControlBridge.effectState, catalog)
+        } else if (state.enabled && state.plan().active) {
+            state.currentLabel()
+        } else {
+            null
+        }
         val manager = getSystemService(NotificationManager::class.java)
         runCatching { manager.notify(NOTIFICATION_ID, buildNotification(label)) }
     }
@@ -1038,6 +1318,8 @@ class FloatingBubbleService : Service() {
         private const val SNAP_DURATION_MS = 220L
         private const val ADVANCED_POLL_SECONDS = 3L
         private const val STUDIO_TAG_PREFIX = "studio:"
+        private const val APP_SPEED_TAG_PREFIX = "app-speed:"
+        private const val APP_AMBIENCE_TAG_PREFIX = "app-ambience:"
         private const val SPEED_POLL_MS = 500L
         private const val LATENCY_TICK_MS = 1_000L
 
