@@ -107,6 +107,7 @@ export function createAndroidPlaybackSync(
     element.removeEventListener('play', onPlay);
     element.removeEventListener('playing', onPlay);
     element.removeEventListener('pause', onPause);
+    element.removeEventListener('emptied', onPause);
     element.removeEventListener('ended', onEnded);
     for (const type of DETAIL_EVENTS) element.removeEventListener(type, reportDetails);
   }
@@ -116,6 +117,8 @@ export function createAndroidPlaybackSync(
     element.addEventListener('play', onPlay);
     element.addEventListener('playing', onPlay);
     element.addEventListener('pause', onPause);
+    // Etapa 10.11: ao sair do app, o YouTube descarrega o vídeo sem mandar "pause"
+    element.addEventListener('emptied', onPause);
     element.addEventListener('ended', onEnded);
     for (const type of DETAIL_EVENTS) element.addEventListener(type, reportDetails);
   }

@@ -12,6 +12,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
   - Cada item da **Minha Playlist** passa a exibir o formato (`M4A`) e a taxa de bits real em `kbps` junto à duração e tamanho.
   - App Android `versionCode = 15` / `versionName = "0.14.1"`.
 - **Aviso ao sair do app com o YouTube tocando (`v0.14.2`):** "O YouTube para ao sair do app. Para ouvir minimizado, use o SoundCloud." Aparece só nas 3 primeiras vezes e não aparece com a música pausada nem em outros sites.
+  - Ao sair do app com o YouTube tocando, a notificação passava a mentir: continuava em "tocando" com o vídeo parado. Agora mostra pausado.
   - App Android `versionCode = 16` / `versionName = "0.14.2"`.
 
 ---

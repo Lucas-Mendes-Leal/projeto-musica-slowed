@@ -309,6 +309,22 @@ describe('barrinha de tempo (Etapa 10.8)', () => {
 });
 
 describe('serviço de música entre faixas (Etapa 10.9)', () => {
+  it('vídeo descarregado sem "pause" (YouTube ao sair do app) mostra pausado', () => {
+    const notifyPlaybackState = vi.fn();
+    const scope: AndroidBridgeGlobalScope = { SlowCoreAndroid: { notifyPlaybackState } };
+    const media = Object.assign(new EventTarget(), {
+      paused: false,
+      ended: false,
+      currentTime: 0,
+    });
+    const sync = createAndroidPlaybackSync(scope);
+    sync.updateMedia(media as unknown as HTMLMediaElement, 'Faixa 1');
+    media.paused = true;
+    media.dispatchEvent(new Event('emptied'));
+    expect(notifyPlaybackState).toHaveBeenLastCalledWith(false, 'Faixa 1');
+    sync.dispose();
+  });
+
   it('no fim da faixa espera a próxima; só fecha se nada tocar', () => {
     vi.useFakeTimers();
     try {
