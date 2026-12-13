@@ -1,4 +1,53 @@
-export type AndroidTabName = 'local' | 'youtube' | 'youtube-music' | 'web';
+import {
+  isAmbiencePresetId,
+  isOfficialPresetId,
+  type AmbiencePresetId,
+  type OfficialPresetId,
+} from '@slowcore/audio-presets';
+
+export type AndroidTabName = 'local' | 'playlists' | 'youtube' | 'youtube-music' | 'web';
+export type LocalStudioScreen = 'studio' | 'playlists';
+
+export const FAVORITES_PLAYLIST_ID = 'favorites';
+export const DEFAULT_PLAYLIST_COLOR = '#8B5CF6';
+export const FAVORITES_PLAYLIST_COLOR = '#EC4899';
+export const PLAYLIST_MAX_NAME_LENGTH = 60;
+export const PLAYLIST_PALETTE_COLORS: readonly string[] = [
+  '#8B5CF6',
+  '#06B6D4',
+  '#10B981',
+  '#F59E0B',
+  '#EC4899',
+  '#3B82F6',
+  '#EF4444',
+  '#6366F1',
+];
+
+export interface PlaylistEffectConfig {
+  readonly presetId: OfficialPresetId | 'custom';
+  readonly ambiences: readonly AmbiencePresetId[];
+  readonly customPresetId?: string;
+}
+
+export interface UserPlaylistCollection {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly coverTrackId: string;
+  readonly isFavorites: boolean;
+  readonly effect: PlaylistEffectConfig | null;
+  readonly trackIds: readonly string[];
+  readonly createdAtMs: number;
+  readonly updatedAtMs: number;
+}
+
+export interface SavePlaylistPayload {
+  readonly id?: string | null;
+  readonly name: string;
+  readonly color?: string;
+  readonly coverTrackId?: string;
+  readonly effect?: PlaylistEffectConfig | null;
+}
 
 export interface PersonalPlaylistTrack {
   readonly id: string;
@@ -102,6 +151,12 @@ export interface SlowCoreAndroidBridge {
   isYoutubeVideoInPlaylist?(url: string): boolean;
   getYouTubeAccountStatusJson?(): string;
   setUseYouTubeAccountForDownloads?(enabled: boolean): boolean;
+  /** Fase 12 (Etapa 12.2): várias playlists e tela ativa dentro do localWebView. */
+  getLocalScreen?(): string;
+  getPlaylistsJson?(): string;
+  savePlaylist?(payloadJson: string): string;
+  deletePlaylist?(playlistId: string): boolean;
+  setPlaylistTracks?(playlistId: string, trackIdsJson: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -111,6 +166,7 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_ANDROID_CONTROL__?: SlowCoreAndroidMediaControl;
   __SLOWCORE_PLAYLIST_UPDATED__?: () => void;
   __SLOWCORE_BUBBLE_UPDATED__?: () => void;
+  __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: LocalStudioScreen) => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -303,5 +359,104 @@ export function parseYoutubeDownloadStatusJson(
     };
   } catch {
     return IDLE_YOUTUBE_DOWNLOAD_STATUS;
+  }
+}
+
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+
+export function parseLocalScreen(raw: string | undefined | null): LocalStudioScreen {
+  return raw === 'playlists' ? 'playlists' : 'studio';
+}
+
+function parsePlaylistEffect(raw: unknown): PlaylistEffectConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const presetId = typeof obj.presetId === 'string' ? obj.presetId.trim() : '';
+  const ambiences: AmbiencePresetId[] = [];
+  if (Array.isArray(obj.ambiences)) {
+    for (const item of obj.ambiences) {
+      if (typeof item !== 'string') continue;
+      const clean = item.trim();
+      if (isAmbiencePresetId(clean) && !ambiences.includes(clean)) {
+        ambiences.push(clean);
+        if (ambiences.length >= 2) break;
+      }
+    }
+  }
+  if (presetId === 'custom') {
+    const customId =
+      typeof obj.customPresetId === 'string' ? obj.customPresetId.trim().slice(0, 80) : '';
+    if (!customId) return null;
+    return { presetId: 'custom', ambiences, customPresetId: customId };
+  }
+  if (isOfficialPresetId(presetId)) {
+    return { presetId, ambiences };
+  }
+  return null;
+}
+
+export function parsePlaylistsJson(
+  raw: string | undefined | null,
+): UserPlaylistCollection[] {
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seenIds = new Set<string>();
+    const out: UserPlaylistCollection[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const obj = item as Record<string, unknown>;
+      const id = typeof obj.id === 'string' ? obj.id.trim() : '';
+      if (!id || seenIds.has(id)) continue;
+      const isFavorites = id === FAVORITES_PLAYLIST_ID;
+      const rawName = typeof obj.name === 'string' ? obj.name : '';
+      const cleanName = rawName.trim().replace(/\s+/g, ' ').slice(0, PLAYLIST_MAX_NAME_LENGTH).trim();
+      const name = cleanName || (isFavorites ? 'Favoritas' : '');
+      if (!name) continue;
+      seenIds.add(id);
+
+      const rawColor = typeof obj.color === 'string' ? obj.color.trim() : '';
+      const fallbackColor = isFavorites ? FAVORITES_PLAYLIST_COLOR : DEFAULT_PLAYLIST_COLOR;
+      const color = HEX_COLOR_RE.test(rawColor) ? rawColor.toUpperCase() : fallbackColor;
+
+      const coverTrackId =
+        typeof obj.coverTrackId === 'string' ? obj.coverTrackId.trim() : '';
+
+      const trackIds: string[] = [];
+      if (Array.isArray(obj.trackIds)) {
+        for (const t of obj.trackIds) {
+          if (typeof t !== 'string') continue;
+          const cleanTrack = t.trim();
+          if (cleanTrack && !trackIds.includes(cleanTrack)) {
+            trackIds.push(cleanTrack);
+          }
+        }
+      }
+
+      const createdAtMs =
+        typeof obj.createdAtMs === 'number' && Number.isFinite(obj.createdAtMs)
+          ? Math.max(0, Math.round(obj.createdAtMs))
+          : 0;
+      const updatedAtMs =
+        typeof obj.updatedAtMs === 'number' && Number.isFinite(obj.updatedAtMs)
+          ? Math.max(0, Math.round(obj.updatedAtMs))
+          : 0;
+
+      out.push({
+        id,
+        name,
+        color,
+        coverTrackId,
+        isFavorites,
+        effect: parsePlaylistEffect(obj.effect),
+        trackIds,
+        createdAtMs,
+        updatedAtMs,
+      });
+    }
+    return out;
+  } catch {
+    return [];
   }
 }

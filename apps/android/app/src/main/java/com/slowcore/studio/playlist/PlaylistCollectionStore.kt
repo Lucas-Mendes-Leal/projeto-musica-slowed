@@ -237,6 +237,43 @@ class PlaylistCollectionStore(
         return array.toString()
     }
 
+    /** Recebe JSON da ponte WebView para criar ou editar uma playlist. */
+    @Synchronized
+    fun saveFromJson(payloadJson: String): UserPlaylist? {
+        val obj = try {
+            JSONObject(payloadJson)
+        } catch (_: Exception) {
+            return null
+        }
+        val rawId = if (obj.isNull("id")) null else obj.optString("id", "").trim().ifEmpty { null }
+        val name = if (obj.isNull("name")) "" else obj.optString("name", "")
+        val color = if (obj.isNull("color")) DEFAULT_COLOR else obj.optString("color", DEFAULT_COLOR)
+        val coverTrackId = if (obj.isNull("coverTrackId")) "" else obj.optString("coverTrackId", "")
+        val effect = parseEffect(obj.optJSONObject("effect"))
+        return save(
+            id = rawId,
+            name = name,
+            color = color,
+            coverTrackId = coverTrackId,
+            effect = effect,
+        )
+    }
+
+    /** Recebe um array JSON de IDs de faixas e atualiza a ordem da playlist. */
+    @Synchronized
+    fun setTracksFromJson(playlistId: String, trackIdsJson: String): UserPlaylist? {
+        val array = parseJsonArray(trackIdsJson) ?: return null
+        val ids = buildList {
+            for (i in 0 until array.length()) {
+                val trackId = array.optString(i, "").trim()
+                if (trackId.isNotEmpty()) {
+                    add(trackId)
+                }
+            }
+        }
+        return setTracks(playlistId, ids)
+    }
+
     private fun ensureFavorites(playlists: List<UserPlaylist>): List<UserPlaylist> {
         val fav = playlists.firstOrNull { it.id == FAVORITES_ID }
         val others = playlists.filter { it.id != FAVORITES_ID }

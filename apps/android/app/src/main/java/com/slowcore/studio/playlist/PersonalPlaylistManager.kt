@@ -66,6 +66,11 @@ object PersonalPlaylistManager {
         }
     }
 
+    /** Fase 12: avisa as páginas quando as playlists mudam (criar, editar, reordenar). */
+    fun notifyCollectionsChanged() {
+        notifyListeners()
+    }
+
     /** Fase 12: excluir do aparelho apaga o áudio e tira a referência de todas as playlists. */
     fun removeTrackFromDevice(context: Context, trackId: String): Boolean {
         val removedTrack = getStore(context).remove(trackId)

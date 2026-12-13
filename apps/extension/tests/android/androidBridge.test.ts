@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+  FAVORITES_PLAYLIST_COLOR,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
   arrayBufferToBase64,
   getAndroidBridge,
+  parseLocalScreen,
   parsePersonalPlaylistJson,
+  parsePlaylistsJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   registerAndroidMediaControl,
@@ -444,5 +448,102 @@ describe('troca de efeito pela Bolha (Etapa 11.1)', () => {
     expect(notifyEffectState).toHaveBeenCalledTimes(3);
     expect(notifyEffectState).toHaveBeenLastCalledWith(jsonNightcore);
     sync.dispose();
+  });
+});
+
+describe('ponte de várias playlists (Etapa 12.2)', () => {
+  it('valida playlists, cores, efeitos e referências em parsePlaylistsJson e parseLocalScreen', () => {
+    expect(parseLocalScreen(undefined)).toBe('studio');
+    expect(parseLocalScreen('outra')).toBe('studio');
+    expect(parseLocalScreen('playlists')).toBe('playlists');
+
+    expect(parsePlaylistsJson('')).toEqual([]);
+    expect(parsePlaylistsJson('invalido')).toEqual([]);
+
+    const parsed = parsePlaylistsJson(
+      JSON.stringify([
+        {
+          id: 'favorites',
+          name: '',
+          color: 'ruim',
+          trackIds: ['yt-1', 'yt-1', ' ', 'yt-2'],
+          effect: { presetId: 'custom', customPresetId: '' },
+          createdAtMs: 100,
+          updatedAtMs: 200,
+        },
+        {
+          id: 'favorites',
+          name: 'Duplicada',
+        },
+        {
+          id: 'pl-1',
+          name: '  ' + 'X'.repeat(70) + '  ',
+          color: '#06b6d4',
+          coverTrackId: 'yt-2',
+          effect: {
+            presetId: 'slowed-reverb',
+            ambiences: ['bass-boost', 'rain', 'lofi', 'invalido'],
+          },
+          trackIds: ['yt-2', 'yt-3'],
+          createdAtMs: 500,
+          updatedAtMs: 600,
+        },
+        {
+          id: 'pl-custom',
+          name: 'Meu Mix',
+          color: 'invalida',
+          effect: {
+            presetId: 'custom',
+            customPresetId: 'custom-9',
+            ambiences: ['rain'],
+          },
+        },
+        { id: '', name: 'Sem ID' },
+        { id: 'pl-sem-nome', name: '   ' },
+      ]),
+    );
+
+    expect(parsed).toEqual([
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: FAVORITES_PLAYLIST_COLOR,
+        coverTrackId: '',
+        isFavorites: true,
+        effect: null,
+        trackIds: ['yt-1', 'yt-2'],
+        createdAtMs: 100,
+        updatedAtMs: 200,
+      },
+      {
+        id: 'pl-1',
+        name: 'X'.repeat(60),
+        color: '#06B6D4',
+        coverTrackId: 'yt-2',
+        isFavorites: false,
+        effect: {
+          presetId: 'slowed-reverb',
+          ambiences: ['bass-boost', 'rain'],
+        },
+        trackIds: ['yt-2', 'yt-3'],
+        createdAtMs: 500,
+        updatedAtMs: 600,
+      },
+      {
+        id: 'pl-custom',
+        name: 'Meu Mix',
+        color: DEFAULT_PLAYLIST_COLOR,
+        coverTrackId: '',
+        isFavorites: false,
+        effect: {
+          presetId: 'custom',
+          customPresetId: 'custom-9',
+          ambiences: ['rain'],
+        },
+        trackIds: [],
+        createdAtMs: 0,
+        updatedAtMs: 0,
+      },
+    ]);
   });
 });

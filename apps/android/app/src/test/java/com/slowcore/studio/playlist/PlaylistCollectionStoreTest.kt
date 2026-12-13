@@ -132,4 +132,51 @@ class PlaylistCollectionStoreTest {
         assertNull(recovered.firstOrNull { it.id == p1.id }?.trackIds?.singleOrNull())
         assertEquals(listOf("favorites", p1.id, p2.id), PlaylistCollectionStore(root).list().map { it.id })
     }
+
+    @Test
+    fun savesAndUpdatesTracksFromBridgeJsonSafely() {
+        val root = tempFolder.newFolder("playlists_json_bridge")
+        val store = PlaylistCollectionStore(root)
+
+        assertNull(store.saveFromJson("invalido"))
+        assertNull(store.saveFromJson("""{"name":"   "}"""))
+
+        val created = store.saveFromJson(
+            """
+            {
+              "id": null,
+              "name": "Madrugada",
+              "color": "#06B6D4",
+              "coverTrackId": "yt-1",
+              "effect": {
+                "presetId": "slowed-reverb",
+                "ambiences": ["rain", "bass-boost"]
+              }
+            }
+            """.trimIndent(),
+        )!!
+        assertEquals("Madrugada", created.name)
+        assertEquals("#06B6D4", created.color)
+        assertEquals(listOf("bass-boost", "rain"), created.effect?.ambiences)
+
+        assertNull(store.setTracksFromJson(created.id, "nao-e-array"))
+        assertNull(store.setTracksFromJson("pl-inexistente", """["yt-1"]"""))
+
+        val updatedTracks = store.setTracksFromJson(created.id, """["yt-2","yt-1","yt-2"," "]""")!!
+        assertEquals(listOf("yt-2", "yt-1"), updatedTracks.trackIds)
+
+        val edited = store.saveFromJson(
+            """
+            {
+              "id": "${created.id}",
+              "name": "Madrugada Editada",
+              "color": "#10B981",
+              "effect": null
+            }
+            """.trimIndent(),
+        )!!
+        assertEquals("Madrugada Editada", edited.name)
+        assertNull(edited.effect)
+        assertEquals(listOf("yt-2", "yt-1"), edited.trackIds)
+    }
 }

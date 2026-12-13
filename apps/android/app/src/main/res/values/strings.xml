@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">SlowCore Studio</string>
     <string name="tab_local">Arquivo Local</string>
+    <string name="tab_playlists">Playlists</string>
     <string name="tab_youtube">YouTube</string>
     <string name="tab_ytmusic">YT Music</string>
     <string name="tab_web">Web / Links</string>

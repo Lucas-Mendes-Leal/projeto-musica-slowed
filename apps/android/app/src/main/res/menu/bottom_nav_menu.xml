@@ -5,6 +5,10 @@
         android:icon="@drawable/ic_nav_local"
         android:title="@string/tab_local" />
     <item
+        android:id="@+id/nav_playlists"
+        android:icon="@drawable/ic_nav_playlists"
+        android:title="@string/tab_playlists" />
+    <item
         android:id="@+id/nav_youtube"
         android:icon="@drawable/ic_nav_youtube"
         android:title="@string/tab_youtube" />

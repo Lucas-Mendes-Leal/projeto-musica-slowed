@@ -75,6 +75,8 @@ class MainActivity : AppCompatActivity() {
     private var lastPlayingSource: String? = null
     private val lastEffectBySource = mutableMapOf<String, EffectState>()
     @Volatile
+    private var currentLocalScreen: String = LOCAL_SCREEN_STUDIO
+    @Volatile
     private var lastNotifiedDoneKey: String? = null
 
     private val mediaCommandListener: (String) -> Unit = { command ->
@@ -90,7 +92,7 @@ class MainActivity : AppCompatActivity() {
             val state = PersonalPlaylistManager.getState()
             if (state.stage == DownloadStage.DONE && !state.trackId.isNullOrBlank()) {
                 val key = "${state.trackId}:${state.message}"
-                if (activeTab != R.id.nav_local && lastNotifiedDoneKey != key) {
+                if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && lastNotifiedDoneKey != key) {
                     lastNotifiedDoneKey = key
                     Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
                 }
@@ -227,6 +229,11 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest,
             ): WebResourceResponse? {
                 return assetLoader.shouldInterceptRequest(request.url)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                notifyLocalScreen(currentLocalScreen)
             }
         }
 
@@ -790,6 +797,12 @@ class MainActivity : AppCompatActivity() {
         if (!opened) Toast.makeText(this, R.string.bubble_advanced_media_off, Toast.LENGTH_LONG).show()
     }
 
+    private fun notifyLocalScreen(screen: String) {
+        val resolved = if (screen == LOCAL_SCREEN_PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
+        currentLocalScreen = resolved
+        localWebView.evaluateJavascript("window.__SLOWCORE_SET_LOCAL_SCREEN__?.('$resolved')", null)
+    }
+
     private fun selectTab(itemId: Int) {
         activeTab = itemId
         webControlsBar.visibility = if (itemId == R.id.nav_web) View.VISIBLE else View.GONE
@@ -797,6 +810,13 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_local -> {
                 localWebView.visibility = View.VISIBLE
                 youtubeWebView.visibility = View.GONE
+                notifyLocalScreen(LOCAL_SCREEN_STUDIO)
+                localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            }
+            R.id.nav_playlists -> {
+                localWebView.visibility = View.VISIBLE
+                youtubeWebView.visibility = View.GONE
+                notifyLocalScreen(LOCAL_SCREEN_PLAYLISTS)
                 localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
             }
             R.id.nav_youtube -> {
@@ -843,7 +863,7 @@ class MainActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (activeTab != R.id.nav_local && youtubeWebView.canGoBack()) {
+                    if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && youtubeWebView.canGoBack()) {
                         youtubeWebView.goBack()
                     } else {
                         isEnabled = false
@@ -1171,10 +1191,48 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
+        /** Fase 12 (Etapa 12.2): leitura e escrita de playlists apenas para o próprio app (SOURCE_LOCAL). */
+        @JavascriptInterface
+        fun getLocalScreen(): String =
+            if (source == SOURCE_LOCAL) currentLocalScreen else LOCAL_SCREEN_STUDIO
+
+        @JavascriptInterface
+        fun getPlaylistsJson(): String {
+            if (source != SOURCE_LOCAL) return "[]"
+            return PersonalPlaylistManager.getCollectionStore(this@MainActivity).toJsonArrayString()
+        }
+
+        @JavascriptInterface
+        fun savePlaylist(payloadJson: String): String {
+            if (source != SOURCE_LOCAL) return ""
+            val saved = PersonalPlaylistManager.getCollectionStore(this@MainActivity)
+                .saveFromJson(payloadJson) ?: return ""
+            PersonalPlaylistManager.notifyCollectionsChanged()
+            return saved.id
+        }
+
+        @JavascriptInterface
+        fun deletePlaylist(playlistId: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val ok = PersonalPlaylistManager.getCollectionStore(this@MainActivity).delete(playlistId)
+            if (ok) PersonalPlaylistManager.notifyCollectionsChanged()
+            return ok
+        }
+
+        @JavascriptInterface
+        fun setPlaylistTracks(playlistId: String, trackIdsJson: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            PersonalPlaylistManager.getCollectionStore(this@MainActivity)
+                .setTracksFromJson(playlistId, trackIdsJson) ?: return false
+            PersonalPlaylistManager.notifyCollectionsChanged()
+            return true
+        }
+
         @JavascriptInterface
         fun switchTab(tab: String) {
             runOnUiThread {
                 val targetId = when (tab) {
+                    "playlists" -> R.id.nav_playlists
                     "youtube" -> R.id.nav_youtube
                     "youtube-music" -> R.id.nav_ytmusic
                     "web" -> R.id.nav_web
@@ -1223,6 +1281,8 @@ class MainActivity : AppCompatActivity() {
         private const val BANDCAMP_URL = "https://bandcamp.com"
         private const val SOURCE_LOCAL = "local"
         private const val SOURCE_WEB = "web"
+        private const val LOCAL_SCREEN_STUDIO = "studio"
+        private const val LOCAL_SCREEN_PLAYLISTS = "playlists"
         private const val NOTICE_PREFS = "slowcore_notices"
         private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"
     }
