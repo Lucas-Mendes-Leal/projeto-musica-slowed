@@ -1,15 +1,19 @@
 package com.slowcore.studio.playlist
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -25,9 +29,14 @@ object PersonalPlaylistManager {
     private val worker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "slowcore-playlist-dl").apply { isDaemon = true }
     }
+    private val releasesWorker = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "slowcore-channel-rss").apply { isDaemon = true }
+    }
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val engineLock = Any()
     private val cancelRequested = AtomicBoolean(false)
+    private val releasesRefreshing = AtomicBoolean(false)
+    private val attemptedBackfillVideoIds = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
     private var engineInitialized = false
@@ -46,6 +55,9 @@ object PersonalPlaylistManager {
 
     @Volatile
     private var cachedHistoryStore: PlayHistoryStore? = null
+
+    @Volatile
+    private var cachedReleasesStore: ChannelReleasesStore? = null
 
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
@@ -74,6 +86,14 @@ object PersonalPlaylistManager {
         return cachedHistoryStore ?: synchronized(this) {
             cachedHistoryStore ?: PlayHistoryStore(playlistDir(context)).also {
                 cachedHistoryStore = it
+            }
+        }
+    }
+
+    fun getReleasesStore(context: Context): ChannelReleasesStore {
+        return cachedReleasesStore ?: synchronized(this) {
+            cachedReleasesStore ?: ChannelReleasesStore(playlistDir(context)).also {
+                cachedReleasesStore = it
             }
         }
     }
@@ -147,6 +167,152 @@ object PersonalPlaylistManager {
     fun clearPlayHistory(context: Context) {
         getHistoryStore(context).clear()
         notifyListeners()
+    }
+
+    /** Etapa 13.3: verifica se há rede antes de tentar ler RSS dos canais. */
+    fun hasInternetConnection(context: Context): Boolean {
+        return runCatching {
+            val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+                ?: return false
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Etapa 13.3: lê o RSS dos canais do YouTube ao abrir a aba (máximo a cada 12 h, só com internet).
+     * Completa o `channelId` de no máximo 1 faixa antiga por ciclo sem baixar áudio de novo.
+     */
+    fun refreshChannelReleasesIfDue(context: Context, force: Boolean = false): Boolean {
+        val appContext = context.applicationContext
+        if (!hasInternetConnection(appContext)) return false
+        val releasesStore = getReleasesStore(appContext)
+        if (!force && !releasesStore.shouldRefresh()) return false
+        if (!releasesRefreshing.compareAndSet(false, true)) return false
+
+        notifyListeners()
+        releasesWorker.execute {
+            try {
+                val store = getStore(appContext)
+                val historyByTrack = getHistoryStore(appContext).list().associateBy { it.trackId }
+
+                // Completa 1 música antiga sem baixar o áudio novamente
+                val candidateToBackfill = store.list().firstOrNull {
+                    it.videoId.isNotEmpty() &&
+                        it.channelId.isEmpty() &&
+                        it.videoId !in attemptedBackfillVideoIds
+                }
+                if (candidateToBackfill != null) {
+                    attemptedBackfillVideoIds.add(candidateToBackfill.videoId)
+                    val watchHtml = fetchTextUrl(
+                        "https://www.youtube.com/watch?v=${candidateToBackfill.videoId}",
+                        maxBytes = 512 * 1024,
+                    )
+                    val foundChannelId = YouTubeRssReleases.extractChannelIdFromWatchHtml(watchHtml)
+                    if (!foundChannelId.isNullOrEmpty()) {
+                        store.updateChannelId(candidateToBackfill.id, foundChannelId)
+                    }
+                }
+
+                val updatedTracks = store.list()
+                val downloadedVideoIds = updatedTracks
+                    .mapNotNull { it.videoId.trim().takeIf { vid -> vid.isNotEmpty() } }
+                    .toSet()
+
+                val prioritizedChannelIds = updatedTracks
+                    .asSequence()
+                    .filter { it.channelId.isNotEmpty() }
+                    .sortedWith(
+                        compareByDescending<PersonalPlaylistTrack> { historyByTrack[it.id]?.playCount ?: 0 }
+                            .thenByDescending { it.addedAtMs },
+                    )
+                    .map { it.channelId }
+                    .distinct()
+                    .take(ChannelReleasesStore.MAX_CHANNELS_PER_REFRESH)
+                    .toList()
+
+                if (prioritizedChannelIds.isEmpty()) {
+                    releasesStore.saveRefreshResult(
+                        rawItems = emptyList(),
+                        downloadedVideoIds = downloadedVideoIds,
+                        channelCount = 0,
+                        keepExistingOnEmpty = false,
+                    )
+                    return@execute
+                }
+
+                val collected = mutableListOf<ChannelReleaseItem>()
+                var fetchedOkCount = 0
+                for (channelId in prioritizedChannelIds) {
+                    val feedUrl = YouTubeRssReleases.feedUrlForChannel(channelId) ?: continue
+                    val xml = fetchTextUrl(feedUrl, maxBytes = 512 * 1024)
+                    if (xml != null) {
+                        fetchedOkCount++
+                        collected.addAll(YouTubeRssReleases.parseRssXml(xml, fallbackChannelId = channelId))
+                    }
+                }
+
+                releasesStore.saveRefreshResult(
+                    rawItems = collected,
+                    downloadedVideoIds = downloadedVideoIds,
+                    channelCount = prioritizedChannelIds.size,
+                    keepExistingOnEmpty = fetchedOkCount == 0,
+                )
+            } finally {
+                releasesRefreshing.set(false)
+                notifyListeners()
+            }
+        }
+        return true
+    }
+
+    fun getChannelReleasesJson(context: Context): String {
+        val store = getStore(context)
+        val releasesStore = getReleasesStore(context)
+        val downloadedVideoIds = store.list()
+            .mapNotNull { it.videoId.trim().takeIf { vid -> vid.isNotEmpty() } }
+            .toSet()
+        val snapshot = releasesStore.pruneDownloaded(downloadedVideoIds)
+        val itemsJson = JSONArray()
+        for (item in snapshot.items) {
+            itemsJson.put(item.toJson())
+        }
+        return JSONObject().apply {
+            put("updatedAtMs", snapshot.updatedAtMs)
+            put("refreshIntervalHours", ChannelReleasesStore.REFRESH_INTERVAL_HOURS)
+            put("channelCount", snapshot.channelCount)
+            put("refreshing", releasesRefreshing.get())
+            put("items", itemsJson)
+        }.toString()
+    }
+
+    private fun fetchTextUrl(urlString: String, maxBytes: Int): String? {
+        return runCatching {
+            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Android) SlowCoreStudio/1.0")
+            }
+            try {
+                if (conn.responseCode !in 200..299) return@runCatching null
+                conn.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (total < maxBytes) {
+                        val read = input.read(buf, 0, minOf(buf.size, maxBytes - total))
+                        if (read <= 0) break
+                        out.write(buf, 0, read)
+                        total += read
+                    }
+                    String(out.toByteArray(), Charsets.UTF_8)
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
     }
 
     fun getState(): DownloadProgressState = currentState
@@ -493,6 +659,7 @@ object PersonalPlaylistManager {
                 addedAtMs = System.currentTimeMillis(),
                 thumbnailFileName = thumbnailFileName,
                 audioBitrateKbps = metadata.audioBitrateKbps,
+                channelId = metadata.channelId,
             )
             store.addOrUpdate(track)
 
@@ -645,6 +812,7 @@ object PersonalPlaylistManager {
         val durationSeconds: Int,
         val thumbnailUrl: String,
         val audioBitrateKbps: Int,
+        val channelId: String = "",
     )
 
     private fun firstNonBlankJsonString(json: JSONObject, vararg keys: String): String {
@@ -688,6 +856,9 @@ object PersonalPlaylistManager {
             )
             val duration = json.optDouble("duration", 0.0).toInt().coerceAtLeast(0)
             val thumbUrl = firstNonBlankJsonString(json, "thumbnail")
+            val channelId = YouTubeRssReleases.sanitizeChannelId(
+                firstNonBlankJsonString(json, "channel_id"),
+            )
             val rawAbr = json.optDouble("abr", Double.NaN)
             val rawTbr = json.optDouble("tbr", Double.NaN)
             val bitrateKbps = when {
@@ -701,6 +872,7 @@ object PersonalPlaylistManager {
                 durationSeconds = duration,
                 thumbnailUrl = thumbUrl,
                 audioBitrateKbps = bitrateKbps,
+                channelId = channelId,
             )
         } catch (_: Exception) {
             ParsedMetadata(

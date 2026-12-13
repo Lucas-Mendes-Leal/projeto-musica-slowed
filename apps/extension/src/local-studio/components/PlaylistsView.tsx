@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+  EMPTY_CHANNEL_RELEASES_SNAPSHOT,
   EMPTY_LISTEN_AGAIN_SNAPSHOT,
   FAVORITES_PLAYLIST_COLOR,
   FAVORITES_PLAYLIST_ID,
@@ -30,12 +31,15 @@ import {
   PLAYLIST_MAX_NAME_LENGTH,
   PLAYLIST_PALETTE_COLORS,
   getAndroidBridge,
+  parseChannelReleasesJson,
   parseListenAgainJson,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   type AndroidBridgeGlobalScope,
+  type ChannelReleaseItem,
+  type ChannelReleasesSnapshot,
   type ListenAgainSnapshot,
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
@@ -92,6 +96,7 @@ export interface PlaylistsViewProps {
   onToggleShuffle?(): void;
   onOpenRadio?(track: PersonalPlaylistTrack): void;
   onOpenCurrentRadio?(): void;
+  onOpenRelease?(release: ChannelReleaseItem): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
@@ -195,6 +200,7 @@ export function PlaylistsView({
   onToggleShuffle,
   onOpenRadio,
   onOpenCurrentRadio,
+  onOpenRelease,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -222,6 +228,11 @@ export function PlaylistsView({
     androidBridge?.getListenAgainJson
       ? parseListenAgainJson(androidBridge.getListenAgainJson())
       : EMPTY_LISTEN_AGAIN_SNAPSHOT,
+  );
+  const [releases, setReleases] = useState<ChannelReleasesSnapshot>(() =>
+    androidBridge?.getChannelReleasesJson
+      ? parseChannelReleasesJson(androidBridge.getChannelReleasesJson())
+      : EMPTY_CHANNEL_RELEASES_SNAPSHOT,
   );
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -260,6 +271,13 @@ export function PlaylistsView({
     if (androidBridge.getListenAgainJson) {
       setListenAgain(parseListenAgainJson(androidBridge.getListenAgainJson()));
     }
+    if (androidBridge.getChannelReleasesJson) {
+      setReleases(parseChannelReleasesJson(androidBridge.getChannelReleasesJson()));
+    }
+  }, [androidBridge]);
+
+  useEffect(() => {
+    androidBridge?.refreshChannelReleases?.(false);
   }, [androidBridge]);
 
   useEffect(() => {
@@ -413,6 +431,20 @@ export function PlaylistsView({
     }
     return cleared;
   }
+
+  function handleRefreshReleases(force: boolean): boolean {
+    const triggered = androidBridge?.refreshChannelReleases?.(force) ?? false;
+    refreshFromBridge();
+    return triggered;
+  }
+
+  const releasesSupported = typeof androidBridge?.getChannelReleasesJson === 'function';
+  const listenAgainSupported = typeof androidBridge?.getListenAgainJson === 'function';
+  const showDiscoverSection =
+    normalizedQuery.length === 0 &&
+    ((listenAgainSupported &&
+      (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0)) ||
+      (releasesSupported && (tracks.length > 0 || releases.items.length > 0)));
 
   function handleConfirmDeletePlaylist() {
     const editing = editorMode.editing;
@@ -736,17 +768,19 @@ export function PlaylistsView({
 
         {opened === null ? (
           <>
-            {normalizedQuery.length === 0 &&
-              typeof androidBridge?.getListenAgainJson === 'function' &&
-              (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0) && (
-                <DiscoverSection
-                  snapshot={listenAgain}
-                  busy={busy}
-                  onPlayTrack={onPlayTracks}
-                  onOpenRadio={onOpenRadio}
-                  onClearHistory={handleClearPlayHistory}
-                />
-              )}
+            {showDiscoverSection && (
+              <DiscoverSection
+                snapshot={listenAgain}
+                releases={releases}
+                releasesSupported={releasesSupported}
+                busy={busy}
+                onPlayTrack={onPlayTracks}
+                onOpenRadio={onOpenRadio}
+                onClearHistory={handleClearPlayHistory}
+                onOpenRelease={onOpenRelease}
+                onRefreshReleases={handleRefreshReleases}
+              />
+            )}
 
             <section className="rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
               <PlaylistDownloadBox

@@ -156,6 +156,31 @@ object WebHandoffPlanner {
         )
     }
 
+    /** Etapa 13.3: abre um lançamento específico no YouTube Music mantendo o efeito ativo. */
+    fun planWatchVideo(
+        videoId: String?,
+        presetId: String?,
+        ambienceId: String? = null,
+        secondAmbienceId: String? = null,
+    ): RadioHandoff? {
+        val cleanVideoId = videoId?.trim()?.takeIf(::isValidVideoId) ?: return null
+        val cleanPreset = presetId?.trim()?.takeIf(::isAllowedPreset)
+        val ambiences = if (cleanPreset != null) {
+            validAmbiences(cleanPreset, ambienceId, secondAmbienceId)
+        } else {
+            emptyList()
+        }
+        return RadioHandoff(
+            url = "https://music.youtube.com/watch?v=$cleanVideoId",
+            videoId = cleanVideoId,
+            query = null,
+            presetId = cleanPreset,
+            ambienceId = ambiences.getOrNull(0),
+            secondAmbienceId = ambiences.getOrNull(1),
+            autoplayFirstResult = false,
+        )
+    }
+
     fun plan(
         nowPlaying: NowPlayingInfo?,
         presetId: String,

@@ -18,6 +18,7 @@ data class PersonalPlaylistTrack(
     val thumbnailFileName: String = "",
     val audioBitrateKbps: Int = 0,
     val contentHash: String = "",
+    val channelId: String = "",
 )
 
 class PersonalPlaylistStore(private val rootDir: File) {
@@ -109,6 +110,20 @@ class PersonalPlaylistStore(private val rootDir: File) {
         current.add(target, item)
         writeTracksInternal(current)
         return current.toList()
+    }
+
+    @Synchronized
+    fun updateChannelId(trackId: String, channelId: String): Boolean {
+        val cleanChannelId = YouTubeRssReleases.sanitizeChannelId(channelId)
+        if (cleanChannelId.isEmpty()) return false
+        val current = readTracksInternal().toMutableList()
+        val idx = current.indexOfFirst { it.id == trackId }
+        if (idx < 0 || current[idx].channelId == cleanChannelId) {
+            return false
+        }
+        current[idx] = current[idx].copy(channelId = cleanChannelId)
+        writeTracksInternal(current)
+        return true
     }
 
     @Synchronized
@@ -218,6 +233,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
             audioBitrateKbps = obj.optInt("audioBitrateKbps", 0).coerceAtLeast(0),
             contentHash = contentHash,
+            channelId = YouTubeRssReleases.sanitizeChannelId(obj.optString("channelId", "")),
         )
     }
 
@@ -246,6 +262,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
             put("thumbnailUrl", thumbUrl)
             put("audioBitrateKbps", track.audioBitrateKbps)
             put("contentHash", track.contentHash)
+            put("channelId", track.channelId)
         }
     }
 

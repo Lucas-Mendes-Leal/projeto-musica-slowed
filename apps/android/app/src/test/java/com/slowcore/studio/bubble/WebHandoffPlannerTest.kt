@@ -246,6 +246,31 @@ class WebHandoffPlannerTest {
         assertNull(WebHandoffPlanner.planRadio(videoId = "", title = "   ", artist = null, presetId = "nightcore"))
     }
 
+    @Test
+    fun `planWatchVideo monta URL do YT Music para lancamento com efeito e rejeita ID invalido`() {
+        val watch = WebHandoffPlanner.planWatchVideo(
+            videoId = "W4mhDURYxYc",
+            presetId = "slowed-reverb",
+            ambienceId = "rain",
+            secondAmbienceId = "bass-boost",
+        )!!
+        assertEquals("https://music.youtube.com/watch?v=W4mhDURYxYc", watch.url)
+        assertEquals("W4mhDURYxYc", watch.videoId)
+        assertEquals("slowed-reverb", watch.presetId)
+        assertEquals("bass-boost", watch.ambienceId)
+        assertEquals("rain", watch.secondAmbienceId)
+        assertFalse(watch.autoplayFirstResult)
+
+        val normalWatch = WebHandoffPlanner.planWatchVideo(
+            videoId = "W4mhDURYxYc",
+            presetId = "normal",
+        )!!
+        assertNull(normalWatch.presetId)
+        assertNull(normalWatch.ambienceId)
+
+        assertNull(WebHandoffPlanner.planWatchVideo(videoId = "curto", presetId = "slowed-reverb"))
+    }
+
     private fun assetsCatalogPath(): String {
         val candidates = listOf("src/main/assets/audio-presets.json", "app/src/main/assets/audio-presets.json")
         return candidates.first { java.io.File(it).exists() }

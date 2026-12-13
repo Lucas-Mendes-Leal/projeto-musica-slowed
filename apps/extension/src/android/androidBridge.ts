@@ -64,6 +64,31 @@ export interface PersonalPlaylistTrack {
   readonly thumbnailUrl: string;
   readonly audioBitrateKbps: number;
   readonly contentHash?: string;
+  readonly channelId?: string;
+}
+
+export interface ChannelReleaseItem {
+  readonly videoId: string;
+  readonly title: string;
+  readonly channelId: string;
+  readonly channelName: string;
+  readonly publishedAtMs: number;
+  readonly thumbnailUrl: string;
+}
+
+export interface ChannelReleasesSnapshot {
+  readonly updatedAtMs: number;
+  readonly refreshIntervalHours: number;
+  readonly channelCount: number;
+  readonly refreshing: boolean;
+  readonly items: readonly ChannelReleaseItem[];
+}
+
+export interface ReleaseVideoPayload {
+  readonly videoId: string;
+  readonly presetId?: OfficialPresetId | null;
+  readonly ambienceId?: AmbiencePresetId | null;
+  readonly secondAmbienceId?: AmbiencePresetId | null;
 }
 
 export type YoutubeDownloadStage =
@@ -178,6 +203,10 @@ export interface SlowCoreAndroidBridge {
   getPlayHistoryJson?(): string;
   getListenAgainJson?(): string;
   clearPlayHistory?(): boolean;
+  /** Fase 13 (Etapa 13.3): lançamentos de canais via RSS com cache offline no aparelho. */
+  getChannelReleasesJson?(): string;
+  refreshChannelReleases?(force: boolean): boolean;
+  openReleaseVideo?(payloadJson: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -340,6 +369,9 @@ function parsePersonalPlaylistTrack(item: unknown): PersonalPlaylistTrack | null
         : 0,
     ...(typeof obj.contentHash === 'string' && obj.contentHash
       ? { contentHash: obj.contentHash }
+      : {}),
+    ...(typeof obj.channelId === 'string' && obj.channelId
+      ? { channelId: obj.channelId }
       : {}),
   };
 }
@@ -590,5 +622,71 @@ export function parseListenAgainJson(raw: string | undefined | null): ListenAgai
     return { updatedAtMs, staleDays, totalHistoryCount, tracks };
   } catch {
     return EMPTY_LISTEN_AGAIN_SNAPSHOT;
+  }
+}
+
+export const EMPTY_CHANNEL_RELEASES_SNAPSHOT: ChannelReleasesSnapshot = {
+  updatedAtMs: 0,
+  refreshIntervalHours: 12,
+  channelCount: 0,
+  refreshing: false,
+  items: [],
+};
+
+export function parseChannelReleasesJson(
+  raw: string | undefined | null,
+): ChannelReleasesSnapshot {
+  if (!raw || typeof raw !== 'string') return EMPTY_CHANNEL_RELEASES_SNAPSHOT;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return EMPTY_CHANNEL_RELEASES_SNAPSHOT;
+    }
+    const obj = parsed as Record<string, unknown>;
+    const updatedAtMs =
+      typeof obj.updatedAtMs === 'number' && Number.isFinite(obj.updatedAtMs)
+        ? Math.max(0, Math.round(obj.updatedAtMs))
+        : 0;
+    const refreshIntervalHours =
+      typeof obj.refreshIntervalHours === 'number' && Number.isFinite(obj.refreshIntervalHours)
+        ? Math.max(1, Math.round(obj.refreshIntervalHours))
+        : 12;
+    const channelCount =
+      typeof obj.channelCount === 'number' && Number.isFinite(obj.channelCount)
+        ? Math.max(0, Math.round(obj.channelCount))
+        : 0;
+    const refreshing = Boolean(obj.refreshing);
+    const rawItems = Array.isArray(obj.items) ? obj.items : [];
+    const items: ChannelReleaseItem[] = [];
+    const seen = new Set<string>();
+    for (const entry of rawItems) {
+      if (!entry || typeof entry !== 'object') continue;
+      const rec = entry as Record<string, unknown>;
+      const videoId = typeof rec.videoId === 'string' ? rec.videoId.trim() : '';
+      const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+      if (!videoId || !title || seen.has(videoId)) continue;
+      seen.add(videoId);
+      const channelId = typeof rec.channelId === 'string' ? rec.channelId.trim() : '';
+      const channelName = typeof rec.channelName === 'string' ? rec.channelName.trim() : '';
+      const publishedAtMs =
+        typeof rec.publishedAtMs === 'number' && Number.isFinite(rec.publishedAtMs)
+          ? Math.max(0, Math.round(rec.publishedAtMs))
+          : 0;
+      const thumbnailUrl =
+        typeof rec.thumbnailUrl === 'string' && rec.thumbnailUrl.trim()
+          ? rec.thumbnailUrl.trim()
+          : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      items.push({
+        videoId,
+        title,
+        channelId,
+        channelName,
+        publishedAtMs,
+        thumbnailUrl,
+      });
+    }
+    return { updatedAtMs, refreshIntervalHours, channelCount, refreshing, items };
+  } catch {
+    return EMPTY_CHANNEL_RELEASES_SNAPSHOT;
   }
 }

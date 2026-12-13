@@ -751,3 +751,87 @@ describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
     expect(screen.queryByLabelText('Descobrir — Ouvir de novo')).not.toBeInTheDocument();
   });
 });
+
+describe('PlaylistsView · Lançamentos por RSS (Etapa 13.3)', () => {
+  it('exibe aba Lançamentos com cache offline, aciona atualização automática/manual e abre no YT Music', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const nowMs = 1_760_000_000_000;
+    const baseTracks = sampleTracks();
+
+    bridge.getListenAgainJson = vi.fn(() =>
+      JSON.stringify({
+        updatedAtMs: nowMs,
+        staleDays: 14,
+        totalHistoryCount: 1,
+        tracks: [
+          {
+            track: baseTracks[0]!,
+            playCount: 2,
+            lastPlayedAtMs: nowMs - 20 * 24 * 60 * 60 * 1000,
+            neverPlayed: false,
+          },
+        ],
+      }),
+    );
+
+    const releaseSnapshot = {
+      updatedAtMs: nowMs,
+      refreshIntervalHours: 12,
+      channelCount: 2,
+      refreshing: false,
+      items: [
+        {
+          videoId: 'rel00000001',
+          title: 'Faixa Recente do Canal',
+          channelId: 'UC_aEa8K-EOJ3D6gOs7HcyNg',
+          channelName: 'Canal Áudio',
+          publishedAtMs: nowMs - 24 * 60 * 60 * 1000,
+          thumbnailUrl: 'https://i.ytimg.com/vi/rel00000001/hqdefault.jpg',
+        },
+      ],
+    };
+    bridge.getChannelReleasesJson = vi.fn(() => JSON.stringify(releaseSnapshot));
+    bridge.refreshChannelReleases = vi.fn(() => true);
+
+    const onOpenRelease = vi.fn();
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onOpenRelease={onOpenRelease}
+      />,
+    );
+
+    expect(bridge.refreshChannelReleases).toHaveBeenCalledWith(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /Lançamentos/i }));
+    const releasesSection = screen.getByLabelText('Descobrir — Lançamentos');
+    expect(within(releasesSection).getByText(/Atualizado offline/i)).toBeInTheDocument();
+    expect(within(releasesSection).getByText('Faixa Recente do Canal')).toBeInTheDocument();
+    expect(within(releasesSection).getByText(/Canal Áudio · Ontem/i)).toBeInTheDocument();
+
+    fireEvent.click(within(releasesSection).getByRole('button', { name: 'Atualizar lançamentos' }));
+    expect(bridge.refreshChannelReleases).toHaveBeenCalledWith(true);
+
+    fireEvent.click(
+      within(releasesSection).getByRole('button', {
+        name: 'Ouvir lançamento Faixa Recente do Canal no YT Music',
+      }),
+    );
+    expect(onOpenRelease).toHaveBeenCalledWith(
+      expect.objectContaining({
+        videoId: 'rel00000001',
+        title: 'Faixa Recente do Canal',
+      }),
+    );
+  });
+});

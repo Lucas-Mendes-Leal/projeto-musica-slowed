@@ -46,9 +46,11 @@ import {
   registerAndroidMediaControl,
   unregisterAndroidMediaControl,
   type AndroidBridgeGlobalScope,
+  type ChannelReleaseItem,
   type LocalStudioScreen,
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
+  type ReleaseVideoPayload,
   type TrackRadioPayload,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
@@ -1013,6 +1015,25 @@ export function LocalStudioApp({
     }
   }
 
+  function getActiveHandoffEffect(): {
+    readonly presetId: OfficialPresetId | null;
+    readonly ambienceId: AmbiencePresetId | null;
+    readonly secondAmbienceId: AmbiencePresetId | null;
+  } {
+    const presetId =
+      activeSettings.enabled &&
+      activeSettings.presetId !== 'normal' &&
+      activeSettings.presetId !== 'custom' &&
+      isOfficialPresetId(activeSettings.presetId)
+        ? activeSettings.presetId
+        : null;
+    const ambienceId =
+      presetId && isSpeedPresetId(presetId) ? (activeSettings.ambienceId ?? null) : null;
+    const secondAmbienceId =
+      presetId && isSpeedPresetId(presetId) ? (activeSettings.secondAmbienceId ?? null) : null;
+    return { presetId, ambienceId, secondAmbienceId };
+  }
+
   function handleOpenTrackRadio(target: {
     readonly videoId?: string | null;
     readonly title: string;
@@ -1021,26 +1042,23 @@ export function LocalStudioApp({
     const android = getAndroidBridge();
     if (!android?.openTrackRadio) return;
 
-    const presetId =
-      activeSettings.enabled &&
-      activeSettings.presetId !== 'normal' &&
-      activeSettings.presetId !== 'custom' &&
-      isOfficialPresetId(activeSettings.presetId)
-        ? activeSettings.presetId
-        : null;
-    const ambienceId = presetId && isSpeedPresetId(presetId) ? (activeSettings.ambienceId ?? null) : null;
-    const secondAmbienceId =
-      presetId && isSpeedPresetId(presetId) ? (activeSettings.secondAmbienceId ?? null) : null;
-
     const payload: TrackRadioPayload = {
       videoId: target.videoId || null,
       title: target.title,
       author: target.author || null,
-      presetId,
-      ambienceId,
-      secondAmbienceId,
+      ...getActiveHandoffEffect(),
     };
     android.openTrackRadio(JSON.stringify(payload));
+  }
+
+  function handleOpenRelease(release: ChannelReleaseItem): void {
+    const android = getAndroidBridge();
+    if (!android?.openReleaseVideo) return;
+    const payload: ReleaseVideoPayload = {
+      videoId: release.videoId,
+      ...getActiveHandoffEffect(),
+    };
+    android.openReleaseVideo(JSON.stringify(payload));
   }
 
   function openPlaylistsScreen(): void {
@@ -1113,6 +1131,11 @@ export function LocalStudioApp({
             : undefined
         }
         onOpenCurrentRadio={currentRadioAction}
+        onOpenRelease={
+          typeof getAndroidBridge()?.openReleaseVideo === 'function'
+            ? handleOpenRelease
+            : undefined
+        }
       />
     );
   }

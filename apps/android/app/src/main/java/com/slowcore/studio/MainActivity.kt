@@ -584,21 +584,35 @@ class MainActivity : AppCompatActivity() {
 
     /** Etapa 13.1: abre a rádio no YouTube Music (ou busca para faixas locais sem videoId). */
     private fun openRadioHandoff(radio: RadioHandoff) {
+        openYouTubeMusicHandoff(
+            handoff = radio,
+            toastMessageRes = if (radio.videoId != null) R.string.radio_opening else R.string.radio_opening_search,
+        )
+    }
+
+    /** Etapa 13.3: abre um lançamento no YouTube Music mantendo o efeito atual. */
+    private fun openReleaseHandoff(handoff: RadioHandoff) {
+        openYouTubeMusicHandoff(
+            handoff = handoff,
+            toastMessageRes = R.string.release_opening,
+        )
+    }
+
+    private fun openYouTubeMusicHandoff(handoff: RadioHandoff, toastMessageRes: Int) {
         localWebView.evaluateJavascript("window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()", null)
-        if (radio.presetId != null) {
+        if (handoff.presetId != null) {
             val json = JSONObject().apply {
-                put("presetId", radio.presetId)
-                radio.ambienceId?.let { put("ambienceId", it) }
-                radio.secondAmbienceId?.let { put("secondAmbienceId", it) }
-                put("autoplayFirstResult", radio.autoplayFirstResult)
+                put("presetId", handoff.presetId)
+                handoff.ambienceId?.let { put("ambienceId", it) }
+                handoff.secondAmbienceId?.let { put("secondAmbienceId", it) }
+                put("autoplayFirstResult", handoff.autoplayFirstResult)
             }.toString()
-            pendingWebHandoff = PendingWebHandoff(json, radio.url, SystemClock.elapsedRealtime())
+            pendingWebHandoff = PendingWebHandoff(json, handoff.url, SystemClock.elapsedRealtime())
         } else {
             pendingWebHandoff = null
         }
-        openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, radio.url)
-        val msgRes = if (radio.videoId != null) R.string.radio_opening else R.string.radio_opening_search
-        Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show()
+        openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, handoff.url)
+        Toast.makeText(this, toastMessageRes, Toast.LENGTH_SHORT).show()
     }
 
     private fun showYouTubeShareDialog(target: SharedTarget) {
@@ -959,6 +973,7 @@ class MainActivity : AppCompatActivity() {
                 localWebView.visibility = View.VISIBLE
                 youtubeWebView.visibility = View.GONE
                 notifyLocalScreen(LOCAL_SCREEN_PLAYLISTS)
+                PersonalPlaylistManager.refreshChannelReleasesIfDue(this, force = false)
                 localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
             }
             R.id.nav_youtube -> {
@@ -1438,6 +1453,34 @@ class MainActivity : AppCompatActivity() {
         fun clearPlayHistory(): Boolean {
             if (source != SOURCE_LOCAL) return false
             PersonalPlaylistManager.clearPlayHistory(this@MainActivity)
+            return true
+        }
+
+        @JavascriptInterface
+        fun getChannelReleasesJson(): String {
+            if (source != SOURCE_LOCAL) return "{}"
+            return PersonalPlaylistManager.getChannelReleasesJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun refreshChannelReleases(force: Boolean): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.refreshChannelReleasesIfDue(this@MainActivity, force = force)
+        }
+
+        @JavascriptInterface
+        fun openReleaseVideo(payloadJson: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
+            fun optStringOrNull(key: String): String? =
+                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
+            val handoff = WebHandoffPlanner.planWatchVideo(
+                videoId = optStringOrNull("videoId"),
+                presetId = optStringOrNull("presetId"),
+                ambienceId = optStringOrNull("ambienceId"),
+                secondAmbienceId = optStringOrNull("secondAmbienceId"),
+            ) ?: return false
+            runOnUiThread { openReleaseHandoff(handoff) }
             return true
         }
 

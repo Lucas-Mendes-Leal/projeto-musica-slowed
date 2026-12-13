@@ -1176,4 +1176,95 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('abre lançamento de canal no YouTube Music mantendo efeito e ambientes ativos (Etapa 13.3)', async () => {
+    const nowMs = 1_760_000_000_000;
+    const tracks = [
+      {
+        id: 'yt-chan-1',
+        title: 'Faixa Base Canal',
+        author: 'Canal Base',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=base0000011',
+        videoId: 'base0000011',
+        fileName: 'yt_base.opus',
+        mimeType: 'audio/ogg',
+        sizeBytes: 1_500_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_base.opus',
+        thumbnailUrl: '',
+        audioBitrateKbps: 160,
+        channelId: 'UC_aEa8K-EOJ3D6gOs7HcyNg',
+      },
+    ];
+    const openReleaseVideo = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: string) => void;
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        getListenAgainJson?: () => string;
+        getChannelReleasesJson?: () => string;
+        refreshChannelReleases?: (force: boolean) => boolean;
+        openReleaseVideo?: (payloadJson: string) => boolean;
+        switchTab?: (tab: string) => void;
+      };
+    };
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      getListenAgainJson: () =>
+        JSON.stringify({ updatedAtMs: nowMs, staleDays: 14, totalHistoryCount: 0, tracks: [] }),
+      getChannelReleasesJson: () =>
+        JSON.stringify({
+          updatedAtMs: nowMs,
+          refreshIntervalHours: 12,
+          channelCount: 1,
+          refreshing: false,
+          items: [
+            {
+              videoId: 'rel99999999',
+              title: 'Estreia Sintética',
+              channelId: 'UC_aEa8K-EOJ3D6gOs7HcyNg',
+              channelName: 'Canal Base',
+              publishedAtMs: nowMs,
+              thumbnailUrl: 'https://i.ytimg.com/vi/rel99999999/hqdefault.jpg',
+            },
+          ],
+        }),
+      refreshChannelReleases: vi.fn(() => false),
+      openReleaseVideo,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      // Mistura Chuva no Slowed + Reverb antes de ir para Playlists -> Lançamentos
+      await user.click(screen.getByRole('button', { name: 'Chuva' }));
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Abrir lançamento Estreia Sintética' }));
+
+      expect(openReleaseVideo).toHaveBeenCalledWith(
+        JSON.stringify({
+          videoId: 'rel99999999',
+          presetId: 'slowed-reverb',
+          ambienceId: 'rain',
+          secondAmbienceId: null,
+        }),
+      );
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

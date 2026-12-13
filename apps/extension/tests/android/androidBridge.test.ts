@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
+  EMPTY_CHANNEL_RELEASES_SNAPSHOT,
   FAVORITES_PLAYLIST_COLOR,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
   arrayBufferToBase64,
   getAndroidBridge,
+  parseChannelReleasesJson,
   parseLocalScreen,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
@@ -543,6 +545,50 @@ describe('ponte de várias playlists (Etapa 12.2)', () => {
         trackIds: [],
         createdAtMs: 0,
         updatedAtMs: 0,
+      },
+    ]);
+  });
+
+  it('parseChannelReleasesJson lê lançamentos offline, deduplica videoId e trata JSON inválido', () => {
+    expect(parseChannelReleasesJson('')).toEqual(EMPTY_CHANNEL_RELEASES_SNAPSHOT);
+    expect(parseChannelReleasesJson('{quebrado')).toEqual(EMPTY_CHANNEL_RELEASES_SNAPSHOT);
+
+    const parsed = parseChannelReleasesJson(
+      JSON.stringify({
+        updatedAtMs: 1_760_000_000_000,
+        refreshIntervalHours: 12,
+        channelCount: 3,
+        refreshing: false,
+        items: [
+          {
+            videoId: 'abc12345678',
+            title: 'Novo Single',
+            channelId: 'UC_aEa8K-EOJ3D6gOs7HcyNg',
+            channelName: 'Canal Demo',
+            publishedAtMs: 1_759_900_000_000,
+          },
+          {
+            videoId: 'abc12345678',
+            title: 'Duplicado',
+          },
+          {
+            videoId: '',
+            title: 'Sem ID',
+          },
+        ],
+      }),
+    );
+
+    expect(parsed.updatedAtMs).toBe(1_760_000_000_000);
+    expect(parsed.channelCount).toBe(3);
+    expect(parsed.items).toEqual([
+      {
+        videoId: 'abc12345678',
+        title: 'Novo Single',
+        channelId: 'UC_aEa8K-EOJ3D6gOs7HcyNg',
+        channelName: 'Canal Demo',
+        publishedAtMs: 1_759_900_000_000,
+        thumbnailUrl: 'https://i.ytimg.com/vi/abc12345678/hqdefault.jpg',
       },
     ]);
   });
