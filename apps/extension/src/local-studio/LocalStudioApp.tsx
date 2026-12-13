@@ -44,6 +44,7 @@ import {
 import {
   getAndroidBridge,
   parseLocalScreen,
+  parsePersonalPlaylistJson,
   registerAndroidMediaControl,
   unregisterAndroidMediaControl,
   type AndroidBridgeGlobalScope,
@@ -126,6 +127,15 @@ import {
   type PlaylistQueueState,
   type QueueItem,
 } from './playlistQueue';
+import {
+  PLAYBACK_RESUME_SAVE_INTERVAL_MS,
+  buildPlaybackResumeSnapshot,
+  buildRestoredQueueState,
+  clampResumePosition,
+  resolvePlaybackResume,
+  serializeStableResumeKey,
+  type PlaybackResumeEffect,
+} from './playbackResume';
 
 interface LocalStudioAppProps {
   readonly audioAdapter?: LocalStudioAudioAdapter;
@@ -223,13 +233,17 @@ function buildTrackDisplayFileName(track: PersonalPlaylistTrack): string {
   return `${cleanTitle || track.videoId || 'musica'}.${ext}`;
 }
 
-function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
+function trackToLazyQueueItem(
+  track: PersonalPlaylistTrack,
+  uniqueSuffix?: string,
+): QueueItem {
   const displayFileName = buildTrackDisplayFileName(track);
   const resolvedThumb =
     track.thumbnailUrl ||
     (track.videoId ? `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg` : '');
+  const itemSuffix = uniqueSuffix ?? String(Date.now());
   return createLazyQueueItem(
-    `playlist-${track.id}-${Date.now()}`,
+    `playlist-${track.id}-${itemSuffix}`,
     displayFileName,
     track.mimeType,
     async () => {
@@ -339,6 +353,31 @@ export function LocalStudioApp({
     loadLoudnessNormEnabled,
   );
   const loudnessNormRef = useRef(loudnessNormEnabled);
+  const resumeReadyRef = useRef(false);
+  const restoringTargetRef = useRef<{
+    readonly itemId: string;
+    readonly positionSeconds: number;
+  } | null>(null);
+  const wasPlayingRef = useRef(false);
+  const lastResumeSaveAtMsRef = useRef(0);
+  const lastResumeSavedKeyRef = useRef<string | null>(null);
+  const persistResumeRef = useRef<(force?: boolean) => void>(() => undefined);
+  const effectSnapshotRef = useRef<PlaybackResumeEffect>({
+    mode: 'auto',
+    selectedAutoPreset: 'slowed-reverb',
+    autoAmbienceId: null,
+    autoSecondAmbienceId: null,
+    manualSettings: getPresetById('slowed-reverb').settings,
+    activeCustomPresetId: null,
+  });
+  effectSnapshotRef.current = {
+    mode,
+    selectedAutoPreset,
+    autoAmbienceId,
+    autoSecondAmbienceId,
+    manualSettings,
+    activeCustomPresetId,
+  };
 
   const [dragActive, setDragActive] = useState(false);
   const [decoding, setDecoding] = useState(false);
@@ -381,6 +420,16 @@ export function LocalStudioApp({
       setPlayerState(next);
       playHistoryTrackerRef.current.onPlayerState(next);
       preloadTriggerRef.current(next);
+      const wasPlaying = wasPlayingRef.current;
+      wasPlayingRef.current = next.isPlaying;
+      if (wasPlaying && !next.isPlaying) {
+        persistResumeRef.current(true);
+      } else if (
+        next.isPlaying &&
+        Date.now() - lastResumeSaveAtMsRef.current >= PLAYBACK_RESUME_SAVE_INTERVAL_MS
+      ) {
+        persistResumeRef.current(false);
+      }
     });
     const unsubscribeEnded = player.onEnded?.(() => {
       advanceOnEndRef.current();
@@ -593,6 +642,7 @@ export function LocalStudioApp({
     resolvedFileName: string,
     decoded: AudioBuffer,
     analysis: CachedTrackAnalysis,
+    options?: { readonly preserveLoopSection?: boolean },
   ): void {
     setFileName(resolvedFileName);
     if (source instanceof File) {
@@ -615,7 +665,7 @@ export function LocalStudioApp({
     setBpmInput(analysis.bpm !== null ? String(analysis.bpm) : '');
 
     // o trecho marcado era da faixa anterior; "Repetir música" continua
-    if (loopRef.current.section) {
+    if (!options?.preserveLoopSection && loopRef.current.section) {
       updateLoop({ ...loopRef.current, section: null, sectionActive: false });
     }
   }
@@ -699,7 +749,15 @@ export function LocalStudioApp({
     applyLoadedTrackState(item, prepared.fileName, prepared.buffer, prepared.analysis);
   };
 
-  async function loadAudioFile(source: File | QueueItem, autoPlay = false): Promise<void> {
+  async function loadAudioFile(
+    source: File | QueueItem,
+    autoPlay = false,
+    options?: {
+      readonly initialPositionSeconds?: number;
+      readonly preserveLoopSection?: boolean;
+      readonly silentOnError?: boolean;
+    },
+  ): Promise<void> {
     const token = ++loadTokenRef.current;
     const prepared =
       !(source instanceof File) && preparedNextRef.current?.itemId === source.id
@@ -727,26 +785,213 @@ export function LocalStudioApp({
         analysis = resolveTrackAnalysis(analysisKey, decoded, adapter, 100);
       }
 
-      applyLoadedTrackState(source, resolvedFileName, decoded, analysis);
+      applyLoadedTrackState(source, resolvedFileName, decoded, analysis, {
+        preserveLoopSection: options?.preserveLoopSection,
+      });
       const player = playerRef.current;
       if (player) {
         player.loadBuffer(decoded, analysis.loudnessLufs);
         player.setCompareOriginal(false);
+        const startPos = clampResumePosition(
+          options?.initialPositionSeconds ?? 0,
+          decoded.duration,
+        );
+        if (startPos > 0) {
+          player.seek(startPos);
+        }
+        restoringTargetRef.current = null;
         if (autoPlay) {
           await player.play().catch(() => undefined);
         }
+      } else {
+        restoringTargetRef.current = null;
       }
     } catch {
       if (token !== loadTokenRef.current) return;
-      setLoadError(
-        'Não foi possível abrir este arquivo de áudio. Verifique se é um MP3, WAV ou FLAC válido.',
-      );
+      restoringTargetRef.current = null;
+      if (options?.silentOnError) {
+        setQueue(EMPTY_QUEUE);
+        clearResumeSnapshot();
+      } else {
+        setLoadError(
+          'Não foi possível abrir este arquivo de áudio. Verifique se é um MP3, WAV ou FLAC válido.',
+        );
+      }
     } finally {
       if (token === loadTokenRef.current) {
         setDecoding(false);
       }
     }
   }
+
+  function clearResumeSnapshot(): void {
+    lastResumeSavedKeyRef.current = null;
+    getAndroidBridge()?.clearPlaybackResume?.();
+  }
+
+  function persistResumeSnapshot(force = false): void {
+    if (!resumeReadyRef.current) return;
+    const android = getAndroidBridge();
+    if (!android?.savePlaybackResumeJson) return;
+    const currentItem = getCurrentItem(queueRef.current);
+    const pendingRestore = restoringTargetRef.current;
+    const positionSeconds =
+      pendingRestore && currentItem && pendingRestore.itemId === currentItem.id
+        ? pendingRestore.positionSeconds
+        : (playerRef.current?.getCurrentTime() ?? 0);
+    const snapshot = buildPlaybackResumeSnapshot({
+      queue: queueRef.current,
+      positionSeconds,
+      loopState: loopRef.current,
+      effect: effectSnapshotRef.current,
+    });
+    if (!snapshot) return;
+    const key = serializeStableResumeKey(snapshot);
+    if (!force && lastResumeSavedKeyRef.current === key) {
+      return;
+    }
+    if (android.savePlaybackResumeJson(JSON.stringify(snapshot))) {
+      lastResumeSavedKeyRef.current = key;
+      lastResumeSaveAtMsRef.current = Date.now();
+    }
+  }
+  persistResumeRef.current = persistResumeSnapshot;
+
+  useEffect(() => {
+    if (!playerState.isPlaying) return;
+    const timer = setInterval(() => {
+      persistResumeRef.current(false);
+    }, PLAYBACK_RESUME_SAVE_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [playerState.isPlaying]);
+
+  useEffect(() => {
+    if (!resumeReadyRef.current) return;
+    const currentItem = getCurrentItem(queueRef.current);
+    if (!currentItem?.trackId) return;
+    persistResumeRef.current(false);
+  }, [
+    queue,
+    loopState,
+    mode,
+    selectedAutoPreset,
+    autoAmbienceId,
+    autoSecondAmbienceId,
+    manualSettings,
+    activeCustomPresetId,
+  ]);
+
+  useEffect(() => {
+    const scope = globalThis as unknown as AndroidBridgeGlobalScope;
+    const prevFlush = scope.__SLOWCORE_FLUSH_RESUME__;
+    const flushNow = () => {
+      persistResumeRef.current(true);
+    };
+    const onPageHide = () => {
+      flushNow();
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushNow();
+      }
+    };
+    scope.__SLOWCORE_FLUSH_RESUME__ = () => {
+      flushNow();
+      prevFlush?.();
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', onPageHide);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', onPageHide);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
+      if (prevFlush) {
+        scope.__SLOWCORE_FLUSH_RESUME__ = prevFlush;
+      } else {
+        delete scope.__SLOWCORE_FLUSH_RESUME__;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const android = getAndroidBridge();
+    const rawResume = android?.loadPlaybackResumeJson?.();
+    if (!rawResume) {
+      resumeReadyRef.current = true;
+      return;
+    }
+    const availableTracks = parsePersonalPlaylistJson(android?.getPersonalPlaylistJson?.());
+    const resolved = resolvePlaybackResume(rawResume, availableTracks);
+    if (!resolved) {
+      clearResumeSnapshot();
+      resumeReadyRef.current = true;
+      return;
+    }
+
+    const restoredQueue = buildRestoredQueueState(resolved, (track, uniqueKey) =>
+      trackToLazyQueueItem(track, uniqueKey),
+    );
+    const currentItem = getCurrentItem(restoredQueue);
+    if (!currentItem) {
+      clearResumeSnapshot();
+      resumeReadyRef.current = true;
+      return;
+    }
+
+    effectSnapshotRef.current = resolved.effect;
+    setMode(resolved.effect.mode);
+    setSelectedAutoPreset(resolved.effect.selectedAutoPreset);
+    setAutoAmbienceId(resolved.effect.autoAmbienceId);
+    setAutoSecondAmbienceId(resolved.effect.autoSecondAmbienceId);
+    setManualSettings(resolved.effect.manualSettings);
+    setActiveCustomPresetId(resolved.effect.activeCustomPresetId);
+
+    const restoredLoop: LoopState = {
+      repeatTrack: resolved.repeatTrack,
+      section: resolved.loopSection,
+      sectionActive: resolved.loopSectionActive,
+    };
+    loopRef.current = restoredLoop;
+    setLoopState(restoredLoop);
+    playerRef.current?.setLoop?.(restoredLoop);
+
+    restoringTargetRef.current = {
+      itemId: currentItem.id,
+      positionSeconds: resolved.positionSeconds,
+    };
+    if (!resolved.prunedMissingTracks && !resolved.currentTrackReplaced) {
+      const baseline = buildPlaybackResumeSnapshot({
+        queue: restoredQueue,
+        positionSeconds: resolved.positionSeconds,
+        loopState: restoredLoop,
+        effect: resolved.effect,
+      });
+      if (baseline) {
+        lastResumeSavedKeyRef.current = serializeStableResumeKey(baseline);
+      }
+    }
+
+    setQueue(restoredQueue);
+    resumeReadyRef.current = true;
+    if (resolved.prunedMissingTracks || resolved.currentTrackReplaced) {
+      persistResumeSnapshot(true);
+    }
+
+    void loadAudioFile(currentItem, false, {
+      initialPositionSeconds: resolved.positionSeconds,
+      preserveLoopSection: !resolved.currentTrackReplaced,
+      silentOnError: true,
+    });
+    // Apenas na inicialização do app (adaptador novo); nunca retoma tocando sozinho.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adapter]);
 
   /** Substitui a fila pelas faixas escolhidas e carrega a primeira. */
   function startQueue(files: FileList | readonly File[]): void {
@@ -757,6 +1002,9 @@ export function LocalStudioApp({
       );
       return;
     }
+    resumeReadyRef.current = true;
+    restoringTargetRef.current = null;
+    clearResumeSnapshot();
     const next = replaceQueue(items);
     setQueue(next);
     void loadAudioFile(items[0]!);
@@ -783,6 +1031,7 @@ export function LocalStudioApp({
     const next = selectIndex(queueRef.current, index);
     const item = getCurrentItem(next);
     if (!item || next === queueRef.current) return;
+    restoringTargetRef.current = null;
     setQueue(next);
     void loadAudioFile(item, autoPlay);
   }
@@ -843,10 +1092,13 @@ export function LocalStudioApp({
     options?: PlayPlaylistTracksOptions,
   ): void {
     if (tracks.length === 0) return;
+    resumeReadyRef.current = true;
+    restoringTargetRef.current = null;
     if (options?.effect !== undefined) {
       applyPlaylistEffect(options.effect);
     }
-    const items = tracks.map(trackToLazyQueueItem);
+    const stamp = Date.now();
+    const items = tracks.map((track, idx) => trackToLazyQueueItem(track, `${stamp}-${idx}`));
     const next = options?.shuffle
       ? shuffleQueue(replaceQueue(items), { keepCurrentFirst: false })
       : selectIndex(
@@ -871,8 +1123,10 @@ export function LocalStudioApp({
   }
 
   function handleAddPersonalTrackToQueue(track: PersonalPlaylistTrack): void {
+    resumeReadyRef.current = true;
     const item = trackToLazyQueueItem(track);
     if (queueRef.current.items.length === 0) {
+      restoringTargetRef.current = null;
       const next = replaceQueue([item]);
       setQueue(next);
       void loadAudioFile(item, false);

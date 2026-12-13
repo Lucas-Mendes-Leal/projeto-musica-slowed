@@ -1464,4 +1464,288 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     expect(mockPlayer.setLoudnessNormalization).toHaveBeenLastCalledWith(false);
     expect(mockPlayer.pause).not.toHaveBeenCalled();
   });
+
+  it('restaura fila, faixa, posição pausada, aleatório, repetição e efeito na tela Playlists (Etapa 14.3)', async () => {
+    const tracks = [
+      {
+        id: 'trk-a',
+        title: 'Horizonte Calmo',
+        author: 'Canal Demo A',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=horizonte01',
+        videoId: 'horizonte01',
+        fileName: 'trk_a.m4a',
+        mimeType: 'audio/mp4',
+        sizeBytes: 1_200_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/trk_a.m4a',
+        thumbnailUrl: '',
+        audioBitrateKbps: 160,
+      },
+      {
+        id: 'trk-b',
+        title: 'Vento Suave',
+        author: 'Canal Demo B',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=ventosuave1',
+        videoId: 'ventosuave1',
+        fileName: 'trk_b.m4a',
+        mimeType: 'audio/mp4',
+        sizeBytes: 1_300_000,
+        addedAtMs: 2_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/trk_b.m4a',
+        thumbnailUrl: '',
+        audioBitrateKbps: 160,
+      },
+    ];
+    const savedSnapshot = {
+      version: 1,
+      queueTrackIds: ['trk-b', 'trk-a'],
+      currentTrackId: 'trk-b',
+      currentIndex: 0,
+      positionSeconds: 73.4,
+      shuffled: true,
+      originalOrderTrackIds: ['trk-a', 'trk-b'],
+      repeatTrack: true,
+      effect: {
+        mode: 'auto',
+        selectedAutoPreset: 'nightcore',
+        autoAmbienceId: 'rain',
+        autoSecondAmbienceId: null,
+        manualSettings: getPresetById('nightcore').settings,
+        activeCustomPresetId: null,
+      },
+      savedAtMs: 1_760_000_000_000,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(['audio-data'], { type: 'audio/mp4' }),
+      })),
+    );
+    const savePlaybackResumeJson = vi.fn((_json: string) => true);
+    const clearPlaybackResume = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      loadPlaybackResumeJson: () => JSON.stringify(savedSnapshot),
+      savePlaybackResumeJson,
+      clearPlaybackResume,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await waitFor(() => {
+        const mini = screen.getByLabelText('Tocador em execução');
+        expect(within(mini).getByText('Vento Suave')).toBeInTheDocument();
+        expect(within(mini).getByText(/Nightcore \+ Chuva/i)).toBeInTheDocument();
+      });
+
+      expect(mockPlayer.seek).toHaveBeenCalledWith(73.4);
+      expect(mockPlayer.play).not.toHaveBeenCalled();
+      expect(mockPlayer.setLoop).toHaveBeenCalledWith(
+        expect.objectContaining({ repeatTrack: true }),
+      );
+      expect(screen.getByRole('button', { name: 'Desativar aleatório' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
+
+  it('restaura próxima faixa sobrevivente em 0 s se a faixa ativa foi apagada e limpa retrato ao abrir arquivo avulso (Etapa 14.3)', async () => {
+    const survivingTrack = {
+      id: 'trk-2',
+      title: 'Sobrevivente',
+      author: 'Canal Demo',
+      durationSeconds: 180,
+      sourceUrl: 'https://www.youtube.com/watch?v=sobrevive01',
+      videoId: 'sobrevive01',
+      fileName: 'trk_2.m4a',
+      mimeType: 'audio/mp4',
+      sizeBytes: 1_100_000,
+      addedAtMs: 2_000,
+      audioUrl: 'https://appassets.androidplatform.net/playlist/trk_2.m4a',
+      thumbnailUrl: '',
+      audioBitrateKbps: 160,
+    };
+    const staleSnapshot = {
+      version: 1,
+      queueTrackIds: ['trk-apagada', 'trk-2'],
+      currentTrackId: 'trk-apagada',
+      currentIndex: 0,
+      positionSeconds: 88,
+      shuffled: false,
+      repeatTrack: false,
+      effect: {
+        mode: 'auto',
+        selectedAutoPreset: 'slowed-reverb',
+        autoAmbienceId: null,
+        autoSecondAmbienceId: null,
+        manualSettings: getPresetById('slowed-reverb').settings,
+        activeCustomPresetId: null,
+      },
+      savedAtMs: 1_760_000_000_000,
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(['audio-data'], { type: 'audio/mp4' }),
+      })),
+    );
+    const savePlaybackResumeJson = vi.fn((_json: string) => true);
+    const clearPlaybackResume = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => JSON.stringify([survivingTrack]),
+      getYoutubeDownloadStatusJson: () => '',
+      loadPlaybackResumeJson: () => JSON.stringify(staleSnapshot),
+      savePlaybackResumeJson,
+      clearPlaybackResume,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await screen.findByRole('heading', { name: 'Sobrevivente.m4a' });
+      expect(mockPlayer.play).not.toHaveBeenCalled();
+      expect(mockPlayer.seek).not.toHaveBeenCalled();
+      expect(savePlaybackResumeJson).toHaveBeenCalled();
+      const updatedPayload = JSON.parse(
+        (savePlaybackResumeJson.mock.calls.at(-1)?.[0] as string) ?? '{}',
+      );
+      expect(updatedPayload.currentTrackId).toBe('trk-2');
+      expect(updatedPayload.positionSeconds).toBe(0);
+
+      // Abrir arquivo avulso limpa o retrato anterior e não grava o arquivo avulso
+      const saveCallsBeforeLoose = savePlaybackResumeJson.mock.calls.length;
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['local'], 'avulsa-cel.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'avulsa-cel.wav' });
+      expect(clearPlaybackResume).toHaveBeenCalledTimes(1);
+      expect(savePlaybackResumeJson.mock.calls.length).toBe(saveCallsBeforeLoose);
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
+
+  it('salva retrato a cada 5 s tocando, ao pausar e ao sair do app (Etapa 14.3)', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const tracks = [
+      {
+        id: 'trk-save',
+        title: 'Sessão Contínua',
+        author: 'Canal Demo',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=sessaocont1',
+        videoId: 'sessaocont1',
+        fileName: 'trk_save.m4a',
+        mimeType: 'audio/mp4',
+        sizeBytes: 1_100_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/trk_save.m4a',
+        thumbnailUrl: '',
+        audioBitrateKbps: 160,
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(['audio-data'], { type: 'audio/mp4' }),
+      })),
+    );
+    const savePlaybackResumeJson = vi.fn((_json: string) => true);
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+      __SLOWCORE_FLUSH_RESUME__?: () => void;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      loadPlaybackResumeJson: () => '',
+      savePlaybackResumeJson,
+      clearPlaybackResume: vi.fn(() => true),
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Tocar Todas as músicas' }));
+
+      await waitFor(() => {
+        expect(mockPlayer.loadBuffer).toHaveBeenCalled();
+        expect(savePlaybackResumeJson).toHaveBeenCalled();
+      });
+
+      // Inicia reprodução, avança posição e dispara janela periódica de 5 s
+      savePlaybackResumeJson.mockClear();
+      await act(async () => {
+        await mockPlayer.play();
+      });
+      act(() => {
+        mockPlayer.seek(35);
+      });
+      // `seek` pausa no mock -> retoma reprodução em 35 s
+      await act(async () => {
+        await mockPlayer.play();
+      });
+      act(() => {
+        vi.advanceTimersByTime(5_100);
+      });
+      expect(savePlaybackResumeJson).toHaveBeenCalled();
+      expect(
+        JSON.parse((savePlaybackResumeJson.mock.calls.at(-1)?.[0] as string) ?? '{}')
+          .positionSeconds,
+      ).toBe(35);
+
+      // Pausar e sair também garantem gravação imediata
+      savePlaybackResumeJson.mockClear();
+      act(() => {
+        mockPlayer.pause();
+      });
+      expect(savePlaybackResumeJson).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        scope.__SLOWCORE_FLUSH_RESUME__?.();
+      });
+      expect(savePlaybackResumeJson).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

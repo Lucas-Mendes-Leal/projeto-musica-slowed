@@ -62,6 +62,9 @@ object PersonalPlaylistManager {
     @Volatile
     private var cachedSavedRadioStore: SavedRadioStore? = null
 
+    @Volatile
+    private var cachedResumeStore: PlaybackResumeStore? = null
+
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
             mkdirs()
@@ -107,6 +110,26 @@ object PersonalPlaylistManager {
                 cachedSavedRadioStore = it
             }
         }
+    }
+
+    fun getResumeStore(context: Context): PlaybackResumeStore {
+        return cachedResumeStore ?: synchronized(this) {
+            cachedResumeStore ?: PlaybackResumeStore(playlistDir(context)).also {
+                cachedResumeStore = it
+            }
+        }
+    }
+
+    fun loadPlaybackResumeJson(context: Context): String {
+        return getResumeStore(context).loadRawJson()
+    }
+
+    fun savePlaybackResumeJson(context: Context, rawJson: String): Boolean {
+        return getResumeStore(context).saveRawJson(rawJson)
+    }
+
+    fun clearPlaybackResume(context: Context): Boolean {
+        return getResumeStore(context).clear()
     }
 
     /** Fase 12: avisa as páginas quando as playlists mudam (criar, editar, reordenar). */

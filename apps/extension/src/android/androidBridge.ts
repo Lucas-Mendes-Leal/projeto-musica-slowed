@@ -250,6 +250,10 @@ export interface SlowCoreAndroidBridge {
   getSavedRadiosJson?(): string;
   removeSavedRadio?(radioId: string): boolean;
   openSavedRadioTrack?(payloadJson: string): boolean;
+  /** Fase 14 (Etapa 14.3): continuar de onde parou (somente faixas salvas no app). */
+  loadPlaybackResumeJson?(): string;
+  savePlaybackResumeJson?(json: string): boolean;
+  clearPlaybackResume?(): boolean;
 }
 
 type StringOrEmpty = string;
@@ -260,6 +264,7 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_PLAYLIST_UPDATED__?: () => void;
   __SLOWCORE_BUBBLE_UPDATED__?: () => void;
   __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: LocalStudioScreen) => void;
+  __SLOWCORE_FLUSH_RESUME__?: () => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {

@@ -196,10 +196,15 @@ class MainActivity : AppCompatActivity() {
             WebView.setWebContentsDebuggingEnabled(true)
         }
 
+        val initialTab = StartTabPlanner.choose(PersonalPlaylistManager.getStore(this).list().isNotEmpty())
+        val initialNavId = if (initialTab == InitialAppTab.PLAYLISTS) R.id.nav_playlists else R.id.nav_local
+        activeTab = initialNavId
+        currentLocalScreen = if (initialTab == InitialAppTab.PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
+
         setupLocalWebView()
         setupYouTubeWebView()
         setupWebControls()
-        setupBottomNavigation()
+        setupBottomNavigation(initialNavId)
         setupBackNavigation()
         handleIncomingIntent(intent)
     }
@@ -218,9 +223,21 @@ class MainActivity : AppCompatActivity() {
         notifyBubbleCardUpdated()
     }
 
+    override fun onPause() {
+        flushLocalPlaybackResume()
+        super.onPause()
+    }
+
     override fun onStop() {
+        flushLocalPlaybackResume()
         super.onStop()
         maybeAutoShowBubble()
+    }
+
+    private fun flushLocalPlaybackResume() {
+        if (::localWebView.isInitialized) {
+            localWebView.evaluateJavascript("window.__SLOWCORE_FLUSH_RESUME__?.()", null)
+        }
     }
 
     /** O usuário saiu pelo botão Início ou Recentes (apagar a tela não passa por aqui). */
@@ -441,7 +458,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupBottomNavigation() {
+    private fun setupBottomNavigation(initialTabId: Int) {
         bottomNav.setOnItemSelectedListener { item ->
             if (suppressNavSelection) {
                 activeTab = item.itemId
@@ -450,7 +467,11 @@ class MainActivity : AppCompatActivity() {
             selectTab(item.itemId)
             true
         }
-        selectTab(R.id.nav_local)
+        if (bottomNav.selectedItemId != initialTabId) {
+            bottomNav.selectedItemId = initialTabId
+        } else {
+            selectTab(initialTabId)
+        }
     }
 
     private fun openWebUrl(tabId: Int, hostMarker: String, url: String) {
@@ -1542,6 +1563,24 @@ class MainActivity : AppCompatActivity() {
                 openYouTubeMusicHandoff(handoff, R.string.saved_radio_opening)
             }
             return true
+        }
+
+        @JavascriptInterface
+        fun loadPlaybackResumeJson(): String {
+            if (source != SOURCE_LOCAL) return ""
+            return PersonalPlaylistManager.loadPlaybackResumeJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun savePlaybackResumeJson(json: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.savePlaybackResumeJson(this@MainActivity, json)
+        }
+
+        @JavascriptInterface
+        fun clearPlaybackResume(): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.clearPlaybackResume(this@MainActivity)
         }
 
         @JavascriptInterface
