@@ -1,8 +1,6 @@
 # Plano das Fases 11 a 14 — Bolha, playlists, recomendações e som
 
-> **Estado em 2026-12-13:** planejado com o usuário, **nada programado**. Só começar quando o usuário pedir. Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
->
-> **Ponto de partida:** extensão `0.9.0`, APK `versionCode = 16` / `0.14.2`.
+> **Estado em 2026-12-13:** **Fase 11 concluída** (extensão `0.10.0`, APK `versionCode = 18` / `0.15.0`). Fases 12 a 14 planejadas — próxima etapa: **12.1**. Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
 
 ## Ordem de construção recomendada
 1. **Fase 11** — a Bolha troca o efeito do próprio SlowCore.

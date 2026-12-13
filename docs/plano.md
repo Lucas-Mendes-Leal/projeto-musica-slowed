@@ -354,11 +354,23 @@ Ficam de fora: *Banheiro da festa* (quase igual ao Abafado), *Telefone* (quase i
 
 **Fora desta fase:** o modo Compatibilidade em sites com DRM (`src/compat/mediaRateHook.ts`) não tem canal de mensagens com a página, então não repete.
 
-## Fases 11 a 14 — Bolha, playlists, recomendações e som (planejadas, não iniciadas)
+## Fase 11 — Trocar o efeito fora do app, pela Bolha (concluída)
 
-Plano completo, com decisões do usuário, arquivos, verificação e limites, em [`plano-fases-11-14.md`](plano-fases-11-14.md). Começar só quando o usuário pedir. Próxima: **11.1**.
+**Objetivo:** controlar velocidade e ambientes do próprio SlowCore pela Bolha Flutuante com o app minimizado, sem abrir o app e sem pausar a música, além de poder abrir a Bolha automaticamente ao sair do app tocando (opção desligada por padrão). Detalhamento completo em [`plano-fases-11-14.md`](plano-fases-11-14.md).
 
-- [ ] **Fase 11 — Trocar o efeito pela Bolha** (11.1 a 11.5)
+- [x] **Etapa 11.1 — Página aceita e informa o efeito:** (`effectState.ts`, `androidBridge.ts`, `androidPlaybackControl.ts`, `injectEntry.ts`, `LocalStudioApp.tsx`) `setPreset` e `toggleAmbience` em `__SLOWCORE_ANDROID_CONTROL__` (sem pausar a música), mais `notifyEffectState(json)` reutilizando as regras de mistura de `@slowcore/audio-presets`.
+- [x] **Etapa 11.2 — App Android leva o comando e guarda o estado:** (`EffectState.kt`, `MediaCommandScript.kt`, `MediaControlBridge.kt`, `MainActivity.kt`) comandos validados contra IDs do catálogo oficial (sem texto livre no JavaScript) e estado atualizado apenas pela aba que está tocando.
+- [x] **Etapa 11.3 — Painel "SlowCore" na Bolha:** (`BubbleMode.kt`, `bubble_panel_app.xml`, `FloatingBubbleService.kt`, `MediaPlaybackService.kt`) bolha recolhida mostra a velocidade atual (`0.85x`), painel lista **Velocidade** e **Ambiente (até 2)** do `PresetCatalog` com motivos em âmbar para bloqueios/Bandcamp e desliga o `AudioEffect` nativo no modo SlowCore (proteção contra efeito dobrado com mix global).
+- [x] **Etapa 11.4 — Aparecer sozinha:** (`BubbleAutoShow.kt`, `BubblePrefs.kt`, `MainActivity.kt`, `FloatingBubbleService.kt`, `FloatingBubbleCard.tsx`) chave **"Mostrar a Bolha ao sair do app com música"** (desligada por padrão); abre ao sair com música tocando fora do YouTube/YT Music e com tela acesa, e fecha ao voltar ou ao fim da reprodução somente se abriu sozinha.
+- [x] **Etapa 11.5 — Fechamento:** extensão `0.10.0`, APK `versionCode = 18` / `0.15.0`, [`design.md`](design.md) §6.3, [`CHANGELOG.md`](CHANGELOG.md) e conferência real no moto g05 (Android 15): abertura automática ao sair do app com Minha Playlist tocando (`onStop` aceito em segundo plano com serviço de mídia ativo), bolha em `0.84x` → troca para `Nightcore` (`1.26x`) → soma `Chuva` → recusa `Debaixo d'Água` → troca para `Slowed + Reverb` mantendo `Chuva` (`0.84x`) sem pausar a música, fechamento automático ao voltar ao app (mantendo o efeito selecionado visível no Arquivo Local) e sem abrir quando pausado.
+
+---
+
+## Fases 12 a 14 — Playlists, recomendações e som (planejadas, não iniciadas)
+
+Plano completo, com decisões do usuário, arquivos, verificação e limites, em [`plano-fases-11-14.md`](plano-fases-11-14.md). Começar só quando o usuário pedir. Próxima: **12.1**.
+
+- [x] **Fase 11 — Trocar o efeito fora do app, pela Bolha** (11.1 a 11.5)
 - [ ] **Fase 12 — Várias playlists em aba própria** (12.1 a 12.6)
 - [ ] **Fase 13 — Recomendações para quem ouve offline** (13.1 a 13.5)
 - [ ] **Fase 14 — Som e praticidade** (14.1 a 14.7; a 14.1 resolve a pendência 10.P2)

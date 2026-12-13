@@ -28,10 +28,12 @@ describe('FloatingBubbleCard', () => {
     render(<FloatingBubbleCard bridge={bridge} />);
 
     expect(
-      screen.getByRole('heading', { name: 'Bolha sobre outros apps' }),
+      screen.getByRole('heading', { name: 'Bolha Flutuante' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Bolha desligada')).toBeInTheDocument();
-    expect(screen.getByText(/velocidade do Slowed\/Nightcore só/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Troca velocidade \(Slowed, Nightcore, Sped Up\)/),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar Bolha Flutuante' }));
     expect(bridge.openFloatingBubble).toHaveBeenCalledTimes(1);

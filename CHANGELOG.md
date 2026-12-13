@@ -6,6 +6,24 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+---
+
+## [v0.15.0-bolha-slowcore] — Fase 11: Bolha controla o próprio SlowCore
+
+### Adicionado
+- **Painel SlowCore na Bolha Flutuante:** quando o próprio SlowCore está tocando (ou pausado sem outro player ativo), a Bolha passa a mostrar os presets de **Velocidade** (`Normal` até `Sped Up`) e **Ambiente (até 2)** em 2 colunas, com `✓` nos ativos e motivo visível ao tocar em combinações bloqueadas ou no **Bandcamp** (onde apenas velocidade e tom funcionam). Quando outro app toca (Spotify etc.), o painel clássico de outros apps continua igual.
+- **Velocidade na bolha recolhida:** no modo SlowCore, a bolinha exibe a velocidade real da faixa (ex.: `0.85x`, `1.28x`) em vez de apenas `ON`/`OFF`.
+- **Aparecer sozinha ao sair do app (opcional):** nova chave **"Mostrar a Bolha ao sair do app com música"** no card **Bolha Flutuante** da aba Arquivo Local (desligada por padrão). Quando ligada e com música tocando fora do YouTube/YT Music, a Bolha abre sozinha ao minimizar o app e fecha automaticamente ao voltar ou quando a música termina (sem fechar bolhas abertas manualmente).
+
+### Corrigido e protegido
+- **Sem efeito dobrado:** no modo SlowCore, a Bolha desliga o motor nativo de efeitos (`AudioEffect`) e o loop de chuva nativo, evitando duplicar reverb ou graves mesmo com o *mix global* ligado.
+- **Comandos seguros:** a comunicação Android → página (`setPreset`, `toggleAmbience`, `notifyEffectState`) aceita apenas IDs oficiais do catálogo e troca o efeito sem pausar a música.
+- **Qualidade e versões:** conferido em testes unitários (TS + JUnit) e no moto g05 (Android 15) com troca ao vivo de `Slowed` → `Nightcore + Chuva` → `Slowed + Reverb + Chuva` sem pausa. Extensão `0.10.0`; app Android `versionCode = 18` / `versionName = "0.15.0"`.
+
+---
+
+## [Unreleased · v0.14.x] — Notas anteriores em desenvolvimento
+
 ### Corrigido
 - **Nomes com acento no Estúdio do PC:** no Windows, título, artista e álbum com acento saíam embaralhados ao ler os dados do arquivo. A saída do FFmpeg agora é lida sempre em UTF-8.
 

@@ -3,7 +3,7 @@ import { defineManifest } from '@crxjs/vite-plugin';
 export default defineManifest({
   manifest_version: 3,
   name: 'SlowCore Studio',
-  version: '0.9.0',
+  version: '0.10.0',
   description:
     'Transforme músicas no YouTube, YouTube Music, SoundCloud, Bandcamp, players HTML5 e arquivos locais em Slowed + Reverb, Nightcore, Sped Up e Lo-Fi, 100% local.',
   icons: {

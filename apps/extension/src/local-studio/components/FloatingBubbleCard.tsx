@@ -69,12 +69,12 @@ export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
             id="floating-bubble-title"
             className="text-sm font-semibold text-gray-100"
           >
-            Bolha sobre outros apps
+            Bolha Flutuante
           </h2>
           <p className="mt-1 text-xs text-gray-400">
-            Abre uma bolinha por cima do YouTube, Spotify e outros apps com
-            Reverb (eco), Graves e EQ. A velocidade do Slowed/Nightcore só
-            funciona aqui dentro do SlowCore.
+            Troca velocidade (Slowed, Nightcore, Sped Up) e ambientes do
+            SlowCore com o app minimizado, e também aplica Reverb (eco), Graves
+            e EQ por cima de outros apps (YouTube, Spotify etc.).
           </p>
           <p className="mt-1 text-xs font-semibold" aria-live="polite">
             {running ? (

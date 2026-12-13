@@ -177,9 +177,12 @@ Na aba **Arquivo Local** (`local-studio/`), abaixo da *waveform*, o player ganha
 ```
 Na **gaveta lateral *Shadow DOM*** (`floatingOverlay.ts`), incluir bloco compacto **`Seus salvos`** acima de `Ajuste fino`, com pills `Todas`, `Slowed`, `Acelerados`, `Ambiente` e badge **`Ativo`** visível sem causar rolagem lateral em `360px`.
 
-### 6.3 Bolha Flutuante estilo *Auto Clicker* (`FloatingBubbleService`, Etapa 5B.2)
-- **Estado recolhido (bolha no canto da tela):** círculo **`52dp`** (`TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`), fundo `#0E1016` (~92% opacidade), borda `2dp` (`#8B5CF6` quando efeito ligado; `#262B3A` quando desligado), exibindo `SC` em negrito + sub-rótulo `ON`/`OFF` em `9sp`. Arrastável com encaixe magnético suave na borda esquerda ou direita.
-- **Estado expandido (mini-card flutuante `288dp` largura, `cornerRadius = 16dp`):**
+### 6.3 Bolha Flutuante estilo *Auto Clicker* (`FloatingBubbleService`, Etapas 5B.2 e 11.3)
+- **Estado recolhido (bolha no canto da tela):** círculo **`52dp`** (`TYPE_APPLICATION_OVERLAY`, `FLAG_NOT_FOCUSABLE`), fundo `#0E1016` (~92% opacidade), borda `2dp` (`#8B5CF6` quando efeito ligado; `#262B3A` quando desligado), exibindo `SC` em negrito + sub-rótulo `9sp` (`ON`/`OFF` no modo outros apps; ou a velocidade atual como `0.85x`/`1.28x` em `studio_violet_light`/`studio_cyan` quando quem toca é o SlowCore). Arrastável com encaixe magnético suave na borda esquerda ou direita.
+- **Modo "SlowCore" (`bubble_panel_app.xml`, `288dp`, Etapa 11.3):** quando o próprio SlowCore está tocando (ou pausado com sessão ativa e nenhum outro app tocando), a Bolha mostra apenas o controle real do app sem aplicar `AudioEffect` nativo por cima (evitando efeito dobrado):
+  - Cabeçalho `SlowCore · Nome da música` + resumo do efeito ativo (`Slowed + Reverb + Chuva · 0.85x`) + botão `[—]` (`48dp × 48dp`).
+  - Grade em 2 colunas de **Velocidade** (`Normal`, `Slowed + Reverb`, `Super Slowed`, `Ultra Slowed`, `Daycore`, `Nightcore`, `Sped Up`) e **Ambiente (até 2)** vindos do `PresetCatalog`, com `✓` nos ativos e chips incompatíveis/limitados apagados (`alpha = 0.4`) mostrando o motivo em `studio_amber` ao toque (ou aviso de site limitado no Bandcamp).
+- **Modo "Outros apps" (`bubble_panel.xml`, `288dp`):** estado expandido quando outro player (Spotify etc.) está tocando:
 
 ```text
 +------------------------------------+
