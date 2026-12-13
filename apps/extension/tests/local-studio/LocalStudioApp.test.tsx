@@ -660,3 +660,100 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
     }
   });
 });
+
+describe('LocalStudioApp · Bolha troca efeito sem pausar (Etapa 11.1)', () => {
+  it('setPreset e toggleAmbience trocam o efeito sem pausar, informam o JSON e ignoram IDs inválidos', async () => {
+    const notifyEffectState = vi.fn();
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: { notifyEffectState: typeof notifyEffectState };
+      __SLOWCORE_ANDROID_CONTROL__?: {
+        setPreset?: (id: string) => boolean;
+        toggleAmbience?: (id: string) => boolean;
+      };
+    };
+    scope.SlowCoreAndroid = { notifyEffectState };
+    const lastEffect = () => JSON.parse(notifyEffectState.mock.lastCall![0]);
+
+    try {
+      const user = userEvent.setup();
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'faixa-sintetica.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'faixa-sintetica.wav' });
+      await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+      expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+      mockPlayer.pause.mockClear();
+
+      const control = () => scope.__SLOWCORE_ANDROID_CONTROL__!;
+      expect(lastEffect()).toMatchObject({
+        presetId: 'slowed-reverb',
+        enabled: true,
+        ambiences: [],
+        effectsLimited: false,
+      });
+
+      act(() => {
+        expect(control().setPreset?.('nightcore')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({
+          presetId: 'nightcore',
+          enabled: true,
+          ambiences: [],
+        });
+      });
+      expect(
+        (mockPlayer.applySettings.mock.calls.at(-1)?.[0] as AudioSettings).presetId,
+      ).toBe('nightcore');
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      act(() => {
+        expect(control().toggleAmbience?.('rain')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({
+          presetId: 'nightcore',
+          ambiences: ['rain'],
+        });
+      });
+      expect(lastEffect().blockedAmbiences.underwater).toMatch(/debaixo d’água/i);
+      const mixedSettings = mockPlayer.applySettings.mock.calls.at(-1)?.[0] as AudioSettings;
+      expect(mixedSettings.presetId).toBe('nightcore');
+      expect(mixedSettings.ambienceId).toBe('rain');
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      // IDs inválidos, custom ou ambiente bloqueado devolvem false sem alterar o efeito
+      expect(control().setPreset?.('nao-existe')).toBe(false);
+      expect(control().setPreset?.('custom')).toBe(false);
+      expect(control().toggleAmbience?.('invalido')).toBe(false);
+      expect(control().toggleAmbience?.('underwater')).toBe(false);
+      expect(lastEffect()).toMatchObject({
+        presetId: 'nightcore',
+        ambiences: ['rain'],
+      });
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      // Voltar para Normal desliga efeitos sem pausar e impede ambiente até escolher velocidade
+      act(() => {
+        expect(control().setPreset?.('normal')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({
+          presetId: 'normal',
+          enabled: false,
+          speed: 1,
+          ambiences: [],
+        });
+      });
+      expect(control().toggleAmbience?.('rain')).toBe(false);
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
+});

@@ -371,3 +371,78 @@ describe('serviço de música entre faixas (Etapa 10.9)', () => {
     }
   });
 });
+
+describe('troca de efeito pela Bolha (Etapa 11.1)', () => {
+  function createSimpleMedia() {
+    const listeners = new Map<string, Set<() => void>>();
+    const media = {
+      paused: true,
+      ended: false,
+      currentTime: 0,
+      play: vi.fn(() => {
+        media.paused = false;
+        for (const cb of listeners.get('play') ?? []) cb();
+        return Promise.resolve();
+      }),
+      pause: vi.fn(),
+      addEventListener: vi.fn((type: string, cb: () => void) => {
+        let set = listeners.get(type);
+        if (!set) {
+          set = new Set();
+          listeners.set(type, set);
+        }
+        set.add(cb);
+      }),
+      removeEventListener: vi.fn((type: string, cb: () => void) => {
+        listeners.get(type)?.delete(cb);
+      }),
+    };
+    return media as unknown as HTMLMediaElement;
+  }
+
+  it('expõe setPreset e toggleAmbience só quando configurados e encaminha resposta booleana', () => {
+    const scope: AndroidBridgeGlobalScope = { SlowCoreAndroid: {} };
+    const plain = createAndroidPlaybackSync(scope);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.setPreset).toBeUndefined();
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleAmbience).toBeUndefined();
+    plain.dispose();
+
+    const onSetPreset = vi.fn((id: string) => id === 'nightcore');
+    const onToggleAmbience = vi.fn((id: string) => id === 'rain');
+    const sync = createAndroidPlaybackSync(scope, { onSetPreset, onToggleAmbience });
+
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.setPreset?.('nightcore')).toBe(true);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.setPreset?.('invalido')).toBe(false);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleAmbience?.('rain')).toBe(true);
+    expect(scope.__SLOWCORE_ANDROID_CONTROL__?.toggleAmbience?.('invalido')).toBe(false);
+    expect(onSetPreset).toHaveBeenCalledTimes(2);
+    expect(onToggleAmbience).toHaveBeenCalledTimes(2);
+    sync.dispose();
+  });
+
+  it('evita repetir JSON de efeito idêntico e reenvia ao começar a tocar', () => {
+    const notifyEffectState = vi.fn();
+    const notifyPlaybackState = vi.fn();
+    const scope: AndroidBridgeGlobalScope = {
+      SlowCoreAndroid: { notifyEffectState, notifyPlaybackState },
+    };
+    const sync = createAndroidPlaybackSync(scope);
+
+    const jsonSlowed = JSON.stringify({ presetId: 'slowed-reverb', speed: 0.85 });
+    const jsonNightcore = JSON.stringify({ presetId: 'nightcore', speed: 1.28 });
+
+    sync.setEffectState(jsonSlowed);
+    sync.setEffectState(jsonSlowed);
+    sync.setEffectState(jsonNightcore);
+    expect(notifyEffectState.mock.calls).toEqual([[jsonSlowed], [jsonNightcore]]);
+
+    const media = createSimpleMedia();
+    sync.updateMedia(media, 'Faixa', false);
+    expect(notifyEffectState).toHaveBeenCalledTimes(2);
+
+    void media.play();
+    expect(notifyEffectState).toHaveBeenCalledTimes(3);
+    expect(notifyEffectState).toHaveBeenLastCalledWith(jsonNightcore);
+    sync.dispose();
+  });
+});

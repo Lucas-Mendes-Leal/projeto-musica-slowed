@@ -54,6 +54,9 @@ export interface SlowCoreAndroidMediaControl {
   seekTo?(seconds: number): boolean;
   next?(): boolean;
   previous?(): boolean;
+  /** Fase 11: troca o efeito (preset oficial) e mistura/desmarca ambiente pela Bolha. */
+  setPreset?(id: string): boolean;
+  toggleAmbience?(id: string): boolean;
 }
 
 export interface SlowCoreAndroidBridge {
@@ -64,6 +67,8 @@ export interface SlowCoreAndroidBridge {
   notifyRepeatState?(on: boolean): void;
   /** Etapa 10.8: posição, duração, velocidade e capa em JSON (ver playbackDetails.ts). */
   notifyPlaybackDetails?(json: string): void;
+  /** Fase 11: estado atual do efeito em JSON para a Bolha (ver effectState.ts). */
+  notifyEffectState?(json: string): void;
   switchTab?(tab: AndroidTabName): void;
   /** Lista de presets salvos compartilhada entre as abas do app (JSON de array ou ""). */
   loadCustomPresetsJson?(): string;

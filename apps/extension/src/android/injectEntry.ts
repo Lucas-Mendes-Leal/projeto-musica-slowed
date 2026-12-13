@@ -1,5 +1,7 @@
 import {
   clampAudioSettings,
+  isAmbiencePresetId,
+  isOfficialPresetId,
   type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
@@ -27,6 +29,7 @@ import {
   type AndroidBridgeGlobalScope,
 } from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
+import { buildEffectState, serializeEffectState } from './effectState.js';
 import { AndroidLocalStorageStore, type AndroidStorageState } from './androidStorage.js';
 import { getSiteMediaHook, SITE_MEDIA_EVENT } from './siteMediaHook.js';
 import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
@@ -132,6 +135,20 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
       syncOverlay();
       return true;
     },
+    // Fase 11: troca de efeito pela Bolha Flutuante
+    onSetPreset(id) {
+      if (!isOfficialPresetId(id)) return false;
+      if (mediaController.getStatus().effectsLimited && isAmbiencePresetId(id)) {
+        return false;
+      }
+      applyPreset(id);
+      return true;
+    },
+    onToggleAmbience(id) {
+      if (!isAmbiencePresetId(id)) return false;
+      if (mediaController.getStatus().effectsLimited) return false;
+      return applyAmbience(id);
+    },
   });
 
   let latestSnapshot: YouTubeSessionSnapshot = {
@@ -181,14 +198,16 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
     applySettings(selectPresetKeepingAmbience(mediaController.getStatus().settings, presetId));
   }
 
-  function applyAmbience(ambienceId: AmbiencePresetId | null): void {
+  function applyAmbience(ambienceId: AmbiencePresetId | null): boolean {
     // Etapa 7.7: personalizado salvo de Slowed/Nightcore também recebe ambiente
     const current = mediaController.getStatus().settings;
     const mixBase = mixBaseForCustom(current, overlay.getActiveCustomPreset());
     const next = toggleAmbienceForCurrent(current, ambienceId, mixBase);
-    if (next) {
-      applySettings(next);
+    if (!next) {
+      return false;
     }
+    applySettings(next);
+    return true;
   }
 
   function applySettings(next: AudioSettings): void {
@@ -385,6 +404,15 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
   function syncOverlay(): void {
     const status = buildTabStatus();
     playbackSync.setRepeatState(isLoopEngaged(loopController.getState()));
+    const customBase = mixBaseForCustom(status.settings, overlay.getActiveCustomPreset());
+    playbackSync.setEffectState(
+      serializeEffectState(
+        buildEffectState(status.settings, {
+          effectsLimited: Boolean(status.effectsLimited),
+          customBase,
+        }),
+      ),
+    );
     if (status.supported) {
       overlay.mount();
       overlay.update(status, { visible: true });

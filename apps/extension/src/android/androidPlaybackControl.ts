@@ -25,12 +25,18 @@ export interface AndroidPlaybackSyncController {
   ): void;
   /** Fase 10: mostra na notificação se a repetição está ligada. */
   setRepeatState(on: boolean): void;
+  /** Fase 11: informa o estado atual do efeito em JSON para a Bolha. */
+  setEffectState(json: string): void;
   dispose(): void;
 }
 
 export interface AndroidPlaybackSyncOptions {
   /** Fase 10: botão Repetir da notificação. Devolve false se não deu para mudar. */
   readonly onToggleRepeat?: () => boolean;
+  /** Fase 11: troca o preset oficial pela Bolha. Devolve false se inválido ou bloqueado. */
+  readonly onSetPreset?: (id: string) => boolean;
+  /** Fase 11: liga/desliga um ambiente pela Bolha. Devolve false se inválido ou bloqueado. */
+  readonly onToggleAmbience?: (id: string) => boolean;
 }
 
 export function createAndroidPlaybackSync(
@@ -43,6 +49,7 @@ export function createAndroidPlaybackSync(
   let currentArtworkUrl: string | null = null;
   let activeSessionOpened = false;
   let lastRepeatState: boolean | null = null;
+  let lastEffectState: string | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   function cancelClose(): void {
@@ -84,10 +91,14 @@ export function createAndroidPlaybackSync(
     }
 
     const isPlaying = !currentElement.paused && !currentElement.ended;
+    const wasOpen = activeSessionOpened;
     if (isPlaying) {
       cancelClose();
       activeSessionOpened = true;
       bridge.notifyPlaybackState(true, currentTitle);
+      if (!wasOpen && lastEffectState !== null) {
+        bridge.notifyEffectState?.(lastEffectState);
+      }
     } else if (activeSessionOpened) {
       bridge.notifyPlaybackState(false, currentTitle);
     }
@@ -165,6 +176,12 @@ export function createAndroidPlaybackSync(
     ...(options.onToggleRepeat
       ? { toggleRepeat: () => options.onToggleRepeat?.() ?? false }
       : {}),
+    ...(options.onSetPreset
+      ? { setPreset: (id) => options.onSetPreset?.(id) ?? false }
+      : {}),
+    ...(options.onToggleAmbience
+      ? { toggleAmbience: (id) => options.onToggleAmbience?.(id) ?? false }
+      : {}),
   };
 
   registerAndroidMediaControl(control, scope);
@@ -185,16 +202,25 @@ export function createAndroidPlaybackSync(
         attachElement(currentElement);
       }
 
+      const wasOpen = activeSessionOpened;
       notifyState();
-      // ao voltar a tocar (ex.: troca de aba no app), a notificação recebe o estado de novo
+      // ao voltar a tocar (ex.: troca de aba no app), a notificação e a Bolha recebem o estado de novo
       if (lastRepeatState !== null && activeSessionOpened) {
         getAndroidBridge(scope)?.notifyRepeatState?.(lastRepeatState);
+      }
+      if (lastEffectState !== null && activeSessionOpened && wasOpen) {
+        getAndroidBridge(scope)?.notifyEffectState?.(lastEffectState);
       }
     },
     setRepeatState(on) {
       if (lastRepeatState === on) return;
       lastRepeatState = on;
       getAndroidBridge(scope)?.notifyRepeatState?.(on);
+    },
+    setEffectState(json) {
+      if (lastEffectState === json) return;
+      lastEffectState = json;
+      getAndroidBridge(scope)?.notifyEffectState?.(json);
     },
     dispose() {
       detachElement(currentElement);

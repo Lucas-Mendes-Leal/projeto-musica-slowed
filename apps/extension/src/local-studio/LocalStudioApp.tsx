@@ -5,6 +5,8 @@ import {
   combinePresets,
   computeAutoSettings,
   getPresetById,
+  isAmbiencePresetId,
+  isOfficialPresetId,
   isSpeedPresetId,
   mixAmbienceIntoSettings,
   type AmbiencePresetId,
@@ -40,6 +42,7 @@ import {
   type PersonalPlaylistTrack,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
+import { createEffectStateReporter } from '../android/effectState.js';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
 import {
@@ -186,6 +189,12 @@ export function LocalStudioApp({
   const loopRef = useRef<LoopState>(EMPTY_LOOP_STATE);
   const [loopState, setLoopState] = useState<LoopState>(EMPTY_LOOP_STATE);
   const updateLoopRef = useRef<(next: LoopState) => void>(() => undefined);
+  // Fase 11: a Bolha troca o efeito e recebe o retrato atual sem recriar o controle
+  const effectReporterRef = useRef(
+    createEffectStateReporter((json) => getAndroidBridge()?.notifyEffectState?.(json)),
+  );
+  const setPresetRef = useRef<(id: string) => boolean>(() => false);
+  const toggleAmbienceRef = useRef<(id: string) => boolean>(() => false);
   const [queue, setQueueState] = useState<PlaylistQueueState>(EMPTY_QUEUE);
 
   const [fileName, setFileName] = useState<string | null>(null);
@@ -348,6 +357,8 @@ export function LocalStudioApp({
       },
       next: () => skipTrackRef.current(1),
       previous: () => skipTrackRef.current(-1),
+      setPreset: (id: string) => setPresetRef.current(id),
+      toggleAmbience: (id: string) => toggleAmbienceRef.current(id),
     };
     registerAndroidMediaControl(control);
     return () => {
@@ -397,6 +408,20 @@ export function LocalStudioApp({
       : null;
   // Etapa 7.7: personalizado salvo de Slowed/Nightcore recebe ambiente; Nenhum volta a ele
   const customMixBase = mixBaseForCustom(activeSettings, activeCustomPreset);
+
+  // Fase 11: informa à Bolha o efeito atual e reenvia ao retomar a reprodução
+  useEffect(() => {
+    effectReporterRef.current.report(activeSettings, {
+      effectsLimited: false,
+      customBase: customMixBase,
+    });
+  }, [activeSettings, customMixBase]);
+
+  useEffect(() => {
+    if (playerState.isPlaying) {
+      effectReporterRef.current.resend();
+    }
+  }, [playerState.isPlaying]);
 
   function setQueue(next: PlaylistQueueState): void {
     queueRef.current = next;
@@ -651,11 +676,11 @@ export function LocalStudioApp({
     }
   }
 
-  function handleSelectAmbience(ambienceId: AmbiencePresetId | null) {
+  function handleSelectAmbience(ambienceId: AmbiencePresetId | null): boolean {
     // Fase 7: liga/desliga o ambiente (até 2); chip bloqueado não muda nada
     const next = toggleAmbienceForCurrent(activeSettings, ambienceId, customMixBase);
     if (next === null) {
-      return;
+      return false;
     }
     setExportStatus(null);
     if (mode === 'auto') {
@@ -665,7 +690,19 @@ export function LocalStudioApp({
     } else {
       setManualSettings(next);
     }
+    return true;
   }
+
+  setPresetRef.current = (id) => {
+    if (!isOfficialPresetId(id)) return false;
+    handleSelectPreset(id);
+    return true;
+  };
+
+  toggleAmbienceRef.current = (id) => {
+    if (!isAmbiencePresetId(id)) return false;
+    return handleSelectAmbience(id);
+  };
 
   function handleSelectCustom() {
     setExportStatus(null);
