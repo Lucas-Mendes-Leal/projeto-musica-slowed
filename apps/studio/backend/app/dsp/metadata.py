@@ -86,7 +86,8 @@ def extract_metadata_and_cover(
             str(source_path),
         ],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if probe_proc.returncode != 0:
@@ -135,7 +136,8 @@ def extract_metadata_and_cover(
                         str(out_cover),
                     ],
                     capture_output=True,
-                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     check=False,
                 )
                 if extract_proc.returncode == 0 and out_cover.is_file():

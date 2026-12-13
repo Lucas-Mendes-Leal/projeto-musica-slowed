@@ -29,7 +29,7 @@ def _make_animated_gif(output_path: Path) -> Path:
             str(output_path),
         ],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     return output_path

@@ -144,7 +144,7 @@ console.log(JSON.stringify(results));
         cwd=REPO_ROOT,
         input=json.dumps(ts_cases),
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     ts_results = json.loads(node_proc.stdout)

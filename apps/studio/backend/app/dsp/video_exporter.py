@@ -153,7 +153,8 @@ def probe_video_file(
             str(video_path),
         ],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if proc.returncode != 0:
@@ -393,7 +394,8 @@ def export_youtube_video(
             cmd,
             cwd=tmp_dir,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         if proc.returncode != 0:

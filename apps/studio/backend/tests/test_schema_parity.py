@@ -198,7 +198,7 @@ console.log(serializePresetJson(preset, '2026-12-07T20:16:00.000Z'));
         ["node", "--input-type=module", "-e", ts_script],
         cwd=REPO_ROOT,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     envelope = PresetExportEnvelope.model_validate_json(ts_result.stdout)
@@ -225,7 +225,7 @@ console.log(JSON.stringify(parsed));
         cwd=REPO_ROOT,
         input=python_json,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
     )
     parsed_back = json.loads(node_parse.stdout)

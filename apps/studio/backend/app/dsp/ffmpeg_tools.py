@@ -84,7 +84,8 @@ def has_rubberband_filter(ffmpeg_bin: str | None = None) -> bool:
     result = subprocess.run(
         [exe, "-hide_banner", "-filters"],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     available = result.returncode == 0 and any(
@@ -121,7 +122,13 @@ def _summarize_ffmpeg_stderr(stderr: str) -> str:
 
 
 def _run_subprocess(cmd: list[str], error_context: str) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        cmd,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if result.returncode != 0:
         summary = _summarize_ffmpeg_stderr(result.stderr or "")
         raise FFmpegExecutionError(f"{error_context} (código {result.returncode}): {summary}")
