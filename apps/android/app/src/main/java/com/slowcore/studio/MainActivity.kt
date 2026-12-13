@@ -48,6 +48,7 @@ import com.slowcore.studio.bubble.BubbleAutoShow
 import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.NowPlayingReader
+import com.slowcore.studio.bubble.RadioHandoff
 import com.slowcore.studio.bubble.WebHandoffPlanner
 import com.slowcore.studio.playlist.DownloadStage
 import com.slowcore.studio.playlist.PersonalPlaylistManager
@@ -579,6 +580,25 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.handoff_opening_query, query, label)
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    /** Etapa 13.1: abre a rádio no YouTube Music (ou busca para faixas locais sem videoId). */
+    private fun openRadioHandoff(radio: RadioHandoff) {
+        localWebView.evaluateJavascript("window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()", null)
+        if (radio.presetId != null) {
+            val json = JSONObject().apply {
+                put("presetId", radio.presetId)
+                radio.ambienceId?.let { put("ambienceId", it) }
+                radio.secondAmbienceId?.let { put("secondAmbienceId", it) }
+                put("autoplayFirstResult", radio.autoplayFirstResult)
+            }.toString()
+            pendingWebHandoff = PendingWebHandoff(json, radio.url, SystemClock.elapsedRealtime())
+        } else {
+            pendingWebHandoff = null
+        }
+        openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, radio.url)
+        val msgRes = if (radio.videoId != null) R.string.radio_opening else R.string.radio_opening_search
+        Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show()
     }
 
     private fun showYouTubeShareDialog(target: SharedTarget) {
@@ -1375,6 +1395,24 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                 }
             }
+            return true
+        }
+
+        @JavascriptInterface
+        fun openTrackRadio(payloadJson: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
+            fun optStringOrNull(key: String): String? =
+                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
+            val radio = WebHandoffPlanner.planRadio(
+                videoId = optStringOrNull("videoId"),
+                title = optStringOrNull("title"),
+                artist = optStringOrNull("author"),
+                presetId = optStringOrNull("presetId"),
+                ambienceId = optStringOrNull("ambienceId"),
+                secondAmbienceId = optStringOrNull("secondAmbienceId"),
+            ) ?: return false
+            runOnUiThread { openRadioHandoff(radio) }
             return true
         }
 

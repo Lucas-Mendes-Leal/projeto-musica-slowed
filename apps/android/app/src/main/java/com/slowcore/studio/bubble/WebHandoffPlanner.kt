@@ -35,6 +35,17 @@ data class WebHandoff(
     enum class Tab { YOUTUBE, YOUTUBE_MUSIC }
 }
 
+/** Pedido de "Rádio desta música" (Etapa 13.1): abre o YouTube Music já com o efeito ativo. */
+data class RadioHandoff(
+    val url: String,
+    val videoId: String?,
+    val query: String?,
+    val presetId: String?,
+    val ambienceId: String? = null,
+    val secondAmbienceId: String? = null,
+    val autoplayFirstResult: Boolean = videoId == null && query != null,
+)
+
 /**
  * Lógica pura (JUnit) da passagem "Bolha → aba Web do SlowCore" (Etapa 5C.1).
  * Sem root nenhum app deixa outro mudar a velocidade dele (docs/pesquisa-bolha-velocidade.md),
@@ -64,6 +75,12 @@ object WebHandoffPlanner {
         "empty-mall", "concert-hall", "phonk-drive", "cassette", "rain", "storm",
     )
 
+    private val SPEED_PRESETS: Set<String> = setOf(
+        "slowed-reverb", "super-slowed", "ultra-slowed", "daycore", "nightcore", "sped-up",
+    )
+
+    private val YOUTUBE_VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
+
     private const val MAX_QUERY_LENGTH = 120
     private const val MIN_RESUME_MS = 5_000L
     private const val END_MARGIN_MS = 10_000L
@@ -71,6 +88,9 @@ object WebHandoffPlanner {
     fun isAllowedPreset(presetId: String?): Boolean = presetId != null && presetId in ALLOWED_PRESETS
 
     fun isAmbiencePreset(presetId: String?): Boolean = presetId != null && presetId in AMBIENCE_PRESETS
+
+    fun isValidVideoId(videoId: String?): Boolean =
+        videoId != null && YOUTUBE_VIDEO_ID_REGEX.matches(videoId.trim())
 
     /**
      * Ambientes que vão junto no "abrir no SlowCore": os chips de ambiente escolhidos na Bolha
@@ -93,9 +113,48 @@ object WebHandoffPlanner {
         return AmbienceMixRules.order(first, second).toList()
     }
 
-    /** Ambiente só combina com os presets de velocidade da Bolha. */
+    /** Ambiente só combina com presets de velocidade. */
     fun validAmbience(presetId: String?, ambienceId: String?): String? =
-        ambienceId?.takeIf { isAmbiencePreset(it) && HANDOFF_PRESETS.any { (id, _) -> id == presetId } }
+        ambienceId?.takeIf { isAmbiencePreset(it) && presetId != null && presetId in SPEED_PRESETS }
+
+    fun planRadio(
+        videoId: String?,
+        title: String?,
+        artist: String?,
+        presetId: String?,
+        ambienceId: String? = null,
+        secondAmbienceId: String? = null,
+    ): RadioHandoff? {
+        val cleanVideoId = videoId?.trim()?.takeIf(::isValidVideoId)
+        val query = if (cleanVideoId == null) {
+            buildQuery(NowPlayingInfo(YOUTUBE_MUSIC_PACKAGE, title, artist))
+        } else {
+            null
+        }
+        if (cleanVideoId == null && query == null) return null
+
+        val url = if (cleanVideoId != null) {
+            "https://music.youtube.com/watch?v=$cleanVideoId&list=RDAMVM$cleanVideoId"
+        } else {
+            "https://music.youtube.com/search?q=${encode(query!!)}"
+        }
+
+        val cleanPreset = presetId?.trim()?.takeIf(::isAllowedPreset)
+        val ambiences = if (cleanPreset != null) {
+            validAmbiences(cleanPreset, ambienceId, secondAmbienceId)
+        } else {
+            emptyList()
+        }
+        return RadioHandoff(
+            url = url,
+            videoId = cleanVideoId,
+            query = query,
+            presetId = cleanPreset,
+            ambienceId = ambiences.getOrNull(0),
+            secondAmbienceId = ambiences.getOrNull(1),
+            autoplayFirstResult = cleanVideoId == null && query != null,
+        )
+    }
 
     fun plan(
         nowPlaying: NowPlayingInfo?,

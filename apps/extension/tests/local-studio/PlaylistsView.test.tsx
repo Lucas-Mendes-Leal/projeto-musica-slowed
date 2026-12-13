@@ -589,3 +589,52 @@ describe('PlaylistsView · Arquivos do celular (Etapa 12.6)', () => {
     expect(pickDeviceAudioFiles).toHaveBeenLastCalledWith('pl-estudo');
   });
 });
+
+describe('PlaylistsView · Rádio desta música (Etapa 13.1)', () => {
+  it('exibe botão de rádio em cada música, nos resultados de busca e no mini tocador', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const onOpenRadio = vi.fn();
+    const onOpenCurrentRadio = vi.fn();
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={{ title: 'Melodia Sintética', thumbnailUrl: '' }}
+        isPlaying
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onOpenRadio={onOpenRadio}
+        onOpenCurrentRadio={onOpenCurrentRadio}
+      />,
+    );
+
+    const mini = screen.getByLabelText('Tocador em execução');
+    fireEvent.click(within(mini).getByRole('button', { name: 'Rádio desta música' }));
+    expect(onOpenCurrentRadio).toHaveBeenCalledTimes(1);
+
+    // Busca na tela inicial também traz botão de rádio por faixa
+    fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
+      target: { value: 'batida' },
+    });
+    const results = screen.getByLabelText('Resultados nas músicas');
+    fireEvent.click(within(results).getByRole('button', { name: 'Abrir rádio de Batida Noturna' }));
+    expect(onOpenRadio).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'yt-b2', title: 'Batida Noturna' }),
+    );
+
+    // Dentro da playlist aberta também tem rádio por faixa
+    fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir rádio de Melodia Sintética' }));
+    expect(onOpenRadio).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'yt-a1', title: 'Melodia Sintética' }),
+    );
+  });
+});

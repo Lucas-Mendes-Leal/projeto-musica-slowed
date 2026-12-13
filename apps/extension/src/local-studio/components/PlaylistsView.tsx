@@ -11,6 +11,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radio,
   Search,
   Shuffle,
   SlidersHorizontal,
@@ -85,6 +86,8 @@ export interface PlaylistsViewProps {
   onNext(): void;
   onOpenStudio(): void;
   onToggleShuffle?(): void;
+  onOpenRadio?(track: PersonalPlaylistTrack): void;
+  onOpenCurrentRadio?(): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
@@ -186,6 +189,8 @@ export function PlaylistsView({
   onNext,
   onOpenStudio,
   onToggleShuffle,
+  onOpenRadio,
+  onOpenCurrentRadio,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -946,6 +951,17 @@ export function PlaylistsView({
                                 aria-hidden="true"
                               />
                             </button>
+                            {onOpenRadio && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenRadio(track)}
+                                aria-label={`Abrir rádio de ${track.title}`}
+                                title="Rádio desta música"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-300 hover:border-cyan-400/60 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                              >
+                                <Radio className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={busy}
@@ -1261,6 +1277,18 @@ export function PlaylistsView({
                             </>
                           )}
 
+                          {onOpenRadio && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenRadio(track)}
+                              aria-label={`Abrir rádio de ${track.title}`}
+                              title="Rádio desta música"
+                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-300 hover:border-cyan-400/60 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                            >
+                              <Radio className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             disabled={busy}
@@ -1354,6 +1382,7 @@ export function PlaylistsView({
           onNext={onNext}
           onOpenStudio={onOpenStudio}
           onToggleShuffle={onToggleShuffle}
+          onOpenRadio={onOpenCurrentRadio}
         />
       </main>
     </div>

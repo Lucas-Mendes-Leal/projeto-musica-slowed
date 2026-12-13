@@ -11,6 +11,7 @@ export interface QueueItem {
   readonly loadFile?: () => Promise<File>;
   readonly author?: string;
   readonly thumbnailUrl?: string;
+  readonly videoId?: string;
 }
 
 export function createLazyQueueItem(
@@ -18,7 +19,11 @@ export function createLazyQueueItem(
   fileName: string,
   mimeType: string,
   loadFile: () => Promise<File>,
-  metadata?: { readonly author?: string; readonly thumbnailUrl?: string },
+  metadata?: {
+    readonly author?: string;
+    readonly thumbnailUrl?: string;
+    readonly videoId?: string;
+  },
 ): QueueItem {
   return {
     id,
@@ -26,6 +31,7 @@ export function createLazyQueueItem(
     loadFile,
     author: metadata?.author,
     thumbnailUrl: metadata?.thumbnailUrl,
+    ...(metadata?.videoId ? { videoId: metadata.videoId } : {}),
   };
 }
 

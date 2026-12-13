@@ -1,4 +1,4 @@
-import { Music, Pause, Play, Shuffle, SkipForward } from 'lucide-react';
+import { Music, Pause, Play, Radio, Shuffle, SkipForward } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface MiniPlayerTrackInfo {
@@ -18,6 +18,7 @@ interface PlaylistMiniPlayerProps {
   readonly onNext: () => void;
   readonly onOpenStudio: () => void;
   readonly onToggleShuffle?: () => void;
+  readonly onOpenRadio?: () => void;
 }
 
 /** Tocador compacto fixo no rodapé da tela Playlists (Etapa 12.3). */
@@ -32,6 +33,7 @@ export function PlaylistMiniPlayer({
   onNext,
   onOpenStudio,
   onToggleShuffle,
+  onOpenRadio,
 }: PlaylistMiniPlayerProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const thumbUrl = track?.thumbnailUrl ?? '';
@@ -80,6 +82,18 @@ export function PlaylistMiniPlayer({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {onOpenRadio && (
+            <button
+              type="button"
+              onClick={onOpenRadio}
+              aria-label="Rádio desta música"
+              title="Rádio desta música"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-200 transition hover:border-cyan-400/60 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+            >
+              <Radio className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+
           {canShuffle && onToggleShuffle && (
             <button
               type="button"

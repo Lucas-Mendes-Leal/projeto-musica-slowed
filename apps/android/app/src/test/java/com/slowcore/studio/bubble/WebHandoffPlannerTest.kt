@@ -195,6 +195,57 @@ class WebHandoffPlannerTest {
         WebHandoffPlanner.HANDOFF_PRESETS.forEach { (id, _) -> assertTrue("$id ausente", id in catalogIds) }
     }
 
+    @Test
+    fun `planRadio monta radio do YT Music para videoId valido e busca para arquivo local (Etapa 13-1)`() {
+        val radio = WebHandoffPlanner.planRadio(
+            videoId = "dQw4w9WgXcQ",
+            title = "Tema Exemplo",
+            artist = "Canal Exemplo",
+            presetId = "super-slowed",
+            ambienceId = "rain",
+            secondAmbienceId = "bass-boost",
+        )!!
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ", radio.url)
+        assertEquals("dQw4w9WgXcQ", radio.videoId)
+        assertNull(radio.query)
+        assertFalse(radio.autoplayFirstResult)
+        assertEquals("super-slowed", radio.presetId)
+        assertEquals("bass-boost", radio.ambienceId)
+        assertEquals("rain", radio.secondAmbienceId)
+
+        // Sem videoId (ou id malformado): abre busca no YT Music pelo nome + autor e descarta par bloqueado
+        val localSearch = WebHandoffPlanner.planRadio(
+            videoId = "../invalid",
+            title = "Batida Noturna",
+            artist = "Estúdio Fictício",
+            presetId = "slowed-reverb",
+            ambienceId = "underwater",
+            secondAmbienceId = "rain",
+        )!!
+        assertNull(localSearch.videoId)
+        assertEquals("Batida Noturna Estúdio Fictício", localSearch.query)
+        assertEquals(
+            "https://music.youtube.com/search?q=Batida+Noturna+Est%C3%BAdio+Fict%C3%ADcio",
+            localSearch.url,
+        )
+        assertTrue(localSearch.autoplayFirstResult)
+        assertEquals("underwater", localSearch.ambienceId)
+        assertNull(localSearch.secondAmbienceId)
+
+        // Normal ou custom abre a rádio sem forçar preset
+        val normalRadio = WebHandoffPlanner.planRadio(
+            videoId = "abc12345678",
+            title = "Faixa",
+            artist = null,
+            presetId = "normal",
+        )!!
+        assertNull(normalRadio.presetId)
+        assertNull(normalRadio.ambienceId)
+
+        // Sem videoId nem título: retorna null com segurança
+        assertNull(WebHandoffPlanner.planRadio(videoId = "", title = "   ", artist = null, presetId = "nightcore"))
+    }
+
     private fun assetsCatalogPath(): String {
         val candidates = listOf("src/main/assets/audio-presets.json", "app/src/main/assets/audio-presets.json")
         return candidates.first { java.io.File(it).exists() }

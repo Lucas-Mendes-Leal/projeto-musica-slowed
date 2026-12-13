@@ -145,4 +145,6 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="import_local_duplicate_only">Esta música já está salva no aparelho.</string>
     <string name="import_local_added_with_duplicates">%1$d adicionada(s) · %2$d já estava(m) no aparelho.</string>
     <string name="import_local_failed">Não foi possível adicionar o arquivo selecionado.</string>
+    <string name="radio_opening">Abrindo rádio desta música no YT Music…</string>
+    <string name="radio_opening_search">Buscando esta música no YT Music…</string>
 </resources>

@@ -966,3 +966,103 @@ describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {
     }
   });
 });
+
+describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
+  it('envia videoId, nome/autor e efeito ativo para openTrackRadio no estúdio e na aba Playlists', async () => {
+    const openTrackRadio = vi.fn(() => true);
+    const tracks = [
+      {
+        id: 'yt-sint1',
+        title: 'Brisa Sintética',
+        author: 'Canal Demo',
+        durationSeconds: 185,
+        sourceUrl: 'https://www.youtube.com/watch?v=sintetico11',
+        videoId: 'sintetico11',
+        fileName: 'yt_sint1.opus',
+        mimeType: 'audio/ogg',
+        sizeBytes: 1_500_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_sint1.opus',
+        thumbnailUrl: 'https://appassets.androidplatform.net/playlist/t1.jpg',
+        audioBitrateKbps: 160,
+      },
+    ];
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        openTrackRadio?: (payloadJson: string) => boolean;
+        switchTab?: (tab: string) => void;
+      };
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: 'studio' | 'playlists') => void;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () =>
+        JSON.stringify([
+          {
+            id: 'favorites',
+            name: 'Favoritas',
+            color: '#EC4899',
+            isFavorites: true,
+            trackIds: ['yt-sint1'],
+          },
+        ]),
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      openTrackRadio,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      // Arquivo local sem videoId envia título limpo + preset atual
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'trilha-local-demo.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'trilha-local-demo.wav' });
+
+      // Mistura Chuva no Slowed + Reverb ativo
+      await user.click(screen.getByRole('button', { name: 'Chuva' }));
+      await user.click(screen.getByRole('button', { name: 'Rádio desta música' }));
+
+      expect(openTrackRadio).toHaveBeenLastCalledWith(
+        JSON.stringify({
+          videoId: null,
+          title: 'trilha-local-demo',
+          author: null,
+          presetId: 'slowed-reverb',
+          ambienceId: 'rain',
+          secondAmbienceId: null,
+        }),
+      );
+
+      // Na aba Playlists, faixa com videoId envia o videoId + efeito ativo
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+      await user.click(screen.getByRole('button', { name: /^Favoritas/i }));
+      await user.click(screen.getByRole('button', { name: 'Abrir rádio de Brisa Sintética' }));
+
+      expect(openTrackRadio).toHaveBeenLastCalledWith(
+        JSON.stringify({
+          videoId: 'sintetico11',
+          title: 'Brisa Sintética',
+          author: 'Canal Demo',
+          presetId: 'slowed-reverb',
+          ambienceId: 'rain',
+          secondAmbienceId: null,
+        }),
+      );
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
+});

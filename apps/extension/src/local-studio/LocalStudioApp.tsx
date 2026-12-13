@@ -35,6 +35,7 @@ import {
   FileAudio,
   Pause,
   Play,
+  Radio,
   ShieldCheck,
   Sparkles,
   Upload,
@@ -48,6 +49,7 @@ import {
   type LocalStudioScreen,
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
+  type TrackRadioPayload,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { createEffectStateReporter } from '../android/effectState.js';
@@ -175,6 +177,7 @@ function trackToLazyQueueItem(track: PersonalPlaylistTrack): QueueItem {
     {
       author: track.author || undefined,
       thumbnailUrl: resolvedThumb || undefined,
+      videoId: track.videoId || undefined,
     },
   );
 }
@@ -219,6 +222,7 @@ export function LocalStudioApp({
   const [fileName, setFileName] = useState<string | null>(null);
   const [activeTrackAuthor, setActiveTrackAuthor] = useState<string | null>(null);
   const [activeTrackThumbnail, setActiveTrackThumbnail] = useState<string | null>(null);
+  const [activeTrackVideoId, setActiveTrackVideoId] = useState<string | null>(null);
   const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
   const [detectedBpm, setDetectedBpm] = useState<number | null>(null);
@@ -485,9 +489,11 @@ export function LocalStudioApp({
       if (source instanceof File) {
         setActiveTrackAuthor(null);
         setActiveTrackThumbnail(null);
+        setActiveTrackVideoId(null);
       } else {
         setActiveTrackAuthor(source.author ?? null);
         setActiveTrackThumbnail(source.thumbnailUrl ?? null);
+        setActiveTrackVideoId(source.videoId ?? null);
       }
       setAudioBuffer(decoded);
       setWaveformPeaks(peaks);
@@ -997,6 +1003,36 @@ export function LocalStudioApp({
     }
   }
 
+  function handleOpenTrackRadio(target: {
+    readonly videoId?: string | null;
+    readonly title: string;
+    readonly author?: string | null;
+  }): void {
+    const android = getAndroidBridge();
+    if (!android?.openTrackRadio) return;
+
+    const presetId =
+      activeSettings.enabled &&
+      activeSettings.presetId !== 'normal' &&
+      activeSettings.presetId !== 'custom' &&
+      isOfficialPresetId(activeSettings.presetId)
+        ? activeSettings.presetId
+        : null;
+    const ambienceId = presetId && isSpeedPresetId(presetId) ? (activeSettings.ambienceId ?? null) : null;
+    const secondAmbienceId =
+      presetId && isSpeedPresetId(presetId) ? (activeSettings.secondAmbienceId ?? null) : null;
+
+    const payload: TrackRadioPayload = {
+      videoId: target.videoId || null,
+      title: target.title,
+      author: target.author || null,
+      presetId,
+      ambienceId,
+      secondAmbienceId,
+    };
+    android.openTrackRadio(JSON.stringify(payload));
+  }
+
   function openPlaylistsScreen(): void {
     setActiveScreen('playlists');
     getAndroidBridge()?.switchTab?.('playlists');
@@ -1028,6 +1064,16 @@ export function LocalStudioApp({
       : null;
 
   const queueIsShuffled = isQueueShuffled(queue);
+  const hasAndroidRadio = typeof getAndroidBridge()?.openTrackRadio === 'function';
+  const currentRadioAction =
+    hasAndroidRadio && fileName
+      ? () =>
+          handleOpenTrackRadio({
+            videoId: activeTrackVideoId,
+            title: stripAudioExtension(fileName),
+            author: activeTrackAuthor,
+          })
+      : undefined;
 
   if (activeScreen === 'playlists') {
     return (
@@ -1046,6 +1092,17 @@ export function LocalStudioApp({
         onNext={handleQueueNext}
         onOpenStudio={openStudioScreen}
         onToggleShuffle={handleToggleQueueShuffle}
+        onOpenRadio={
+          hasAndroidRadio
+            ? (track) =>
+                handleOpenTrackRadio({
+                  videoId: track.videoId,
+                  title: track.title,
+                  author: track.author,
+                })
+            : undefined
+        }
+        onOpenCurrentRadio={currentRadioAction}
       />
     );
   }
@@ -1262,6 +1319,17 @@ export function LocalStudioApp({
                       : 'Comparar A/B: COM EFEITO'}
                   </span>
                 </button>
+
+                {currentRadioAction && (
+                  <button
+                    type="button"
+                    onClick={currentRadioAction}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 py-2 text-xs font-semibold text-gray-200 transition hover:border-cyan-400/60 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  >
+                    <Radio className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+                    <span>Rádio desta música</span>
+                  </button>
+                )}
               </div>
 
               <button

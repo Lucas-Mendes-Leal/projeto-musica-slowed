@@ -93,6 +93,15 @@ export interface YouTubeAccountStatus {
   readonly useAccount: boolean;
 }
 
+export interface TrackRadioPayload {
+  readonly videoId?: string | null;
+  readonly title: string;
+  readonly author?: string | null;
+  readonly presetId?: OfficialPresetId | null;
+  readonly ambienceId?: AmbiencePresetId | null;
+  readonly secondAmbienceId?: AmbiencePresetId | null;
+}
+
 export interface SlowCoreAndroidMediaControl {
   play(): boolean;
   pause(): boolean;
@@ -162,6 +171,8 @@ export interface SlowCoreAndroidBridge {
   openAddToPlaylistDialog?(trackRef: string): boolean;
   /** Fase 12 (Etapa 12.6): abre o seletor nativo de áudio do celular sem pedir permissão. */
   pickDeviceAudioFiles?(targetPlaylistId: string): boolean;
+  /** Fase 13 (Etapa 13.1): abre a rádio da música no YouTube Music mantendo o efeito atual. */
+  openTrackRadio?(payloadJson: string): boolean;
 }
 
 type StringOrEmpty = string;
