@@ -71,6 +71,8 @@ import {
   type MiniPlayerTrackInfo,
 } from './PlaylistMiniPlayer';
 import { PlaylistTrackPickerModal } from './PlaylistTrackPickerModal';
+import { SleepTimerControl } from './SleepTimerControl';
+import type { SleepTimerState } from '../sleepTimer';
 
 export interface PlayPlaylistTracksOptions {
   readonly shuffle?: boolean;
@@ -101,6 +103,10 @@ export interface PlaylistsViewProps {
   onOpenCurrentRadio?(): void;
   onOpenRelease?(release: ChannelReleaseItem): void;
   onOpenSavedRadioTrack?(track: SavedRadioTrack): void;
+  readonly sleepTimer?: SleepTimerState;
+  onStartSleepMinutes?(minutes: number): void;
+  onStartSleepEndOfTrack?(): void;
+  onCancelSleepTimer?(): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
@@ -206,6 +212,10 @@ export function PlaylistsView({
   onOpenCurrentRadio,
   onOpenRelease,
   onOpenSavedRadioTrack,
+  sleepTimer,
+  onStartSleepMinutes,
+  onStartSleepEndOfTrack,
+  onCancelSleepTimer,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -1462,6 +1472,18 @@ export function PlaylistsView({
               </ol>
             )}
           </section>
+        )}
+
+        {sleepTimer && onStartSleepMinutes && onStartSleepEndOfTrack && onCancelSleepTimer && (
+          <div className="pt-1">
+            <SleepTimerControl
+              compact
+              state={sleepTimer}
+              onStartMinutes={onStartSleepMinutes}
+              onStartEndOfTrack={onStartSleepEndOfTrack}
+              onCancel={onCancelSleepTimer}
+            />
+          </div>
         )}
 
         <PlaylistMiniPlayer

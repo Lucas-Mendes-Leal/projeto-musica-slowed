@@ -42,6 +42,9 @@ import com.slowcore.studio.MediaCommandScript
 import com.slowcore.studio.MediaControlBridge
 import com.slowcore.studio.MediaPlaybackService
 import com.slowcore.studio.R
+import com.slowcore.studio.SleepTimerLogic
+import com.slowcore.studio.SleepTimerMode
+import com.slowcore.studio.SleepTimerSnapshot
 import com.slowcore.studio.audiofx.AudioEffectEngine
 import com.slowcore.studio.audiofx.AudioSessionInfo
 import com.slowcore.studio.audiofx.AudioSessionMonitor
@@ -92,6 +95,25 @@ class FloatingBubbleService : Service() {
     }
     private val playbackStateListener: () -> Unit = {
         mainHandler.post { if (ready) applyEffects() }
+    }
+    private val sleepTimerListener: (SleepTimerSnapshot) -> Unit = {
+        mainHandler.post {
+            if (!ready) return@post
+            if (panelView != null && panelMode == BubbleMode.SLOWCORE) {
+                refreshAppPanel(panelView!!, MediaControlBridge.effectState, relayout = true)
+            }
+            scheduleSleepTicker()
+        }
+    }
+    private val sleepTicker = object : Runnable {
+        override fun run() {
+            val state = MediaPlaybackService.getSleepTimerState()
+            if (!ready || panelView == null || panelMode != BubbleMode.SLOWCORE || state.mode != SleepTimerMode.DURATION) {
+                return
+            }
+            refreshAppPanel(panelView!!, MediaControlBridge.effectState, relayout = false)
+            mainHandler.postDelayed(this, LATENCY_TICK_MS)
+        }
     }
     private val studioListener = StudioMode.Listener {
         applyEffects()
@@ -150,6 +172,7 @@ class FloatingBubbleService : Service() {
         StudioMode.addListener(studioListener)
         MediaControlBridge.addEffectStateListener(effectStateListener)
         MediaPlaybackService.addPlaybackStateListener(playbackStateListener)
+        MediaPlaybackService.addSleepTimerListener(sleepTimerListener)
         monitor.start()
         mediaWatcher.start(mainHandler)
         startAdvancedPollingIfGranted()
@@ -192,6 +215,7 @@ class FloatingBubbleService : Service() {
             StudioMode.removeListener(studioListener)
             MediaControlBridge.removeEffectStateListener(effectStateListener)
             MediaPlaybackService.removePlaybackStateListener(playbackStateListener)
+            MediaPlaybackService.removeSleepTimerListener(sleepTimerListener)
             StudioMode.stop(this) // fechar a Bolha desliga tudo
         }
         engine.release()
@@ -479,6 +503,7 @@ class FloatingBubbleService : Service() {
         panelView = view
         refreshUi(relayout = false)
         scheduleLatencyTicker()
+        scheduleSleepTicker()
 
         val margin = dp(EDGE_MARGIN_DP)
         val panelWidth = dp(PANEL_WIDTH_DP)
@@ -515,6 +540,7 @@ class FloatingBubbleService : Service() {
         panelView = view
         refreshUi(relayout = false)
         scheduleLatencyTicker()
+        scheduleSleepTicker()
 
         val newParams = WindowManager.LayoutParams(
             oldParams.width,
@@ -555,6 +581,7 @@ class FloatingBubbleService : Service() {
     private fun collapse() {
         val panel = panelView ?: return
         mainHandler.removeCallbacks(restoreAppHint)
+        mainHandler.removeCallbacks(sleepTicker)
         appHintReasonActive = false
         removeView(panel)
         panelView = null
@@ -654,6 +681,21 @@ class FloatingBubbleService : Service() {
         view.findViewById<TextView>(R.id.appBtnCollapse).setOnClickListener { collapse() }
         populateTwoColumnGrid(view.findViewById(R.id.appSpeedGrid), appSpeedChips, ::createAppSpeedChip)
         populateTwoColumnGrid(view.findViewById(R.id.appAmbienceGrid), appAmbienceChips, ::createAppAmbienceChip)
+        view.findViewById<TextView>(R.id.appSleepBtn15).setOnClickListener {
+            MediaPlaybackService.startSleepTimerMinutes(15)
+        }
+        view.findViewById<TextView>(R.id.appSleepBtn30).setOnClickListener {
+            MediaPlaybackService.startSleepTimerMinutes(30)
+        }
+        view.findViewById<TextView>(R.id.appSleepBtn60).setOnClickListener {
+            MediaPlaybackService.startSleepTimerMinutes(60)
+        }
+        view.findViewById<TextView>(R.id.appSleepBtnEnd).setOnClickListener {
+            MediaPlaybackService.startSleepTimerEndOfTrack()
+        }
+        view.findViewById<TextView>(R.id.appBtnSleepOff).setOnClickListener {
+            MediaPlaybackService.cancelSleepTimer()
+        }
         view.findViewById<TextView>(R.id.appBtnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.appBtnClose).setOnClickListener { stopSelf() }
     }
@@ -1209,7 +1251,49 @@ class FloatingBubbleService : Service() {
         if (!appHintReasonActive) {
             updateAppAmbienceHint(panel, effect)
         }
+        refreshAppSleepSection(panel)
         relayoutPanelIfNeeded(panel, relayout)
+    }
+
+    private fun refreshAppSleepSection(panel: View) {
+        val sleep = MediaPlaybackService.getSleepTimerState()
+        val nowMs = android.os.SystemClock.elapsedRealtime()
+        val statusView = panel.findViewById<TextView>(R.id.appSleepStatus) ?: return
+        val statusText = when (sleep.mode) {
+            SleepTimerMode.OFF -> getString(R.string.bubble_sleep_off_status)
+            SleepTimerMode.END_OF_TRACK -> getString(R.string.bubble_sleep_end_of_track)
+            SleepTimerMode.DURATION -> {
+                val formatted = SleepTimerLogic.formatRemaining(sleep.remainingMs(nowMs))
+                if (sleep.fadeStarted) {
+                    getString(R.string.bubble_sleep_fading, formatted)
+                } else {
+                    getString(R.string.bubble_sleep_remaining, formatted)
+                }
+            }
+        }
+        statusView.text = statusText
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (sleep.active) R.color.studio_cyan else R.color.studio_muted,
+            ),
+        )
+
+        val totalMinutes = if (sleep.mode == SleepTimerMode.DURATION) (sleep.totalDurationMs / 60_000L).toInt() else -1
+        panel.findViewById<TextView>(R.id.appSleepBtn15)?.isSelected = totalMinutes == 15
+        panel.findViewById<TextView>(R.id.appSleepBtn30)?.isSelected = totalMinutes == 30
+        panel.findViewById<TextView>(R.id.appSleepBtn60)?.isSelected = totalMinutes == 60
+        panel.findViewById<TextView>(R.id.appSleepBtnEnd)?.isSelected = sleep.mode == SleepTimerMode.END_OF_TRACK
+        panel.findViewById<TextView>(R.id.appBtnSleepOff)?.visibility =
+            if (sleep.active) View.VISIBLE else View.GONE
+    }
+
+    private fun scheduleSleepTicker() {
+        mainHandler.removeCallbacks(sleepTicker)
+        val state = MediaPlaybackService.getSleepTimerState()
+        if (ready && panelView != null && panelMode == BubbleMode.SLOWCORE && state.mode == SleepTimerMode.DURATION) {
+            mainHandler.postDelayed(sleepTicker, LATENCY_TICK_MS)
+        }
     }
 
     private fun relayoutPanelIfNeeded(panel: View, relayout: Boolean) {

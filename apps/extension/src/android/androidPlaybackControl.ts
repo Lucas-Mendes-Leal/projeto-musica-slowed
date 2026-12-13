@@ -51,10 +51,27 @@ export function createAndroidPlaybackSync(
   let lastRepeatState: boolean | null = null;
   let lastEffectState: string | null = null;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
+  let sleepFadeInterval: ReturnType<typeof setInterval> | null = null;
+  let sleepFadeSavedVolume: number | null = null;
 
   function cancelClose(): void {
     if (closeTimer !== null) clearTimeout(closeTimer);
     closeTimer = null;
+  }
+
+  function clearSleepFade(restoreVolume: boolean): void {
+    if (sleepFadeInterval !== null) {
+      clearInterval(sleepFadeInterval);
+      sleepFadeInterval = null;
+    }
+    if (restoreVolume && sleepFadeSavedVolume !== null && currentElement) {
+      try {
+        currentElement.volume = sleepFadeSavedVolume;
+      } catch {
+        // Ignora caso o elemento nao permita alterar volume
+      }
+    }
+    sleepFadeSavedVolume = null;
   }
 
   function closeSession(): void {
@@ -105,15 +122,24 @@ export function createAndroidPlaybackSync(
     reportDetails();
   }
 
-  const onPlay = () => notifyState();
-  const onPause = () => notifyState();
+  const onPlay = () => {
+    clearSleepFade(true);
+    notifyState();
+  };
+  const onPause = () => {
+    clearSleepFade(true);
+    notifyState();
+  };
   const onEnded = () => {
+    clearSleepFade(true);
+    getAndroidBridge(scope)?.notifyTrackEnded?.();
     notifyState();
     cancelClose();
     closeTimer = setTimeout(closeSession, NEXT_TRACK_GRACE_MS);
   };
 
   function detachElement(element: HTMLMediaElement | null): void {
+    clearSleepFade(true);
     if (!element) return;
     element.removeEventListener('play', onPlay);
     element.removeEventListener('playing', onPlay);
@@ -156,6 +182,7 @@ export function createAndroidPlaybackSync(
     },
     stop() {
       if (!currentElement) return false;
+      clearSleepFade(true);
       currentElement.pause();
       try {
         currentElement.currentTime = 0;
@@ -165,6 +192,44 @@ export function createAndroidPlaybackSync(
       activeSessionOpened = true;
       closeSession();
       return true;
+    },
+    sleepStop(fadeSeconds = 20) {
+      if (!currentElement) return false;
+      clearSleepFade(true);
+      if (currentElement.paused || currentElement.ended || !Number.isFinite(fadeSeconds) || fadeSeconds <= 0) {
+        currentElement.pause();
+        return true;
+      }
+      const startVolume =
+        typeof currentElement.volume === 'number' && Number.isFinite(currentElement.volume)
+          ? Math.min(1, Math.max(0, currentElement.volume))
+          : 1;
+      sleepFadeSavedVolume = startVolume;
+      const startMs = Date.now();
+      const durationMs = Math.max(100, Math.round(fadeSeconds * 1000));
+      const el = currentElement;
+      sleepFadeInterval = setInterval(() => {
+        if (currentElement !== el || el.paused || el.ended) {
+          clearSleepFade(true);
+          return;
+        }
+        const progress = Math.min(1, Math.max(0, (Date.now() - startMs) / durationMs));
+        try {
+          el.volume = startVolume * (1 - progress);
+        } catch {
+          // Ignora bloqueios de volume
+        }
+        if (progress >= 1) {
+          el.pause();
+          clearSleepFade(true);
+        }
+      }, 250);
+      return true;
+    },
+    sleepCancel() {
+      const wasFading = sleepFadeInterval !== null || sleepFadeSavedVolume !== null;
+      clearSleepFade(true);
+      return wasFading;
     },
     seekTo(seconds) {
       if (!currentElement || currentAdPlaying || !Number.isFinite(seconds)) return false;
@@ -223,6 +288,7 @@ export function createAndroidPlaybackSync(
       getAndroidBridge(scope)?.notifyEffectState?.(json);
     },
     dispose() {
+      clearSleepFade(true);
       detachElement(currentElement);
       currentElement = null;
       closeSession();

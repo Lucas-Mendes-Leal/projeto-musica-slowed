@@ -104,6 +104,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val sleepTimerListener: (SleepTimerSnapshot) -> Unit = {
+        runOnUiThread {
+            localWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
+            youtubeWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
+        }
+    }
+
     private val injectScript: String by lazy {
         assets.open("slowcore-inject.js").bufferedReader().use { it.readText() }
     }
@@ -189,6 +196,7 @@ class MainActivity : AppCompatActivity() {
 
         MediaControlBridge.register(mediaCommandListener)
         PersonalPlaylistManager.addListener(playlistUpdateListener)
+        MediaPlaybackService.addSleepTimerListener(sleepTimerListener)
 
         // Só no APK de teste (debug): permite inspecionar os WebViews pelo
         // chrome://inspect com o celular no cabo. O APK de release fica fechado.
@@ -1066,6 +1074,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        MediaPlaybackService.removeSleepTimerListener(sleepTimerListener)
         PersonalPlaylistManager.removeListener(playlistUpdateListener)
         MediaControlBridge.unregister(mediaCommandListener)
         if (isFinishing) {
@@ -1581,6 +1590,36 @@ class MainActivity : AppCompatActivity() {
         fun clearPlaybackResume(): Boolean {
             if (source != SOURCE_LOCAL) return false
             return PersonalPlaylistManager.clearPlaybackResume(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getSleepTimerJson(): String {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return ""
+            return MediaPlaybackService.getSleepTimerJson()
+        }
+
+        @JavascriptInterface
+        fun startSleepTimerMinutes(minutes: Int): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            return MediaPlaybackService.startSleepTimerMinutes(minutes)
+        }
+
+        @JavascriptInterface
+        fun startSleepTimerEndOfTrack(): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            return MediaPlaybackService.startSleepTimerEndOfTrack()
+        }
+
+        @JavascriptInterface
+        fun cancelSleepTimer(): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            return MediaPlaybackService.cancelSleepTimer()
+        }
+
+        @JavascriptInterface
+        fun notifyTrackEnded(): Boolean {
+            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
+            return MediaPlaybackService.notifyTrackEndedForSleepTimer()
         }
 
         @JavascriptInterface

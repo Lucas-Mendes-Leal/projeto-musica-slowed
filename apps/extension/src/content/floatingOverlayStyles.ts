@@ -790,6 +790,32 @@ export const FLOATING_OVERLAY_CSS = `
   padding-top: 2px;
 }
 
+.sc-sleep-panel[hidden] {
+  display: none;
+}
+
+.sc-sleep-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-sleep-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sc-sleep-custom {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sc-sleep-custom .sc-loop-input {
+  flex: 1;
+}
+
 .sc-footer {
   border-top: 1px solid #262b3a;
   background: rgba(22, 26, 36, 0.85);

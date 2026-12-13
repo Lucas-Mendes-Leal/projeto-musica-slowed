@@ -28,6 +28,14 @@ import {
   type LoopPoint,
   type LoopState,
 } from '../shared/loopRange.js';
+import {
+  EMPTY_SLEEP_TIMER_STATE,
+  SLEEP_TIMER_PRESET_MINUTES,
+  formatSleepTimerRemaining,
+  liveSleepTimerRemainingMs,
+  parseCustomSleepMinutes,
+  type SleepTimerState,
+} from '../local-studio/sleepTimer.js';
 import { FLOATING_OVERLAY_CSS } from './floatingOverlayStyles.js';
 
 export const FLOATING_OVERLAY_HOST_ID = 'slowcore-studio-floating-host';
@@ -62,6 +70,10 @@ export interface FloatingOverlayCallbacks {
   onLoopChange?(loop: LoopState): void;
   /** Fase 10: "Marcar início" / "Marcar fim" com o tempo atual do vídeo. */
   onMarkLoopPoint?(point: LoopPoint): void;
+  /** Etapa 14.4: timer para dormir (usado no APK em YouTube / SoundCloud). */
+  onStartSleepMinutes?(minutes: number): void;
+  onStartSleepEndOfTrack?(): void;
+  onCancelSleepTimer?(): void;
 }
 
 export interface FloatingOverlayCompatModeOption {
@@ -282,6 +294,18 @@ export class FloatingOverlayController {
   private loopEndInput!: HTMLInputElement;
   private loopSectionBtn!: HTMLButtonElement;
   private loopClearBtn!: HTMLButtonElement;
+
+  private sleepSectionEl: HTMLElement | null = null;
+  private sleepToggleBtn!: HTMLButtonElement;
+  private sleepStateEl!: HTMLSpanElement;
+  private sleepPanelEl: HTMLDivElement | null = null;
+  private sleepPanelOpen = false;
+  private sleepPresetBtns = new Map<number, HTMLButtonElement>();
+  private sleepEndBtn!: HTMLButtonElement;
+  private sleepCustomInput!: HTMLInputElement;
+  private sleepCustomBtn!: HTMLButtonElement;
+  private sleepCancelBtn!: HTMLButtonElement;
+  private sleepTimerState: SleepTimerState = EMPTY_SLEEP_TIMER_STATE;
 
   private manualToggleBtn!: HTMLButtonElement;
   private manualMetaEl!: HTMLSpanElement;
@@ -535,6 +559,7 @@ export class FloatingOverlayController {
       this.syncDownloadButtonUi();
       this.syncSaveRadioButtonUi();
       this.syncLoopUi(status);
+      this.syncSleepTimerUi();
 
       this.customBadgeEl.hidden = !(
         settings.enabled && settings.presetId === 'custom'
@@ -657,6 +682,14 @@ export class FloatingOverlayController {
     this.syncDownloadButtonUi();
   }
 
+  setSleepTimerState(state: SleepTimerState): void {
+    if (this.disposed) return;
+    this.sleepTimerState = state;
+    if (this.mounted) {
+      this.syncSleepTimerUi();
+    }
+  }
+
   getShadowRoot(): ShadowRoot | null {
     return this.shadowRoot;
   }
@@ -687,6 +720,9 @@ export class FloatingOverlayController {
     this.downloadPlaylistBtn = null;
     this.addToPlaylistBtn = null;
     this.saveRadioBtn = null;
+    this.sleepSectionEl = null;
+    this.sleepPanelEl = null;
+    this.sleepPresetBtns.clear();
     if (this.saveRadioResetTimer !== null) {
       clearTimeout(this.saveRadioResetTimer);
       this.saveRadioResetTimer = null;
@@ -911,6 +947,126 @@ export class FloatingOverlayController {
     this.loopSectionBtn.setAttribute('aria-pressed', String(sectionOn));
     this.loopSectionBtn.classList.toggle('sc-btn--loop-on', sectionOn);
     this.loopClearBtn.disabled = !usable || !hasSection;
+  }
+
+  private buildSleepSection(body: HTMLElement): void {
+    const section = this.doc.createElement('section');
+    section.className = 'sc-loop';
+    section.dataset.sleepSection = 'true';
+    section.setAttribute('aria-label', 'Timer para dormir');
+
+    const toggleBtn = this.doc.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'sc-btn sc-loop-main';
+    const nameEl = this.doc.createElement('span');
+    nameEl.className = 'sc-loop-name';
+    nameEl.textContent = 'Timer para dormir';
+    const stateEl = this.doc.createElement('span');
+    stateEl.className = 'sc-loop-state';
+    stateEl.textContent = 'Desligado';
+    toggleBtn.append(nameEl, stateEl);
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    toggleBtn.addEventListener('click', () => {
+      this.sleepPanelOpen = !this.sleepPanelOpen;
+      this.syncSleepTimerUi();
+    });
+    this.sleepToggleBtn = toggleBtn;
+    this.sleepStateEl = stateEl;
+    section.appendChild(toggleBtn);
+
+    const panel = this.doc.createElement('div');
+    panel.className = 'sc-sleep-panel';
+    panel.hidden = true;
+    this.sleepPanelEl = panel;
+
+    const presetsRow = this.doc.createElement('div');
+    presetsRow.className = 'sc-sleep-presets';
+    for (const mins of SLEEP_TIMER_PRESET_MINUTES) {
+      const btn = this.doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sc-btn';
+      btn.textContent = `${mins}m`;
+      btn.addEventListener('click', () => this.callbacks.onStartSleepMinutes?.(mins));
+      this.sleepPresetBtns.set(mins, btn);
+      presetsRow.appendChild(btn);
+    }
+    const endBtn = this.doc.createElement('button');
+    endBtn.type = 'button';
+    endBtn.className = 'sc-btn';
+    endBtn.textContent = 'Fim';
+    endBtn.setAttribute('aria-label', 'Fim desta música');
+    endBtn.addEventListener('click', () => this.callbacks.onStartSleepEndOfTrack?.());
+    this.sleepEndBtn = endBtn;
+    presetsRow.appendChild(endBtn);
+    panel.appendChild(presetsRow);
+
+    const customRow = this.doc.createElement('div');
+    customRow.className = 'sc-sleep-custom';
+    const customInput = this.doc.createElement('input');
+    customInput.type = 'number';
+    customInput.min = '1';
+    customInput.max = '480';
+    customInput.placeholder = 'Outro (min)';
+    customInput.className = 'sc-loop-input';
+    customInput.setAttribute('aria-label', 'Outro tempo em minutos');
+    const customBtn = this.doc.createElement('button');
+    customBtn.type = 'button';
+    customBtn.className = 'sc-btn';
+    customBtn.textContent = 'Iniciar';
+    customBtn.addEventListener('click', () => {
+      const mins = parseCustomSleepMinutes(customInput.value);
+      if (mins === null) return;
+      customInput.value = '';
+      this.callbacks.onStartSleepMinutes?.(mins);
+    });
+    this.sleepCustomInput = customInput;
+    this.sleepCustomBtn = customBtn;
+    customRow.append(customInput, customBtn);
+    panel.appendChild(customRow);
+
+    const cancelBtn = this.doc.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'sc-btn';
+    cancelBtn.textContent = 'Desligar';
+    cancelBtn.hidden = true;
+    cancelBtn.addEventListener('click', () => this.callbacks.onCancelSleepTimer?.());
+    this.sleepCancelBtn = cancelBtn;
+    panel.appendChild(cancelBtn);
+
+    section.appendChild(panel);
+    this.sleepSectionEl = section;
+    body.appendChild(section);
+  }
+
+  private syncSleepTimerUi(): void {
+    if (!this.sleepSectionEl || !this.sleepPanelEl) return;
+    const sleep = this.sleepTimerState;
+    const remMs = liveSleepTimerRemainingMs(sleep);
+    const label =
+      sleep.mode === 'duration'
+        ? sleep.fadeStarted
+          ? `Abaixando · ${formatSleepTimerRemaining(remMs)}`
+          : `Faltam ${formatSleepTimerRemaining(remMs)}`
+        : sleep.mode === 'end-of-track'
+          ? 'Fim desta música'
+          : 'Desligado';
+    this.sleepStateEl.textContent = label;
+    this.sleepToggleBtn.classList.toggle('sc-btn--loop-on', sleep.active);
+    this.sleepToggleBtn.setAttribute('aria-expanded', String(this.sleepPanelOpen));
+    this.sleepToggleBtn.classList.toggle('sc-loop-main--open', this.sleepPanelOpen);
+    this.sleepPanelEl.hidden = !this.sleepPanelOpen;
+
+    const totalMinutes =
+      sleep.mode === 'duration' ? Math.round(sleep.totalDurationMs / 60_000) : -1;
+    for (const [mins, btn] of this.sleepPresetBtns) {
+      const selected = totalMinutes === mins;
+      btn.setAttribute('aria-pressed', String(selected));
+      btn.classList.toggle('sc-btn--loop-on', selected);
+    }
+    const endSelected = sleep.mode === 'end-of-track';
+    this.sleepEndBtn.setAttribute('aria-pressed', String(endSelected));
+    this.sleepEndBtn.classList.toggle('sc-btn--loop-on', endSelected);
+    this.sleepCancelBtn.hidden = !sleep.active;
   }
 
   private syncOpenState(): void {
@@ -1346,6 +1502,10 @@ export class FloatingOverlayController {
 
     if (this.callbacks.onLoopChange && this.callbacks.onMarkLoopPoint) {
       this.buildLoopSection(body);
+    }
+
+    if (this.callbacks.onStartSleepMinutes) {
+      this.buildSleepSection(body);
     }
 
     // Secao de presets + abas de categoria

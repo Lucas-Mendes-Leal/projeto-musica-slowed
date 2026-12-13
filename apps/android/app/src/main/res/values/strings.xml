@@ -151,4 +151,16 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="saved_radio_ok">Rádio guardada (%1$d músicas) para ver sem internet.</string>
     <string name="saved_radio_empty">Abra a fila “A seguir” no YT Music para guardar a rádio.</string>
     <string name="saved_radio_opening">Abrindo música da rádio no YT Music…</string>
+    <string name="bubble_sleep_section">Timer para dormir</string>
+    <string name="bubble_sleep_off_status">Desligado</string>
+    <string name="bubble_sleep_remaining">Faltam %1$s</string>
+    <string name="bubble_sleep_fading">Abaixando volume · %1$s</string>
+    <string name="bubble_sleep_end_of_track">Pausa no fim desta música</string>
+    <string name="bubble_sleep_15m">15m</string>
+    <string name="bubble_sleep_30m">30m</string>
+    <string name="bubble_sleep_60m">60m</string>
+    <string name="bubble_sleep_end_chip">Fim</string>
+    <string name="bubble_sleep_cancel">Desligar timer</string>
+    <string name="notif_sleep_suffix">Timer: %1$s</string>
+    <string name="notif_sleep_end">Timer: fim da música</string>
 </resources>

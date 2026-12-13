@@ -107,6 +107,15 @@ import {
   type PlayPlaylistTracksOptions,
 } from './components/PlaylistsView';
 import { PresetJsonTools } from './components/PresetJsonTools';
+import { SleepTimerControl } from './components/SleepTimerControl';
+import {
+  EMPTY_SLEEP_TIMER_STATE,
+  SLEEP_TIMER_FADE_SECONDS,
+  SLEEP_TIMER_MAX_MINUTES,
+  SLEEP_TIMER_MIN_MINUTES,
+  parseSleepTimerJson,
+  type SleepTimerState,
+} from './sleepTimer';
 import { WaveformView } from './components/WaveformView';
 import {
   EMPTY_QUEUE,
@@ -353,6 +362,15 @@ export function LocalStudioApp({
     loadLoudnessNormEnabled,
   );
   const loudnessNormRef = useRef(loudnessNormEnabled);
+  const [sleepTimer, setSleepTimer] = useState<SleepTimerState>(() =>
+    parseSleepTimerJson(getAndroidBridge()?.getSleepTimerJson?.()),
+  );
+  const sleepTimerRef = useRef<SleepTimerState>(sleepTimer);
+  sleepTimerRef.current = sleepTimer;
+  const fallbackSleepTimersRef = useRef<{
+    fadeTimer: ReturnType<typeof setTimeout> | null;
+    stopTimer: ReturnType<typeof setTimeout> | null;
+  }>({ fadeTimer: null, stopTimer: null });
   const resumeReadyRef = useRef(false);
   const restoringTargetRef = useRef<{
     readonly itemId: string;
@@ -540,6 +558,9 @@ export function LocalStudioApp({
       previous: () => skipTrackRef.current(-1),
       setPreset: (id: string) => setPresetRef.current(id),
       toggleAmbience: (id: string) => toggleAmbienceRef.current(id),
+      sleepStop: (fadeSeconds = SLEEP_TIMER_FADE_SECONDS) =>
+        playerRef.current?.sleepStop?.(fadeSeconds) ?? false,
+      sleepCancel: () => playerRef.current?.cancelSleepFade?.() ?? false,
     };
     registerAndroidMediaControl(control);
     return () => {
@@ -548,8 +569,33 @@ export function LocalStudioApp({
   }, []);
 
   useEffect(() => {
+    const scope = globalThis as unknown as AndroidBridgeGlobalScope;
+    const prev = scope.__SLOWCORE_SLEEP_TIMER_UPDATED__;
+    const refreshSleep = () => {
+      const next = parseSleepTimerJson(getAndroidBridge()?.getSleepTimerJson?.());
+      sleepTimerRef.current = next;
+      setSleepTimer(next);
+    };
+    scope.__SLOWCORE_SLEEP_TIMER_UPDATED__ = () => {
+      refreshSleep();
+      prev?.();
+    };
+    refreshSleep();
     return () => {
       getAndroidBridge()?.notifyPlaybackState?.(false, '');
+      if (prev) {
+        scope.__SLOWCORE_SLEEP_TIMER_UPDATED__ = prev;
+      } else {
+        delete scope.__SLOWCORE_SLEEP_TIMER_UPDATED__;
+      }
+      if (fallbackSleepTimersRef.current.fadeTimer !== null) {
+        clearTimeout(fallbackSleepTimersRef.current.fadeTimer);
+        fallbackSleepTimersRef.current.fadeTimer = null;
+      }
+      if (fallbackSleepTimersRef.current.stopTimer !== null) {
+        clearTimeout(fallbackSleepTimersRef.current.stopTimer);
+        fallbackSleepTimersRef.current.stopTimer = null;
+      }
     };
   }, []);
 
@@ -671,13 +717,14 @@ export function LocalStudioApp({
   }
 
   async function preloadNextQueueItem(nextItem: QueueItem): Promise<void> {
+    const isSleepEndArmed = (): boolean => sleepTimerRef.current.mode === 'end-of-track';
     preparingItemIdRef.current = nextItem.id;
     try {
       const file = await resolveQueueItemFile(nextItem);
       const stillNext =
         hasNext(queueRef.current) &&
         queueRef.current.items[queueRef.current.currentIndex + 1]?.id === nextItem.id;
-      if (!stillNext || isLoopEngaged(loopRef.current)) return;
+      if (!stillNext || isLoopEngaged(loopRef.current) || isSleepEndArmed()) return;
 
       const decoded = await adapter.decodeAudioFile(file);
       const stillNextAfterDecode =
@@ -686,6 +733,7 @@ export function LocalStudioApp({
       if (
         !stillNextAfterDecode ||
         isLoopEngaged(loopRef.current) ||
+        isSleepEndArmed() ||
         !Number.isFinite(decoded.duration) ||
         decoded.duration <= 0 ||
         decoded.duration > MAX_PREPARED_DURATION_SECONDS
@@ -716,7 +764,12 @@ export function LocalStudioApp({
   }
 
   preloadTriggerRef.current = (state) => {
-    if (!state.isPlaying || isLoopEngaged(loopRef.current) || !hasNext(queueRef.current)) {
+    if (
+      !state.isPlaying ||
+      isLoopEngaged(loopRef.current) ||
+      sleepTimerRef.current.mode === 'end-of-track' ||
+      !hasNext(queueRef.current)
+    ) {
       return;
     }
     if (!Number.isFinite(state.duration) || state.duration <= 0) {
@@ -1160,6 +1213,17 @@ export function LocalStudioApp({
   }
 
   advanceOnEndRef.current = () => {
+    // Etapa 14.4: "Fim desta música" pausa ao acabar sem passar para a próxima
+    if (sleepTimerRef.current.mode === 'end-of-track') {
+      playerRef.current?.pause();
+      if (getAndroidBridge()?.notifyTrackEnded) {
+        getAndroidBridge()?.notifyTrackEnded?.();
+      } else {
+        sleepTimerRef.current = EMPTY_SLEEP_TIMER_STATE;
+        setSleepTimer(EMPTY_SLEEP_TIMER_STATE);
+      }
+      return;
+    }
     // repetindo, a faixa não acaba de verdade: a fila não avança
     if (isLoopEngaged(loopRef.current)) return;
     const current = queueRef.current;
@@ -1167,6 +1231,108 @@ export function LocalStudioApp({
       playQueueIndex(current.currentIndex + 1, true);
     }
   };
+
+  function clearFallbackSleepTimers(): void {
+    if (fallbackSleepTimersRef.current.fadeTimer !== null) {
+      clearTimeout(fallbackSleepTimersRef.current.fadeTimer);
+      fallbackSleepTimersRef.current.fadeTimer = null;
+    }
+    if (fallbackSleepTimersRef.current.stopTimer !== null) {
+      clearTimeout(fallbackSleepTimersRef.current.stopTimer);
+      fallbackSleepTimersRef.current.stopTimer = null;
+    }
+  }
+
+  function handleStartSleepMinutes(minutes: number): void {
+    const clean = Math.round(minutes);
+    if (clean < SLEEP_TIMER_MIN_MINUTES || clean > SLEEP_TIMER_MAX_MINUTES) return;
+    clearFallbackSleepTimers();
+    playerRef.current?.cancelSleepFade?.();
+    const android = getAndroidBridge();
+    if (android?.startSleepTimerMinutes) {
+      android.startSleepTimerMinutes(clean);
+      const next = parseSleepTimerJson(android.getSleepTimerJson?.());
+      sleepTimerRef.current = next;
+      setSleepTimer(next);
+      return;
+    }
+    const totalDurationMs = clean * 60_000;
+    const nowMs = Date.now();
+    const nextState: SleepTimerState = {
+      mode: 'duration',
+      active: true,
+      remainingMs: totalDurationMs,
+      totalDurationMs,
+      fadeStarted: false,
+      updatedAtMs: nowMs,
+    };
+    sleepTimerRef.current = nextState;
+    setSleepTimer(nextState);
+    const fadeLeadMs = Math.min(totalDurationMs, SLEEP_TIMER_FADE_SECONDS * 1000);
+    const fadeDelayMs = Math.max(0, totalDurationMs - fadeLeadMs);
+    fallbackSleepTimersRef.current.fadeTimer = setTimeout(() => {
+      const fadingState: SleepTimerState = {
+        ...nextState,
+        remainingMs: fadeLeadMs,
+        fadeStarted: true,
+        updatedAtMs: Date.now(),
+      };
+      sleepTimerRef.current = fadingState;
+      setSleepTimer(fadingState);
+      playerRef.current?.sleepStop?.(Math.ceil(fadeLeadMs / 1000));
+    }, fadeDelayMs);
+    fallbackSleepTimersRef.current.stopTimer = setTimeout(() => {
+      clearFallbackSleepTimers();
+      playerRef.current?.pause();
+      sleepTimerRef.current = EMPTY_SLEEP_TIMER_STATE;
+      setSleepTimer(EMPTY_SLEEP_TIMER_STATE);
+    }, totalDurationMs);
+  }
+
+  function handleStartSleepEndOfTrack(): void {
+    clearFallbackSleepTimers();
+    playerRef.current?.cancelSleepFade?.();
+    if (isLoopEngaged(loopRef.current)) {
+      updateLoop({ ...loopRef.current, repeatTrack: false, sectionActive: false });
+    }
+    if (preparedNextRef.current) {
+      preparedNextRef.current = null;
+      playerRef.current?.prepareNext?.(null);
+    }
+    const android = getAndroidBridge();
+    if (android?.startSleepTimerEndOfTrack) {
+      android.startSleepTimerEndOfTrack();
+      const next = parseSleepTimerJson(android.getSleepTimerJson?.());
+      sleepTimerRef.current = next;
+      setSleepTimer(next);
+      return;
+    }
+    const nextState: SleepTimerState = {
+      mode: 'end-of-track',
+      active: true,
+      remainingMs: 0,
+      totalDurationMs: 0,
+      fadeStarted: false,
+      updatedAtMs: Date.now(),
+    };
+    sleepTimerRef.current = nextState;
+    setSleepTimer(nextState);
+  }
+
+  function handleCancelSleepTimer(): void {
+    clearFallbackSleepTimers();
+    playerRef.current?.cancelSleepFade?.();
+    const android = getAndroidBridge();
+    if (android?.cancelSleepTimer) {
+      android.cancelSleepTimer();
+      const next = parseSleepTimerJson(android.getSleepTimerJson?.());
+      sleepTimerRef.current = next;
+      setSleepTimer(next);
+      return;
+    }
+    sleepTimerRef.current = EMPTY_SLEEP_TIMER_STATE;
+    setSleepTimer(EMPTY_SLEEP_TIMER_STATE);
+  }
 
   /** Próxima/anterior da notificação: sempre tocam. "Anterior" no meio da faixa volta ao começo. */
   skipTrackRef.current = (direction) => {
@@ -1625,6 +1791,10 @@ export function LocalStudioApp({
             ? handleOpenSavedRadioTrack
             : undefined
         }
+        sleepTimer={sleepTimer}
+        onStartSleepMinutes={handleStartSleepMinutes}
+        onStartSleepEndOfTrack={handleStartSleepEndOfTrack}
+        onCancelSleepTimer={handleCancelSleepTimer}
       />
     );
   }
@@ -1880,6 +2050,13 @@ export function LocalStudioApp({
                     <span>Rádio desta música</span>
                   </button>
                 )}
+
+                <SleepTimerControl
+                  state={sleepTimer}
+                  onStartMinutes={handleStartSleepMinutes}
+                  onStartEndOfTrack={handleStartSleepEndOfTrack}
+                  onCancel={handleCancelSleepTimer}
+                />
               </div>
 
               <button

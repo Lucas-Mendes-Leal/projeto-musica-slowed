@@ -97,6 +97,9 @@ export interface LocalPlayerController {
   getPreparedNextId?(): string | null;
   setCrossfade?(config: CrossfadeConfig): void;
   onPreparedTransition?(listener: (event: PreparedTransitionEvent) => void): () => void;
+  /** Etapa 14.4: abaixa o volume suavemente e pausa ao terminar o timer. */
+  sleepStop?(fadeSeconds?: number): boolean;
+  cancelSleepFade?(): boolean;
   dispose(): void;
 }
 
@@ -141,6 +144,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private graphController: AudioGraphController | null = null;
   private deckGain: GainNode | null = null;
   private masterLimiter: DynamicsCompressorNode | null = null;
+  private sleepGain: GainNode | null = null;
+  private sleepFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private preparedNext: PreparedNextTrack | null = null;
   private crossfade: CrossfadeConfig = DEFAULT_CROSSFADE_CONFIG;
   private loudnessNormalizationEnabled = true;
@@ -277,6 +282,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.anchorBufferOffset = region.start;
     }
 
+    this.cancelSleepFade();
     this.startDeck(
       this.buffer,
       this.anchorBufferOffset,
@@ -289,14 +295,51 @@ export class LocalAudioPlayer implements LocalPlayerController {
   }
 
   pause(): void {
+    this.clearSleepFadeTimer();
     this.cleanupFadingOut();
     if (!this.isPlaying) {
+      this.resetSleepGain();
       return;
     }
     this.anchorBufferOffset = this.getCurrentTime();
     this.isPlaying = false;
     this.cleanupActivePlayback();
+    this.resetSleepGain();
     this.emitState();
+  }
+
+  sleepStop(fadeSeconds = 20): boolean {
+    if (this.disposed) return false;
+    this.clearSleepFadeTimer();
+    if (!this.isPlaying) {
+      this.resetSleepGain();
+      return true;
+    }
+    if (!Number.isFinite(fadeSeconds) || fadeSeconds <= 0) {
+      this.pause();
+      return true;
+    }
+    const ctx = this.context;
+    const sleepGain = this.sleepGain;
+    if (ctx && sleepGain) {
+      const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+      const currentVal = Number.isFinite(sleepGain.gain.value) ? sleepGain.gain.value : 1;
+      sleepGain.gain.cancelScheduledValues?.(now);
+      sleepGain.gain.setValueAtTime?.(currentVal, now);
+      sleepGain.gain.linearRampToValueAtTime?.(0, now + fadeSeconds);
+    }
+    this.sleepFadeTimer = setTimeout(() => {
+      this.sleepFadeTimer = null;
+      this.pause();
+    }, Math.round(fadeSeconds * 1000));
+    return true;
+  }
+
+  cancelSleepFade(): boolean {
+    const hadTimer = this.sleepFadeTimer !== null;
+    this.clearSleepFadeTimer();
+    this.resetSleepGain();
+    return hadTimer;
   }
 
   seek(seconds: number): void {
@@ -396,6 +439,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
     this.disposed = true;
     this.isPlaying = false;
+    this.clearSleepFadeTimer();
     this.preparedNext = null;
     this.cleanupFadingOut();
     this.cleanupActivePlayback();
@@ -406,6 +450,14 @@ export class LocalAudioPlayer implements LocalPlayerController {
         // Ja desconectado
       }
       this.masterLimiter = null;
+    }
+    if (this.sleepGain) {
+      try {
+        this.sleepGain.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.sleepGain = null;
     }
     if (this.context && typeof this.context.close === 'function') {
       void this.context.close().catch(() => undefined);
@@ -466,9 +518,29 @@ export class LocalAudioPlayer implements LocalPlayerController {
     setParam(limiter.ratio, LIMITER_CONFIG.ratio);
     setParam(limiter.attack, LIMITER_CONFIG.attack);
     setParam(limiter.release, LIMITER_CONFIG.release);
-    limiter.connect(ctx.destination);
+    const sleepGain = ctx.createGain();
+    sleepGain.gain.value = 1;
+    sleepGain.gain.setValueAtTime?.(1, now);
+    limiter.connect(sleepGain);
+    sleepGain.connect(ctx.destination);
+    this.sleepGain = sleepGain;
     this.masterLimiter = limiter;
     return limiter;
+  }
+
+  private clearSleepFadeTimer(): void {
+    if (this.sleepFadeTimer !== null) {
+      clearTimeout(this.sleepFadeTimer);
+      this.sleepFadeTimer = null;
+    }
+  }
+
+  private resetSleepGain(): void {
+    if (!this.sleepGain || !this.context) return;
+    const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+    this.sleepGain.gain.cancelScheduledValues?.(now);
+    this.sleepGain.gain.setValueAtTime?.(1, now);
+    this.sleepGain.gain.value = 1;
   }
 
   private computeActiveInputGain(loudnessLufs: number | null | undefined): number {

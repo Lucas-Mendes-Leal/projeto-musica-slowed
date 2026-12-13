@@ -34,6 +34,11 @@ import { AndroidLocalStorageStore, type AndroidStorageState } from './androidSto
 import { getSiteMediaHook, SITE_MEDIA_EVENT } from './siteMediaHook.js';
 import { autoplayFirstResult, consumeHandoff, HandoffResumeTracker } from './handoffPreset.js';
 import { readYouTubeMusicQueue } from './youtubeMusicQueue.js';
+import {
+  EMPTY_SLEEP_TIMER_STATE,
+  parseSleepTimerJson,
+  type SleepTimerState,
+} from '../local-studio/sleepTimer.js';
 
 interface AndroidInjectedWindow extends Window {
   __SLOWCORE_ANDROID_INJECTED__?: boolean;
@@ -350,8 +355,52 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
             };
           }
         : undefined,
+      onStartSleepMinutes: androidBridge?.startSleepTimerMinutes
+        ? (minutes) => {
+            androidBridge.startSleepTimerMinutes?.(minutes);
+            syncSleepTimerState();
+          }
+        : undefined,
+      onStartSleepEndOfTrack: androidBridge?.startSleepTimerEndOfTrack
+        ? () => {
+            androidBridge.startSleepTimerEndOfTrack?.();
+            syncSleepTimerState();
+          }
+        : undefined,
+      onCancelSleepTimer: androidBridge?.cancelSleepTimer
+        ? () => {
+            androidBridge.cancelSleepTimer?.();
+            syncSleepTimerState();
+          }
+        : undefined,
     },
   });
+
+  let currentSleepTimer: SleepTimerState = EMPTY_SLEEP_TIMER_STATE;
+  let sleepUiTicker: ReturnType<typeof setInterval> | null = null;
+
+  function syncSleepTimerState(): void {
+    const raw = androidBridge?.getSleepTimerJson?.();
+    currentSleepTimer = parseSleepTimerJson(raw);
+    overlay.setSleepTimerState(currentSleepTimer);
+    if (currentSleepTimer.mode === 'duration') {
+      if (sleepUiTicker === null) {
+        sleepUiTicker = setInterval(() => {
+          overlay.setSleepTimerState(currentSleepTimer);
+        }, 1000);
+      }
+    } else if (sleepUiTicker !== null) {
+      clearInterval(sleepUiTicker);
+      sleepUiTicker = null;
+    }
+  }
+
+  if (androidBridge?.getSleepTimerJson) {
+    (globalThis as unknown as AndroidBridgeGlobalScope).__SLOWCORE_SLEEP_TIMER_UPDATED__ =
+      () => {
+        syncSleepTimerState();
+      };
+  }
 
   function syncDownloadButtonState(): void {
     if (!androidBridge?.startYoutubeAudioDownload) return;
@@ -490,6 +539,7 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
   }
   syncOverlay();
   syncDownloadButtonState();
+  syncSleepTimerState();
 }
 
 bootstrapAndroidYouTubeInjector();

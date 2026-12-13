@@ -83,6 +83,8 @@ function createMockPlayer() {
     crossfadeConfig = cfg;
   });
   const setLoudnessNormalization = vi.fn();
+  const sleepStop = vi.fn(() => true);
+  const cancelSleepFade = vi.fn(() => true);
 
   const controller: LocalPlayerController = {
     loadBuffer,
@@ -110,6 +112,8 @@ function createMockPlayer() {
       transitionListeners.add(listener);
       return () => transitionListeners.delete(listener);
     },
+    sleepStop,
+    cancelSleepFade,
     dispose,
   };
 
@@ -143,6 +147,8 @@ function createMockPlayer() {
     getPreparedNextId: () => preparedNext?.id ?? null,
     setCrossfade,
     setLoudnessNormalization,
+    sleepStop,
+    cancelSleepFade,
     finishTrack,
   };
 }
@@ -1745,6 +1751,118 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
+
+  it('ativa Timer para dormir (15 min, personalizado e Fim desta música), despacha fade e pausa sem avançar fila (Etapa 14.4)', async () => {
+    const user = userEvent.setup();
+    let activeSleepJson = '';
+    const startSleepTimerMinutes = vi.fn((mins: number) => {
+      activeSleepJson = JSON.stringify({
+        mode: 'duration',
+        active: true,
+        remainingMs: mins * 60_000,
+        totalDurationMs: mins * 60_000,
+        fadeStarted: false,
+      });
+      return true;
+    });
+    const startSleepTimerEndOfTrack = vi.fn(() => {
+      activeSleepJson = JSON.stringify({
+        mode: 'end-of-track',
+        active: true,
+        remainingMs: 0,
+        totalDurationMs: 0,
+        fadeStarted: false,
+      });
+      return true;
+    });
+    const cancelSleepTimer = vi.fn(() => {
+      activeSleepJson = '';
+      return true;
+    });
+    const notifyTrackEnded = vi.fn(() => {
+      activeSleepJson = '';
+      scope.__SLOWCORE_SLEEP_TIMER_UPDATED__?.();
+      return true;
+    });
+
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+      __SLOWCORE_ANDROID_CONTROL__?: {
+        sleepStop?: (fadeSeconds?: number) => boolean;
+        sleepCancel?: () => boolean;
+      };
+      __SLOWCORE_SLEEP_TIMER_UPDATED__?: () => void;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => '[]',
+      getYoutubeDownloadStatusJson: () => '',
+      getSleepTimerJson: () => activeSleepJson,
+      startSleepTimerMinutes,
+      startSleepTimerEndOfTrack,
+      cancelSleepTimer,
+      notifyTrackEnded,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [
+            new File(['a'], 'faixa-sono-1.wav', { type: 'audio/wav' }),
+            new File(['b'], 'faixa-sono-2.wav', { type: 'audio/wav' }),
+          ],
+        },
+      });
+      await screen.findByRole('heading', { name: 'faixa-sono-1.wav' });
+
+      // Abre menu do timer e escolhe 15 min + outro tempo (25 min)
+      await user.click(screen.getByRole('button', { name: 'Timer para dormir' }));
+      await user.click(screen.getByRole('button', { name: '15 min' }));
+      expect(startSleepTimerMinutes).toHaveBeenCalledWith(15);
+      expect(screen.getByText(/Dormir: 15:00/i)).toBeInTheDocument();
+
+      const customInput = screen.getByLabelText('Outro tempo em minutos');
+      await user.type(customInput, '25');
+      await user.click(screen.getByRole('button', { name: 'Iniciar' }));
+      expect(startSleepTimerMinutes).toHaveBeenCalledWith(25);
+
+      // Comandos nativos sleepStop / sleepCancel chegam ao tocador
+      act(() => {
+        scope.__SLOWCORE_ANDROID_CONTROL__?.sleepStop?.(20);
+      });
+      expect(mockPlayer.sleepStop).toHaveBeenCalledWith(20);
+      act(() => {
+        scope.__SLOWCORE_ANDROID_CONTROL__?.sleepCancel?.();
+      });
+      expect(mockPlayer.cancelSleepFade).toHaveBeenCalled();
+
+      // Desligar cancela no serviço nativo
+      await user.click(screen.getByRole('button', { name: 'Desligar' }));
+      expect(cancelSleepTimer).toHaveBeenCalled();
+      expect(
+        within(screen.getByLabelText('Configurar timer para dormir')).getByText('Desligado'),
+      ).toBeInTheDocument();
+
+      // Liga "Fim desta música", limpa preparação da próxima e pausa no fim sem avançar fila
+      await user.click(screen.getByRole('button', { name: 'Fim desta música' }));
+      expect(startSleepTimerEndOfTrack).toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: /^Tocar$/i }));
+      mockPlayer.pause.mockClear();
+      act(() => {
+        mockPlayer.finishTrack();
+      });
+      expect(mockPlayer.pause).toHaveBeenCalled();
+      expect(notifyTrackEnded).toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'faixa-sono-1.wav' })).toBeInTheDocument();
+    } finally {
       delete scope.SlowCoreAndroid;
     }
   });

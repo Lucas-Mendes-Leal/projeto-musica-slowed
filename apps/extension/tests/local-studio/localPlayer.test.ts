@@ -318,3 +318,45 @@ describe('LocalAudioPlayer · Mesmo volume em todas (Etapa 14.2)', () => {
     expect(secondInputGain.gain.value).toBeCloseTo(Math.pow(10, -6 / 20), 4);
   });
 });
+
+describe('LocalAudioPlayer · Timer para dormir (Etapa 14.4)', () => {
+  it('abaixa o ganho de saída por 20 s antes de pausar e restaura em seguida ou ao cancelar', async () => {
+    vi.useFakeTimers();
+    try {
+      const mock = createMockContext();
+      const player = new LocalAudioPlayer(() => mock.context as never);
+      player.loadBuffer(createBuffer(180));
+      await player.play();
+
+      // startDeck cria inputGain (0), deckGain (1) e sleepGain (2, dentro do ensureMasterLimiter -> destination)
+      const createdGains = mock.context.createGain.mock.results.map(
+        (r) =>
+          r.value as {
+            connect: ReturnType<typeof vi.fn>;
+            gain: { value: number; linearRampToValueAtTime: ReturnType<typeof vi.fn> };
+          },
+      );
+      const sleepGain = createdGains[2]!;
+      expect(sleepGain.connect).toHaveBeenCalledWith(mock.context.destination);
+      expect(sleepGain.gain.value).toBe(1);
+
+      expect(player.sleepStop(20)).toBe(true);
+      expect(sleepGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0, 20);
+      expect(player.getState().isPlaying).toBe(true);
+
+      // Cancelar durante os 20 s devolve ganho = 1 e mantém tocando
+      expect(player.cancelSleepFade()).toBe(true);
+      expect(sleepGain.gain.value).toBe(1);
+      vi.advanceTimersByTime(25_000);
+      expect(player.getState().isPlaying).toBe(true);
+
+      // Novo sleepStop até o fim: pausa após 20 s e restaura ganho para o próximo play
+      expect(player.sleepStop(20)).toBe(true);
+      vi.advanceTimersByTime(20_000);
+      expect(player.getState().isPlaying).toBe(false);
+      expect(sleepGain.gain.value).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

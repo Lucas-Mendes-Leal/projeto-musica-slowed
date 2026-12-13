@@ -11,7 +11,9 @@ import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.support.v4.media.MediaMetadataCompat
@@ -148,6 +150,18 @@ class MediaPlaybackService : Service() {
             currentTitle = getString(R.string.app_name)
         }
         currentIsPlaying = isPlaying
+        if (isPlaying && sleepTimerState.mode == SleepTimerMode.END_OF_TRACK) {
+            val (nextSleep, changedTrack) =
+                SleepTimerLogic.evaluateTrackTitleChanged(sleepTimerState, currentTitle)
+            if (changedTrack) {
+                sleepTimerState = SleepTimerSnapshot.OFF
+                sleepHandler.removeCallbacks(sleepTicker)
+                MediaControlBridge.dispatch(MediaCommandScript.sleepStopCommand(0))
+                notifySleepTimerListeners()
+            } else if (nextSleep != sleepTimerState) {
+                sleepTimerState = nextSleep
+            }
+        }
         refreshSessionAndNotification()
         notifyPlaybackStateListeners()
     }
@@ -166,6 +180,7 @@ class MediaPlaybackService : Service() {
     }
 
     private fun handleStopRequested() {
+        cancelSleepTimer()
         MediaControlBridge.dispatch(MediaControlBridge.COMMAND_STOP)
         mediaSession?.isActive = false
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -313,11 +328,22 @@ class MediaPlaybackService : Service() {
         val repeatIcon = if (repeatOn) R.drawable.ic_media_repeat_on else R.drawable.ic_media_repeat
         val repeatLabel = getString(if (repeatOn) R.string.notif_repeat_on else R.string.notif_repeat_off)
 
-        val statusText = if (isPlaying) {
+        val baseStatusText = if (isPlaying) {
             getString(R.string.notif_playing_prefix, trackTitle)
         } else {
             getString(R.string.notif_paused_prefix, trackTitle)
         }
+        val sleepSuffix = when (sleepTimerState.mode) {
+            SleepTimerMode.DURATION -> getString(
+                R.string.notif_sleep_suffix,
+                SleepTimerLogic.formatRemaining(
+                    sleepTimerState.remainingMs(SystemClock.elapsedRealtime()),
+                ),
+            )
+            SleepTimerMode.END_OF_TRACK -> getString(R.string.notif_sleep_end)
+            SleepTimerMode.OFF -> null
+        }
+        val statusText = if (sleepSuffix != null) "$baseStatusText · $sleepSuffix" else baseStatusText
 
         val info = details
         // fechada, a notificação mostra os três primeiros botões
@@ -415,6 +441,148 @@ class MediaPlaybackService : Service() {
             get() = activeInstance?.currentTitle.orEmpty()
 
         private val playbackStateListeners = CopyOnWriteArraySet<() -> Unit>()
+        private val sleepHandler = Handler(Looper.getMainLooper())
+        private val sleepTimerListeners = CopyOnWriteArraySet<(SleepTimerSnapshot) -> Unit>()
+
+        @Volatile
+        private var sleepTimerState: SleepTimerSnapshot = SleepTimerSnapshot.OFF
+        private var lastNotifHalfMinBucket: Long = -1L
+
+        private val sleepTicker = object : Runnable {
+            override fun run() {
+                tickSleepTimer()
+            }
+        }
+
+        private fun runOnSleepMain(action: () -> Unit) {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                action()
+            } else {
+                sleepHandler.post(action)
+            }
+        }
+
+        private fun notifySleepTimerListeners() {
+            val snapshot = sleepTimerState
+            for (listener in sleepTimerListeners) {
+                listener.invoke(snapshot)
+            }
+        }
+
+        private fun refreshSleepNotificationIfForeground() {
+            activeInstance?.let { service ->
+                if (service.isInForeground) {
+                    service.refreshSessionAndNotification()
+                }
+            }
+        }
+
+        fun getSleepTimerState(): SleepTimerSnapshot = sleepTimerState
+
+        fun getSleepTimerJson(): String = sleepTimerState.toJson(SystemClock.elapsedRealtime())
+
+        fun addSleepTimerListener(listener: (SleepTimerSnapshot) -> Unit) {
+            sleepTimerListeners.add(listener)
+        }
+
+        fun removeSleepTimerListener(listener: (SleepTimerSnapshot) -> Unit) {
+            sleepTimerListeners.remove(listener)
+        }
+
+        fun startSleepTimerMinutes(minutes: Int): Boolean {
+            val now = SystemClock.elapsedRealtime()
+            val next = SleepTimerLogic.startMinutes(minutes, now) ?: return false
+            val wasFading = sleepTimerState.fadeStarted
+            sleepTimerState = next
+            lastNotifHalfMinBucket = -1L
+            runOnSleepMain {
+                if (wasFading) {
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_SLEEP_CANCEL)
+                }
+                sleepHandler.removeCallbacks(sleepTicker)
+                sleepHandler.postDelayed(sleepTicker, 1_000L)
+                refreshSleepNotificationIfForeground()
+                notifySleepTimerListeners()
+            }
+            return true
+        }
+
+        fun startSleepTimerEndOfTrack(): Boolean {
+            val wasFading = sleepTimerState.fadeStarted
+            sleepTimerState = SleepTimerLogic.startEndOfTrack(currentTrackTitle)
+            lastNotifHalfMinBucket = -1L
+            runOnSleepMain {
+                if (wasFading) {
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_SLEEP_CANCEL)
+                }
+                sleepHandler.removeCallbacks(sleepTicker)
+                refreshSleepNotificationIfForeground()
+                notifySleepTimerListeners()
+            }
+            return true
+        }
+
+        fun cancelSleepTimer(): Boolean {
+            val wasActive = sleepTimerState.active
+            val wasFading = sleepTimerState.fadeStarted
+            sleepTimerState = SleepTimerSnapshot.OFF
+            lastNotifHalfMinBucket = -1L
+            runOnSleepMain {
+                sleepHandler.removeCallbacks(sleepTicker)
+                if (wasFading) {
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_SLEEP_CANCEL)
+                }
+                refreshSleepNotificationIfForeground()
+                notifySleepTimerListeners()
+            }
+            return wasActive
+        }
+
+        fun notifyTrackEndedForSleepTimer(): Boolean {
+            val (next, shouldStop) = SleepTimerLogic.evaluateTrackEnded(sleepTimerState)
+            if (!shouldStop) return false
+            sleepTimerState = next
+            lastNotifHalfMinBucket = -1L
+            runOnSleepMain {
+                sleepHandler.removeCallbacks(sleepTicker)
+                MediaControlBridge.dispatch(MediaCommandScript.sleepStopCommand(0))
+                refreshSleepNotificationIfForeground()
+                notifySleepTimerListeners()
+            }
+            return true
+        }
+
+        private fun tickSleepTimer() {
+            val now = SystemClock.elapsedRealtime()
+            val (next, action) = SleepTimerLogic.evaluateTick(sleepTimerState, now)
+            sleepTimerState = next
+            when (action) {
+                SleepTimerTickAction.START_FADE -> {
+                    val fadeSecs = SleepTimerLogic.fadeSecondsFor(next.remainingMs(now))
+                    MediaControlBridge.dispatch(MediaCommandScript.sleepStopCommand(fadeSecs))
+                    refreshSleepNotificationIfForeground()
+                    notifySleepTimerListeners()
+                    sleepHandler.postDelayed(sleepTicker, 1_000L)
+                }
+                SleepTimerTickAction.FINISH_PAUSE -> {
+                    lastNotifHalfMinBucket = -1L
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
+                    refreshSleepNotificationIfForeground()
+                    notifySleepTimerListeners()
+                }
+                SleepTimerTickAction.NONE -> {
+                    if (next.mode == SleepTimerMode.DURATION) {
+                        val rem = next.remainingMs(now)
+                        val bucket = rem / 30_000L
+                        if (bucket != lastNotifHalfMinBucket) {
+                            lastNotifHalfMinBucket = bucket
+                            refreshSleepNotificationIfForeground()
+                        }
+                        sleepHandler.postDelayed(sleepTicker, 1_000L)
+                    }
+                }
+            }
+        }
 
         fun addPlaybackStateListener(listener: () -> Unit) {
             playbackStateListeners.add(listener)

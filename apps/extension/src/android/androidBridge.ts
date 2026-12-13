@@ -179,6 +179,9 @@ export interface SlowCoreAndroidMediaControl {
   /** Fase 11: troca o efeito (preset oficial) e mistura/desmarca ambiente pela Bolha. */
   setPreset?(id: string): boolean;
   toggleAmbience?(id: string): boolean;
+  /** Etapa 14.4: timer para dormir com abaixamento gradual de volume. */
+  sleepStop?(fadeSeconds?: number): boolean;
+  sleepCancel?(): boolean;
 }
 
 export interface SlowCoreAndroidBridge {
@@ -254,6 +257,12 @@ export interface SlowCoreAndroidBridge {
   loadPlaybackResumeJson?(): string;
   savePlaybackResumeJson?(json: string): boolean;
   clearPlaybackResume?(): boolean;
+  /** Fase 14 (Etapa 14.4): timer para dormir no MediaPlaybackService. */
+  getSleepTimerJson?(): string;
+  startSleepTimerMinutes?(minutes: number): boolean;
+  startSleepTimerEndOfTrack?(): boolean;
+  cancelSleepTimer?(): boolean;
+  notifyTrackEnded?(): boolean;
 }
 
 type StringOrEmpty = string;
@@ -265,6 +274,7 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_BUBBLE_UPDATED__?: () => void;
   __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: LocalStudioScreen) => void;
   __SLOWCORE_FLUSH_RESUME__?: () => void;
+  __SLOWCORE_SLEEP_TIMER_UPDATED__?: () => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {

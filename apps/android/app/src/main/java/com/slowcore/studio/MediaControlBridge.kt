@@ -16,6 +16,9 @@ object MediaControlBridge {
     /** Fase 11: comandos da Bolha Flutuante ("setPreset:<id>" / "toggleAmbience:<id>"). */
     const val COMMAND_SET_PRESET = "setPreset"
     const val COMMAND_TOGGLE_AMBIENCE = "toggleAmbience"
+    /** Etapa 14.4: timer para dormir ("sleepStop:<segundos>" / "sleepCancel"). */
+    const val COMMAND_SLEEP_STOP = "sleepStop"
+    const val COMMAND_SLEEP_CANCEL = "sleepCancel"
 
     @Volatile
     private var listener: ((String) -> Unit)? = null

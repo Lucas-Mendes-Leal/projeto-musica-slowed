@@ -14,7 +14,11 @@ object MediaCommandScript {
         MediaControlBridge.COMMAND_TOGGLE_REPEAT,
         MediaControlBridge.COMMAND_NEXT,
         MediaControlBridge.COMMAND_PREVIOUS,
+        MediaControlBridge.COMMAND_SLEEP_STOP,
+        MediaControlBridge.COMMAND_SLEEP_CANCEL,
     )
+
+    const val MAX_SLEEP_FADE_SECONDS = 60
 
     fun seekCommand(positionMs: Long): String =
         "${MediaControlBridge.COMMAND_SEEK_TO}:${positionMs.coerceAtLeast(0)}"
@@ -32,6 +36,11 @@ object MediaCommandScript {
         } else {
             null
         }
+
+    fun sleepStopCommand(fadeSeconds: Int = SleepTimerLogic.FADE_DURATION_SECONDS): String {
+        val clamped = fadeSeconds.coerceIn(0, MAX_SLEEP_FADE_SECONDS)
+        return "${MediaControlBridge.COMMAND_SLEEP_STOP}:$clamped"
+    }
 
     fun build(command: String): String? {
         if (command in SIMPLE_COMMANDS) {
@@ -53,6 +62,10 @@ object MediaCommandScript {
             MediaControlBridge.COMMAND_TOGGLE_AMBIENCE -> {
                 if (!EffectState.isAmbiencePresetId(arg)) return null
                 "window.__SLOWCORE_ANDROID_CONTROL__?.toggleAmbience?.('$arg')"
+            }
+            MediaControlBridge.COMMAND_SLEEP_STOP -> {
+                val secs = arg.toIntOrNull()?.takeIf { it in 0..MAX_SLEEP_FADE_SECONDS } ?: return null
+                "window.__SLOWCORE_ANDROID_CONTROL__?.sleepStop?.($secs)"
             }
             else -> null
         }
