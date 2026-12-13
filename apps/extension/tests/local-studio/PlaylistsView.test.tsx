@@ -1,7 +1,9 @@
+import { getPresetById, type CustomPreset } from '@slowcore/audio-presets';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   PersonalPlaylistTrack,
+  PlaylistEffectConfig,
   SlowCoreAndroidBridge,
   UserPlaylistCollection,
 } from '../../src/android/androidBridge';
@@ -80,6 +82,7 @@ function createMockPlaylistBridge(initialPlaylists?: UserPlaylistCollection[]) {
         name: string;
         color?: string;
         coverTrackId?: string;
+        effect?: PlaylistEffectConfig | null;
       };
       if (payload.id) {
         playlists = playlists.map((p) =>
@@ -89,6 +92,7 @@ function createMockPlaylistBridge(initialPlaylists?: UserPlaylistCollection[]) {
                 name: payload.name,
                 color: payload.color ?? p.color,
                 coverTrackId: payload.coverTrackId ?? '',
+                effect: payload.effect === undefined ? p.effect : payload.effect,
               }
             : p,
         );
@@ -100,7 +104,7 @@ function createMockPlaylistBridge(initialPlaylists?: UserPlaylistCollection[]) {
         color: payload.color ?? '#8B5CF6',
         coverTrackId: payload.coverTrackId ?? '',
         isFavorites: false,
-        effect: null,
+        effect: payload.effect ?? null,
         trackIds: [],
         createdAtMs: 500,
         updatedAtMs: 500,
@@ -128,7 +132,7 @@ function createMockPlaylistBridge(initialPlaylists?: UserPlaylistCollection[]) {
     }),
   };
 
-  return { bridge };
+    return { bridge, setTracks: (next: PersonalPlaylistTrack[]) => { tracks = next; } };
 }
 
 describe('PlaylistsView (Etapa 12.3)', () => {
@@ -254,5 +258,200 @@ describe('PlaylistsView (Etapa 12.3)', () => {
     expect(bridge.removePersonalPlaylistTrack).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
     expect(bridge.removePersonalPlaylistTrack).toHaveBeenCalledWith('yt-a1');
+  });
+});
+
+describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
+  const extraTracks: PersonalPlaylistTrack[] = [
+    ...sampleTracks(),
+    {
+      id: 'yt-c3',
+      title: 'Brisa Única',
+      author: 'Selo Sintético',
+      durationSeconds: 175,
+      sourceUrl: 'https://www.youtube.com/watch?v=c3',
+      videoId: 'c3',
+      fileName: 'yt_c3.opus',
+      mimeType: 'audio/ogg',
+      sizeBytes: 1_900_000,
+      addedAtMs: 3_000,
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_c3.opus',
+      thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_c3.jpg',
+      audioBitrateKbps: 192,
+    },
+    {
+      id: 'yt-d4',
+      title: 'Eco Lunar',
+      author: 'Projeto Fictício',
+      durationSeconds: 230,
+      sourceUrl: 'https://www.youtube.com/watch?v=d4',
+      videoId: 'd4',
+      fileName: 'yt_d4.opus',
+      mimeType: 'audio/ogg',
+      sizeBytes: 2_600_000,
+      addedAtMs: 4_000,
+      audioUrl: 'https://appassets.androidplatform.net/playlist/yt_d4.opus',
+      thumbnailUrl: 'https://appassets.androidplatform.net/playlist/thumb_d4.jpg',
+      audioBitrateKbps: 256,
+    },
+  ];
+
+  const customPreset: CustomPreset = {
+    id: 'custom-madrugada',
+    name: 'Madrugada Suave',
+    family: 'slowed',
+    createdAt: '2026-12-12T00:00:00.000Z',
+    settings: {
+      ...getPresetById('slowed-reverb').settings,
+      presetId: 'custom',
+      speed: 0.82,
+    },
+  };
+
+  it('toca em ordem ou aleatório, busca sem acento, adiciona várias, reordena, favorita e escolhe efeito', () => {
+    const initialPlaylists: UserPlaylistCollection[] = [
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: '#EC4899',
+        coverTrackId: '',
+        isFavorites: true,
+        effect: null,
+        trackIds: ['yt-a1'],
+        createdAtMs: 0,
+        updatedAtMs: 0,
+      },
+      {
+        id: 'pl-estudo',
+        name: 'Estudo Calmo',
+        color: '#06B6D4',
+        coverTrackId: '',
+        isFavorites: false,
+        effect: { presetId: 'slowed-reverb', ambiences: ['rain'] },
+        trackIds: ['yt-a1', 'yt-b2'],
+        createdAtMs: 100,
+        updatedAtMs: 100,
+      },
+    ];
+    const { bridge, setTracks } = createMockPlaylistBridge(initialPlaylists);
+    setTracks(extraTracks);
+
+    const onPlayTracks = vi.fn();
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        customPresets={[customPreset]}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={onPlayTracks}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+
+    // Tocar em ordem e Tocar aleatório levam o efeito da playlist
+    fireEvent.click(screen.getByRole('button', { name: 'Tocar' }));
+    expect(onPlayTracks).toHaveBeenLastCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'yt-a1' }),
+        expect.objectContaining({ id: 'yt-b2' }),
+      ]),
+      0,
+      {
+        shuffle: false,
+        effect: { presetId: 'slowed-reverb', ambiences: ['rain'] },
+      },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aleatório' }));
+    expect(onPlayTracks).toHaveBeenLastCalledWith(expect.any(Array), 0, {
+      shuffle: true,
+      effect: { presetId: 'slowed-reverb', ambiences: ['rain'] },
+    });
+
+    // Busca sem acentos dentro da playlist por música e canal
+    const insideSearch = screen.getByLabelText('Buscar nesta playlist');
+    fireEvent.change(insideSearch, { target: { value: 'ficticio' } });
+    const list = screen.getByLabelText('Faixas da playlist');
+    expect(within(list).getByText(/Batida Noturna/)).toBeInTheDocument();
+    expect(within(list).queryByText(/Melodia Sintética/)).toBeNull();
+    fireEvent.change(insideSearch, { target: { value: '' } });
+
+    // Coração adiciona e remove de Favoritas
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar Batida Noturna a Favoritas' }));
+    expect(bridge.setPlaylistTracks).toHaveBeenCalledWith(
+      'favorites',
+      JSON.stringify(['yt-a1', 'yt-b2']),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Batida Noturna de Favoritas' }));
+    expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
+      'favorites',
+      JSON.stringify(['yt-a1']),
+    );
+
+    // Adicionar várias músicas de uma vez com busca sem acento
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar músicas' }));
+    const picker = screen.getByLabelText('Adicionar músicas em Estudo Calmo');
+    fireEvent.change(within(picker).getByLabelText('Buscar músicas para adicionar'), {
+      target: { value: 'unica' },
+    });
+    fireEvent.click(within(picker).getByText('Brisa Única'));
+    fireEvent.change(within(picker).getByLabelText('Buscar músicas para adicionar'), {
+      target: { value: '' },
+    });
+    fireEvent.click(within(picker).getByText('Eco Lunar'));
+    fireEvent.click(within(picker).getByRole('button', { name: /Adicionar \(2\)/ }));
+    expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
+      'pl-estudo',
+      JSON.stringify(['yt-a1', 'yt-b2', 'yt-c3', 'yt-d4']),
+    );
+
+    // Reordenar faixas dentro da playlist
+    fireEvent.click(screen.getByRole('button', { name: 'Organizar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descer Melodia Sintética' }));
+    expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
+      'pl-estudo',
+      JSON.stringify(['yt-b2', 'yt-a1', 'yt-c3', 'yt-d4']),
+    );
+
+    // Escolher efeito por playlist: oficial + até 2 ambientes + personalizado salvo
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar efeito' }));
+    const pickerBox = screen.getByLabelText('Seletor de efeito da playlist');
+    const mixGroup = within(pickerBox).getByRole('group', { name: 'Misturar ambientes na playlist' });
+    // Com Chuva marcada, Debaixo d'Água é bloqueado por regra de combinação
+    expect(within(mixGroup).getByRole('button', { name: "Debaixo d'Água" })).toBeDisabled();
+    fireEvent.click(within(mixGroup).getByRole('button', { name: 'Bass Boosted' }));
+    // Já com 2 ambientes (Bass Boosted + Chuva), um terceiro grupo fica bloqueado
+    expect(within(mixGroup).getByRole('button', { name: 'Lo-Fi Vinil' })).toBeDisabled();
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-estudo',
+        name: 'Estudo Calmo',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: { presetId: 'slowed-reverb', ambiences: ['bass-boost', 'rain'] },
+      }),
+    );
+
+    fireEvent.click(within(pickerBox).getByRole('button', { name: 'Madrugada Suave' }));
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-estudo',
+        name: 'Estudo Calmo',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: {
+          presetId: 'custom',
+          customPresetId: 'custom-madrugada',
+          ambiences: ['bass-boost', 'rain'],
+        },
+      }),
+    );
   });
 });

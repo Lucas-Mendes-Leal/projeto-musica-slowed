@@ -7,8 +7,11 @@ import {
   getPresetById,
   isAmbiencePresetId,
   isOfficialPresetId,
+  isSpeedCustomPreset,
   isSpeedPresetId,
   mixAmbienceIntoSettings,
+  toggleAmbienceSelection,
+  toggleCustomAmbience,
   type AmbiencePresetId,
   type AudioSettings,
   type CustomPreset,
@@ -44,6 +47,7 @@ import {
   type AndroidBridgeGlobalScope,
   type LocalStudioScreen,
   type PersonalPlaylistTrack,
+  type PlaylistEffectConfig,
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { createEffectStateReporter } from '../android/effectState.js';
@@ -77,7 +81,10 @@ import { FloatingBubbleCard } from './components/FloatingBubbleCard';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
 import { PlaylistsShortcutCard } from './components/PlaylistsShortcutCard';
-import { PlaylistsView } from './components/PlaylistsView';
+import {
+  PlaylistsView,
+  type PlayPlaylistTracksOptions,
+} from './components/PlaylistsView';
 import { PresetJsonTools } from './components/PresetJsonTools';
 import { WaveformView } from './components/WaveformView';
 import {
@@ -88,11 +95,14 @@ import {
   getCurrentItem,
   hasNext,
   hasPrevious,
+  isQueueShuffled,
   moveItem,
   removeItem,
   replaceQueue,
   resolveQueueItemFile,
   selectIndex,
+  shuffleQueue,
+  unshuffleQueue,
   type PlaylistQueueState,
   type QueueItem,
 } from './playlistQueue';
@@ -549,19 +559,87 @@ export function LocalStudioApp({
     void loadAudioFile(item, autoPlay);
   }
 
+  function applyPlaylistEffect(effect: PlaylistEffectConfig | null): void {
+    if (!effect) return;
+    let compatibleAmbiences: AmbiencePresetId[] = [];
+    for (const candidate of effect.ambiences) {
+      if (!compatibleAmbiences.includes(candidate)) {
+        const res = toggleAmbienceSelection(compatibleAmbiences, candidate);
+        if (res.ok) {
+          compatibleAmbiences = res.ids;
+        }
+      }
+    }
+
+    if (effect.presetId === 'custom') {
+      const saved = customPresets.find((preset) => preset.id === effect.customPresetId);
+      if (!saved) return;
+      handleApplyCustomPreset(saved);
+      if (compatibleAmbiences.length > 0 && isSpeedCustomPreset(saved)) {
+        const base = clampAudioSettings({
+          ...saved.settings,
+          presetId: 'custom',
+          enabled: true,
+        });
+        let mixed = base;
+        for (const amb of compatibleAmbiences) {
+          mixed = toggleCustomAmbience(mixed, base, amb) ?? mixed;
+        }
+        setManualSettings(mixed);
+      }
+      return;
+    }
+
+    handleSelectPreset(effect.presetId);
+    if (effect.presetId === 'normal' || !isSpeedPresetId(effect.presetId)) {
+      setAutoAmbienceId(null);
+      setAutoSecondAmbienceId(null);
+      if (mode === 'manual' && effect.presetId !== 'normal') {
+        setManualSettings(getPresetById(effect.presetId).settings);
+      }
+      return;
+    }
+
+    const first = compatibleAmbiences[0] ?? null;
+    const second = compatibleAmbiences[1] ?? null;
+    setAutoAmbienceId(first);
+    setAutoSecondAmbienceId(second);
+    if (mode === 'manual') {
+      setManualSettings(combinePresets(effect.presetId, first, second));
+    }
+  }
+
   function handlePlayPersonalPlaylist(
     tracks: readonly PersonalPlaylistTrack[],
     startIndex: number,
+    options?: PlayPlaylistTracksOptions,
   ): void {
     if (tracks.length === 0) return;
+    if (options?.effect !== undefined) {
+      applyPlaylistEffect(options.effect);
+    }
     const items = tracks.map(trackToLazyQueueItem);
-    const safeIndex = Math.min(Math.max(0, startIndex), items.length - 1);
-    const next = selectIndex(replaceQueue(items), safeIndex);
+    const next = options?.shuffle
+      ? shuffleQueue(replaceQueue(items), { keepCurrentFirst: false })
+      : selectIndex(
+          replaceQueue(items),
+          Math.min(Math.max(0, startIndex), items.length - 1),
+        );
     setQueue(next);
     const selected = getCurrentItem(next);
     if (selected) {
       void loadAudioFile(selected, true);
     }
+  }
+
+  function handleToggleQueueShuffle(): void {
+    const current = queueRef.current;
+    if (current.items.length <= 1) return;
+    setQueue(
+      isQueueShuffled(current)
+        ? unshuffleQueue(current)
+        : shuffleQueue(current, { keepCurrentFirst: true }),
+    );
   }
 
   function handleAddPersonalTrackToQueue(track: PersonalPlaylistTrack): void {
@@ -949,19 +1027,25 @@ export function LocalStudioApp({
         }
       : null;
 
+  const queueIsShuffled = isQueueShuffled(queue);
+
   if (activeScreen === 'playlists') {
     return (
       <PlaylistsView
         busy={decoding}
+        customPresets={customPresets}
         nowPlaying={miniPlayerTrack}
         isPlaying={playerState.isPlaying}
         hasNext={canPlayNext}
         activeEffectLabel={activeEffectLabel}
+        isShuffled={queueIsShuffled}
+        canShuffle={queue.items.length > 1}
         onPlayTracks={handlePlayPersonalPlaylist}
         onAddTrackToQueue={handleAddPersonalTrackToQueue}
         onTogglePlay={handleTogglePlay}
         onNext={handleQueueNext}
         onOpenStudio={openStudioScreen}
+        onToggleShuffle={handleToggleQueueShuffle}
       />
     );
   }
@@ -1218,6 +1302,7 @@ export function LocalStudioApp({
                 isPlaying={playerState.isPlaying}
                 speedLabel={`${(activeSettings.enabled ? activeSettings.speed : 1).toFixed(2)}x`}
                 busy={decoding}
+                isShuffled={queueIsShuffled}
                 onTogglePlay={handleTogglePlay}
                 onPrevious={handleQueuePrevious}
                 onNext={handleQueueNext}
@@ -1226,6 +1311,7 @@ export function LocalStudioApp({
                 onRemove={handleQueueRemove}
                 onAddClick={() => addFilesInputRef.current?.click()}
                 onDropFiles={addToQueue}
+                onToggleShuffle={handleToggleQueueShuffle}
               />
             )}
           </section>

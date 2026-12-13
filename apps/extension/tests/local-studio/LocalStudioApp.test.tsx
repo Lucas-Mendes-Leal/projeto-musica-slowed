@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   getPresetById,
   type AudioSettings,
+  type CustomPreset,
   type SpectralProfile,
 } from '@slowcore/audio-presets';
 import type { PopupBridge } from '../../src/popup/api';
@@ -146,7 +147,7 @@ function createMockAdapter(options?: {
   return { adapter, mockPlayer, exportWav, downloadWav };
 }
 
-function createMockBridge(): PopupBridge {
+function createMockBridge(customPresets: CustomPreset[] = []): PopupBridge {
   return {
     async send() {
       return {
@@ -154,7 +155,7 @@ function createMockBridge(): PopupBridge {
           activeSettings: getPresetById('normal').settings,
           lastActivePresetId: 'slowed-reverb',
           perVideoSettings: {},
-          customPresets: [],
+          customPresets,
         },
         tabStatus: {
           supported: false,
@@ -825,6 +826,142 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
       expect(screen.getByRole('heading', { name: 'tema-sintetico.wav' })).toBeInTheDocument();
       expect(mockPlayer.pause).not.toHaveBeenCalled();
     } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
+});
+
+describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {
+  it('aplica efeito oficial + ambientes ou personalizado da playlist e alterna aleatório sem pausar', async () => {
+    const customSaved: CustomPreset = {
+      id: 'custom-lofi-suave',
+      name: 'Meu Slowed',
+      family: 'slowed',
+      createdAt: '2026-12-12T00:00:00.000Z',
+      settings: {
+        ...getPresetById('slowed-reverb').settings,
+        presetId: 'custom',
+        speed: 0.81,
+      },
+    };
+
+    const tracks = [
+      {
+        id: 'yt-1',
+        title: 'Faixa Alfa',
+        author: 'Canal Teste',
+        durationSeconds: 180,
+        sourceUrl: 'https://www.youtube.com/watch?v=1',
+        videoId: '1',
+        fileName: 'yt_1.opus',
+        mimeType: 'audio/ogg',
+        sizeBytes: 1_500_000,
+        addedAtMs: 1_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_1.opus',
+        thumbnailUrl: 'https://appassets.androidplatform.net/playlist/t1.jpg',
+        audioBitrateKbps: 160,
+      },
+      {
+        id: 'yt-2',
+        title: 'Faixa Beta',
+        author: 'Canal Teste',
+        durationSeconds: 200,
+        sourceUrl: 'https://www.youtube.com/watch?v=2',
+        videoId: '2',
+        fileName: 'yt_2.opus',
+        mimeType: 'audio/ogg',
+        sizeBytes: 1_800_000,
+        addedAtMs: 2_000,
+        audioUrl: 'https://appassets.androidplatform.net/playlist/yt_2.opus',
+        thumbnailUrl: 'https://appassets.androidplatform.net/playlist/t2.jpg',
+        audioBitrateKbps: 256,
+      },
+    ];
+
+    const playlists = [
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: '#EC4899',
+        isFavorites: true,
+        effect: { presetId: 'custom', customPresetId: 'custom-lofi-suave', ambiences: ['rain'] },
+        trackIds: ['yt-1', 'yt-2'],
+      },
+      {
+        id: 'pl-combo',
+        name: 'Madrugada Chuva',
+        color: '#8B5CF6',
+        isFavorites: false,
+        effect: { presetId: 'super-slowed', ambiences: ['bass-boost', 'rain'] },
+        trackIds: ['yt-1', 'yt-2'],
+      },
+    ];
+
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        switchTab?: (tab: string) => void;
+      };
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(['audio'], { type: 'audio/ogg' }),
+      })),
+    );
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => JSON.stringify(playlists),
+      getPersonalPlaylistJson: () => JSON.stringify(tracks),
+      getYoutubeDownloadStatusJson: () => '',
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge([customSaved])} />);
+
+      await user.click(screen.getByRole('button', { name: /^Madrugada Chuva/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+
+      await waitFor(() => {
+        const mini = screen.getByLabelText('Tocador em execução');
+        expect(within(mini).getByText(/Super Slowed \+ Bass Boosted \+ Chuva/i)).toBeInTheDocument();
+      });
+
+      mockPlayer.pause.mockClear();
+      const shuffleBtn = screen.getByRole('button', { name: 'Ativar aleatório' });
+      await user.click(shuffleBtn);
+      expect(screen.getByRole('button', { name: 'Desativar aleatório' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Desativar aleatório' }));
+      expect(screen.getByRole('button', { name: 'Ativar aleatório' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      // Playlist com efeito personalizado salvo + ambiente
+      await user.click(screen.getByRole('button', { name: 'Voltar para todas as playlists' }));
+      await user.click(screen.getByRole('button', { name: /Tocar Favoritas/i }));
+
+      await waitFor(() => {
+        const mini = screen.getByLabelText('Tocador em execução');
+        expect(within(mini).getByText(/Meu Slowed \+ Chuva · 0\.81x/i)).toBeInTheDocument();
+      });
+    } finally {
+      vi.unstubAllGlobals();
       delete scope.SlowCoreAndroid;
     }
   });

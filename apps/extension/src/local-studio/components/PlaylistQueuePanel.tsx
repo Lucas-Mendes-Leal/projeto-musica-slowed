@@ -6,6 +6,7 @@ import {
   Pause,
   Play,
   Plus,
+  Shuffle,
   SkipBack,
   SkipForward,
   X,
@@ -18,6 +19,7 @@ export interface PlaylistQueuePanelProps {
   /** Velocidade aplicada na faixa atual, ex.: "0.85x". */
   readonly speedLabel: string;
   readonly busy?: boolean;
+  readonly isShuffled?: boolean;
   onTogglePlay(): void;
   onPrevious(): void;
   onNext(): void;
@@ -26,6 +28,7 @@ export interface PlaylistQueuePanelProps {
   onRemove(index: number): void;
   onAddClick(): void;
   onDropFiles(files: FileList): void;
+  onToggleShuffle?(): void;
 }
 
 const iconButtonClass =
@@ -39,6 +42,7 @@ export function PlaylistQueuePanel({
   isPlaying,
   speedLabel,
   busy = false,
+  isShuffled = false,
   onTogglePlay,
   onPrevious,
   onNext,
@@ -47,6 +51,7 @@ export function PlaylistQueuePanel({
   onRemove,
   onAddClick,
   onDropFiles,
+  onToggleShuffle,
 }: PlaylistQueuePanelProps) {
   const [dragActive, setDragActive] = useState(false);
   const [organizing, setOrganizing] = useState(false);
@@ -84,7 +89,23 @@ export function PlaylistQueuePanel({
             Fila ({total} {total === 1 ? 'faixa' : 'faixas'})
           </span>
         </h3>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {total > 1 && onToggleShuffle && (
+            <button
+              type="button"
+              onClick={onToggleShuffle}
+              aria-pressed={isShuffled}
+              aria-label={isShuffled ? 'Desativar aleatório' : 'Ativar aleatório'}
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                isShuffled
+                  ? 'border-violet-400 bg-violet-600/25 text-violet-100'
+                  : 'border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 hover:text-white'
+              }`}
+            >
+              <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Aleatório</span>
+            </button>
+          )}
           {total > 1 && (
             <button
               type="button"

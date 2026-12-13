@@ -8,11 +8,14 @@ import {
   hasNext,
   hasPrevious,
   isLikelyAudioFile,
+  isQueueShuffled,
   moveItem,
   removeItem,
   replaceQueue,
   resolveQueueItemFile,
   selectIndex,
+  shuffleQueue,
+  unshuffleQueue,
 } from '../../src/local-studio/playlistQueue';
 
 function makeFile(name: string, type = 'audio/mpeg'): File {
@@ -101,5 +104,69 @@ describe('playlistQueue', () => {
 
     const directItem = createQueueItems([makeFile('direta.mp3')], sequentialIds())[0]!;
     expect((await resolveQueueItemFile(directItem)).name).toBe('direta.mp3');
+  });
+
+  it('embaralha sem repetir mantendo ou nao a faixa atual e restaura a ordem original', () => {
+    const ids = sequentialIds();
+    const base = replaceQueue(
+      createQueueItems(
+        [makeFile('1.mp3'), makeFile('2.mp3'), makeFile('3.mp3'), makeFile('4.mp3')],
+        ids,
+      ),
+    );
+    expect(isQueueShuffled(base)).toBe(false);
+
+    // Mantendo a faixa atual (2.mp3) na posição 0
+    const playingSecond = selectIndex(base, 1);
+    const shuffledKeeping = shuffleQueue(playingSecond, {
+      keepCurrentFirst: true,
+      rng: () => 0,
+    });
+    expect(isQueueShuffled(shuffledKeeping)).toBe(true);
+    expect(shuffledKeeping.currentIndex).toBe(0);
+    expect(shuffledKeeping.items[0]?.file.name).toBe('2.mp3');
+    expect(shuffledKeeping.items.map((i) => i.file.name).sort()).toEqual([
+      '1.mp3',
+      '2.mp3',
+      '3.mp3',
+      '4.mp3',
+    ]);
+
+    // Tocar tudo no aleatório (keepCurrentFirst: false) embaralha todas as faixas sem repetir
+    const shuffledAll = shuffleQueue(base, {
+      keepCurrentFirst: false,
+      rng: () => 0.99,
+    });
+    expect(shuffledAll.currentIndex).toBe(0);
+    expect(new Set(shuffledAll.items.map((i) => i.id)).size).toBe(4);
+
+    // Avança para a faixa '4.mp3' dentro do aleatório e depois desliga o aleatório
+    const targetIdx = shuffledKeeping.items.findIndex((i) => i.file.name === '4.mp3');
+    const atFour = selectIndex(shuffledKeeping, targetIdx);
+    const restored = unshuffleQueue(atFour);
+    expect(isQueueShuffled(restored)).toBe(false);
+    expect(restored.originalOrder).toBeUndefined();
+    expect(restored.items.map((i) => i.file.name)).toEqual([
+      '1.mp3',
+      '2.mp3',
+      '3.mp3',
+      '4.mp3',
+    ]);
+    expect(restored.currentIndex).toBe(3);
+
+    // Acrescentar e remover enquanto embaralhado mantém originalOrder coerente
+    const appended = appendToQueue(
+      shuffledKeeping,
+      createQueueItems([makeFile('5.mp3')], ids),
+    );
+    const idxOfOne = appended.items.findIndex((i) => i.file.name === '1.mp3');
+    const removedOne = removeItem(appended, idxOfOne);
+    const restoredAfterEdit = unshuffleQueue(removedOne);
+    expect(restoredAfterEdit.items.map((i) => i.file.name)).toEqual([
+      '2.mp3',
+      '3.mp3',
+      '4.mp3',
+      '5.mp3',
+    ]);
   });
 });

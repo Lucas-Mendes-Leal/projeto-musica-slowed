@@ -40,6 +40,14 @@ export interface PlaylistQueueState {
   readonly items: readonly QueueItem[];
   /** Indice da faixa carregada no player (-1 quando a fila esta vazia). */
   readonly currentIndex: number;
+  /** Ordem original guardada enquanto o modo aleatório estiver ligado. */
+  readonly originalOrder?: readonly QueueItem[];
+}
+
+export interface ShuffleQueueOptions {
+  /** Mantém a faixa atual em primeiro lugar ao ligar o aleatório no meio da fila. */
+  readonly keepCurrentFirst?: boolean;
+  readonly rng?: () => number;
 }
 
 export const EMPTY_QUEUE: PlaylistQueueState = { items: [], currentIndex: -1 };
@@ -85,10 +93,95 @@ export function appendToQueue(
 ): PlaylistQueueState {
   if (items.length === 0) return state;
   const nextItems = [...state.items, ...items];
-  return {
+  const next: PlaylistQueueState = {
     items: nextItems,
     currentIndex: state.currentIndex >= 0 ? state.currentIndex : 0,
   };
+  return state.originalOrder !== undefined
+    ? { ...next, originalOrder: [...state.originalOrder, ...items] }
+    : next;
+}
+
+export function isQueueShuffled(state: PlaylistQueueState): boolean {
+  return Array.isArray(state.originalOrder) && state.originalOrder.length > 0;
+}
+
+function fisherYatesShuffle<T>(list: readonly T[], rng: () => number): T[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const raw = rng();
+    const normalized = Number.isFinite(raw) ? Math.min(0.999999999, Math.max(0, raw)) : 0;
+    const j = Math.floor(normalized * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+/** Embaralha a fila sem repetir faixas até a lista terminar; preserva a ordem original. */
+export function shuffleQueue(
+  state: PlaylistQueueState,
+  options: ShuffleQueueOptions = {},
+): PlaylistQueueState {
+  const { keepCurrentFirst = true, rng = Math.random } = options;
+  if (state.items.length === 0) return EMPTY_QUEUE;
+
+  const baseOriginal = state.originalOrder ?? [...state.items];
+  if (
+    keepCurrentFirst &&
+    state.currentIndex >= 0 &&
+    state.currentIndex < state.items.length
+  ) {
+    const current = state.items[state.currentIndex]!;
+    const rest = state.items.filter((_, index) => index !== state.currentIndex);
+    return {
+      items: [current, ...fisherYatesShuffle(rest, rng)],
+      currentIndex: 0,
+      originalOrder: baseOriginal,
+    };
+  }
+
+  return {
+    items: fisherYatesShuffle(state.items, rng),
+    currentIndex: 0,
+    originalOrder: baseOriginal,
+  };
+}
+
+/** Restaura a ordem original da fila sem interromper nem perder a faixa atual. */
+export function unshuffleQueue(state: PlaylistQueueState): PlaylistQueueState {
+  if (!isQueueShuffled(state)) return state;
+
+  const current = getCurrentItem(state);
+  const activeById = new Map(state.items.map((item) => [item.id, item]));
+  const originalIds = new Set<string>();
+  const restored: QueueItem[] = [];
+
+  for (const originalItem of state.originalOrder!) {
+    const liveItem = activeById.get(originalItem.id);
+    if (liveItem && !originalIds.has(liveItem.id)) {
+      originalIds.add(liveItem.id);
+      restored.push(liveItem);
+    }
+  }
+  for (const item of state.items) {
+    if (!originalIds.has(item.id)) {
+      restored.push(item);
+    }
+  }
+
+  const nextIndex = current
+    ? restored.findIndex((item) => item.id === current.id)
+    : -1;
+  const safeIndex =
+    nextIndex >= 0
+      ? nextIndex
+      : restored.length > 0
+        ? Math.min(Math.max(0, state.currentIndex), restored.length - 1)
+        : -1;
+
+  return { items: restored, currentIndex: safeIndex };
 }
 
 export function hasNext(state: PlaylistQueueState): boolean {
@@ -134,7 +227,9 @@ export function moveItem(
   } else if (currentIndex === target) {
     currentIndex = index;
   }
-  return { items: nextItems, currentIndex };
+  return state.originalOrder !== undefined
+    ? { items: nextItems, currentIndex, originalOrder: state.originalOrder }
+    : { items: nextItems, currentIndex };
 }
 
 /**
@@ -145,6 +240,7 @@ export function removeItem(state: PlaylistQueueState, index: number): PlaylistQu
   if (index < 0 || index >= state.items.length) {
     return state;
   }
+  const removed = state.items[index]!;
   const nextItems = state.items.filter((_, i) => i !== index);
   if (nextItems.length === 0) {
     return EMPTY_QUEUE;
@@ -154,6 +250,13 @@ export function removeItem(state: PlaylistQueueState, index: number): PlaylistQu
     currentIndex -= 1;
   } else if (index === currentIndex) {
     currentIndex = Math.min(currentIndex, nextItems.length - 1);
+  }
+  if (state.originalOrder !== undefined) {
+    return {
+      items: nextItems,
+      currentIndex,
+      originalOrder: state.originalOrder.filter((item) => item.id !== removed.id),
+    };
   }
   return { items: nextItems, currentIndex };
 }

@@ -1,4 +1,4 @@
-import { Music, Pause, Play, SkipForward } from 'lucide-react';
+import { Music, Pause, Play, Shuffle, SkipForward } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface MiniPlayerTrackInfo {
@@ -12,9 +12,12 @@ interface PlaylistMiniPlayerProps {
   readonly isPlaying: boolean;
   readonly hasNext: boolean;
   readonly effectLabel: string;
+  readonly isShuffled?: boolean;
+  readonly canShuffle?: boolean;
   readonly onTogglePlay: () => void;
   readonly onNext: () => void;
   readonly onOpenStudio: () => void;
+  readonly onToggleShuffle?: () => void;
 }
 
 /** Tocador compacto fixo no rodapé da tela Playlists (Etapa 12.3). */
@@ -23,9 +26,12 @@ export function PlaylistMiniPlayer({
   isPlaying,
   hasNext,
   effectLabel,
+  isShuffled = false,
+  canShuffle = false,
   onTogglePlay,
   onNext,
   onOpenStudio,
+  onToggleShuffle,
 }: PlaylistMiniPlayerProps) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const thumbUrl = track?.thumbnailUrl ?? '';
@@ -74,6 +80,22 @@ export function PlaylistMiniPlayer({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {canShuffle && onToggleShuffle && (
+            <button
+              type="button"
+              onClick={onToggleShuffle}
+              aria-pressed={isShuffled}
+              aria-label={isShuffled ? 'Desativar aleatório' : 'Ativar aleatório'}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                isShuffled
+                  ? 'border-violet-400 bg-violet-600/25 text-violet-200'
+                  : 'border-studio-border bg-studio-bg text-gray-300 hover:border-violet-500/60 hover:text-white'
+              }`}
+            >
+              <Shuffle className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onTogglePlay}

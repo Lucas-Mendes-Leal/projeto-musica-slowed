@@ -1,7 +1,9 @@
-import { getPresetById } from '@slowcore/audio-presets';
+import type { CustomPreset } from '@slowcore/audio-presets';
 import {
   ArrowDownToLine,
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
   Heart,
   Library,
   ListMusic,
@@ -10,6 +12,8 @@ import {
   Play,
   Plus,
   Search,
+  Shuffle,
+  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -46,35 +50,43 @@ import {
   resolveTrackCoverUrl,
 } from './PlaylistDownloadBox';
 import {
+  PlaylistEffectPicker,
+  formatPlaylistEffectBadge,
+} from './PlaylistEffectPicker';
+import {
   PlaylistMiniPlayer,
   type MiniPlayerTrackInfo,
 } from './PlaylistMiniPlayer';
+import { PlaylistTrackPickerModal } from './PlaylistTrackPickerModal';
+
+export interface PlayPlaylistTracksOptions {
+  readonly shuffle?: boolean;
+  readonly effect?: PlaylistEffectConfig | null;
+}
 
 export interface PlaylistsViewProps {
   readonly busy?: boolean;
   readonly bridge?: SlowCoreAndroidBridge | null;
+  readonly customPresets?: readonly CustomPreset[];
   readonly nowPlaying: MiniPlayerTrackInfo | null;
   readonly isPlaying: boolean;
   readonly hasNext: boolean;
   readonly activeEffectLabel: string;
-  onPlayTracks(tracks: readonly PersonalPlaylistTrack[], startIndex: number): void;
+  readonly isShuffled?: boolean;
+  readonly canShuffle?: boolean;
+  onPlayTracks(
+    tracks: readonly PersonalPlaylistTrack[],
+    startIndex: number,
+    options?: PlayPlaylistTracksOptions,
+  ): void;
   onAddTrackToQueue(track: PersonalPlaylistTrack): void;
   onTogglePlay(): void;
   onNext(): void;
   onOpenStudio(): void;
+  onToggleShuffle?(): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
-
-function formatEffectBadge(effect: PlaylistEffectConfig | null): string | null {
-  if (!effect) return null;
-  if (effect.presetId === 'custom') {
-    return 'Personalizado';
-  }
-  const base = getPresetById(effect.presetId).shortLabel;
-  if (effect.ambiences.length === 0) return base;
-  return [base, ...effect.ambiences.map((id) => getPresetById(id).shortLabel)].join(' + ');
-}
 
 function PlaylistCover({
   tracks,
@@ -160,15 +172,19 @@ function PlaylistCover({
 export function PlaylistsView({
   busy = false,
   bridge,
+  customPresets = [],
   nowPlaying,
   isPlaying,
   hasNext,
   activeEffectLabel,
+  isShuffled = false,
+  canShuffle = false,
   onPlayTracks,
   onAddTrackToQueue,
   onTogglePlay,
   onNext,
   onOpenStudio,
+  onToggleShuffle,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -203,9 +219,14 @@ export function PlaylistsView({
   const [draftName, setDraftName] = useState('');
   const [draftColor, setDraftColor] = useState(DEFAULT_PLAYLIST_COLOR);
   const [draftCoverTrackId, setDraftCoverTrackId] = useState('');
+  const [draftEffect, setDraftEffect] = useState<PlaylistEffectConfig | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [confirmDeletePlaylist, setConfirmDeletePlaylist] = useState(false);
   const [confirmDeleteTrackId, setConfirmDeleteTrackId] = useState<string | null>(null);
+  const [detailSearchQuery, setDetailSearchQuery] = useState('');
+  const [organizing, setOrganizing] = useState(false);
+  const [trackPickerOpen, setTrackPickerOpen] = useState(false);
+  const [effectPanelOpen, setEffectPanelOpen] = useState(false);
 
   const refreshFromBridge = useCallback(() => {
     if (!androidBridge) return;
@@ -310,10 +331,25 @@ export function PlaylistsView({
     [tracks],
   );
 
+  const favoritesIdSet = useMemo(
+    () => new Set(favoritesPlaylist.trackIds),
+    [favoritesPlaylist.trackIds],
+  );
+
+  function openCollection(next: OpenedCollection | null) {
+    setOpened(next);
+    setConfirmDeleteTrackId(null);
+    setDetailSearchQuery('');
+    setOrganizing(false);
+    setTrackPickerOpen(false);
+    setEffectPanelOpen(false);
+  }
+
   function openCreateEditor() {
     setDraftName('');
     setDraftColor(DEFAULT_PLAYLIST_COLOR);
     setDraftCoverTrackId('');
+    setDraftEffect(null);
     setDraftError(null);
     setConfirmDeletePlaylist(false);
     setEditorMode({ open: true, editing: null });
@@ -323,6 +359,7 @@ export function PlaylistsView({
     setDraftName(playlist.name);
     setDraftColor(playlist.color);
     setDraftCoverTrackId(playlist.coverTrackId);
+    setDraftEffect(playlist.effect);
     setDraftError(null);
     setConfirmDeletePlaylist(false);
     setEditorMode({ open: true, editing: playlist });
@@ -340,7 +377,7 @@ export function PlaylistsView({
       name: cleanName,
       color: draftColor,
       coverTrackId: draftCoverTrackId,
-      effect: editorMode.editing?.effect ?? null,
+      effect: draftEffect,
     };
     const savedId = androidBridge?.savePlaylist?.(JSON.stringify(payload));
     if (!savedId) {
@@ -358,7 +395,7 @@ export function PlaylistsView({
       setEditorMode({ open: false, editing: null });
       setConfirmDeletePlaylist(false);
       if (opened?.kind === 'playlist' && opened.id === editing.id) {
-        setOpened(null);
+        openCollection(null);
       }
       refreshFromBridge();
     }
@@ -367,6 +404,68 @@ export function PlaylistsView({
   function handleRemoveFromPlaylist(playlist: UserPlaylistCollection, trackId: string) {
     const nextIds = playlist.trackIds.filter((id) => id !== trackId);
     androidBridge?.setPlaylistTracks?.(playlist.id, JSON.stringify(nextIds));
+    refreshFromBridge();
+  }
+
+  function handleAddTracksToPlaylist(
+    playlist: UserPlaylistCollection,
+    selectedTrackIds: readonly string[],
+  ) {
+    if (selectedTrackIds.length === 0) {
+      setTrackPickerOpen(false);
+      return;
+    }
+    const existing = new Set(playlist.trackIds);
+    const nextIds = [...playlist.trackIds];
+    for (const id of selectedTrackIds) {
+      if (!existing.has(id)) {
+        existing.add(id);
+        nextIds.push(id);
+      }
+    }
+    androidBridge?.setPlaylistTracks?.(playlist.id, JSON.stringify(nextIds));
+    setTrackPickerOpen(false);
+    refreshFromBridge();
+  }
+
+  function handleMoveTrackInPlaylist(
+    playlist: UserPlaylistCollection,
+    resolvedTracks: readonly PersonalPlaylistTrack[],
+    index: number,
+    direction: -1 | 1,
+  ) {
+    const target = index + direction;
+    if (index < 0 || index >= resolvedTracks.length || target < 0 || target >= resolvedTracks.length) {
+      return;
+    }
+    const reorderedIds = resolvedTracks.map((track) => track.id);
+    const movingId = reorderedIds[index]!;
+    reorderedIds[index] = reorderedIds[target]!;
+    reorderedIds[target] = movingId;
+    androidBridge?.setPlaylistTracks?.(playlist.id, JSON.stringify(reorderedIds));
+    refreshFromBridge();
+  }
+
+  function handleToggleFavorite(trackId: string) {
+    const nextIds = favoritesIdSet.has(trackId)
+      ? favoritesPlaylist.trackIds.filter((id) => id !== trackId)
+      : [...favoritesPlaylist.trackIds, trackId];
+    androidBridge?.setPlaylistTracks?.(FAVORITES_PLAYLIST_ID, JSON.stringify(nextIds));
+    refreshFromBridge();
+  }
+
+  function handleUpdatePlaylistEffect(
+    playlist: UserPlaylistCollection,
+    nextEffect: PlaylistEffectConfig | null,
+  ) {
+    const payload: SavePlaylistPayload = {
+      id: playlist.id,
+      name: playlist.name,
+      color: playlist.color,
+      coverTrackId: playlist.coverTrackId,
+      effect: nextEffect,
+    };
+    androidBridge?.savePlaylist?.(JSON.stringify(payload));
     refreshFromBridge();
   }
 
@@ -382,19 +481,19 @@ export function PlaylistsView({
         (opened.id === FAVORITES_PLAYLIST_ID ? favoritesPlaylist : null)
       : null;
 
-  const activeDetailTracks = useMemo(() => {
+  const fullDetailTracks = useMemo(() => {
     if (!opened) return [];
-    const list =
-      opened.kind === 'all'
-        ? tracks
-        : activeOpenedPlaylist
-          ? resolvePlaylistTracks(activeOpenedPlaylist)
-          : [];
-    if (!normalizedQuery) return list;
-    return list.filter((t) =>
-      normalizePlaylistSearch(`${t.title} ${t.author}`).includes(normalizedQuery),
+    if (opened.kind === 'all') return tracks;
+    return activeOpenedPlaylist ? resolvePlaylistTracks(activeOpenedPlaylist) : [];
+  }, [opened, tracks, activeOpenedPlaylist, resolvePlaylistTracks]);
+
+  const normalizedDetailQuery = normalizePlaylistSearch(detailSearchQuery);
+  const activeDetailTracks = useMemo(() => {
+    if (!normalizedDetailQuery) return fullDetailTracks;
+    return fullDetailTracks.filter((t) =>
+      normalizePlaylistSearch(`${t.title} ${t.author}`).includes(normalizedDetailQuery),
     );
-  }, [opened, tracks, activeOpenedPlaylist, resolvePlaylistTracks, normalizedQuery]);
+  }, [fullDetailTracks, normalizedDetailQuery]);
 
   if (!androidBridge) {
     return null;
@@ -529,6 +628,12 @@ export function PlaylistsView({
                 </div>
               </div>
 
+              <PlaylistEffectPicker
+                value={draftEffect}
+                customPresets={customPresets}
+                onChange={setDraftEffect}
+              />
+
               {draftError && (
                 <p role="alert" className="text-xs text-rose-300">
                   {draftError}
@@ -622,7 +727,7 @@ export function PlaylistsView({
               <article className="flex items-center justify-between gap-3 rounded-2xl border border-studio-border bg-studio-card p-3.5">
                 <button
                   type="button"
-                  onClick={() => setOpened({ kind: 'all' })}
+                  onClick={() => openCollection({ kind: 'all' })}
                   className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
                   <PlaylistCover
@@ -655,12 +760,12 @@ export function PlaylistsView({
               {/* Favoritas (fixa, não pode apagar) */}
               {(() => {
                 const favTracks = resolvePlaylistTracks(favoritesPlaylist);
-                const favEffect = formatEffectBadge(favoritesPlaylist.effect);
+                const favEffect = formatPlaylistEffectBadge(favoritesPlaylist.effect, customPresets);
                 return (
                   <article className="flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3.5">
                     <button
                       type="button"
-                      onClick={() => setOpened({ kind: 'playlist', id: favoritesPlaylist.id })}
+                      onClick={() => openCollection({ kind: 'playlist', id: favoritesPlaylist.id })}
                       className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                     >
                       <PlaylistCover
@@ -697,7 +802,9 @@ export function PlaylistsView({
                       <button
                         type="button"
                         disabled={busy || favTracks.length === 0}
-                        onClick={() => onPlayTracks(favTracks, 0)}
+                        onClick={() =>
+                          onPlayTracks(favTracks, 0, { effect: favoritesPlaylist.effect })
+                        }
                         aria-label={`Tocar ${favoritesPlaylist.name}`}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
                       >
@@ -711,7 +818,7 @@ export function PlaylistsView({
               {/* Playlists criadas pelo usuário */}
               {filteredCustomPlaylists.map((playlist) => {
                 const plTracks = resolvePlaylistTracks(playlist);
-                const effectBadge = formatEffectBadge(playlist.effect);
+                const effectBadge = formatPlaylistEffectBadge(playlist.effect, customPresets);
                 return (
                   <article
                     key={playlist.id}
@@ -720,7 +827,7 @@ export function PlaylistsView({
                   >
                     <button
                       type="button"
-                      onClick={() => setOpened({ kind: 'playlist', id: playlist.id })}
+                      onClick={() => openCollection({ kind: 'playlist', id: playlist.id })}
                       className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                     >
                       <PlaylistCover
@@ -756,7 +863,7 @@ export function PlaylistsView({
                       <button
                         type="button"
                         disabled={busy || plTracks.length === 0}
-                        onClick={() => onPlayTracks(plTracks, 0)}
+                        onClick={() => onPlayTracks(plTracks, 0, { effect: playlist.effect })}
                         aria-label={`Tocar ${playlist.name}`}
                         className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
                       >
@@ -782,39 +889,64 @@ export function PlaylistsView({
                   </p>
                 ) : (
                   <ol className="space-y-1.5">
-                    {filteredTracks.map((track, idx) => (
-                      <li
-                        key={track.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-studio-border/60 bg-studio-bg/60 px-2 py-1.5"
-                      >
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onPlayTracks(filteredTracks, idx)}
-                          className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    {filteredTracks.map((track, idx) => {
+                      const isFav = favoritesIdSet.has(track.id);
+                      return (
+                        <li
+                          key={track.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-studio-border/60 bg-studio-bg/60 px-2 py-1.5"
                         >
-                          <TrackThumbnail track={track} sizeClassName="h-10 w-10" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-gray-100">
-                              {track.title}
-                            </p>
-                            <p className="truncate text-[11px] text-gray-400">
-                              {track.author || 'YouTube'}
-                            </p>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => onPlayTracks(filteredTracks, idx)}
+                            className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                          >
+                            <TrackThumbnail track={track} sizeClassName="h-10 w-10" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-semibold text-gray-100">
+                                {track.title}
+                              </p>
+                              <p className="truncate text-[11px] text-gray-400">
+                                {track.author || 'YouTube'}
+                              </p>
+                            </div>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFavorite(track.id)}
+                              aria-pressed={isFav}
+                              aria-label={
+                                isFav
+                                  ? `Remover ${track.title} de Favoritas`
+                                  : `Adicionar ${track.title} a Favoritas`
+                              }
+                              className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 ${
+                                isFav
+                                  ? 'border-pink-400/60 bg-pink-500/15 text-pink-300'
+                                  : 'border-studio-border bg-studio-card text-gray-400 hover:border-pink-400/50 hover:text-pink-200'
+                              }`}
+                            >
+                              <Heart
+                                className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => onAddTrackToQueue(track)}
+                              aria-label={`Adicionar ${track.title} à fila`}
+                              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-studio-border bg-studio-card px-3 text-xs text-gray-200 hover:border-violet-500/60"
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Fila</span>
+                            </button>
                           </div>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onAddTrackToQueue(track)}
-                          aria-label={`Adicionar ${track.title} à fila`}
-                          className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-studio-border bg-studio-card px-3 text-xs text-gray-200 hover:border-violet-500/60"
-                        >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Fila</span>
-                        </button>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ol>
                 )}
               </section>
@@ -826,10 +958,7 @@ export function PlaylistsView({
               <div className="flex min-w-0 items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setOpened(null);
-                    setConfirmDeleteTrackId(null);
-                  }}
+                  onClick={() => openCollection(null)}
                   aria-label="Voltar para todas as playlists"
                   className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
@@ -842,27 +971,72 @@ export function PlaylistsView({
                       : activeOpenedPlaylist?.name ?? 'Playlist'}
                   </h2>
                   <p className="text-xs text-gray-400">
-                    {activeDetailTracks.length}{' '}
-                    {activeDetailTracks.length === 1 ? 'música' : 'músicas'}
+                    {fullDetailTracks.length}{' '}
+                    {fullDetailTracks.length === 1 ? 'música' : 'músicas'}
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 {activeOpenedPlaylist && (
-                  <button
-                    type="button"
-                    onClick={() => openEditEditor(activeOpenedPlaylist)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Editar</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setTrackPickerOpen((prev) => !prev)}
+                      aria-expanded={trackPickerOpen}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Adicionar músicas</span>
+                    </button>
+                    {fullDetailTracks.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={normalizedDetailQuery.length > 0}
+                        onClick={() => setOrganizing((prev) => !prev)}
+                        aria-pressed={organizing}
+                        className={`inline-flex min-h-[44px] items-center rounded-xl border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-40 ${
+                          organizing
+                            ? 'border-violet-400 bg-violet-500/20 text-violet-100'
+                            : 'border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60'
+                        }`}
+                      >
+                        {organizing ? 'Concluir' : 'Organizar'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openEditEditor(activeOpenedPlaylist)}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Editar</span>
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"
                   disabled={busy || activeDetailTracks.length === 0}
-                  onClick={() => onPlayTracks(activeDetailTracks, 0)}
+                  onClick={() =>
+                    onPlayTracks(activeDetailTracks, 0, {
+                      shuffle: true,
+                      effect: activeOpenedPlaylist?.effect ?? null,
+                    })
+                  }
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-violet-500/50 bg-violet-500/15 px-3.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
+                >
+                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Aleatório</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || activeDetailTracks.length === 0}
+                  onClick={() =>
+                    onPlayTracks(activeDetailTracks, 0, {
+                      shuffle: false,
+                      effect: activeOpenedPlaylist?.effect ?? null,
+                    })
+                  }
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -871,18 +1045,87 @@ export function PlaylistsView({
               </div>
             </div>
 
+            {activeOpenedPlaylist && (
+              <div className="space-y-3 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                      Efeito da playlist
+                    </p>
+                    <p className="truncate text-xs font-semibold text-violet-200">
+                      {formatPlaylistEffectBadge(activeOpenedPlaylist.effect, customPresets) ??
+                        'Usar efeito atual do estúdio'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-expanded={effectPanelOpen}
+                    onClick={() => setEffectPanelOpen((prev) => !prev)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-card px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{effectPanelOpen ? 'Fechar efeito' : 'Alterar efeito'}</span>
+                  </button>
+                </div>
+
+                {effectPanelOpen && (
+                  <PlaylistEffectPicker
+                    value={activeOpenedPlaylist.effect}
+                    customPresets={customPresets}
+                    onChange={(nextEffect) =>
+                      handleUpdatePlaylistEffect(activeOpenedPlaylist, nextEffect)
+                    }
+                  />
+                )}
+              </div>
+            )}
+
+            {trackPickerOpen && activeOpenedPlaylist && (
+              <PlaylistTrackPickerModal
+                playlistName={activeOpenedPlaylist.name}
+                allTracks={tracks}
+                existingTrackIds={activeOpenedPlaylist.trackIds}
+                onConfirm={(selectedIds) =>
+                  handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
+                }
+                onClose={() => setTrackPickerOpen(false)}
+              />
+            )}
+
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={detailSearchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDetailSearchQuery(val);
+                  if (val.trim()) setOrganizing(false);
+                }}
+                aria-label="Buscar nesta playlist"
+                placeholder="Buscar música ou canal nesta playlist..."
+                className="min-h-[44px] w-full rounded-xl border border-studio-border bg-studio-bg pl-10 pr-3 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              />
+            </div>
+
             {activeDetailTracks.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-studio-border py-8 text-center">
                 <Music className="h-6 w-6 text-gray-500" aria-hidden="true" />
                 <p className="text-xs text-gray-400">
-                  {opened.kind === 'all'
-                    ? 'Nenhuma música salva no aparelho ainda.'
-                    : 'Esta playlist ainda não tem músicas.'}
+                  {fullDetailTracks.length === 0
+                    ? opened.kind === 'all'
+                      ? 'Nenhuma música salva no aparelho ainda.'
+                      : 'Esta playlist ainda não tem músicas.'
+                    : `Nenhuma música encontrada para "${detailSearchQuery.trim()}".`}
                 </p>
               </div>
             ) : (
               <ol className="space-y-2" aria-label="Faixas da playlist">
                 {activeDetailTracks.map((track, index) => {
+                  const isFav = favoritesIdSet.has(track.id);
                   const sizeText = formatTrackSizeMb(track.sizeBytes);
                   const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';
                   const formatLabel = formatTrackFormatLabel(track.fileName);
@@ -906,7 +1149,12 @@ export function PlaylistsView({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => onPlayTracks(activeDetailTracks, index)}
+                          onClick={() =>
+                            onPlayTracks(activeDetailTracks, index, {
+                              shuffle: false,
+                              effect: activeOpenedPlaylist?.effect ?? null,
+                            })
+                          }
                           className="flex min-h-[52px] min-w-[55%] flex-1 basis-0 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
                         >
                           <TrackThumbnail track={track} />
@@ -923,7 +1171,65 @@ export function PlaylistsView({
                           </div>
                         </button>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavorite(track.id)}
+                            aria-pressed={isFav}
+                            aria-label={
+                              isFav
+                                ? `Remover ${track.title} de Favoritas`
+                                : `Adicionar ${track.title} a Favoritas`
+                            }
+                            className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 ${
+                              isFav
+                                ? 'border-pink-400/60 bg-pink-500/15 text-pink-300'
+                                : 'border-studio-border bg-studio-card text-gray-400 hover:border-pink-400/50 hover:text-pink-200'
+                            }`}
+                          >
+                            <Heart
+                              className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {organizing && activeOpenedPlaylist && normalizedDetailQuery.length === 0 && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={index === 0 || busy}
+                                onClick={() =>
+                                  handleMoveTrackInPlaylist(
+                                    activeOpenedPlaylist,
+                                    fullDetailTracks,
+                                    index,
+                                    -1,
+                                  )
+                                }
+                                aria-label={`Subir ${track.title}`}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
+                              >
+                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={index === fullDetailTracks.length - 1 || busy}
+                                onClick={() =>
+                                  handleMoveTrackInPlaylist(
+                                    activeOpenedPlaylist,
+                                    fullDetailTracks,
+                                    index,
+                                    1,
+                                  )
+                                }
+                                aria-label={`Descer ${track.title}`}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
+                              >
+                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            </>
+                          )}
+
                           <button
                             type="button"
                             disabled={busy}
@@ -1011,9 +1317,12 @@ export function PlaylistsView({
           isPlaying={isPlaying}
           hasNext={hasNext}
           effectLabel={activeEffectLabel}
+          isShuffled={isShuffled}
+          canShuffle={canShuffle}
           onTogglePlay={onTogglePlay}
           onNext={onNext}
           onOpenStudio={onOpenStudio}
+          onToggleShuffle={onToggleShuffle}
         />
       </main>
     </div>
