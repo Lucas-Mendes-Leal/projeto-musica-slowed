@@ -16,7 +16,6 @@ import {
   extractWaveformPeaks,
   type BpmEstimateResult,
 } from '../audio/bpmEstimator.js';
-import { renderAudioOffline } from '../audio/offlineRenderer.js';
 import type { AudioBufferLike } from '../audio/wavEncoder.js';
 import {
   EMPTY_LOOP_STATE,
@@ -923,6 +922,7 @@ export function createBrowserLocalStudioAdapter(
       buffer: AudioBuffer,
       settings: AudioSettings,
     ): Promise<LocalExportResult> {
+      const { renderAudioOffline } = await import('../audio/offlineRenderer.js');
       const result = await renderAudioOffline(buffer, settings);
       return {
         wavBuffer: result.wavBuffer,

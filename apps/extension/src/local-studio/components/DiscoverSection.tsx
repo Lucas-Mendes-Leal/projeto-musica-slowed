@@ -9,7 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, useMemo, useState } from 'react';
 import type {
   ChannelReleaseItem,
   ChannelReleasesSnapshot,
@@ -21,8 +21,12 @@ import type {
   SavedRadioTrack,
   SlowCoreAndroidBridge,
 } from '../../android/androidBridge';
-import { MonthlyRecapCard } from './MonthlyRecapCard';
+import { LazyPanelBoundary } from './LazyPanelBoundary';
 import { TrackThumbnail, formatTrackDuration } from './PlaylistDownloadBox';
+
+const LazyMonthlyRecapCard = lazy(() =>
+  import('./MonthlyRecapCard').then((m) => ({ default: m.MonthlyRecapCard })),
+);
 
 const INITIAL_VISIBLE_COUNT = 6;
 const INITIAL_RADIO_TRACKS_COUNT = 5;
@@ -336,11 +340,13 @@ export function DiscoverSection({
       )}
 
       {effectiveTab === 'recap' && monthlyHistory ? (
-        <MonthlyRecapCard
-          snapshot={monthlyHistory}
-          tracks={allTracks}
-          bridge={androidBridge}
-        />
+        <LazyPanelBoundary label="retrospectiva">
+          <LazyMonthlyRecapCard
+            snapshot={monthlyHistory}
+            tracks={allTracks}
+            bridge={androidBridge}
+          />
+        </LazyPanelBoundary>
       ) : effectiveTab === 'listen-again' ? (
         <>
           {snapshot.tracks.length === 0 ? (

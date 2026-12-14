@@ -4,8 +4,11 @@ import {
   computeGraphParameters,
   type AudioGraphParameters,
 } from './audioGraph.js';
-import { getReverbTailSeconds } from './impulseResponse.js';
 import { loadRainTexture, measureLoudnessLufs } from './rainTextures.js';
+import {
+  calculateRenderedFrameCount,
+  type RenderedFrameEstimate,
+} from './renderedDuration.js';
 import {
   TARGET_PEAK_LINEAR,
   encodeWavFromAudioBuffer,
@@ -13,12 +16,7 @@ import {
   measurePeak,
 } from './wavEncoder.js';
 
-export interface RenderedFrameEstimate {
-  readonly frameCount: number;
-  readonly durationSeconds: number;
-  readonly tailSeconds: number;
-  readonly effectiveSpeed: number;
-}
+export { calculateRenderedFrameCount, type RenderedFrameEstimate };
 
 export interface OfflineRenderOptions {
   readonly normalize?: boolean;
@@ -37,41 +35,6 @@ export interface OfflineRenderResult {
   readonly peakBeforeNormalization: number;
   readonly peakAfterNormalization: number;
   readonly parameters: AudioGraphParameters;
-}
-
-export function calculateRenderedFrameCount(
-  inputLength: number,
-  inputSampleRate: number,
-  settings: Partial<AudioSettings>,
-  outputSampleRate: number = inputSampleRate,
-): RenderedFrameEstimate {
-  if (!Number.isFinite(inputLength) || inputLength < 0) {
-    throw new RangeError(`Comprimento de entrada inválido: ${String(inputLength)}.`);
-  }
-  if (!Number.isFinite(inputSampleRate) || inputSampleRate <= 0) {
-    throw new RangeError(`Sample rate de entrada inválido: ${String(inputSampleRate)}.`);
-  }
-  if (!Number.isFinite(outputSampleRate) || outputSampleRate <= 0) {
-    throw new RangeError(`Sample rate de saída inválido: ${String(outputSampleRate)}.`);
-  }
-
-  const params = computeGraphParameters(settings);
-  const effectiveSpeed = params.isBypassed ? 1 : params.playbackRate;
-  const tailSeconds =
-    !params.isBypassed && params.reverbActive
-      ? getReverbTailSeconds(params.settings.reverbRoom)
-      : 0;
-
-  const baseDurationSeconds = inputLength / inputSampleRate / effectiveSpeed;
-  const durationSeconds = baseDurationSeconds + tailSeconds;
-  const frameCount = Math.max(1, Math.ceil(durationSeconds * outputSampleRate));
-
-  return {
-    frameCount,
-    durationSeconds,
-    tailSeconds,
-    effectiveSpeed,
-  };
 }
 
 export async function renderAudioOffline(

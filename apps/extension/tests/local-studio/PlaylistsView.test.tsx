@@ -309,7 +309,7 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
     },
   };
 
-  it('toca em ordem ou aleatório, busca sem acento, adiciona várias, reordena, favorita e escolhe efeito', () => {
+  it('toca em ordem ou aleatório, busca sem acento, adiciona várias, reordena, favorita e escolhe efeito', async () => {
     const initialPlaylists: UserPlaylistCollection[] = [
       {
         id: 'favorites',
@@ -398,7 +398,7 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
 
     // Adicionar várias músicas de uma vez com busca sem acento
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar músicas' }));
-    const picker = screen.getByLabelText('Adicionar músicas em Estudo Calmo');
+    const picker = await screen.findByLabelText('Adicionar músicas em Estudo Calmo');
     fireEvent.change(within(picker).getByLabelText('Buscar músicas para adicionar'), {
       target: { value: 'unica' },
     });
@@ -1022,7 +1022,7 @@ describe('PlaylistsView · Retrospectiva do mês (Etapa 14.6)', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Retrospectiva' }));
 
-      const recap = screen.getByLabelText('Retrospectiva do mês');
+      const recap = await screen.findByLabelText('Retrospectiva do mês');
       expect(within(recap).getByText('1 h 40 min')).toBeInTheDocument();
       expect(within(recap).getByText('2 música(s)')).toBeInTheDocument();
       expect(within(recap).getByText('Slowed + Reverb')).toBeInTheDocument();

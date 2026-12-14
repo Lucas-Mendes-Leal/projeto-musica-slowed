@@ -1,4 +1,5 @@
 import {
+  lazy,
   useEffect,
   useMemo,
   useRef,
@@ -69,9 +70,8 @@ import {
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { createEffectStateReporter } from '../android/effectState.js';
 import { createPlayHistoryTracker, type ActiveEffectDescriptor } from './playHistoryTracker';
-import { recordListeningFallback } from './monthlyRecap';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
-import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
+import { calculateRenderedFrameCount } from '../audio/renderedDuration.js';
 import { computeNormalizationGainDb } from '../audio/rainTextures.js';
 import {
   createRuntimePopupBridge,
@@ -117,12 +117,13 @@ import {
   type PlayPlaylistTracksOptions,
 } from './components/PlaylistsView';
 import { PresetJsonTools } from './components/PresetJsonTools';
-import { LyricsPanel } from './components/LyricsPanel';
+import { LazyPanelBoundary } from './components/LazyPanelBoundary';
 import { SleepTimerControl } from './components/SleepTimerControl';
-import {
-  extractEmbeddedLyricsFromArrayBuffer,
-  type EmbeddedLyricsData,
-} from './lyrics';
+import type { EmbeddedLyricsData } from './lyrics';
+
+const LazyLyricsPanel = lazy(() =>
+  import('./components/LyricsPanel').then((m) => ({ default: m.LyricsPanel })),
+);
 import {
   EMPTY_SLEEP_TIMER_STATE,
   SLEEP_TIMER_FADE_SECONDS,
@@ -231,6 +232,7 @@ async function decodeFileAndExtractLyrics(
       throw new Error('Aborted');
     }
     try {
+      const { extractEmbeddedLyricsFromArrayBuffer } = await import('./lyrics');
       embeddedLyrics = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
     } catch {
       embeddedLyrics = null;
@@ -244,6 +246,7 @@ async function decodeFileAndExtractLyrics(
     if (typeof file.arrayBuffer === 'function') {
       try {
         const rawBuf = await file.arrayBuffer();
+        const { extractEmbeddedLyricsFromArrayBuffer } = await import('./lyrics');
         embeddedLyrics = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
       } catch {
         embeddedLyrics = null;
@@ -349,11 +352,15 @@ function LiveWaveformView({
 function LiveLyricsPanel({
   progressStore,
   ...props
-}: Omit<ComponentProps<typeof LyricsPanel>, 'currentTime'> & {
+}: Omit<ComponentProps<typeof LazyLyricsPanel>, 'currentTime'> & {
   readonly progressStore: PlayerProgressStore;
 }) {
   const currentTime = usePlayerCurrentTime(progressStore);
-  return <LyricsPanel {...props} currentTime={currentTime} />;
+  return (
+    <LazyPanelBoundary label="letra">
+      <LazyLyricsPanel {...props} currentTime={currentTime} />
+    </LazyPanelBoundary>
+  );
 }
 
 export function LocalStudioApp({
@@ -419,7 +426,9 @@ export function LocalStudioApp({
           if (android?.recordListeningJson) {
             android.recordListeningJson(JSON.stringify(payload));
           } else {
-            recordListeningFallback(payload);
+            void import('./monthlyRecap')
+              .then((m) => m.recordListeningFallback(payload))
+              .catch(() => undefined);
           }
         },
       },

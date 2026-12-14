@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lazy, memo, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
@@ -69,13 +69,19 @@ import {
   PlaylistEffectPicker,
   formatPlaylistEffectBadge,
 } from './PlaylistEffectPicker';
+import { LazyPanelBoundary } from './LazyPanelBoundary';
 import {
   PlaylistMiniPlayer,
   type MiniPlayerTrackInfo,
 } from './PlaylistMiniPlayer';
-import { PlaylistTrackPickerModal } from './PlaylistTrackPickerModal';
 import { SleepTimerControl } from './SleepTimerControl';
 import type { SleepTimerState } from '../sleepTimer';
+
+const LazyPlaylistTrackPickerModal = lazy(() =>
+  import('./PlaylistTrackPickerModal').then((m) => ({
+    default: m.PlaylistTrackPickerModal,
+  })),
+);
 
 export interface PlayPlaylistTracksOptions {
   readonly shuffle?: boolean;
@@ -1245,15 +1251,17 @@ function PlaylistsViewComponent({
             )}
 
             {trackPickerOpen && activeOpenedPlaylist && (
-              <PlaylistTrackPickerModal
-                playlistName={activeOpenedPlaylist.name}
-                allTracks={tracks}
-                existingTrackIds={activeOpenedPlaylist.trackIds}
-                onConfirm={(selectedIds) =>
-                  handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
-                }
-                onClose={() => setTrackPickerOpen(false)}
-              />
+              <LazyPanelBoundary label="seletor de músicas">
+                <LazyPlaylistTrackPickerModal
+                  playlistName={activeOpenedPlaylist.name}
+                  allTracks={tracks}
+                  existingTrackIds={activeOpenedPlaylist.trackIds}
+                  onConfirm={(selectedIds) =>
+                    handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
+                  }
+                  onClose={() => setTrackPickerOpen(false)}
+                />
+              </LazyPanelBoundary>
             )}
 
             <div className="relative">
