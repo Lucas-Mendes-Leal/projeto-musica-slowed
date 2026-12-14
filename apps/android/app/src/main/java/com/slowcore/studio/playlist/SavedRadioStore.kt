@@ -181,6 +181,13 @@ class SavedRadioStore(
         }
     }
 
+    fun replaceAll(radios: List<SavedRadioQueue>): List<SavedRadioQueue> =
+        synchronized(lock) {
+            val trimmed = radios.take(MAX_RADIOS)
+            writeRadiosLocked(trimmed)
+            trimmed
+        }
+
     fun toJsonArrayString(downloadedVideoIds: Set<String> = emptySet()): String {
         val radios = list()
         return JSONArray().apply {

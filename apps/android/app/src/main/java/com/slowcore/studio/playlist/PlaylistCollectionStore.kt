@@ -130,6 +130,37 @@ class PlaylistCollectionStore(
     }
 
     @Synchronized
+    fun replaceAll(playlists: List<UserPlaylist>): List<UserPlaylist> {
+        val sanitized = mutableListOf<UserPlaylist>()
+        val seenIds = HashSet<String>()
+        for (raw in playlists) {
+            val cleanId = raw.id.trim().take(80)
+            if (cleanId.isEmpty() || !seenIds.add(cleanId)) continue
+            val isFav = cleanId == FAVORITES_ID
+            val cleanName = sanitizeName(raw.name).ifEmpty {
+                if (isFav) FAVORITES_DEFAULT_NAME else ""
+            }
+            if (cleanName.isEmpty()) continue
+            val fallbackColor = if (isFav) FAVORITES_DEFAULT_COLOR else DEFAULT_COLOR
+            sanitized.add(
+                UserPlaylist(
+                    id = cleanId,
+                    name = cleanName,
+                    color = sanitizeColor(raw.color, fallbackColor),
+                    coverTrackId = raw.coverTrackId.trim(),
+                    effect = sanitizeEffect(raw.effect),
+                    trackIds = raw.trackIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                    createdAtMs = raw.createdAtMs.coerceAtLeast(0L),
+                    updatedAtMs = raw.updatedAtMs.coerceAtLeast(0L),
+                ),
+            )
+        }
+        val finalList = ensureFavorites(sanitized)
+        writePlaylistsInternal(finalList)
+        return finalList
+    }
+
+    @Synchronized
     fun setTracks(playlistId: String, trackIds: List<String>): UserPlaylist? {
         val current = ensureFavorites(readPlaylistsInternal()).toMutableList()
         val idx = current.indexOfFirst { it.id == playlistId }

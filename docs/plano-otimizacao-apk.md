@@ -287,4 +287,8 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 ## Próximos passos opcionais
 - **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado` como `Latest` no repositório privado).
 - **Pendência B — Revisão de qualidade funcional e polimento UX:** **concluída** (`B1`–`B4`, `611aff4`–`c1cbc53` + validação real no `moto g05`, publicada na Release `v0.19.0-qualidade-ux`).
-- Fica disponível para quando o usuário desejar: **Pendência C** (portabilidade e backup local completo de playlists, histórico, letras offline e presets salvos).
+- **Pendência C — Portabilidade e Backup Local Completo (`C1`–`C4`, em andamento):** exportação, prévia e restauração (`Mesclar` idempotente ou `Substituir`) em arquivo `.json` local com playlists, presets personalizados, histórico/retrospectiva, letras offline, rádios guardadas e preferências do Estúdio (sem credenciais ou áudios).
+- **Pendência D — Envio de playlists e músicas entre Desktop e APK (planejada):**
+  1. **Pacote de arquivo `.zip` (músicas + `slowcore-backup.json`):** exportar/importar uma playlist inteira ou a biblioteca entre PC e celular sem nuvem e sem duplicar faixas já presentes (via *hash* SHA-256).
+  2. **Sincronização direta pelo Wi-Fi local (Estúdio Desktop V3 `FastAPI` ↔ APK):** transferência direta na rede de casa com QR Code / PIN temporário (incluindo faixas já processadas/reimaginadas na GPU RTX 3060).
+  3. **Playlists unificadas no Estúdio Desktop V3:** levar a tela e o catálogo de Playlists para o Estúdio V3 para gerenciar e ouvir as mesmas listas nos dois lados.

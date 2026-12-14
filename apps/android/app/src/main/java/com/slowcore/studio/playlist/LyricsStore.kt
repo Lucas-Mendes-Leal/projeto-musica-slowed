@@ -87,6 +87,41 @@ class LyricsStore(rootDir: File) {
         return SafeJsonFile(file).deleteAll()
     }
 
+    @Synchronized
+    fun listAllRecords(limit: Int = MAX_BACKUP_RECORDS): List<JSONObject> {
+        val maxItems = limit.coerceIn(1, MAX_BACKUP_RECORDS)
+        val files = lyricsDir.listFiles()
+            ?.filter { file ->
+                file.isFile &&
+                    file.name.endsWith(".json", ignoreCase = true) &&
+                    !file.name.startsWith("tmp_")
+            }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+        val records = mutableListOf<JSONObject>()
+        for (file in files) {
+            if (records.size >= maxItems) break
+            val validRaw = SafeJsonFile(file).readOrDefault("") { raw ->
+                parseValidJson(raw)?.toString()
+            }
+            if (validRaw.isEmpty()) continue
+            val obj = parseValidJson(validRaw) ?: continue
+            records.add(obj)
+        }
+        return records.sortedBy { it.optString("trackKey", "") }
+    }
+
+    @Synchronized
+    fun clearAll() {
+        lastRecoveredFromBackup = false
+        lyricsDir.listFiles()?.forEach { file ->
+            if (file.isFile) {
+                file.delete()
+            }
+        }
+    }
+
     private fun resolveLyricsFile(trackKey: String): File? {
         val fileName = fileNameForKey(trackKey) ?: return null
         val candidate = File(lyricsDir, fileName)
@@ -111,6 +146,7 @@ class LyricsStore(rootDir: File) {
         const val SCHEMA_VERSION = 1
         const val MAX_JSON_CHARS = 128_000
         const val MAX_LYRICS_FIELD_CHARS = 64_000
+        const val MAX_BACKUP_RECORDS = 1_000
         private val SAFE_KEY_REGEX = Regex("""^[A-Za-z0-9._-]{1,80}$""")
     }
 }

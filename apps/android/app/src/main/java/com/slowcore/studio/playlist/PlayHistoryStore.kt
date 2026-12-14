@@ -228,6 +228,18 @@ class PlayHistoryStore(
         }
     }
 
+    fun replaceEntries(entries: List<PlayHistoryEntry>) {
+        synchronized(lock) {
+            writeEntriesLocked(entries)
+        }
+    }
+
+    fun replaceMonthlySnapshot(snapshot: MonthlyHistorySnapshot) {
+        synchronized(lock) {
+            writeMonthlyLocked(snapshot)
+        }
+    }
+
     fun monthlySnapshot(): MonthlyHistorySnapshot =
         synchronized(lock) {
             val monthly = readMonthlyLocked()
