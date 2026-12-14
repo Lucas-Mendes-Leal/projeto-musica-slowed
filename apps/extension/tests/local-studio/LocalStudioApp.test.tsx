@@ -1052,6 +1052,8 @@ describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {
       });
 
       mockPlayer.pause.mockClear();
+      const miniForShuffle = screen.getByLabelText('Tocador em execução');
+      await user.click(within(miniForShuffle).getByRole('button', { name: 'Mais ações do tocador' }));
       const shuffleBtn = screen.getByRole('button', { name: 'Ativar aleatório' });
       await user.click(shuffleBtn);
       expect(screen.getByRole('button', { name: 'Desativar aleatório' })).toHaveAttribute(
@@ -1636,6 +1638,10 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       expect(mockPlayer.play).not.toHaveBeenCalled();
       expect(mockPlayer.setLoop).toHaveBeenCalledWith(
         expect.objectContaining({ repeatTrack: true }),
+      );
+      const miniRestore = screen.getByLabelText('Tocador em execução');
+      await userEvent.setup().click(
+        within(miniRestore).getByRole('button', { name: 'Mais ações do tocador' }),
       );
       expect(screen.getByRole('button', { name: 'Desativar aleatório' })).toHaveAttribute(
         'aria-pressed',

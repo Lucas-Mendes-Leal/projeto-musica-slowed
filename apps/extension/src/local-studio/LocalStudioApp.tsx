@@ -1968,6 +1968,8 @@ export function LocalStudioApp({
         activeEffectLabel={activeEffectLabel}
         isShuffled={queueIsShuffled}
         canShuffle={queue.items.length > 1}
+        progressStore={progressStore}
+        durationSeconds={playerState.duration}
         onPlayTracks={handlePlayPersonalPlaylist}
         onAddTrackToQueue={handleAddPersonalTrackToQueue}
         onTogglePlay={handleTogglePlay}
@@ -2132,12 +2134,16 @@ export function LocalStudioApp({
 
   if (activeScreen === 'editor') {
     return (
-      <div className="min-h-screen bg-studio-bg text-gray-100 pb-4">
+      <div className="min-h-screen bg-studio-bg text-gray-100">
         <MobileTopBar
           title="Estúdio"
           subtitle={fileName ? stripAudioExtension(fileName) : undefined}
         />
-        <main className="mx-auto max-w-5xl space-y-4 px-4 py-4 sm:px-6">
+        <main
+          className={`mx-auto max-w-5xl space-y-4 px-4 py-4 sm:px-6 ${
+            miniPlayerTrack ? 'pb-28' : ''
+          }`}
+        >
           {!audioBuffer && (
             <section className="rounded-2xl border border-studio-border bg-studio-card p-4 space-y-3">
               <div>
@@ -2186,6 +2192,8 @@ export function LocalStudioApp({
             effectLabel={activeEffectLabel}
             isShuffled={queueIsShuffled}
             canShuffle={queue.items.length > 1}
+            progressStore={progressStore}
+            durationSeconds={playerState.duration}
             onTogglePlay={handleTogglePlay}
             onNext={handleQueueNext}
             onOpenStudio={openStudioScreen}

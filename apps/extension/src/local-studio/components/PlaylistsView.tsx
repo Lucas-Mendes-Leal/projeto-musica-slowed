@@ -77,6 +77,7 @@ import {
 } from './PlaylistMiniPlayer';
 import { SleepTimerControl } from './SleepTimerControl';
 import type { SleepTimerState } from '../sleepTimer';
+import type { PlayerProgressStore } from '../playerProgressStore';
 
 const LazyPlaylistTrackPickerModal = lazy(() =>
   import('./PlaylistTrackPickerModal').then((m) => ({
@@ -105,6 +106,8 @@ export interface PlaylistsViewProps {
   readonly activeEffectLabel: string;
   readonly isShuffled?: boolean;
   readonly canShuffle?: boolean;
+  readonly progressStore?: PlayerProgressStore | null;
+  readonly durationSeconds?: number;
   onPlayTracks(
     tracks: readonly PersonalPlaylistTrack[],
     startIndex: number,
@@ -139,6 +142,8 @@ function PlaylistsViewComponent({
   activeEffectLabel,
   isShuffled = false,
   canShuffle = false,
+  progressStore = null,
+  durationSeconds = 0,
   onPlayTracks,
   onAddTrackToQueue,
   onTogglePlay,
@@ -567,7 +572,11 @@ function PlaylistsViewComponent({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+      <main
+        className={`mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 ${
+          nowPlaying ? 'pb-28' : ''
+        }`}
+      >
         {editorMode.open && (
           <PlaylistFormModal
             key={editorMode.nonce}
@@ -1294,6 +1303,8 @@ function PlaylistsViewComponent({
           effectLabel={activeEffectLabel}
           isShuffled={isShuffled}
           canShuffle={canShuffle}
+          progressStore={progressStore}
+          durationSeconds={durationSeconds}
           onTogglePlay={onTogglePlay}
           onNext={onNext}
           onOpenStudio={onOpenStudio}

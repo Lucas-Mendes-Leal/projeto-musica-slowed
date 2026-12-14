@@ -614,6 +614,7 @@ describe('PlaylistsView · Rádio desta música (Etapa 13.1)', () => {
     );
 
     const mini = screen.getByLabelText('Tocador em execução');
+    fireEvent.click(within(mini).getByRole('button', { name: 'Mais ações do tocador' }));
     fireEvent.click(within(mini).getByRole('button', { name: 'Rádio desta música' }));
     expect(onOpenCurrentRadio).toHaveBeenCalledTimes(1);
 
