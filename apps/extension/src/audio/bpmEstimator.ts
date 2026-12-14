@@ -397,6 +397,8 @@ export function analyzeSpectralProfileFromBuffer(
   );
 }
 
+const WAVEFORM_MAX_SAMPLES_PER_BUCKET = 512;
+
 export function extractWaveformPeaks(
   buffer: AudioBufferLike,
   bucketCount: number = 120,
@@ -416,12 +418,13 @@ export function extractWaveformPeaks(
       start + 1,
       Math.floor(((bucket + 1) * buffer.length) / safeCount),
     );
+    const step = Math.max(1, Math.floor((end - start) / WAVEFORM_MAX_SAMPLES_PER_BUCKET));
     let bucketPeak = 0;
 
     for (let ch = 0; ch < channels.length; ch++) {
       const data = channels[ch];
       if (!data) continue;
-      for (let i = start; i < end && i < data.length; i++) {
+      for (let i = start; i < end && i < data.length; i += step) {
         const abs = Math.abs(data[i] ?? 0);
         if (abs > bucketPeak) {
           bucketPeak = abs;

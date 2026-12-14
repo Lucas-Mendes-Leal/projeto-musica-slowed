@@ -2225,4 +2225,179 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   }, 15_000);
+
+  it('Etapa P3.1: lê o arquivo uma única vez quando decodeAudioBuffer existe e extrai letra embutida', async () => {
+    const user = userEvent.setup();
+    const fakeBuffer = createFakeAudioBuffer(180);
+    const mockPlayer = createMockPlayer();
+    const decodeAudioFile = vi.fn(async () => fakeBuffer);
+    const decodeAudioBuffer = vi.fn(async () => fakeBuffer);
+    const adapter: LocalStudioAudioAdapter = {
+      decodeAudioFile,
+      decodeAudioBuffer,
+      estimateBpm: vi.fn(() => ({ bpm: 118, confidence: 0.9 })),
+      analyzeSpectral: vi.fn(() => null),
+      extractWaveform: vi.fn(() => new Array<number>(100).fill(0.5)),
+      exportWav: vi.fn(async () => ({
+        wavBuffer: new ArrayBuffer(44),
+        durationSeconds: 180,
+        peakBeforeNormalization: 0.7,
+        peakAfterNormalization: 0.89,
+      })),
+      downloadWav: vi.fn(),
+      createPlayer: () => mockPlayer.controller,
+    };
+
+    const lyricsText = '[00:01.50]Verso único lido antes de decodificar';
+    const payload = new TextEncoder().encode(lyricsText);
+    const frameSize = 1 + 3 + 1 + payload.length;
+    const totalTagSize = 10 + frameSize;
+    const tagBytes = new Uint8Array(10 + totalTagSize);
+    tagBytes.set([0x49, 0x44, 0x33, 0x03, 0x00, 0x00], 0);
+    tagBytes[6] = (totalTagSize >> 21) & 0x7f;
+    tagBytes[7] = (totalTagSize >> 14) & 0x7f;
+    tagBytes[8] = (totalTagSize >> 7) & 0x7f;
+    tagBytes[9] = totalTagSize & 0x7f;
+    tagBytes.set([0x55, 0x53, 0x4c, 0x54], 10);
+    tagBytes[14] = (frameSize >>> 24) & 0xff;
+    tagBytes[15] = (frameSize >>> 16) & 0xff;
+    tagBytes[16] = (frameSize >>> 8) & 0xff;
+    tagBytes[17] = frameSize & 0xff;
+    tagBytes[20] = 0x03;
+    tagBytes.set([0x70, 0x6f, 0x72, 0x00], 21);
+    tagBytes.set(payload, 25);
+
+    const file = new File([tagBytes], 'faixa-unica.mp3', { type: 'audio/mpeg' });
+    const arrayBufferSpy = vi.fn(async () => tagBytes.buffer);
+    Object.defineProperty(file, 'arrayBuffer', {
+      value: arrayBufferSpy,
+      configurable: true,
+    });
+
+    const { container } = render(
+      <LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />,
+    );
+    const input = container.querySelector(
+      'input[aria-label="Selecionar arquivo de áudio local"]',
+    ) as HTMLInputElement;
+    await user.upload(input, file);
+
+    await waitFor(() => {
+      expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+    });
+    expect(arrayBufferSpy).toHaveBeenCalledTimes(1);
+    expect(decodeAudioBuffer).toHaveBeenCalledTimes(1);
+    expect(decodeAudioFile).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Letra' }));
+    await waitFor(() => {
+      expect(screen.getByText('Verso único lido antes de decodificar')).toBeInTheDocument();
+    });
+  });
+
+  it('Etapa P3.1: rajada de Próxima aborta fetches obsoletos sem erro e aplica apenas a última faixa', async () => {
+    const user = userEvent.setup();
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+      __SLOWCORE_ANDROID_CONTROL__?: { next?: () => boolean };
+    };
+    const fetchSignals: Array<{ url: string; signal?: AbortSignal; resolve: () => void }> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const signal = init?.signal ?? undefined;
+        return new Promise((resolve, reject) => {
+          const entry = {
+            url,
+            signal,
+            resolve: () =>
+              resolve({
+                ok: true,
+                blob: async () => new Blob(['audio'], { type: 'audio/ogg' }),
+              }),
+          };
+          fetchSignals.push(entry);
+          signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('Aborted', 'AbortError')),
+            { once: true },
+          );
+        });
+      }),
+    );
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () =>
+        JSON.stringify(
+          [1, 2, 3, 4].map((n) => ({
+            id: `trk-burst-${n}`,
+            title: `Faixa Teste ${n}`,
+            author: 'Canal Teste',
+            durationSeconds: 180,
+            sourceUrl: `https://www.youtube.com/watch?v=burst${n}`,
+            videoId: `burst${n}`,
+            fileName: `yt_burst${n}.opus`,
+            mimeType: 'audio/ogg',
+            sizeBytes: 1_000_000,
+            addedAtMs: n * 1000,
+            audioUrl: `https://appassets.androidplatform.net/playlist/yt_burst${n}.opus`,
+            thumbnailUrl: null,
+          })),
+        ),
+      getYoutubeDownloadStatusJson: () => '',
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await user.click(screen.getByRole('button', { name: /^Todas as músicas/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+
+      await waitFor(() => {
+        expect(fetchSignals.length).toBe(1);
+      });
+      await act(async () => {
+        fetchSignals[0]!.resolve();
+      });
+      await waitFor(() => {
+        expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(1);
+      });
+
+      // Abre o Estúdio e dispara rajada rápida de 3 cliques "Próxima" via controle de mídia/fone
+      await user.click(screen.getByRole('button', { name: /Abrir efeitos para Faixa Teste 1/i }));
+      act(() => {
+        expect(scope.__SLOWCORE_ANDROID_CONTROL__?.next?.()).toBe(true);
+        expect(scope.__SLOWCORE_ANDROID_CONTROL__?.next?.()).toBe(true);
+        expect(scope.__SLOWCORE_ANDROID_CONTROL__?.next?.()).toBe(true);
+      });
+
+      await waitFor(() => {
+        expect(fetchSignals.length).toBe(4);
+      });
+
+      expect(fetchSignals[1]!.signal?.aborted).toBe(true);
+      expect(fetchSignals[2]!.signal?.aborted).toBe(true);
+      expect(fetchSignals[3]!.signal?.aborted).toBe(false);
+
+      await act(async () => {
+        fetchSignals[3]!.resolve();
+      });
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole('heading', { level: 2, name: 'Faixa Teste 4.opus' }),
+        ).toBeInTheDocument();
+      });
+      expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

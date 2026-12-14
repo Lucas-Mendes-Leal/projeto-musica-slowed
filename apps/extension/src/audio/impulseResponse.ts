@@ -138,14 +138,56 @@ export function generateImpulseResponseChannels(
   return [left, right];
 }
 
+const MAX_CACHED_IR_CHANNELS = 16;
+const impulseChannelsCache = new Map<string, readonly [Float32Array, Float32Array]>();
+const impulseBufferCache = new WeakMap<object, Map<string, AudioBuffer>>();
+
+export function clearImpulseResponseCache(): void {
+  impulseChannelsCache.clear();
+}
+
+function getOrGenerateImpulseChannels(
+  room: ActiveReverbRoomType,
+  sampleRate: number,
+  seed: number,
+): readonly [Float32Array, Float32Array] {
+  const key = `${room}:${sampleRate}:${seed}`;
+  const cached = impulseChannelsCache.get(key);
+  if (cached) {
+    return cached;
+  }
+  const generated = generateImpulseResponseChannels(room, sampleRate, seed);
+  if (impulseChannelsCache.size >= MAX_CACHED_IR_CHANNELS) {
+    const oldestKey = impulseChannelsCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      impulseChannelsCache.delete(oldestKey);
+    }
+  }
+  impulseChannelsCache.set(key, generated);
+  return generated;
+}
+
 export function createImpulseResponseBuffer(
   context: Pick<BaseAudioContext, 'createBuffer' | 'sampleRate'>,
   room: ActiveReverbRoomType,
   seed: number = DEFAULT_IMPULSE_SEED,
 ): AudioBuffer {
-  const [left, right] = generateImpulseResponseChannels(room, context.sampleRate, seed);
+  const key = `${room}:${context.sampleRate}:${seed}`;
+  let perContext = impulseBufferCache.get(context);
+  const cachedBuffer = perContext?.get(key);
+  if (cachedBuffer) {
+    return cachedBuffer;
+  }
+
+  const [left, right] = getOrGenerateImpulseChannels(room, context.sampleRate, seed);
   const buffer = context.createBuffer(2, left.length, context.sampleRate);
   buffer.getChannelData(0).set(left);
   buffer.getChannelData(1).set(right);
+
+  if (!perContext) {
+    perContext = new Map<string, AudioBuffer>();
+    impulseBufferCache.set(context, perContext);
+  }
+  perContext.set(key, buffer);
   return buffer;
 }

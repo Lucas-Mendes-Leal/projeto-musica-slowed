@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getPresetById } from '@slowcore/audio-presets';
-import { LocalAudioPlayer } from '../../src/local-studio/localPlayer.js';
+import { clearImpulseResponseCache } from '../../src/audio/impulseResponse.js';
+import {
+  LocalAudioPlayer,
+  createBrowserLocalStudioAdapter,
+  type BrowserDecodeContextLike,
+} from '../../src/local-studio/localPlayer.js';
 
 interface MockSource {
   buffer: AudioBuffer | null;
@@ -358,5 +363,74 @@ describe('LocalAudioPlayer · Timer para dormir (Etapa 14.4)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Etapa P3.1 · Cache de Reverb e Reuso do Decoder', () => {
+  it('reaproveita Impulse Response em play, seek, pause/play e troca de faixa sem recriar AudioBuffer', async () => {
+    clearImpulseResponseCache();
+    const mock = createMockContext();
+    const player = new LocalAudioPlayer(() => mock.context as never);
+    player.applySettings(getPresetById('slowed-reverb').settings);
+
+    player.loadBuffer(createBuffer(180));
+    await player.play();
+    expect(mock.context.createBuffer).toHaveBeenCalledTimes(1);
+
+    player.seek(45);
+    player.pause();
+    await player.play();
+    player.loadBuffer(createBuffer(210));
+    await player.play();
+
+    expect(mock.context.createBuffer).toHaveBeenCalledTimes(1);
+    player.dispose();
+  });
+
+  it('reutiliza AudioContext de decodificacao entre faixas e recria apenas se fechado', async () => {
+    const createdContexts: Array<{
+      state: AudioContextState;
+      decodeAudioData: ReturnType<typeof vi.fn>;
+      close: ReturnType<typeof vi.fn>;
+    }> = [];
+    let shouldFailNext = false;
+
+    const createDecodeContext = vi.fn((): BrowserDecodeContextLike => {
+      const ctx = {
+        state: 'running' as AudioContextState,
+        decodeAudioData: vi.fn(async () => {
+          if (shouldFailNext) {
+            shouldFailNext = false;
+            throw new Error('EncodingError');
+          }
+          return createBuffer(120);
+        }),
+        close: vi.fn(async () => undefined),
+      };
+      createdContexts.push(ctx);
+      return ctx;
+    });
+
+    const adapter = createBrowserLocalStudioAdapter({ createDecodeContext });
+    const fakeFile = {
+      arrayBuffer: vi.fn(async () => new ArrayBuffer(16)),
+    } as unknown as File;
+
+    await adapter.decodeAudioFile(fakeFile);
+    await adapter.decodeAudioBuffer!(new ArrayBuffer(16));
+    expect(createDecodeContext).toHaveBeenCalledTimes(1);
+
+    // Arquivo invalido nao derruba o decoder compartilhado para a proxima faixa
+    shouldFailNext = true;
+    await expect(adapter.decodeAudioBuffer!(new ArrayBuffer(8))).rejects.toThrow('EncodingError');
+    await adapter.decodeAudioFile(fakeFile);
+    expect(createDecodeContext).toHaveBeenCalledTimes(1);
+    expect(createdContexts[0]!.decodeAudioData).toHaveBeenCalledTimes(4);
+    expect(createdContexts[0]!.close).not.toHaveBeenCalled();
+
+    // Se o navegador fechar o contexto, o adaptador cria um novo sob demanda
+    createdContexts[0]!.state = 'closed';
+    await adapter.decodeAudioBuffer!(new ArrayBuffer(8));
+    expect(createDecodeContext).toHaveBeenCalledTimes(2);
   });
 });

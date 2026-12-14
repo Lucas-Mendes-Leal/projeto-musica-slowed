@@ -112,12 +112,23 @@ export interface LocalExportResult {
 
 export interface LocalStudioAudioAdapter {
   decodeAudioFile(file: File): Promise<AudioBuffer>;
+  decodeAudioBuffer?(arrayBuffer: ArrayBuffer): Promise<AudioBuffer>;
   estimateBpm(buffer: AudioBufferLike): BpmEstimateResult;
   analyzeSpectral?(buffer: AudioBufferLike): SpectralProfile | null;
   extractWaveform(buffer: AudioBufferLike, buckets?: number): number[];
   exportWav(buffer: AudioBuffer, settings: AudioSettings): Promise<LocalExportResult>;
   downloadWav(wavBuffer: ArrayBuffer, filename: string): void;
   createPlayer(): LocalPlayerController;
+}
+
+export interface BrowserDecodeContextLike {
+  readonly state: AudioContextState;
+  decodeAudioData(audioData: ArrayBuffer): Promise<AudioBuffer>;
+  close?(): Promise<void>;
+}
+
+export interface BrowserLocalStudioAdapterOptions {
+  readonly createDecodeContext?: () => BrowserDecodeContextLike;
 }
 
 interface LocalAudioContextLike extends BaseAudioContext {
@@ -815,16 +826,29 @@ export class LocalAudioPlayer implements LocalPlayerController {
   }
 }
 
-export function createBrowserLocalStudioAdapter(): LocalStudioAudioAdapter {
+export function createBrowserLocalStudioAdapter(
+  options: BrowserLocalStudioAdapterOptions = {},
+): LocalStudioAudioAdapter {
+  const createDecodeContext = options.createDecodeContext ?? (() => new AudioContext());
+  let sharedDecodeContext: BrowserDecodeContextLike | null = null;
+
+  const getDecodeContext = (): BrowserDecodeContextLike => {
+    if (!sharedDecodeContext || sharedDecodeContext.state === 'closed') {
+      sharedDecodeContext = createDecodeContext();
+    }
+    return sharedDecodeContext;
+  };
+
+  const decodeAudioBuffer = async (arrayBuffer: ArrayBuffer): Promise<AudioBuffer> => {
+    const ctx = getDecodeContext();
+    return await ctx.decodeAudioData(arrayBuffer);
+  };
+
   return {
+    decodeAudioBuffer,
     async decodeAudioFile(file: File): Promise<AudioBuffer> {
-      const ctx = new AudioContext();
-      try {
-        const arrayBuffer = await file.arrayBuffer();
-        return await ctx.decodeAudioData(arrayBuffer);
-      } finally {
-        await ctx.close().catch(() => undefined);
-      }
+      const arrayBuffer = await file.arrayBuffer();
+      return await decodeAudioBuffer(arrayBuffer);
     },
     estimateBpm(buffer: AudioBufferLike): BpmEstimateResult {
       return estimateBpmFromBuffer(buffer);

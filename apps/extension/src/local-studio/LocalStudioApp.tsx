@@ -196,6 +196,48 @@ interface PreparedQueueItem {
   readonly fileName: string;
   readonly buffer: AudioBuffer;
   readonly analysis: CachedTrackAnalysis;
+  readonly embeddedLyrics: EmbeddedLyricsData | null;
+}
+
+async function decodeFileAndExtractLyrics(
+  file: File,
+  adapter: LocalStudioAudioAdapter,
+  signal?: AbortSignal,
+): Promise<{
+  readonly decoded: AudioBuffer;
+  readonly embeddedLyrics: EmbeddedLyricsData | null;
+}> {
+  let embeddedLyrics: EmbeddedLyricsData | null = null;
+  let decoded: AudioBuffer;
+  if (
+    typeof adapter.decodeAudioBuffer === 'function' &&
+    typeof file.arrayBuffer === 'function'
+  ) {
+    const rawBuf = await file.arrayBuffer();
+    if (signal?.aborted) {
+      throw new Error('Aborted');
+    }
+    try {
+      embeddedLyrics = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
+    } catch {
+      embeddedLyrics = null;
+    }
+    decoded = await adapter.decodeAudioBuffer(rawBuf);
+  } else {
+    decoded = await adapter.decodeAudioFile(file);
+    if (signal?.aborted) {
+      throw new Error('Aborted');
+    }
+    if (typeof file.arrayBuffer === 'function') {
+      try {
+        const rawBuf = await file.arrayBuffer();
+        embeddedLyrics = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
+      } catch {
+        embeddedLyrics = null;
+      }
+    }
+  }
+  return { decoded, embeddedLyrics };
 }
 
 function loadLoudnessNormEnabled(): boolean {
@@ -262,8 +304,8 @@ function trackToLazyQueueItem(
     `playlist-${track.id}-${itemSuffix}`,
     displayFileName,
     track.mimeType,
-    async () => {
-      const response = await fetch(track.audioUrl);
+    async (signal?: AbortSignal) => {
+      const response = await fetch(track.audioUrl, signal ? { signal } : undefined);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
@@ -297,6 +339,8 @@ export function LocalStudioApp({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const addFilesInputRef = useRef<HTMLInputElement | null>(null);
   const loadTokenRef = useRef(0);
+  const loadAbortControllerRef = useRef<AbortController | null>(null);
+  const preloadAbortControllerRef = useRef<AbortController | null>(null);
   const queueRef = useRef<PlaylistQueueState>(EMPTY_QUEUE);
   const preparedNextRef = useRef<PreparedQueueItem | null>(null);
   const preparingItemIdRef = useRef<string | null>(null);
@@ -495,6 +539,10 @@ export function LocalStudioApp({
       unsubscribe();
       unsubscribeEnded?.();
       unsubscribePrepared?.();
+      loadAbortControllerRef.current?.abort();
+      loadAbortControllerRef.current = null;
+      preloadAbortControllerRef.current?.abort();
+      preloadAbortControllerRef.current = null;
       preparedNextRef.current = null;
       preparingItemIdRef.current = null;
       player.dispose();
@@ -740,6 +788,11 @@ export function LocalStudioApp({
     queueRef.current = next;
     setQueueState(next);
     const expectedNext = hasNext(next) ? (next.items[next.currentIndex + 1] ?? null) : null;
+    if (preparingItemIdRef.current && preparingItemIdRef.current !== expectedNext?.id) {
+      preloadAbortControllerRef.current?.abort();
+      preloadAbortControllerRef.current = null;
+      preparingItemIdRef.current = null;
+    }
     if (preparedNextRef.current && preparedNextRef.current.itemId !== expectedNext?.id) {
       preparedNextRef.current = null;
       playerRef.current?.prepareNext?.(null);
@@ -800,15 +853,22 @@ export function LocalStudioApp({
 
   async function preloadNextQueueItem(nextItem: QueueItem): Promise<void> {
     const isSleepEndArmed = (): boolean => sleepTimerRef.current.mode === 'end-of-track';
+    preloadAbortControllerRef.current?.abort();
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    preloadAbortControllerRef.current = controller;
     preparingItemIdRef.current = nextItem.id;
     try {
-      const file = await resolveQueueItemFile(nextItem);
+      const file = await resolveQueueItemFile(nextItem, controller?.signal);
+      if (controller?.signal.aborted) return;
       const stillNext =
         hasNext(queueRef.current) &&
         queueRef.current.items[queueRef.current.currentIndex + 1]?.id === nextItem.id;
       if (!stillNext || isLoopEngaged(loopRef.current) || isSleepEndArmed()) return;
 
-      const decoded = await adapter.decodeAudioFile(file);
+      const { decoded, embeddedLyrics: extractedEmbedded } =
+        await decodeFileAndExtractLyrics(file, adapter, controller?.signal);
+      if (controller?.signal.aborted) return;
       const stillNextAfterDecode =
         hasNext(queueRef.current) &&
         queueRef.current.items[queueRef.current.currentIndex + 1]?.id === nextItem.id;
@@ -830,6 +890,7 @@ export function LocalStudioApp({
         fileName: file.name,
         buffer: decoded,
         analysis,
+        embeddedLyrics: extractedEmbedded,
       };
       playerRef.current?.prepareNext?.({
         id: nextItem.id,
@@ -837,8 +898,11 @@ export function LocalStudioApp({
         loudnessLufs: analysis.loudnessLufs,
       });
     } catch {
-      // Se falhar o pre-carregamento, o fluxo normal em onEnded continua funcionando
+      // Se falhar ou for abortado o pre-carregamento, o fluxo normal em onEnded continua funcionando
     } finally {
+      if (preloadAbortControllerRef.current === controller) {
+        preloadAbortControllerRef.current = null;
+      }
       if (preparingItemIdRef.current === nextItem.id) {
         preparingItemIdRef.current = null;
       }
@@ -881,7 +945,9 @@ export function LocalStudioApp({
     const item = queueRef.current.items[idx]!;
     preparedNextRef.current = null;
     setQueue(selectIndex(queueRef.current, idx));
-    applyLoadedTrackState(item, prepared.fileName, prepared.buffer, prepared.analysis);
+    applyLoadedTrackState(item, prepared.fileName, prepared.buffer, prepared.analysis, {
+      embeddedLyrics: prepared.embeddedLyrics,
+    });
   };
 
   async function loadAudioFile(
@@ -894,6 +960,11 @@ export function LocalStudioApp({
     },
   ): Promise<void> {
     const token = ++loadTokenRef.current;
+    loadAbortControllerRef.current?.abort();
+    const controller =
+      typeof AbortController !== 'undefined' ? new AbortController() : null;
+    loadAbortControllerRef.current = controller;
+
     const prepared =
       !(source instanceof File) && preparedNextRef.current?.itemId === source.id
         ? preparedNextRef.current
@@ -913,27 +984,26 @@ export function LocalStudioApp({
         resolvedFileName = prepared.fileName;
         decoded = prepared.buffer;
         analysis = prepared.analysis;
+        extractedEmbedded = prepared.embeddedLyrics;
       } else {
-        const file = source instanceof File ? source : await resolveQueueItemFile(source);
-        if (token !== loadTokenRef.current) return;
-        decoded = await adapter.decodeAudioFile(file);
-        if (token !== loadTokenRef.current) return;
+        const file =
+          source instanceof File
+            ? source
+            : await resolveQueueItemFile(source, controller?.signal);
+        if (token !== loadTokenRef.current || controller?.signal.aborted) return;
+        const result = await decodeFileAndExtractLyrics(file, adapter, controller?.signal);
+        if (token !== loadTokenRef.current || controller?.signal.aborted) return;
+        decoded = result.decoded;
+        extractedEmbedded = result.embeddedLyrics;
         resolvedFileName = file.name;
         const analysisKey = buildTrackAnalysisKey(source, file);
         analysis = resolveTrackAnalysis(analysisKey, decoded, adapter, 100);
         if (!lyricsTrackKey) {
           lyricsTrackKey = analysisKey ?? '';
         }
-        if (typeof file.arrayBuffer === 'function') {
-          try {
-            const rawBuf = await file.arrayBuffer();
-            extractedEmbedded = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
-          } catch {
-            extractedEmbedded = null;
-          }
-        }
       }
 
+      if (token !== loadTokenRef.current || controller?.signal.aborted) return;
       applyLoadedTrackState(source, resolvedFileName, decoded, analysis, {
         preserveLoopSection: options?.preserveLoopSection,
         lyricsTrackKey: lyricsTrackKey || undefined,
@@ -958,7 +1028,7 @@ export function LocalStudioApp({
         restoringTargetRef.current = null;
       }
     } catch {
-      if (token !== loadTokenRef.current) return;
+      if (token !== loadTokenRef.current || controller?.signal.aborted) return;
       restoringTargetRef.current = null;
       if (options?.silentOnError) {
         setQueue(EMPTY_QUEUE);
@@ -969,6 +1039,9 @@ export function LocalStudioApp({
         );
       }
     } finally {
+      if (loadAbortControllerRef.current === controller) {
+        loadAbortControllerRef.current = null;
+      }
       if (token === loadTokenRef.current) {
         setDecoding(false);
       }
@@ -1292,6 +1365,9 @@ export function LocalStudioApp({
     setLoopState(next);
     playerRef.current?.setLoop?.(next);
     if (isLoopEngaged(next)) {
+      preloadAbortControllerRef.current?.abort();
+      preloadAbortControllerRef.current = null;
+      preparingItemIdRef.current = null;
       if (preparedNextRef.current) {
         preparedNextRef.current = null;
         playerRef.current?.prepareNext?.(null);
@@ -1394,7 +1470,10 @@ export function LocalStudioApp({
     if (isLoopEngaged(loopRef.current)) {
       updateLoop({ ...loopRef.current, repeatTrack: false, sectionActive: false });
     }
-    if (preparedNextRef.current) {
+    if (preparedNextRef.current || preparingItemIdRef.current) {
+      preloadAbortControllerRef.current?.abort();
+      preloadAbortControllerRef.current = null;
+      preparingItemIdRef.current = null;
       preparedNextRef.current = null;
       playerRef.current?.prepareNext?.(null);
     }

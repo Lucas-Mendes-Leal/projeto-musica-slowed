@@ -163,4 +163,37 @@ describe('bpmEstimator', () => {
       analyzeSpectralProfileFromChannels([new Float32Array(512), new Float32Array(512)], sr),
     ).toBeNull();
   });
+
+  it('preserva envelope em buffer longo de 3 minutos (48 kHz) usando passo amostral', () => {
+    const sr = 48000;
+    const total = sr * 180;
+    const left = new Float32Array(total);
+    const right = new Float32Array(total);
+
+    // Primeira metade: pulso suave (~0.25); segunda metade: picos largos (~0.9)
+    left.fill(0.25, 0, total / 2);
+    right.fill(0.25, 0, total / 2);
+    for (let s = Math.floor(total * 0.55); s < Math.floor(total * 0.9); s += sr) {
+      const pulseLen = Math.round(sr * 0.08);
+      for (let j = 0; j < pulseLen && s + j < total; j++) {
+        left[s + j] = 0.9;
+        right[s + j] = 0.9;
+      }
+    }
+
+    const peaks = extractWaveformPeaks(
+      {
+        sampleRate: sr,
+        numberOfChannels: 2,
+        length: total,
+        getChannelData: (c) => (c === 0 ? left : right),
+      },
+      100,
+    );
+
+    expect(peaks).toHaveLength(100);
+    expect(Math.max(...peaks)).toBe(1);
+    expect(peaks[10]).toBeCloseTo(0.25 / 0.9, 2);
+    expect(Math.max(...peaks.slice(55, 90))).toBe(1);
+  });
 });

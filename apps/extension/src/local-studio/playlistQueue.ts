@@ -8,7 +8,7 @@
 export interface QueueItem {
   readonly id: string;
   readonly file: File;
-  readonly loadFile?: () => Promise<File>;
+  readonly loadFile?: (signal?: AbortSignal) => Promise<File>;
   readonly trackId?: string;
   readonly author?: string;
   readonly thumbnailUrl?: string;
@@ -19,7 +19,7 @@ export function createLazyQueueItem(
   id: string,
   fileName: string,
   mimeType: string,
-  loadFile: () => Promise<File>,
+  loadFile: (signal?: AbortSignal) => Promise<File>,
   metadata?: {
     readonly trackId?: string;
     readonly author?: string;
@@ -38,9 +38,12 @@ export function createLazyQueueItem(
   };
 }
 
-export async function resolveQueueItemFile(item: QueueItem): Promise<File> {
+export async function resolveQueueItemFile(
+  item: QueueItem,
+  signal?: AbortSignal,
+): Promise<File> {
   if (item.loadFile) {
-    return item.loadFile();
+    return item.loadFile(signal);
   }
   return item.file;
 }

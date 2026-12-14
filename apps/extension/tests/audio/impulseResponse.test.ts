@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IMPULSE_RESPONSE_PROFILES,
+  clearImpulseResponseCache,
   createImpulseResponseBuffer,
   generateImpulseResponseChannels,
   getReverbTailSeconds,
@@ -100,5 +101,42 @@ describe('impulseResponse', () => {
     expect(() => generateImpulseResponseChannels('room', 0)).toThrow(RangeError);
     expect(() => generateImpulseResponseChannels('room', -44100)).toThrow(RangeError);
     expect(() => generateImpulseResponseChannels('room', Number.NaN)).toThrow(RangeError);
+  });
+
+  it('reaproveita AudioBuffer em WeakMap por contexto e isola contextos distintos', () => {
+    clearImpulseResponseCache();
+    const makeCtx = (sr: number) => {
+      const createBuffer = vi.fn((ch: number, len: number, rate: number) => {
+        const data = [new Float32Array(len), new Float32Array(len)];
+        return {
+          sampleRate: rate,
+          numberOfChannels: ch,
+          length: len,
+          duration: len / rate,
+          getChannelData: (c: number) => data[c]!,
+        } as unknown as AudioBuffer;
+      });
+      return { sampleRate: sr, createBuffer };
+    };
+
+    const ctx1 = makeCtx(44100);
+    const ctx2 = makeCtx(44100);
+
+    const a1 = createImpulseResponseBuffer(ctx1, 'cathedral');
+    const a2 = createImpulseResponseBuffer(ctx1, 'cathedral');
+    const a3 = createImpulseResponseBuffer(ctx1, 'cathedral');
+    expect(a1).toBe(a2);
+    expect(a2).toBe(a3);
+    expect(ctx1.createBuffer).toHaveBeenCalledTimes(1);
+
+    const b1 = createImpulseResponseBuffer(ctx2, 'cathedral');
+    expect(b1).not.toBe(a1);
+    expect(ctx2.createBuffer).toHaveBeenCalledTimes(1);
+    expect(b1.getChannelData(0)).toEqual(a1.getChannelData(0));
+
+    // Outro quarto no mesmo ctx1 gera entrada separada no mapa do contexto
+    const roomBuf = createImpulseResponseBuffer(ctx1, 'room');
+    expect(roomBuf).not.toBe(a1);
+    expect(ctx1.createBuffer).toHaveBeenCalledTimes(2);
   });
 });
