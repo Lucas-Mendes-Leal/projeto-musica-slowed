@@ -543,6 +543,45 @@ export function LocalStudioApp({
     );
   }, [documentHidden, activeScreen, audioBuffer]);
 
+  // B3: quando o teclado virtual abrir no celular, centraliza campos digitáveis focados
+  // (sem mexer em sliders/botões para evitar pulo da tela ao arrastar controles).
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const tag = target.tagName;
+      if (tag === 'INPUT') {
+        const inputType = ((target as HTMLInputElement).type || 'text').toLowerCase();
+        if (
+          inputType === 'range' ||
+          inputType === 'checkbox' ||
+          inputType === 'radio' ||
+          inputType === 'file' ||
+          inputType === 'button' ||
+          inputType === 'submit'
+        ) {
+          return;
+        }
+      } else if (tag !== 'TEXTAREA') {
+        return;
+      }
+      if (timerId !== null) clearTimeout(timerId);
+      timerId = setTimeout(() => {
+        timerId = null;
+        if (document.activeElement === target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      }, 220);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      if (timerId !== null) clearTimeout(timerId);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, []);
+
   useEffect(() => {
     const control = {
       play: () => {

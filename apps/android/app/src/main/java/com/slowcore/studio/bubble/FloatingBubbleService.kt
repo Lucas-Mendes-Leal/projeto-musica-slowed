@@ -491,6 +491,19 @@ class FloatingBubbleService : Service() {
         return view
     }
 
+    private fun panelWidthPx(): Int {
+        val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        val screenWidthDp = (screenWidth() / density).toInt()
+        return dp(
+            BubbleSnap.panelWidthDp(
+                baseWidthDp = PANEL_WIDTH_DP,
+                fontScale = resources.configuration.fontScale,
+                screenWidthDp = screenWidthDp,
+                marginDp = EDGE_MARGIN_DP,
+            ),
+        )
+    }
+
     private fun expand() {
         if (panelView != null || bubbleView == null) return
         val bubble = bubbleParams ?: return
@@ -506,7 +519,7 @@ class FloatingBubbleService : Service() {
         scheduleSleepTicker()
 
         val margin = dp(EDGE_MARGIN_DP)
-        val panelWidth = dp(PANEL_WIDTH_DP)
+        val panelWidth = panelWidthPx()
         val params = WindowManager.LayoutParams(
             panelWidth,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -542,15 +555,21 @@ class FloatingBubbleService : Service() {
         scheduleLatencyTicker()
         scheduleSleepTicker()
 
+        val panelWidth = panelWidthPx()
+        val bubble = bubbleParams
         val newParams = WindowManager.LayoutParams(
-            oldParams.width,
+            panelWidth,
             WindowManager.LayoutParams.WRAP_CONTENT,
             overlayType(),
             oldParams.flags,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = oldParams.gravity
-            x = oldParams.x
+            x = if (bubble != null) {
+                BubbleSnap.panelX(bubble.x, bubble.width, panelWidth, screenWidth(), dp(EDGE_MARGIN_DP))
+            } else {
+                oldParams.x.coerceIn(0, maxOf(0, screenWidth() - panelWidth))
+            }
             y = oldParams.y
         }
         fitPanel(view, newParams)
@@ -913,7 +932,7 @@ class FloatingBubbleService : Service() {
             label = label,
             horizontalPaddingDp = 4,
             textSizeSp = 13f,
-            maxLines = 1,
+            maxLines = 2,
             textColorRes = R.color.studio_violet_light,
             bold = true,
             contentDescription = getString(R.string.bubble_handoff_a11y, label),

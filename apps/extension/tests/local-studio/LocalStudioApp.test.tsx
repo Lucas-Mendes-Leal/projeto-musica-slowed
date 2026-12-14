@@ -2552,4 +2552,41 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('Etapa B3: focar campo digitável centraliza a tela para fugir do teclado, mas sliders não pulam', async () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollSpy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollSpy;
+    try {
+      const { adapter } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'teclado-demo.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'teclado-demo.wav' });
+
+      const bpmField = screen.getByLabelText('Ajustar BPM manualmente');
+      const rangeSlider = screen.getByRole('slider', { name: /Velocidade/i });
+
+      // Slider (type=range) não deve disparar scrollIntoView ao receber foco
+      act(() => {
+        rangeSlider.focus();
+      });
+      await new Promise((resolve) => setTimeout(resolve, 260));
+      expect(scrollSpy).not.toHaveBeenCalled();
+
+      // Campo digitável (BPM manual) deve chamar scrollIntoView centralizado após abertura do teclado
+      act(() => {
+        bpmField.focus();
+      });
+      await waitFor(() => {
+        expect(scrollSpy).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+      });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
 });

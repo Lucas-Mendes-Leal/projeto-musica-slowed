@@ -42,6 +42,7 @@
                 android:minWidth="88dp"
                 android:minHeight="48dp"
                 android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
                 android:text="@string/bubble_state_on"
                 android:textColor="@color/studio_text"
                 android:textSize="13sp"
@@ -96,9 +97,13 @@
 
             <TextView
                 android:id="@+id/labelEcho"
-                android:layout_width="84dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:labelFor="@+id/sliderEcho"
+                android:maxLines="2"
+                android:maxWidth="104dp"
+                android:minWidth="68dp"
                 android:text="@string/bubble_echo_label"
                 android:textColor="@color/studio_muted"
                 android:textSize="12sp" />
@@ -115,10 +120,12 @@
 
             <TextView
                 android:id="@+id/valueEcho"
-                android:layout_width="52dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:minWidth="46dp"
                 android:textColor="@color/studio_text"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -132,9 +139,13 @@
 
             <TextView
                 android:id="@+id/labelBass"
-                android:layout_width="84dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:labelFor="@+id/sliderBass"
+                android:maxLines="2"
+                android:maxWidth="104dp"
+                android:minWidth="68dp"
                 android:text="@string/bubble_bass_label"
                 android:textColor="@color/studio_muted"
                 android:textSize="12sp" />
@@ -151,10 +162,12 @@
 
             <TextView
                 android:id="@+id/valueBass"
-                android:layout_width="52dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:minWidth="46dp"
                 android:textColor="@color/studio_text"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -171,9 +184,13 @@
 
             <TextView
                 android:id="@+id/labelRain"
-                android:layout_width="84dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
                 android:labelFor="@+id/sliderRain"
+                android:maxLines="2"
+                android:maxWidth="104dp"
+                android:minWidth="68dp"
                 android:text="@string/bubble_rain_label"
                 android:textColor="@color/studio_muted"
                 android:textSize="12sp" />
@@ -190,10 +207,12 @@
 
             <TextView
                 android:id="@+id/valueRain"
-                android:layout_width="52dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:minWidth="46dp"
                 android:textColor="@color/studio_text"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -271,6 +290,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp"
             android:text="@string/studio_follow_button"
             android:textColor="@color/studio_text"
             android:textSize="12sp" />
@@ -287,6 +307,7 @@
             android:gravity="center"
             android:minHeight="48dp"
             android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp"
             android:textColor="@color/studio_text"
             android:textSize="12sp" />
 
@@ -300,6 +321,8 @@
             android:focusable="true"
             android:gravity="center"
             android:minHeight="48dp"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp"
             android:text="@string/studio_off_button"
             android:textColor="@color/studio_amber"
             android:textSize="13sp"
@@ -337,9 +360,13 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_bubble_chip"
                 android:clickable="true"
+                android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center"
+                android:maxLines="2"
                 android:minHeight="48dp"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
                 android:text="@string/bubble_minimize"
                 android:textColor="@color/studio_text"
                 android:textSize="13sp" />
@@ -352,9 +379,13 @@
                 android:layout_weight="1"
                 android:background="@drawable/bg_bubble_chip"
                 android:clickable="true"
+                android:ellipsize="end"
                 android:focusable="true"
                 android:gravity="center"
+                android:maxLines="2"
                 android:minHeight="48dp"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
                 android:text="@string/bubble_close"
                 android:textColor="@color/studio_text"
                 android:textSize="13sp" />

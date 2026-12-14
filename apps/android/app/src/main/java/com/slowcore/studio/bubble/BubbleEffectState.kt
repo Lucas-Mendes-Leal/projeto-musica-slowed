@@ -285,4 +285,16 @@ object BubbleSnap {
         val x = if (onLeft) margin else screenWidth - panelWidth - margin
         return x.coerceIn(0, maxOf(0, screenWidth - panelWidth))
     }
+
+    /** Amplia levemente o card da Bolha quando o sistema usa fonte grande (1.3x-1.5x) sem vazar da tela. */
+    fun panelWidthDp(baseWidthDp: Int, fontScale: Float, screenWidthDp: Int, marginDp: Int): Int {
+        val safeScale = if (fontScale.isFinite()) fontScale.coerceIn(1f, 1.5f) else 1f
+        val scaledWidth = if (safeScale > 1.05f) {
+            (baseWidthDp * (1f + (safeScale - 1f) * 0.45f)).toInt().coerceAtMost(336)
+        } else {
+            baseWidthDp
+        }
+        val maxAvailable = maxOf(220, screenWidthDp - marginDp * 2)
+        return minOf(scaledWidth, maxAvailable)
+    }
 }

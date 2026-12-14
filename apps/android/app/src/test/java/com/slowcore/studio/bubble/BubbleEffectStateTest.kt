@@ -234,4 +234,16 @@ class BubbleEffectStateTest {
         assertEquals(312, BubbleSnap.panelX(932, 140, 760, 1080, 8))
         assertEquals(0, BubbleSnap.panelX(932, 140, 1200, 1080, 8))
     }
+
+    @Test
+    fun panelWidthAdaptsToLargeFontScaleAndSmallScreens() {
+        assertEquals(288, BubbleSnap.panelWidthDp(288, fontScale = 1.0f, screenWidthDp = 360, marginDp = 8))
+        val scaled135 = BubbleSnap.panelWidthDp(288, fontScale = 1.35f, screenWidthDp = 360, marginDp = 8)
+        assertTrue(scaled135 in 321..336)
+        assertEquals(336, BubbleSnap.panelWidthDp(288, fontScale = 1.5f, screenWidthDp = 360, marginDp = 8))
+        // Em tela estreita de 320 dp com margem 8 dp, nunca excede 304 dp
+        assertEquals(304, BubbleSnap.panelWidthDp(288, fontScale = 1.5f, screenWidthDp = 320, marginDp = 8))
+        assertEquals(288, BubbleSnap.panelWidthDp(288, fontScale = Float.NaN, screenWidthDp = 360, marginDp = 8))
+        assertEquals(288, BubbleSnap.panelWidthDp(288, fontScale = 0.85f, screenWidthDp = 360, marginDp = 8))
+    }
 }

@@ -59,48 +59,54 @@
                 app:backgroundTint="@null" />
         </LinearLayout>
 
-        <LinearLayout
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:scrollbars="none">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/web_shortcuts_label"
-                android:textColor="@color/studio_muted"
-                android:textSize="12sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnShortcutSoundCloud"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_web_chip"
-                android:minHeight="48dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/web_shortcut_soundcloud"
-                android:textAllCaps="false"
-                android:textColor="@color/studio_text"
-                android:textSize="12sp"
-                app:backgroundTint="@null" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/web_shortcuts_label"
+                    android:textColor="@color/studio_muted"
+                    android:textSize="12sp" />
 
-            <Button
-                android:id="@+id/btnShortcutBandcamp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_web_chip"
-                android:minHeight="48dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/web_shortcut_bandcamp"
-                android:textAllCaps="false"
-                android:textColor="@color/studio_text"
-                android:textSize="12sp"
-                app:backgroundTint="@null" />
-        </LinearLayout>
+                <Button
+                    android:id="@+id/btnShortcutSoundCloud"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_web_chip"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/web_shortcut_soundcloud"
+                    android:textAllCaps="false"
+                    android:textColor="@color/studio_text"
+                    android:textSize="12sp"
+                    app:backgroundTint="@null" />
+
+                <Button
+                    android:id="@+id/btnShortcutBandcamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_web_chip"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/web_shortcut_bandcamp"
+                    android:textAllCaps="false"
+                    android:textColor="@color/studio_text"
+                    android:textSize="12sp"
+                    app:backgroundTint="@null" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <View
             android:layout_width="match_parent"

@@ -1,6 +1,7 @@
 package com.slowcore.studio.bubble
 
 import android.content.Context
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -37,9 +38,11 @@ internal object BubblePanelViews {
             gravity = Gravity.CENTER
             minHeight = dp(context, 48)
             val padPx = dp(context, horizontalPaddingDp)
-            setPadding(padPx, 0, padPx, 0)
+            val vPadPx = dp(context, 4)
+            setPadding(padPx, vPadPx, padPx, vPadPx)
             textSize = textSizeSp
             this.maxLines = maxLines
+            ellipsize = TextUtils.TruncateAt.END
             if (bold) {
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
