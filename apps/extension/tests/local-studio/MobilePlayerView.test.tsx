@@ -104,4 +104,24 @@ describe('MobilePlayerView', () => {
     expect(props.onOpenRadio).toHaveBeenCalledTimes(1);
     expect(props.onPickFile).toHaveBeenCalledTimes(1);
   });
+
+  it('rola suavemente Letra e Mais para a área visível ao abrir no celular', async () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollSpy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollSpy;
+    try {
+      const user = userEvent.setup();
+      render(<MobilePlayerView {...baseProps()} />);
+
+      await user.click(screen.getByRole('button', { name: 'Letra' }));
+      await new Promise((resolve) => setTimeout(resolve, 70));
+      expect(scrollSpy).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' });
+
+      await user.click(screen.getByRole('button', { name: 'Mais' }));
+      await new Promise((resolve) => setTimeout(resolve, 70));
+      expect(scrollSpy).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'nearest' });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
 });

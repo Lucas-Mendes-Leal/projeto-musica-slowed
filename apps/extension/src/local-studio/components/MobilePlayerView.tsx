@@ -16,7 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LoopControls } from '../../popup/components/LoopControls';
 import type { LoopPoint, LoopState } from '../../shared/loopRange';
 import type { SleepTimerState } from '../sleepTimer';
@@ -104,6 +104,7 @@ export function MobilePlayerView({
 }: MobilePlayerViewProps) {
   const [activeSheet, setActiveSheet] = useState<PlayerSheetTab>(null);
   const [thumbFailed, setThumbFailed] = useState(false);
+  const sheetRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setThumbFailed(false);
@@ -112,6 +113,20 @@ export function MobilePlayerView({
   useEffect(() => {
     onLyricsVisibilityChange?.(activeSheet === 'lyrics');
   }, [activeSheet, onLyricsVisibilityChange]);
+
+  useEffect(() => {
+    if (!activeSheet) return undefined;
+    const timerId = window.setTimeout(() => {
+      const el = sheetRef.current;
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({
+          behavior: 'smooth',
+          block: activeSheet === 'lyrics' ? 'start' : 'nearest',
+        });
+      }
+    }, 40);
+    return () => window.clearTimeout(timerId);
+  }, [activeSheet]);
 
   function toggleSheet(tab: Exclude<PlayerSheetTab, null>): void {
     setActiveSheet((current) => (current === tab ? null : tab));
@@ -329,8 +344,9 @@ export function MobilePlayerView({
         {/* Painéis contextuais sob demanda */}
         {activeSheet === 'lyrics' && (
           <section
+            ref={sheetRef}
             aria-label="Painel de letra"
-            className="space-y-2 rounded-2xl border border-studio-border bg-studio-card p-3"
+            className="scroll-mt-16 space-y-2 rounded-2xl border border-studio-border bg-studio-card p-3"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -351,8 +367,9 @@ export function MobilePlayerView({
 
         {activeSheet === 'queue' && (
           <section
+            ref={sheetRef}
             aria-label="Painel da fila"
-            className="space-y-2 rounded-2xl border border-studio-border bg-studio-card p-3"
+            className="scroll-mt-16 space-y-2 rounded-2xl border border-studio-border bg-studio-card p-3"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -377,8 +394,9 @@ export function MobilePlayerView({
 
         {activeSheet === 'more' && (
           <section
+            ref={sheetRef}
             aria-label="Mais opções do player"
-            className="space-y-3 rounded-2xl border border-studio-border bg-studio-card p-4"
+            className="scroll-mt-16 space-y-3 rounded-2xl border border-studio-border bg-studio-card p-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
