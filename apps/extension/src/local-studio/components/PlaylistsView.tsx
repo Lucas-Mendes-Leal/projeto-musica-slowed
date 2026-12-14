@@ -63,8 +63,6 @@ import {
   PlaylistDownloadBox,
   TrackThumbnail,
   formatTrackDuration,
-  formatTrackFormatLabel,
-  formatTrackSizeMb,
   normalizePlaylistSearch,
   resolveTrackCoverUrl,
 } from './PlaylistDownloadBox';
@@ -146,6 +144,10 @@ function readStoredViewMode(): PlaylistsViewMode {
   } catch {
     return 'list';
   }
+}
+
+function formatTrackArtistLabel(track: PersonalPlaylistTrack): string {
+  return track.author || (track.videoId ? 'YouTube' : 'Arquivo do celular');
 }
 
 function formatPlaylistTotalDuration(tracks: readonly PersonalPlaylistTrack[]): string {
@@ -249,6 +251,7 @@ function PlaylistsViewComponent({
   }>({ open: false, editing: null, nonce: 0 });
 
   const [confirmDeleteTrackId, setConfirmDeleteTrackId] = useState<string | null>(null);
+  const [actionSheetTrackId, setActionSheetTrackId] = useState<string | null>(null);
   const [detailSearchQuery, setDetailSearchQuery] = useState('');
   const [detailSearchOpen, setDetailSearchOpen] = useState(false);
   const [detailMenuOpen, setDetailMenuOpen] = useState(false);
@@ -382,16 +385,20 @@ function PlaylistsViewComponent({
   );
 
   useEffect(() => {
-    if (!plusMenuOpen && !detailMenuOpen) return undefined;
+    if (!plusMenuOpen && !detailMenuOpen && actionSheetTrackId === null) {
+      return undefined;
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPlusMenuOpen(false);
         setDetailMenuOpen(false);
+        setActionSheetTrackId(null);
+        setConfirmDeleteTrackId(null);
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [plusMenuOpen, detailMenuOpen]);
+  }, [plusMenuOpen, detailMenuOpen, actionSheetTrackId]);
 
   function handleSelectTab(nextTab: LibrarySectionTab) {
     setActiveTab(nextTab);
@@ -415,11 +422,17 @@ function PlaylistsViewComponent({
     setPlusMenuOpen(false);
     setDetailMenuOpen(false);
     setDetailSearchOpen(false);
+    setActionSheetTrackId(null);
     setConfirmDeleteTrackId(null);
     setDetailSearchQuery('');
     setOrganizing(false);
     setTrackPickerOpen(false);
     setEffectPanelOpen(false);
+  }
+
+  function closeTrackActionSheet() {
+    setActionSheetTrackId(null);
+    setConfirmDeleteTrackId(null);
   }
 
   function openCreateEditor() {
@@ -567,6 +580,7 @@ function PlaylistsViewComponent({
   function handleConfirmDeleteDeviceTrack(trackId: string) {
     androidBridge?.removePersonalPlaylistTrack?.(trackId);
     setConfirmDeleteTrackId(null);
+    setActionSheetTrackId(null);
     refreshFromBridge();
   }
 
@@ -1121,6 +1135,14 @@ function PlaylistsViewComponent({
             const hasDetailMenuActions = Boolean(
               activeOpenedPlaylist || androidBridge.pickDeviceAudioFiles,
             );
+            const actionSheetTrack = actionSheetTrackId
+              ? activeDetailTracks.find((t) => t.id === actionSheetTrackId) ??
+                tracksById.get(actionSheetTrackId) ??
+                null
+              : null;
+            const actionSheetIsFav = actionSheetTrack
+              ? favoritesIdSet.has(actionSheetTrack.id)
+              : false;
 
             return (
               <section className="space-y-4 rounded-2xl border border-studio-border bg-studio-card pb-4 sm:pb-5">
@@ -1408,203 +1430,101 @@ function PlaylistsViewComponent({
                       </p>
                     </div>
                   ) : (
-                    <ol className="space-y-2" aria-label="Faixas da playlist">
+                    <ol className="divide-y divide-studio-border/40" aria-label="Faixas da playlist">
                 {activeDetailTracks.map((track, index) => {
                   const isFav = favoritesIdSet.has(track.id);
-                  const sizeText = formatTrackSizeMb(track.sizeBytes);
-                  const channelLabel = track.author
-                    ? track.videoId
-                      ? `Canal: ${track.author}`
-                      : track.author
-                    : track.videoId
-                      ? 'YouTube'
-                      : 'Arquivo do celular';
-                  const formatLabel = formatTrackFormatLabel(track.fileName);
-                  const bitrateLabel =
-                    track.audioBitrateKbps > 0
-                      ? `${track.audioBitrateKbps} kbps${track.audioBitrateKbps >= 200 ? ' ★' : ''}`
-                      : null;
-                  const meta = [
-                    formatLabel,
-                    bitrateLabel,
-                    formatTrackDuration(track.durationSeconds),
-                    sizeText || null,
-                  ].filter(Boolean);
+                  const isCurrentTrack = nowPlaying?.title === track.title;
+                  const artistLabel = formatTrackArtistLabel(track);
+                  const durationLabel =
+                    track.durationSeconds > 0 ? formatTrackDuration(track.durationSeconds) : '';
+                  const subtitle = durationLabel ? `${artistLabel} · ${durationLabel}` : artistLabel;
+                  const showOrganizeArrows =
+                    organizing && activeOpenedPlaylist && normalizedDetailQuery.length === 0;
 
                   return (
                     <li
                       key={track.id}
-                      className="space-y-2 rounded-xl border border-studio-border/60 bg-studio-bg/60 p-2"
+                      className="flex items-center justify-between gap-2 py-1.5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() =>
-                            onPlayTracks(activeDetailTracks, index, {
-                              shuffle: false,
-                              effect: activeOpenedPlaylist?.effect ?? null,
-                            })
-                          }
-                          className="flex min-h-[52px] min-w-[55%] flex-1 basis-0 items-center gap-2.5 rounded-lg px-1.5 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
-                        >
-                          <TrackThumbnail track={track} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-gray-100">
-                              {index + 1}. {track.title}
-                            </p>
-                            <p className="truncate text-[11px] font-medium text-violet-200/90">
-                              {channelLabel}
-                            </p>
-                            <p className="truncate text-[11px] text-gray-400">
-                              {meta.join(' · ')}
-                            </p>
-                          </div>
-                        </button>
-
-                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleFavorite(track.id)}
-                            aria-pressed={isFav}
-                            aria-label={
-                              isFav
-                                ? `Remover ${track.title} de Favoritas`
-                                : `Adicionar ${track.title} a Favoritas`
-                            }
-                            className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 ${
-                              isFav
-                                ? 'border-pink-400/60 bg-pink-500/15 text-pink-300'
-                                : 'border-studio-border bg-studio-card text-gray-400 hover:border-pink-400/50 hover:text-pink-200'
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          onPlayTracks(activeDetailTracks, index, {
+                            shuffle: false,
+                            effect: activeOpenedPlaylist?.effect ?? null,
+                          })
+                        }
+                        className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1 text-left transition hover:bg-white/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
+                      >
+                        <TrackThumbnail track={track} sizeClassName="h-11 w-11" />
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`truncate text-sm font-semibold ${
+                              isCurrentTrack ? 'text-violet-300' : 'text-gray-100'
                             }`}
                           >
-                            <Heart
-                              className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`}
-                              aria-hidden="true"
-                            />
-                          </button>
+                            {track.title}
+                          </p>
+                          <p className="truncate text-xs text-gray-400">{subtitle}</p>
+                        </div>
+                      </button>
 
-                          {organizing && activeOpenedPlaylist && normalizedDetailQuery.length === 0 && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={index === 0 || busy}
-                                onClick={() =>
-                                  handleMoveTrackInPlaylist(
-                                    activeOpenedPlaylist,
-                                    fullDetailTracks,
-                                    index,
-                                    -1,
-                                  )
-                                }
-                                aria-label={`Subir ${track.title}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
-                              >
-                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={index === fullDetailTracks.length - 1 || busy}
-                                onClick={() =>
-                                  handleMoveTrackInPlaylist(
-                                    activeOpenedPlaylist,
-                                    fullDetailTracks,
-                                    index,
-                                    1,
-                                  )
-                                }
-                                aria-label={`Descer ${track.title}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
-                              >
-                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                            </>
-                          )}
-
-                          {onOpenRadio && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenRadio(track)}
-                              aria-label={`Abrir rádio de ${track.title}`}
-                              title="Rádio desta música"
-                              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-300 hover:border-cyan-400/60 hover:text-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                            >
-                              <Radio className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          )}
-
+                      {showOrganizeArrows ? (
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             type="button"
-                            disabled={busy}
-                            onClick={() => onAddTrackToQueue(track)}
-                            aria-label={`Adicionar ${track.title} à fila`}
-                            className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-studio-border bg-studio-card px-2.5 text-xs text-gray-200 hover:border-violet-500/60"
+                            disabled={index === 0 || busy}
+                            onClick={() =>
+                              handleMoveTrackInPlaylist(
+                                activeOpenedPlaylist,
+                                fullDetailTracks,
+                                index,
+                                -1,
+                              )
+                            }
+                            aria-label={`Subir ${track.title}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
                           >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Fila</span>
+                            <ChevronUp className="h-4 w-4" aria-hidden="true" />
                           </button>
-
-                          {opened.kind === 'all' ? (
-                            <>
-                              {androidBridge.exportPersonalPlaylistTrackToDownloads && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    androidBridge.exportPersonalPlaylistTrackToDownloads?.(track.id)
-                                  }
-                                  aria-label={`Salvar ${track.title} em Downloads`}
-                                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-300 hover:border-violet-500/60 hover:text-white"
-                                >
-                                  <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteTrackId(track.id)}
-                                aria-label={`Excluir ${track.title} do aparelho`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-card text-gray-300 hover:border-rose-500/60 hover:text-rose-200"
-                              >
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                            </>
-                          ) : (
-                            activeOpenedPlaylist && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleRemoveFromPlaylist(activeOpenedPlaylist, track.id)
-                                }
-                                aria-label={`Tirar ${track.title} da playlist`}
-                                className="inline-flex min-h-[44px] items-center rounded-xl border border-studio-border bg-studio-card px-2.5 text-xs text-gray-300 hover:border-rose-500/60 hover:text-rose-200"
-                              >
-                                Tirar
-                              </button>
-                            )
-                          )}
+                          <button
+                            type="button"
+                            disabled={index === fullDetailTracks.length - 1 || busy}
+                            onClick={() =>
+                              handleMoveTrackInPlaylist(
+                                activeOpenedPlaylist,
+                                fullDetailTracks,
+                                index,
+                                1,
+                              )
+                            }
+                            aria-label={`Descer ${track.title}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 disabled:opacity-35"
+                          >
+                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                          </button>
                         </div>
-                      </div>
-
-                      {opened.kind === 'all' && confirmDeleteTrackId === track.id && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
-                          <span>
-                            Excluir do aparelho apaga o arquivo e tira de todas as playlists.
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteTrackId(null)}
-                              className="min-h-[40px] rounded-lg border border-studio-border px-2.5 text-gray-200 hover:text-white"
-                            >
-                              Cancelar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmDeleteDeviceTrack(track.id)}
-                              className="min-h-[40px] rounded-lg bg-rose-600 px-3 font-semibold text-white hover:bg-rose-500"
-                            >
-                              Confirmar exclusão
-                            </button>
-                          </div>
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-1">
+                          {isFav && (
+                            <Heart
+                              className="h-3.5 w-3.5 shrink-0 fill-pink-400 text-pink-400"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Mais ações de ${track.title}`}
+                            aria-haspopup="dialog"
+                            onClick={() => {
+                              setConfirmDeleteTrackId(null);
+                              setActionSheetTrackId(track.id);
+                            }}
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-300 transition hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                          >
+                            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                          </button>
                         </div>
                       )}
                     </li>
@@ -1613,6 +1533,178 @@ function PlaylistsViewComponent({
                 </ol>
                   )}
                 </div>
+
+                {actionSheetTrack && (
+                  <div
+                    onClick={closeTrackActionSheet}
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px]"
+                  >
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={`Ações para ${actionSheetTrack.title}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full max-w-lg rounded-t-3xl border-t border-studio-border bg-studio-card px-4 pb-6 pt-3 shadow-2xl"
+                    >
+                      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-600" />
+                      <div className="flex items-center justify-between gap-3 border-b border-studio-border/60 pb-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <TrackThumbnail track={actionSheetTrack} sizeClassName="h-11 w-11" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-gray-100">
+                              {actionSheetTrack.title}
+                            </p>
+                            <p className="truncate text-xs text-gray-400">
+                              {formatTrackArtistLabel(actionSheetTrack)}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={closeTrackActionSheet}
+                          aria-label="Fechar ações da música"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="mt-2 space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleToggleFavorite(actionSheetTrack.id);
+                            closeTrackActionSheet();
+                          }}
+                          aria-label={
+                            actionSheetIsFav
+                              ? `Remover ${actionSheetTrack.title} de Favoritas`
+                              : `Adicionar ${actionSheetTrack.title} a Favoritas`
+                          }
+                          className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                        >
+                          <Heart
+                            className={`h-4 w-4 shrink-0 ${
+                              actionSheetIsFav ? 'fill-pink-400 text-pink-400' : 'text-pink-300'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {actionSheetIsFav ? 'Tirar de Favoritas' : 'Favoritar'}
+                          </span>
+                        </button>
+
+                        {onOpenRadio && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onOpenRadio(actionSheetTrack);
+                              closeTrackActionSheet();
+                            }}
+                            aria-label={`Abrir rádio de ${actionSheetTrack.title}`}
+                            className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                          >
+                            <Radio className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                            <span>Rádio desta música</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            onAddTrackToQueue(actionSheetTrack);
+                            closeTrackActionSheet();
+                          }}
+                          aria-label={`Adicionar ${actionSheetTrack.title} à fila`}
+                          className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
+                        >
+                          <Plus className="h-4 w-4 shrink-0 text-violet-300" aria-hidden="true" />
+                          <span>Adicionar à fila</span>
+                        </button>
+
+                        {opened.kind === 'all' &&
+                          androidBridge.exportPersonalPlaylistTrackToDownloads && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                androidBridge.exportPersonalPlaylistTrackToDownloads?.(
+                                  actionSheetTrack.id,
+                                );
+                                closeTrackActionSheet();
+                              }}
+                              aria-label={`Salvar ${actionSheetTrack.title} em Downloads`}
+                              className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                            >
+                              <ArrowDownToLine
+                                className="h-4 w-4 shrink-0 text-emerald-300"
+                                aria-hidden="true"
+                              />
+                              <span>Salvar em Downloads</span>
+                            </button>
+                          )}
+
+                        <div className="mt-1 border-t border-studio-border/60 pt-1.5">
+                          {opened.kind === 'all' ? (
+                            confirmDeleteTrackId === actionSheetTrack.id ? (
+                              <div className="space-y-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-100">
+                                <p>
+                                  Apagar do aparelho remove o arquivo e tira de todas as playlists.
+                                </p>
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteTrackId(null)}
+                                    className="min-h-[40px] rounded-xl border border-studio-border px-3 text-gray-200 hover:text-white"
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleConfirmDeleteDeviceTrack(actionSheetTrack.id)
+                                    }
+                                    className="min-h-[40px] rounded-xl bg-rose-600 px-3.5 font-semibold text-white hover:bg-rose-500"
+                                  >
+                                    Confirmar exclusão
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteTrackId(actionSheetTrack.id)}
+                                aria-label={`Excluir ${actionSheetTrack.title} do aparelho`}
+                                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                              >
+                                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>Excluir do aparelho</span>
+                              </button>
+                            )
+                          ) : (
+                            activeOpenedPlaylist && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleRemoveFromPlaylist(
+                                    activeOpenedPlaylist,
+                                    actionSheetTrack.id,
+                                  );
+                                  closeTrackActionSheet();
+                                }}
+                                aria-label={`Tirar ${actionSheetTrack.title} da playlist`}
+                                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                              >
+                                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span>Tirar da playlist</span>
+                              </button>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </section>
             );
           })()

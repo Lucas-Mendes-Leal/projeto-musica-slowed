@@ -254,8 +254,9 @@ describe('PlaylistsView (Etapa 12.3)', () => {
     fireEvent.click(within(mini).getByRole('button', { name: /Abrir efeitos/i }));
     expect(onOpenStudio).toHaveBeenCalledTimes(1);
 
-    // Abrir Todas as músicas e testar confirmação de exclusão do aparelho
+    // Abrir Todas as músicas e testar confirmação de exclusão do aparelho pela folha ⋯
     fireEvent.click(screen.getByRole('button', { name: /Todas as músicas.*2 músicas/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Melodia Sintética' }));
     fireEvent.click(screen.getByRole('button', { name: 'Excluir Melodia Sintética do aparelho' }));
     expect(bridge.removePersonalPlaylistTrack).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
@@ -386,12 +387,14 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
     expect(within(list).queryByText(/Melodia Sintética/)).toBeNull();
     fireEvent.change(insideSearch, { target: { value: '' } });
 
-    // Coração adiciona e remove de Favoritas
+    // Coração adiciona e remove de Favoritas pela folha ⋯
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Batida Noturna' }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar Batida Noturna a Favoritas' }));
     expect(bridge.setPlaylistTracks).toHaveBeenCalledWith(
       'favorites',
       JSON.stringify(['yt-a1', 'yt-b2']),
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Batida Noturna' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remover Batida Noturna de Favoritas' }));
     expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
       'favorites',
@@ -589,7 +592,7 @@ describe('PlaylistsView · Arquivos do celular (Etapa 12.6)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
     expect(screen.getByText(/Demo Gravada Local/)).toBeInTheDocument();
-    expect(screen.getByText('Arquivo do celular')).toBeInTheDocument();
+    expect(screen.getByText('Arquivo do celular · 02:25')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações da playlist' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Adicionar do celular' }));
@@ -635,11 +638,12 @@ describe('PlaylistsView · Rádio desta música (Etapa 13.1)', () => {
       expect.objectContaining({ id: 'yt-b2', title: 'Batida Noturna' }),
     );
 
-    // Dentro da playlist aberta também tem rádio por faixa
+    // Dentro da playlist aberta também tem rádio por faixa na folha ⋯
     fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
       target: { value: '' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Melodia Sintética' }));
     fireEvent.click(screen.getByRole('button', { name: 'Abrir rádio de Melodia Sintética' }));
     expect(onOpenRadio).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'yt-a1', title: 'Melodia Sintética' }),
@@ -1333,5 +1337,96 @@ describe('PlaylistsView · Topo da playlist Opção A (Etapa D4.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fechar busca na playlist' }));
     expect(screen.queryByLabelText('Buscar nesta playlist')).not.toBeInTheDocument();
     expect(screen.getByText(/Melodia Sintética/)).toBeInTheDocument();
+  });
+});
+
+describe('PlaylistsView · Linhas limpas e folha ⋯ por música (Etapa D4.2)', () => {
+  it('remove textos técnicos/botões soltos das linhas e abre folha de ações por faixa', () => {
+    const { bridge } = createMockPlaylistBridge();
+    const onAddTrackToQueue = vi.fn();
+
+    render(
+      <PlaylistsView
+        hideHeader
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={onAddTrackToQueue}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onOpenRadio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+    const list = screen.getByLabelText('Faixas da playlist');
+
+    // Título sem numeração, artista sem "Canal:", duração e sem OPUS/kbps/MB nem botões soltos
+    expect(within(list).getByText('Melodia Sintética')).toBeInTheDocument();
+    expect(within(list).queryByText(/1\. Melodia Sintética/)).not.toBeInTheDocument();
+    expect(within(list).getByText('Canal Áudio · 03:10')).toBeInTheDocument();
+    expect(within(list).queryByText(/Canal:/)).not.toBeInTheDocument();
+    expect(within(list).queryByText(/OPUS|kbps|MB/i)).not.toBeInTheDocument();
+    expect(within(list).queryByRole('button', { name: 'Fila' })).not.toBeInTheDocument();
+
+    // Abrir folha ⋯ de Batida Noturna e fechar com Escape
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Batida Noturna' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Ações para Batida Noturna' }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(
+      screen.queryByRole('dialog', { name: 'Ações para Batida Noturna' }),
+    ).not.toBeInTheDocument();
+
+    // Adicionar à fila pela folha
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Batida Noturna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar Batida Noturna à fila' }));
+    expect(onAddTrackToQueue).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'yt-b2', title: 'Batida Noturna' }),
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Ações para Batida Noturna' }),
+    ).not.toBeInTheDocument();
+
+    // Tirar da playlist pela folha
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de Batida Noturna' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar Batida Noturna da playlist' }));
+    expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
+      'pl-estudo',
+      JSON.stringify(['yt-a1']),
+    );
+  });
+
+  it('substitui o botão ⋯ por Subir e Descer durante o modo Organizar', () => {
+    const { bridge } = createMockPlaylistBridge();
+    render(
+      <PlaylistsView
+        hideHeader
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+    expect(screen.getByRole('button', { name: 'Mais ações de Melodia Sintética' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações da playlist' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Organizar' }));
+    expect(screen.queryByRole('button', { name: 'Mais ações de Melodia Sintética' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Subir Melodia Sintética' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descer Melodia Sintética' })).toBeEnabled();
   });
 });

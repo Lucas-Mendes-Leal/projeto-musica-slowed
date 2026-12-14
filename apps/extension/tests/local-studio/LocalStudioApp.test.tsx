@@ -1187,6 +1187,7 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
         scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
       });
       await user.click(screen.getByRole('button', { name: /^Favoritas/i }));
+      await user.click(screen.getByRole('button', { name: 'Mais ações de Brisa Sintética' }));
       await user.click(screen.getByRole('button', { name: 'Abrir rádio de Brisa Sintética' }));
 
       expect(openTrackRadio).toHaveBeenLastCalledWith(
