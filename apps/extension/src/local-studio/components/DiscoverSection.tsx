@@ -15,17 +15,20 @@ import type {
   ChannelReleasesSnapshot,
   ListenAgainItem,
   ListenAgainSnapshot,
+  MonthlyHistorySnapshot,
   PersonalPlaylistTrack,
   SavedRadioQueue,
   SavedRadioTrack,
+  SlowCoreAndroidBridge,
 } from '../../android/androidBridge';
+import { MonthlyRecapCard } from './MonthlyRecapCard';
 import { TrackThumbnail, formatTrackDuration } from './PlaylistDownloadBox';
 
 const INITIAL_VISIBLE_COUNT = 6;
 const INITIAL_RADIO_TRACKS_COUNT = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type DiscoverTab = 'listen-again' | 'releases' | 'saved-radios';
+type DiscoverTab = 'listen-again' | 'releases' | 'saved-radios' | 'recap';
 
 export interface DiscoverSectionProps {
   readonly snapshot: ListenAgainSnapshot;
@@ -33,6 +36,10 @@ export interface DiscoverSectionProps {
   readonly releasesSupported?: boolean;
   readonly savedRadios?: readonly SavedRadioQueue[];
   readonly savedRadiosSupported?: boolean;
+  readonly monthlyHistory?: MonthlyHistorySnapshot;
+  readonly recapSupported?: boolean;
+  readonly allTracks?: readonly PersonalPlaylistTrack[];
+  readonly androidBridge?: SlowCoreAndroidBridge | null;
   readonly busy: boolean;
   readonly onPlayTrack: (tracks: readonly PersonalPlaylistTrack[], startIndex: number) => void;
   readonly onOpenRadio?: (track: PersonalPlaylistTrack) => void;
@@ -90,6 +97,10 @@ export function DiscoverSection({
   releasesSupported = false,
   savedRadios = [],
   savedRadiosSupported = false,
+  monthlyHistory,
+  recapSupported = false,
+  allTracks = [],
+  androidBridge,
   busy,
   onPlayTrack,
   onOpenRadio,
@@ -101,7 +112,7 @@ export function DiscoverSection({
 }: DiscoverSectionProps) {
   const hasListenAgain = snapshot.tracks.length > 0 || snapshot.totalHistoryCount > 0;
   const availableTabs: DiscoverTab[] = [];
-  if (hasListenAgain || (!releasesSupported && !savedRadiosSupported)) {
+  if (hasListenAgain || (!releasesSupported && !savedRadiosSupported && !recapSupported)) {
     availableTabs.push('listen-again');
   }
   if (releasesSupported) {
@@ -109,6 +120,9 @@ export function DiscoverSection({
   }
   if (savedRadiosSupported) {
     availableTabs.push('saved-radios');
+  }
+  if (recapSupported) {
+    availableTabs.push('recap');
   }
 
   const [tab, setTab] = useState<DiscoverTab>(availableTabs[0] ?? 'listen-again');
@@ -144,13 +158,17 @@ export function DiscoverSection({
       ? 'Descobrir — Lançamentos'
       : effectiveTab === 'saved-radios'
         ? 'Descobrir — Rádios guardadas'
-        : 'Descobrir — Ouvir de novo';
+        : effectiveTab === 'recap'
+          ? 'Descobrir — Retrospectiva do mês'
+          : 'Descobrir — Ouvir de novo';
   const sectionHeading =
     effectiveTab === 'releases'
       ? 'Descobrir · Lançamentos'
       : effectiveTab === 'saved-radios'
         ? 'Descobrir · Rádios guardadas'
-        : 'Descobrir · Ouvir de novo';
+        : effectiveTab === 'recap'
+          ? 'Descobrir · Retrospectiva'
+          : 'Descobrir · Ouvir de novo';
 
   function toggleRadioExpanded(radioId: string) {
     setExpandedRadioIds((prev) => {
@@ -192,6 +210,10 @@ export function DiscoverSection({
             <p className="text-xs text-gray-400">
               Filas guardadas do YouTube Music neste aparelho · tocar abre com o efeito atual
             </p>
+          ) : effectiveTab === 'recap' ? (
+            <p className="text-xs text-gray-400">
+              Resumo local do seu mês em imagem pronta para salvar ou compartilhar
+            </p>
           ) : (
             <p className="text-xs text-gray-400">
               {formatOfflineUpdatedAt(snapshot.updatedAtMs)} · histórico guardado só neste aparelho
@@ -199,7 +221,8 @@ export function DiscoverSection({
           )}
         </div>
 
-        {effectiveTab === 'listen-again' && snapshot.totalHistoryCount > 0 && (
+        {(effectiveTab === 'listen-again' || effectiveTab === 'recap') &&
+          (snapshot.totalHistoryCount > 0 || (monthlyHistory?.buckets.length ?? 0) > 0) && (
           <div className="flex items-center gap-2">
             {confirmClear ? (
               <>
@@ -295,10 +318,30 @@ export function DiscoverSection({
               Rádios guardadas{savedRadios.length > 0 ? ` (${savedRadios.length})` : ''}
             </button>
           )}
+          {availableTabs.includes('recap') && (
+            <button
+              type="button"
+              aria-pressed={effectiveTab === 'recap'}
+              onClick={() => setTab('recap')}
+              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                effectiveTab === 'recap'
+                  ? 'bg-violet-600 text-white'
+                  : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
+              }`}
+            >
+              Retrospectiva
+            </button>
+          )}
         </div>
       )}
 
-      {effectiveTab === 'listen-again' ? (
+      {effectiveTab === 'recap' && monthlyHistory ? (
+        <MonthlyRecapCard
+          snapshot={monthlyHistory}
+          tracks={allTracks}
+          bridge={androidBridge}
+        />
+      ) : effectiveTab === 'listen-again' ? (
         <>
           {snapshot.tracks.length === 0 ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">

@@ -220,6 +220,42 @@ object PersonalPlaylistManager {
         notifyListeners()
     }
 
+    /** Etapa 14.6: registra segundos ouvidos e efeito usado para a Retrospectiva do mês. */
+    fun recordListeningSession(context: Context, payloadJson: String): Boolean {
+        val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
+        val trackId = obj.optString("trackId", "").trim()
+        if (trackId.isEmpty()) return false
+        val tracked = getStore(context).findById(trackId)
+        val title = obj.optString("title", "").trim().ifEmpty { tracked?.title.orEmpty() }
+        val author = obj.optString("author", "").trim().ifEmpty { tracked?.author.orEmpty() }
+        val effectId = obj.optString("effectId", "").trim()
+        val effectLabel = obj.optString("effectLabel", "").trim()
+        val listenedSeconds = obj.optInt("listenedSeconds", 0).coerceIn(0, PlayHistoryStore.MAX_SINGLE_FLUSH_SECONDS)
+        val incrementPlayCount = obj.optBoolean("incrementPlayCount", false)
+
+        val historyStore = getHistoryStore(context)
+        val hadNoMonthlyData = historyStore.monthlySnapshot().buckets.isEmpty()
+        val bucket =
+            historyStore.recordListening(
+                trackId = trackId,
+                trackTitle = title,
+                trackAuthor = author,
+                effectId = effectId,
+                effectLabel = effectLabel,
+                listenedSeconds = listenedSeconds,
+                incrementPlayCount = incrementPlayCount,
+            ) ?: return false
+
+        if (incrementPlayCount || hadNoMonthlyData) {
+            notifyListeners()
+        }
+        return bucket.listenedSeconds >= 0L
+    }
+
+    fun getMonthlyHistoryJson(context: Context): String {
+        return getHistoryStore(context).monthlySnapshotJson()
+    }
+
     /** Etapa 13.3: verifica se há rede antes de tentar ler RSS dos canais. */
     fun hasInternetConnection(context: Context): Boolean {
         return runCatching {

@@ -2129,4 +2129,100 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
   },
     15_000,
   );
+
+  it('Etapa 14.6: envia segundos reais ouvidos e efeito ativo ao trocar de efeito e pausar sem duplicar', async () => {
+    const user = userEvent.setup();
+    const recordTrackPlay = vi.fn((_trackId: string) => true);
+    const recordListeningJson = vi.fn((_payloadJson: string) => true);
+    const scope = window as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(['audio'], { type: 'audio/ogg' }),
+      })),
+    );
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () =>
+        JSON.stringify([
+          {
+            id: 'trk-recap-1',
+            title: 'Banda Exemplo - Onda Fictícia',
+            author: 'Banda Exemplo',
+            durationSeconds: 180,
+            sourceUrl: 'https://www.youtube.com/watch?v=recap1',
+            videoId: 'recap1',
+            fileName: 'yt_recap1.opus',
+            mimeType: 'audio/ogg',
+            sizeBytes: 1_500_000,
+            addedAtMs: 1_000,
+            audioUrl: 'https://appassets.androidplatform.net/playlist/yt_recap1.opus',
+            thumbnailUrl: null,
+          },
+        ]),
+      getYoutubeDownloadStatusJson: () => '',
+      getMonthlyHistoryJson: () => JSON.stringify({ version: 1, startedAtMs: 0, buckets: [] }),
+      recordTrackPlay,
+      recordListeningJson,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await user.click(screen.getByRole('button', { name: /^Todas as músicas/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+      await waitFor(() => {
+        expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+      });
+
+      // Estúdio começa em Slowed + Reverb (~0.85x) -> simula ~15 s ouvidos + seek saltado
+      act(() => {
+        void mockPlayer.play();
+        for (let t = 3; t <= 15; t += 3) {
+          mockPlayer.seek(t);
+        }
+        // Seek para frente (+50 s) não pode inflar segundos ouvidos
+        mockPlayer.seek(65);
+      });
+
+      // Abre o estúdio e troca o efeito para Nightcore -> força flush do efeito anterior
+      await user.click(screen.getByRole('button', { name: /Abrir efeitos para Banda Exemplo/i }));
+      await user.click(screen.getByRole('button', { name: /Nightcore/i }));
+
+      act(() => {
+        for (let t = 68; t <= 86; t += 3) {
+          mockPlayer.seek(t);
+        }
+        mockPlayer.pause();
+      });
+
+      expect(recordTrackPlay).toHaveBeenCalledTimes(1);
+      expect(recordListeningJson.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+      const events = recordListeningJson.mock.calls.map((c) => JSON.parse(c[0] as string) as {
+        trackId: string;
+        title: string;
+        effectId: string;
+        listenedSeconds: number;
+      });
+      expect(events.every((e) => e.trackId === 'trk-recap-1')).toBe(true);
+      expect(events.some((e) => e.effectId.startsWith('slowed'))).toBe(true);
+      expect(events.some((e) => e.effectId === 'nightcore')).toBe(true);
+      const totalLogged = events.reduce((acc, e) => acc + e.listenedSeconds, 0);
+      // 15 s + 18 s = ~33 s reais (muito abaixo de 83 s se tivesse somado o seek!)
+      expect(totalLogged).toBeGreaterThanOrEqual(25);
+      expect(totalLogged).toBeLessThanOrEqual(45);
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  }, 15_000);
 });

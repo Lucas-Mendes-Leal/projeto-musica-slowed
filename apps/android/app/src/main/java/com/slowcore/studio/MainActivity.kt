@@ -1119,6 +1119,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun saveImageFile(base64Data: String, fileName: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val saved = LocalWavSaver.saveBase64Png(this@MainActivity, base64Data, fileName)
+            runOnUiThread {
+                val message = if (saved) {
+                    "Imagem salva na Galeria (SlowCore Studio): $fileName"
+                } else {
+                    "Não foi possível salvar a imagem na Galeria."
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+            }
+            return saved
+        }
+
+        @JavascriptInterface
+        fun shareImageFile(base64Data: String, fileName: String, shareTitle: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return LocalWavSaver.shareBase64Png(this@MainActivity, base64Data, fileName, shareTitle)
+        }
+
+        @JavascriptInterface
         fun notifyPlaybackState(isPlaying: Boolean, title: String) {
             runOnUiThread {
                 val cleanTitle = title.trim()
@@ -1484,6 +1505,20 @@ class MainActivity : AppCompatActivity() {
             if (source != SOURCE_LOCAL) return false
             PersonalPlaylistManager.clearPlayHistory(this@MainActivity)
             return true
+        }
+
+        @JavascriptInterface
+        fun recordListeningJson(payloadJson: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.recordListeningSession(this@MainActivity, payloadJson)
+        }
+
+        @JavascriptInterface
+        fun getMonthlyHistoryJson(): String {
+            if (source != SOURCE_LOCAL) {
+                return "{\"version\":1,\"startedAtMs\":0,\"buckets\":[]}"
+            }
+            return PersonalPlaylistManager.getMonthlyHistoryJson(this@MainActivity)
         }
 
         @JavascriptInterface

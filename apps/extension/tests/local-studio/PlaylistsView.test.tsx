@@ -906,3 +906,158 @@ describe('PlaylistsView · Rádios guardadas offline (Etapa 13.4 — Plano B)', 
     expect(screen.queryByLabelText('Descobrir — Rádios guardadas')).not.toBeInTheDocument();
   });
 });
+
+describe('PlaylistsView · Retrospectiva do mês (Etapa 14.6)', () => {
+  it('exibe tempo ouvido, músicas, artistas, efeito favorito, dia recorde, navega meses, limpa histórico e exporta/compartilha PNG', async () => {
+    const { bridge } = createMockPlaylistBridge();
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const curMonthKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 15, 12, 0, 0);
+    const prevMonthKey = `${prevDate.getFullYear()}-${pad2(prevDate.getMonth() + 1)}`;
+    const startedAtMs = prevDate.getTime();
+
+    let monthlyJson = JSON.stringify({
+      version: 1,
+      startedAtMs,
+      buckets: [
+        {
+          dateKey: `${curMonthKey}-10`,
+          monthKey: curMonthKey,
+          trackId: 'yt-a1',
+          trackTitle: 'Melodia Sintética',
+          trackAuthor: 'Canal Áudio',
+          effectId: 'slowed-reverb',
+          effectLabel: 'Slowed + Reverb',
+          listenedSeconds: 4200,
+          playCount: 12,
+          updatedAtMs: now.getTime(),
+        },
+        {
+          dateKey: `${curMonthKey}-11`,
+          monthKey: curMonthKey,
+          trackId: 'yt-b2',
+          trackTitle: 'Batida Noturna',
+          trackAuthor: 'Estúdio Fictício',
+          effectId: 'nightcore',
+          effectLabel: 'Nightcore',
+          listenedSeconds: 1800,
+          playCount: 5,
+          updatedAtMs: now.getTime(),
+        },
+        {
+          dateKey: `${prevMonthKey}-18`,
+          monthKey: prevMonthKey,
+          trackId: 'yt-b2',
+          trackTitle: 'Batida Noturna',
+          trackAuthor: 'Estúdio Fictício',
+          effectId: 'lofi',
+          effectLabel: 'Lo-Fi',
+          listenedSeconds: 900,
+          playCount: 3,
+          updatedAtMs: startedAtMs + 86_400_000,
+        },
+      ],
+    });
+
+    const saveImageFile = vi.fn(() => true);
+    const shareImageFile = vi.fn(() => true);
+    let totalHistoryCount = 2;
+    bridge.getListenAgainJson = vi.fn(() =>
+      JSON.stringify({
+        updatedAtMs: now.getTime(),
+        staleDays: 14,
+        totalHistoryCount,
+        tracks: [],
+      }),
+    );
+    bridge.getMonthlyHistoryJson = vi.fn(() => monthlyJson);
+    bridge.saveImageFile = saveImageFile;
+    bridge.shareImageFile = shareImageFile;
+    bridge.clearPlayHistory = vi.fn(() => {
+      totalHistoryCount = 0;
+      monthlyJson = JSON.stringify({ version: 1, startedAtMs: 0, buckets: [] });
+      return true;
+    });
+
+    const fakeCtx = {
+      font: '',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      createLinearGradient: () => ({ addColorStop: () => undefined }),
+      createRadialGradient: () => ({ addColorStop: () => undefined }),
+      fillRect: () => undefined,
+      beginPath: () => undefined,
+      closePath: () => undefined,
+      roundRect: () => undefined,
+      fill: () => undefined,
+      stroke: () => undefined,
+      measureText: (txt: string) => ({ width: txt.length * 10 }),
+      fillText: () => undefined,
+    } as unknown as CanvasRenderingContext2D;
+
+    const getCtxSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(() => fakeCtx);
+    const toDataUrlSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+
+    try {
+      render(
+        <PlaylistsView
+          bridge={bridge}
+          nowPlaying={null}
+          isPlaying={false}
+          hasNext={false}
+          activeEffectLabel="Slowed + Reverb · 0.85x"
+          onPlayTracks={vi.fn()}
+          onAddTrackToQueue={vi.fn()}
+          onTogglePlay={vi.fn()}
+          onNext={vi.fn()}
+          onOpenStudio={vi.fn()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Retrospectiva' }));
+
+      const recap = screen.getByLabelText('Retrospectiva do mês');
+      expect(within(recap).getByText('1 h 40 min')).toBeInTheDocument();
+      expect(within(recap).getByText('2 música(s)')).toBeInTheDocument();
+      expect(within(recap).getByText('Slowed + Reverb')).toBeInTheDocument();
+      expect(within(recap).getByText(`10/${curMonthKey.slice(5, 7)}/${curMonthKey.slice(0, 4)}`)).toBeInTheDocument();
+      expect(within(recap).getByText(/Contando no aparelho desde/i)).toBeInTheDocument();
+
+      // Exporta e compartilha PNG do mês atual
+      fireEvent.click(within(recap).getByRole('button', { name: 'Salvar imagem' }));
+      expect(saveImageFile).toHaveBeenCalledWith(
+        expect.stringMatching(/^data:image\/png;base64,/),
+        `slowcore-retrospectiva-${curMonthKey}.png`,
+      );
+
+      await act(async () => {
+        fireEvent.click(within(recap).getByRole('button', { name: 'Compartilhar' }));
+      });
+      expect(shareImageFile).toHaveBeenCalledWith(
+        expect.stringMatching(/^data:image\/png;base64,/),
+        `slowcore-retrospectiva-${curMonthKey}.png`,
+        expect.stringContaining('SlowCore Studio'),
+      );
+
+      // Volta para o mês anterior e confere mudança dos dados
+      fireEvent.click(within(recap).getByRole('button', { name: 'Mês anterior' }));
+      expect(within(recap).getAllByText('15 min').length).toBeGreaterThanOrEqual(1);
+      expect(within(recap).getByText('Lo-Fi')).toBeInTheDocument();
+
+      // Limpar histórico zera a retrospectiva e desabilita Salvar/Compartilhar
+      fireEvent.click(screen.getByRole('button', { name: 'Limpar histórico' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar limpeza' }));
+      expect(within(recap).getByRole('button', { name: 'Salvar imagem' })).toBeDisabled();
+      expect(within(recap).getByRole('button', { name: 'Compartilhar' })).toBeDisabled();
+    } finally {
+      getCtxSpy.mockRestore();
+      toDataUrlSpy.mockRestore();
+    }
+  });
+});

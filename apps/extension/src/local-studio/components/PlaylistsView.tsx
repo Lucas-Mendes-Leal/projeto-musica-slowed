@@ -25,6 +25,7 @@ import {
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
   EMPTY_CHANNEL_RELEASES_SNAPSHOT,
   EMPTY_LISTEN_AGAIN_SNAPSHOT,
+  EMPTY_MONTHLY_HISTORY_SNAPSHOT,
   FAVORITES_PLAYLIST_COLOR,
   FAVORITES_PLAYLIST_ID,
   IDLE_YOUTUBE_DOWNLOAD_STATUS,
@@ -33,6 +34,7 @@ import {
   getAndroidBridge,
   parseChannelReleasesJson,
   parseListenAgainJson,
+  parseMonthlyHistoryJson,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
   parseSavedRadiosJson,
@@ -42,6 +44,7 @@ import {
   type ChannelReleaseItem,
   type ChannelReleasesSnapshot,
   type ListenAgainSnapshot,
+  type MonthlyHistorySnapshot,
   type PersonalPlaylistTrack,
   type PlaylistEffectConfig,
   type SavePlaylistPayload,
@@ -254,6 +257,11 @@ export function PlaylistsView({
       ? parseSavedRadiosJson(androidBridge.getSavedRadiosJson())
       : [],
   );
+  const [monthlyHistory, setMonthlyHistory] = useState<MonthlyHistorySnapshot>(() =>
+    androidBridge?.getMonthlyHistoryJson
+      ? parseMonthlyHistoryJson(androidBridge.getMonthlyHistoryJson())
+      : EMPTY_MONTHLY_HISTORY_SNAPSHOT,
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [opened, setOpened] = useState<OpenedCollection | null>(null);
@@ -296,6 +304,9 @@ export function PlaylistsView({
     }
     if (androidBridge.getSavedRadiosJson) {
       setSavedRadios(parseSavedRadiosJson(androidBridge.getSavedRadiosJson()));
+    }
+    if (androidBridge.getMonthlyHistoryJson) {
+      setMonthlyHistory(parseMonthlyHistoryJson(androidBridge.getMonthlyHistoryJson()));
     }
   }, [androidBridge]);
 
@@ -472,12 +483,17 @@ export function PlaylistsView({
   const releasesSupported = typeof androidBridge?.getChannelReleasesJson === 'function';
   const listenAgainSupported = typeof androidBridge?.getListenAgainJson === 'function';
   const savedRadiosSupported = typeof androidBridge?.getSavedRadiosJson === 'function';
+  const recapSupported = typeof androidBridge?.getMonthlyHistoryJson === 'function';
   const showDiscoverSection =
     normalizedQuery.length === 0 &&
     ((listenAgainSupported &&
       (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0)) ||
       (releasesSupported && (tracks.length > 0 || releases.items.length > 0)) ||
-      (savedRadiosSupported && savedRadios.length > 0));
+      (savedRadiosSupported && savedRadios.length > 0) ||
+      (recapSupported &&
+        (monthlyHistory.buckets.length > 0 ||
+          monthlyHistory.startedAtMs > 0 ||
+          tracks.length > 0)));
 
   function handleConfirmDeletePlaylist() {
     const editing = editorMode.editing;
@@ -808,6 +824,10 @@ export function PlaylistsView({
                 releasesSupported={releasesSupported}
                 savedRadios={savedRadios}
                 savedRadiosSupported={savedRadiosSupported}
+                monthlyHistory={monthlyHistory}
+                recapSupported={recapSupported}
+                allTracks={tracks}
+                androidBridge={androidBridge}
                 busy={busy}
                 onPlayTrack={onPlayTracks}
                 onOpenRadio={onOpenRadio}

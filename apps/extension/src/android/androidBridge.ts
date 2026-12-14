@@ -270,6 +270,11 @@ export interface SlowCoreAndroidBridge {
   getLyricsSettingsJson?(): string;
   setLyricsSettingsJson?(json: string): boolean;
   requestLyricsSearch?(requestId: string, trackName: StringOrEmpty, artistName: StringOrEmpty): boolean;
+  /** Fase 14 (Etapa 14.6): retrospectiva do mês 100% offline e exportação/compartilhamento PNG. */
+  recordListeningJson?(payloadJson: string): boolean;
+  getMonthlyHistoryJson?(): string;
+  saveImageFile?(base64Data: string, filename: string): boolean;
+  shareImageFile?(base64Data: string, filename: string, shareTitle: string): boolean;
 }
 
 type StringOrEmpty = string;
@@ -352,6 +357,81 @@ export function saveJsonWithFallback(
   }
   browserFallback(jsonText, filename);
   return 'browser';
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  const clean = base64.replace(/^data:image\/png;base64,/i, '').trim();
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+export function triggerBrowserPngDownload(base64Data: string, filename: string): boolean {
+  try {
+    const bytes = base64ToUint8Array(base64Data);
+    const safeBytes = new Uint8Array(bytes.byteLength);
+    safeBytes.set(bytes);
+    const blob = new Blob([safeBytes.buffer], { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function savePngWithFallback(
+  base64Data: string,
+  filename: string,
+  browserFallback: (base64: string, fileName: string) => boolean = triggerBrowserPngDownload,
+  bridge: SlowCoreAndroidBridge | null = getAndroidBridge(),
+): 'android' | 'browser' | 'error' {
+  if (bridge && typeof bridge.saveImageFile === 'function') {
+    if (bridge.saveImageFile(base64Data, filename)) {
+      return 'android';
+    }
+  }
+  return browserFallback(base64Data, filename) ? 'browser' : 'error';
+}
+
+export async function sharePngWithFallback(
+  base64Data: string,
+  filename: string,
+  shareTitle: string,
+  browserFallback: (base64: string, fileName: string) => boolean = triggerBrowserPngDownload,
+  bridge: SlowCoreAndroidBridge | null = getAndroidBridge(),
+): Promise<'android' | 'web-share' | 'browser-download' | 'error'> {
+  if (bridge && typeof bridge.shareImageFile === 'function') {
+    if (bridge.shareImageFile(base64Data, filename, shareTitle)) {
+      return 'android';
+    }
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+    try {
+      const bytes = base64ToUint8Array(base64Data);
+      const safeBytes = new Uint8Array(bytes.byteLength);
+      safeBytes.set(bytes);
+      const file = new File([safeBytes.buffer], filename, { type: 'image/png' });
+      const canShare =
+        typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : true;
+      if (canShare) {
+        await navigator.share({ title: shareTitle, files: [file] });
+        return 'web-share';
+      }
+    } catch {
+      // Fallback para download
+    }
+  }
+  return browserFallback(base64Data, filename) ? 'browser-download' : 'error';
 }
 
 const VALID_STAGES: ReadonlySet<YoutubeDownloadStage> = new Set([
@@ -592,6 +672,113 @@ export interface PlayHistoryEntry {
   readonly trackId: string;
   readonly playCount: number;
   readonly lastPlayedAtMs: number;
+}
+
+export interface ListeningBucket {
+  readonly dateKey: string;
+  readonly monthKey: string;
+  readonly trackId: string;
+  readonly trackTitle: string;
+  readonly trackAuthor: string;
+  readonly effectId: string;
+  readonly effectLabel: string;
+  readonly listenedSeconds: number;
+  readonly playCount: number;
+  readonly updatedAtMs: number;
+}
+
+export interface MonthlyHistorySnapshot {
+  readonly version: number;
+  readonly startedAtMs: number;
+  readonly buckets: readonly ListeningBucket[];
+}
+
+export const EMPTY_MONTHLY_HISTORY_SNAPSHOT: MonthlyHistorySnapshot = {
+  version: 1,
+  startedAtMs: 0,
+  buckets: [],
+};
+
+const VALID_DATE_KEY_REGEX = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+function isRealCalendarDateKey(dateKey: string): boolean {
+  if (!VALID_DATE_KEY_REGEX.test(dateKey)) return false;
+  const year = Number(dateKey.slice(0, 4));
+  const month = Number(dateKey.slice(5, 7));
+  const day = Number(dateKey.slice(8, 10));
+  const probe = new Date(year, month - 1, day);
+  return (
+    probe.getFullYear() === year &&
+    probe.getMonth() + 1 === month &&
+    probe.getDate() === day
+  );
+}
+
+export function parseMonthlyHistoryJson(raw: string | undefined | null): MonthlyHistorySnapshot {
+  if (!raw || typeof raw !== 'string') return EMPTY_MONTHLY_HISTORY_SNAPSHOT;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return EMPTY_MONTHLY_HISTORY_SNAPSHOT;
+    }
+    const obj = parsed as Record<string, unknown>;
+    const version =
+      typeof obj.version === 'number' && Number.isFinite(obj.version)
+        ? Math.max(1, Math.round(obj.version))
+        : 1;
+    const startedAtMs =
+      typeof obj.startedAtMs === 'number' && Number.isFinite(obj.startedAtMs)
+        ? Math.max(0, Math.round(obj.startedAtMs))
+        : 0;
+    const rawBuckets = Array.isArray(obj.buckets) ? obj.buckets : [];
+    const buckets: ListeningBucket[] = [];
+    for (const item of rawBuckets) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      const dateKey = typeof rec.dateKey === 'string' ? rec.dateKey.trim() : '';
+      if (!isRealCalendarDateKey(dateKey)) continue;
+      const trackId = typeof rec.trackId === 'string' ? rec.trackId.trim() : '';
+      if (!trackId) continue;
+      const listenedSeconds =
+        typeof rec.listenedSeconds === 'number' && Number.isFinite(rec.listenedSeconds)
+          ? Math.max(0, Math.round(rec.listenedSeconds))
+          : 0;
+      const playCount =
+        typeof rec.playCount === 'number' && Number.isFinite(rec.playCount)
+          ? Math.max(0, Math.round(rec.playCount))
+          : 0;
+      if (listenedSeconds <= 0 && playCount <= 0) continue;
+      const trackTitle = typeof rec.trackTitle === 'string' ? rec.trackTitle.trim() : '';
+      const trackAuthor = typeof rec.trackAuthor === 'string' ? rec.trackAuthor.trim() : '';
+      const effectId =
+        typeof rec.effectId === 'string' && rec.effectId.trim()
+          ? rec.effectId.trim()
+          : 'original';
+      const effectLabel =
+        typeof rec.effectLabel === 'string' && rec.effectLabel.trim()
+          ? rec.effectLabel.trim()
+          : 'Original (sem efeito)';
+      const updatedAtMs =
+        typeof rec.updatedAtMs === 'number' && Number.isFinite(rec.updatedAtMs)
+          ? Math.max(0, Math.round(rec.updatedAtMs))
+          : 0;
+      buckets.push({
+        dateKey,
+        monthKey: dateKey.slice(0, 7),
+        trackId,
+        trackTitle,
+        trackAuthor,
+        effectId,
+        effectLabel,
+        listenedSeconds,
+        playCount,
+        updatedAtMs,
+      });
+    }
+    return { version, startedAtMs, buckets };
+  } catch {
+    return EMPTY_MONTHLY_HISTORY_SNAPSHOT;
+  }
 }
 
 export interface ListenAgainItem {

@@ -9,6 +9,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 class PlayHistoryStoreTest {
@@ -125,5 +127,154 @@ class PlayHistoryStoreTest {
         assertEquals(5, ranked[0].playCount)
         assertTrue(ranked[2].neverPlayed)
         assertEquals(0, ranked[2].playCount)
+    }
+
+    @Test
+    fun monthlyBucketsSeedStartFromLegacyRespectLocalMidnightMergeAndClamp() {
+        val root = tempFolder.newFolder("monthly-recap")
+        val saoPaulo = TimeZone.getTimeZone("America/Sao_Paulo")
+        val legacyAtMs = utcMillis(2026, 12, 1, 14, 0, 0)
+
+        // Etapa 13.2 preexistente na pasta deve definir o início histórico
+        val initialStore = PlayHistoryStore(root, nowMs = { legacyAtMs }, timeZone = saoPaulo)
+        initialStore.recordPlay("trk-legacy", playedAtMs = legacyAtMs)
+
+        // 2026-11-30 23:55 BRT = 2026-12-01 02:55 UTC (continua sendo Novembro no Brasil!)
+        val nov2355Brt = utcMillis(2026, 12, 1, 2, 55, 0)
+        // 2026-12-01 00:05 BRT = 2026-12-01 03:05 UTC (virou Dezembro no Brasil!)
+        val dec0005Brt = utcMillis(2026, 12, 1, 3, 5, 0)
+
+        initialStore.recordListening(
+            trackId = "trk-1",
+            trackTitle = "Aurora Fictícia",
+            trackAuthor = "Banda Demo",
+            effectId = "slowed-reverb",
+            effectLabel = "Slowed + Reverb",
+            listenedSeconds = 95,
+            incrementPlayCount = true,
+            playedAtMs = nov2355Brt,
+        )
+        // Mesmo dia local + música + efeito -> deve somar no mesmo balde
+        initialStore.recordListening(
+            trackId = "trk-1",
+            trackTitle = "",
+            trackAuthor = "",
+            effectId = "slowed-reverb",
+            effectLabel = "Slowed + Reverb",
+            listenedSeconds = 45,
+            incrementPlayCount = false,
+            playedAtMs = nov2355Brt + 30_000L,
+        )
+        // Outro efeito na virada da meia-noite -> balde separado em 2026-12-01 + trava pico > 3600s
+        initialStore.recordListening(
+            trackId = "trk-1",
+            trackTitle = "Aurora Fictícia",
+            trackAuthor = "Banda Demo",
+            effectId = "nightcore",
+            effectLabel = "Nightcore",
+            listenedSeconds = 99_999,
+            incrementPlayCount = false,
+            playedAtMs = dec0005Brt,
+        )
+        // Zero segundos sem incremento deve ser ignorado
+        assertNull(
+            initialStore.recordListening(
+                trackId = "trk-1",
+                trackTitle = "Aurora Fictícia",
+                trackAuthor = "Banda Demo",
+                effectId = "nightcore",
+                effectLabel = "Nightcore",
+                listenedSeconds = -10,
+                incrementPlayCount = false,
+                playedAtMs = dec0005Brt,
+            ),
+        )
+
+        val snap = initialStore.monthlySnapshot()
+        assertEquals(nov2355Brt, snap.startedAtMs)
+        assertEquals(2, snap.buckets.size)
+
+        val novBucket = snap.buckets.first { it.dateKey == "2026-11-30" }
+        assertEquals("2026-11", novBucket.monthKey)
+        assertEquals(140L, novBucket.listenedSeconds)
+        assertEquals(1, novBucket.playCount)
+        assertEquals("Slowed + Reverb", novBucket.effectLabel)
+
+        val decBucket = snap.buckets.first { it.dateKey == "2026-12-01" }
+        assertEquals("2026-12", decBucket.monthKey)
+        assertEquals(PlayHistoryStore.MAX_SINGLE_FLUSH_SECONDS.toLong(), decBucket.listenedSeconds)
+        assertEquals(0, decBucket.playCount)
+        assertEquals("Nightcore", decBucket.effectLabel)
+    }
+
+    @Test
+    fun monthlyRecoversCorruptFilePrunesPast18MonthsAndClearsCompletely() {
+        val root = tempFolder.newFolder("monthly-recover-prune")
+        val utc = TimeZone.getTimeZone("UTC")
+        val store = PlayHistoryStore(root, nowMs = { utcMillis(2026, 12, 10, 12, 0, 0) }, timeZone = utc)
+
+        // Grava em 2025-05 (20 meses antes de 2026-12 -> será podado), 2025-07 (18o mês -> mantido) e 2026-12
+        store.recordListening(
+            trackId = "trk-old-prune",
+            trackTitle = "Muito Antiga",
+            trackAuthor = "Artista A",
+            effectId = "original",
+            effectLabel = "Original (sem efeito)",
+            listenedSeconds = 120,
+            incrementPlayCount = true,
+            playedAtMs = utcMillis(2025, 5, 10, 12, 0, 0),
+        )
+        store.recordListening(
+            trackId = "trk-keep-edge",
+            trackTitle = "Limite 18 Meses",
+            trackAuthor = "Artista B",
+            effectId = "slowed-reverb",
+            effectLabel = "Slowed + Reverb",
+            listenedSeconds = 200,
+            incrementPlayCount = true,
+            playedAtMs = utcMillis(2025, 7, 1, 12, 0, 0),
+        )
+        store.recordListening(
+            trackId = "trk-now",
+            trackTitle = "Faixa Atual",
+            trackAuthor = "Artista C",
+            effectId = "lofi",
+            effectLabel = "Lo-Fi",
+            listenedSeconds = 300,
+            incrementPlayCount = true,
+            playedAtMs = utcMillis(2026, 12, 10, 12, 0, 0),
+        )
+        // Segunda gravação em 2026-12 garante backup válido com os dados podados antes de corromper
+        store.recordListening(
+            trackId = "trk-now",
+            trackTitle = "Faixa Atual",
+            trackAuthor = "Artista C",
+            effectId = "lofi",
+            effectLabel = "Lo-Fi",
+            listenedSeconds = 30,
+            incrementPlayCount = false,
+            playedAtMs = utcMillis(2026, 12, 10, 12, 5, 0),
+        )
+
+        File(root, PlayHistoryStore.MONTHLY_FILE_NAME).writeText("{corrompido-total")
+        val reloaded = PlayHistoryStore(root, timeZone = utc)
+        val recovered = reloaded.monthlySnapshot()
+        assertTrue(reloaded.lastMonthlyRecoveredFromBackup)
+        assertFalse(recovered.buckets.any { it.monthKey == "2025-05" })
+        assertTrue(recovered.buckets.any { it.monthKey == "2025-07" })
+        assertEquals(300L, recovered.buckets.first { it.monthKey == "2026-12" }.listenedSeconds)
+
+        reloaded.clear()
+        val wiped = reloaded.monthlySnapshot()
+        assertEquals(0L, wiped.startedAtMs)
+        assertTrue(wiped.buckets.isEmpty())
+        assertTrue(reloaded.list().isEmpty())
+    }
+
+    private fun utcMillis(year: Int, month: Int, day: Int, hour: Int, min: Int, sec: Int): Long {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        cal.set(year, month - 1, day, hour, min, sec)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
     }
 }

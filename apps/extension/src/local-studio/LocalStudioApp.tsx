@@ -60,7 +60,8 @@ import {
 } from '../android/androidBridge.js';
 import { createPlaybackDetailsReporter } from '../android/playbackDetails.js';
 import { createEffectStateReporter } from '../android/effectState.js';
-import { createPlayHistoryTracker } from './playHistoryTracker';
+import { createPlayHistoryTracker, type ActiveEffectDescriptor } from './playHistoryTracker';
+import { recordListeningFallback } from './monthlyRecap';
 import { adjustBpmHalfDouble } from '../audio/bpmEstimator.js';
 import { calculateRenderedFrameCount } from '../audio/offlineRenderer.js';
 import { computeNormalizationGainDb } from '../audio/rainTextures.js';
@@ -316,10 +317,36 @@ export function LocalStudioApp({
   const effectReporterRef = useRef(
     createEffectStateReporter((json) => getAndroidBridge()?.notifyEffectState?.(json)),
   );
+  const activeTrackMetaRef = useRef<{ readonly title: string; readonly author: string }>({
+    title: '',
+    author: '',
+  });
   const playHistoryTrackerRef = useRef(
-    createPlayHistoryTracker((trackId) => {
-      getAndroidBridge()?.recordTrackPlay?.(trackId);
-    }),
+    createPlayHistoryTracker(
+      (trackId) => {
+        getAndroidBridge()?.recordTrackPlay?.(trackId);
+      },
+      {
+        onListeningFlush: (event) => {
+          const meta = activeTrackMetaRef.current;
+          const payload = {
+            trackId: event.trackId,
+            title: meta.title,
+            author: meta.author,
+            effectId: event.effectId,
+            effectLabel: event.effectLabel,
+            listenedSeconds: event.listenedSeconds,
+            incrementPlayCount: event.incrementPlayCount,
+          };
+          const android = getAndroidBridge();
+          if (android?.recordListeningJson) {
+            android.recordListeningJson(JSON.stringify(payload));
+          } else {
+            recordListeningFallback(payload);
+          }
+        },
+      },
+    ),
   );
   const setPresetRef = useRef<(id: string) => boolean>(() => false);
   const toggleAmbienceRef = useRef<(id: string) => boolean>(() => false);
@@ -645,13 +672,43 @@ export function LocalStudioApp({
   // Etapa 7.7: personalizado salvo de Slowed/Nightcore recebe ambiente; Nenhum volta a ele
   const customMixBase = mixBaseForCustom(activeSettings, activeCustomPreset);
 
-  // Fase 11: informa à Bolha o efeito atual e reenvia ao retomar a reprodução
+  // Fase 11 & 14.6: informa à Bolha e ao rastreador de retrospectiva o efeito atual
   useEffect(() => {
     effectReporterRef.current.report(activeSettings, {
       effectsLimited: false,
       customBase: customMixBase,
     });
-  }, [activeSettings, customMixBase]);
+    const nextEffect: ActiveEffectDescriptor =
+      !activeSettings.enabled ||
+      playerState.compareOriginal ||
+      activeSettings.presetId === 'normal'
+        ? { effectId: 'original', effectLabel: 'Original (sem efeito)' }
+        : (() => {
+            const ambiences = [
+              activeSettings.ambienceId,
+              activeSettings.secondAmbienceId,
+            ].filter((id): id is NonNullable<typeof id> => Boolean(id));
+            const baseId =
+              activeSettings.presetId === 'custom'
+                ? `custom:${activeCustomPreset?.id ?? 'manual'}`
+                : activeSettings.presetId;
+            const effectId = [baseId, ...ambiences].join('+');
+            const labelFromMix = mixLabelForCurrent(
+              activeSettings,
+              activeCustomPreset?.name ?? null,
+              customMixBase,
+            );
+            const fallbackLabel =
+              activeSettings.presetId === 'custom'
+                ? activeCustomPreset?.name ?? 'Personalizado'
+                : getPresetById(activeSettings.presetId).shortLabel;
+            return {
+              effectId,
+              effectLabel: labelFromMix || fallbackLabel,
+            };
+          })();
+    playHistoryTrackerRef.current.setActiveEffect(nextEffect);
+  }, [activeSettings, activeCustomPreset, customMixBase, playerState.compareOriginal]);
 
   useEffect(() => {
     if (playerState.isPlaying) {
@@ -706,11 +763,16 @@ export function LocalStudioApp({
     setFileName(resolvedFileName);
     if (source instanceof File) {
       playHistoryTrackerRef.current.setActiveTrack(null);
+      activeTrackMetaRef.current = { title: '', author: '' };
       setActiveTrackAuthor(null);
       setActiveTrackThumbnail(null);
       setActiveTrackVideoId(null);
     } else {
       playHistoryTrackerRef.current.setActiveTrack(source.trackId ?? null);
+      activeTrackMetaRef.current = {
+        title: stripAudioExtension(resolvedFileName),
+        author: source.author ?? '',
+      };
       setActiveTrackAuthor(source.author ?? null);
       setActiveTrackThumbnail(source.thumbnailUrl ?? null);
       setActiveTrackVideoId(source.videoId ?? null);
@@ -975,6 +1037,7 @@ export function LocalStudioApp({
     const prevFlush = scope.__SLOWCORE_FLUSH_RESUME__;
     const flushNow = () => {
       persistResumeRef.current(true);
+      playHistoryTrackerRef.current.flush();
     };
     const onPageHide = () => {
       flushNow();
