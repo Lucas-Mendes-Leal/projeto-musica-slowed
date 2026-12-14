@@ -15,11 +15,9 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.text.InputFilter
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.webkit.JavascriptInterface
 import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -56,7 +54,6 @@ import com.slowcore.studio.bubble.WebHandoffPlanner
 import com.slowcore.studio.playlist.DownloadStage
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.playlist.PersonalPlaylistTrack
-import com.slowcore.studio.playlist.PlaylistCollectionStore
 import com.slowcore.studio.playlist.YouTubeUrlValidator
 import com.slowcore.studio.playlist.YouTubeValidationResult
 import org.json.JSONObject
@@ -64,9 +61,9 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webViewContainer: FrameLayout
-    private lateinit var localWebView: WebView
+    internal lateinit var localWebView: WebView
     private var youtubeWebView: WebView? = null
-    private lateinit var bottomNav: BottomNavigationView
+    internal lateinit var bottomNav: BottomNavigationView
     private lateinit var webControlsBar: LinearLayout
     private lateinit var webUrlInput: EditText
     private lateinit var webOpenBtn: Button
@@ -82,11 +79,11 @@ class MainActivity : AppCompatActivity() {
     private var lastWebPlayerUrl: String = SOUNDCLOUD_URL
     private var suppressNavSelection = false
     private var notificationPermissionRequested = false
-    private var hasActiveMediaSession = false
-    private var lastPlayingSource: String? = null
-    private val lastEffectBySource = mutableMapOf<String, EffectState>()
+    internal var hasActiveMediaSession = false
+    internal var lastPlayingSource: String? = null
+    internal val lastEffectBySource = mutableMapOf<String, EffectState>()
     @Volatile
-    private var currentLocalScreen: String = LOCAL_SCREEN_STUDIO
+    internal var currentLocalScreen: String = LOCAL_SCREEN_STUDIO
     @Volatile
     private var lastNotifiedDoneKey: String? = null
 
@@ -155,10 +152,10 @@ class MainActivity : AppCompatActivity() {
     ) { _ -> }
 
     private var awaitingOverlayPermission = false
-    private var pendingAutoShowEnable = false
-    private var pendingDeviceImportPlaylistId: String? = null
+    internal var pendingAutoShowEnable = false
+    internal var pendingDeviceImportPlaylistId: String? = null
 
-    private val deviceAudioPickerLauncher = registerForActivityResult(
+    internal val deviceAudioPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
         val targetPlaylistId = pendingDeviceImportPlaylistId
@@ -188,7 +185,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Pedido da Bolha (5C.1); só a página do endereço pedido lê, uma única vez. */
     @Volatile
-    private var pendingWebHandoff: PendingWebHandoff? = null
+    internal var pendingWebHandoff: PendingWebHandoff? = null
 
     private val overlayPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -364,7 +361,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        localWebView.addJavascriptInterface(SlowCoreJsBridge(SOURCE_LOCAL), "SlowCoreAndroid")
+        localWebView.addJavascriptInterface(SlowCoreJsBridge(this, SOURCE_LOCAL), "SlowCoreAndroid")
         localWebView.loadUrl(LOCAL_STUDIO_URL)
     }
 
@@ -444,7 +441,7 @@ class MainActivity : AppCompatActivity() {
         setupLocalWebView()
     }
 
-    private fun syncYouTubeWebViewSuspension() {
+    internal fun syncYouTubeWebViewSuspension() {
         val webView = youtubeWebView ?: return
         val shouldPause = WebTabLifecycle.shouldSuspendWebView(
             webTabVisible = isWebTabActive(),
@@ -472,7 +469,7 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
-        webView.addJavascriptInterface(SlowCoreJsBridge(SOURCE_WEB), "SlowCoreAndroid")
+        webView.addJavascriptInterface(SlowCoreJsBridge(this, SOURCE_WEB), "SlowCoreAndroid")
 
         // Etapa 10.9: o SoundCloud monta o player antes de a página terminar de abrir; o gancho
         // precisa entrar primeiro. Sem esse recurso no WebView, sobram só velocidade e tom.
@@ -641,7 +638,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openWebUrl(tabId: Int, hostMarker: String, url: String) {
+    internal fun openWebUrl(tabId: Int, hostMarker: String, url: String) {
         activeTab = tabId
         loadedYoutubeHost = hostMarker
         if (tabId == R.id.nav_web) {
@@ -773,7 +770,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Etapa 13.1: abre a rádio no YouTube Music (ou busca para faixas locais sem videoId). */
-    private fun openRadioHandoff(radio: RadioHandoff) {
+    internal fun openRadioHandoff(radio: RadioHandoff) {
         openYouTubeMusicHandoff(
             handoff = radio,
             toastMessageRes = if (radio.videoId != null) R.string.radio_opening else R.string.radio_opening_search,
@@ -781,14 +778,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Etapa 13.3: abre um lançamento no YouTube Music mantendo o efeito atual. */
-    private fun openReleaseHandoff(handoff: RadioHandoff) {
+    internal fun openReleaseHandoff(handoff: RadioHandoff) {
         openYouTubeMusicHandoff(
             handoff = handoff,
             toastMessageRes = R.string.release_opening,
         )
     }
 
-    private fun openYouTubeMusicHandoff(handoff: RadioHandoff, toastMessageRes: Int) {
+    internal fun openYouTubeMusicHandoff(handoff: RadioHandoff, toastMessageRes: Int) {
         localWebView.evaluateJavascript("window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()", null)
         if (handoff.presetId != null) {
             val json = JSONObject().apply {
@@ -805,43 +802,13 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, toastMessageRes, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showYouTubeShareDialog(target: SharedTarget) {
-        val (tabId, hostMarker, url) = when (target) {
-            is SharedTarget.YouTubeMobile -> Triple(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
-            is SharedTarget.YouTubeMusic -> Triple(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
-            else -> return
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.share_yt_title)
-            .setMessage(R.string.share_yt_message)
-            .setPositiveButton(R.string.share_yt_action_play) { _, _ ->
-                openWebUrl(tabId, hostMarker, url)
-            }
-            .setNeutralButton(R.string.share_yt_action_download) { _, _ ->
-                showPlaylistsTab()
-                val started = PersonalPlaylistManager.startDownload(this, url)
-                val msgRes = if (started) {
-                    R.string.playlist_download_started
-                } else {
-                    R.string.playlist_download_busy
-                }
-                Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton(R.string.share_yt_action_cancel, null)
-            .show()
-    }
+    private fun showYouTubeShareDialog(target: SharedTarget) =
+        MainActivityDialogs.showYouTubeShareDialog(this, target)
 
-    private fun showDrmShareNotice(serviceName: String) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.share_drm_title, serviceName))
-            .setMessage(getString(R.string.share_drm_message))
-            .setPositiveButton(R.string.share_drm_action_local) { _, _ -> showLocalTab() }
-            .setNeutralButton(R.string.share_drm_action_bubble) { _, _ -> requestFloatingBubble() }
-            .setNegativeButton(R.string.share_drm_action_close, null)
-            .show()
-    }
+    private fun showDrmShareNotice(serviceName: String) =
+        MainActivityDialogs.showDrmShareNotice(this, serviceName)
 
-    private fun showLocalTab() {
+    internal fun showLocalTab() {
         if (bottomNav.selectedItemId != R.id.nav_local) {
             bottomNav.selectedItemId = R.id.nav_local
         } else {
@@ -849,7 +816,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPlaylistsTab() {
+    internal fun showPlaylistsTab() {
         if (bottomNav.selectedItemId != R.id.nav_playlists) {
             bottomNav.selectedItemId = R.id.nav_playlists
         } else {
@@ -857,92 +824,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Janela nativa pós-download: funciona com segurança tanto na aba Playlists quanto na gaveta do YouTube. */
-    private fun showAddToPlaylistDialog(track: PersonalPlaylistTrack) {
-        if (isFinishing || isDestroyed) return
-        val collectionStore = PersonalPlaylistManager.getCollectionStore(this)
-        val playlists = collectionStore.list()
-        val labels = playlists.map { it.name }.toTypedArray()
-        val checked = BooleanArray(playlists.size) { index ->
-            track.id in playlists[index].trackIds
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.add_to_playlist_title)
-            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                checked[which] = isChecked
-            }
-            .setPositiveButton(R.string.add_to_playlist_save) { _, _ ->
-                val selectedIds = playlists.indices
-                    .filter { checked[it] }
-                    .map { playlists[it].id }
-                    .toSet()
-                collectionStore.setTrackMembership(track.id, selectedIds)
-                PersonalPlaylistManager.notifyCollectionsChanged()
-                val msg = if (selectedIds.isEmpty()) {
-                    getString(R.string.add_to_playlist_saved_none)
-                } else {
-                    getString(R.string.add_to_playlist_saved, track.title)
-                }
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton(R.string.add_to_playlist_new) { _, _ ->
-                val selectedIds = playlists.indices
-                    .filter { checked[it] }
-                    .map { playlists[it].id }
-                    .toSet()
-                showCreatePlaylistForTrackDialog(track, selectedIds)
-            }
-            .setNegativeButton(R.string.share_yt_action_cancel, null)
-            .show()
-    }
-
-    private fun showCreatePlaylistForTrackDialog(
-        track: PersonalPlaylistTrack,
-        selectedPlaylistIds: Set<String>,
-    ) {
-        if (isFinishing || isDestroyed) return
-        val padding = (20 * resources.displayMetrics.density).toInt()
-        val input = EditText(this).apply {
-            isSingleLine = true
-            hint = getString(R.string.add_to_playlist_new_hint)
-            filters = arrayOf(InputFilter.LengthFilter(PlaylistCollectionStore.MAX_NAME_LENGTH))
-        }
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding / 2, padding, 0)
-            addView(input)
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.add_to_playlist_new_title)
-            .setView(container)
-            .setPositiveButton(R.string.add_to_playlist_new_create) { _, _ ->
-                val collectionStore = PersonalPlaylistManager.getCollectionStore(this)
-                val created = collectionStore.save(
-                    id = null,
-                    name = input.text?.toString().orEmpty(),
-                )
-                if (created == null) {
-                    Toast.makeText(this, R.string.add_to_playlist_new_empty, Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                collectionStore.setTrackMembership(track.id, selectedPlaylistIds + created.id)
-                PersonalPlaylistManager.notifyCollectionsChanged()
-                Toast.makeText(
-                    this,
-                    getString(R.string.add_to_playlist_created, created.name),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-            .setNegativeButton(R.string.share_yt_action_cancel, null)
-            .show()
-    }
+    internal fun showAddToPlaylistDialog(track: PersonalPlaylistTrack) =
+        MainActivityDialogs.showAddToPlaylistDialog(this, track)
 
     // ---------- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.4) ----------
 
     /** "Mostrar Bolha Flutuante": a permissão só é pedida aqui, nunca ao abrir o app. */
-    private fun requestFloatingBubble(forAutoShow: Boolean = false) {
+    internal fun requestFloatingBubble(forAutoShow: Boolean = false) {
         if (FloatingBubbleService.canShow(this)) {
             if (forAutoShow) {
                 BubblePrefs(this).autoShow = true
@@ -1060,7 +948,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Camada 2 (mix global) e Camada 3 (DUMP via ADB/Shizuku), sempre opcionais. */
-    private fun showFloatingBubbleOptions() {
+    internal fun showFloatingBubbleOptions() {
         val prefs = BubblePrefs(this)
         val padding = (20 * resources.displayMetrics.density).toInt()
         val dumpGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.DUMP) ==
@@ -1151,7 +1039,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun selectTab(itemId: Int) {
+    internal fun selectTab(itemId: Int) {
         activeTab = itemId
         webControlsBar.visibility = if (itemId == R.id.nav_web) View.VISIBLE else View.GONE
         when (itemId) {
@@ -1240,7 +1128,7 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun ensureNotificationPermissionOnce() {
+    internal fun ensureNotificationPermissionOnce() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notificationPermissionRequested) {
             return
         }
@@ -1266,649 +1154,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private data class PendingWebHandoff(val json: String, val url: String, val createdAtMs: Long)
-
-    inner class SlowCoreJsBridge(private val source: String) {
-
-        @JavascriptInterface
-        fun saveWavFile(base64Data: String, fileName: String): Boolean {
-            val saved = LocalWavSaver.saveBase64Wav(this@MainActivity, base64Data, fileName)
-            runOnUiThread {
-                val message = if (saved) {
-                    "WAV salvo em Downloads: $fileName"
-                } else {
-                    "Não foi possível salvar o arquivo WAV em Downloads."
-                }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-            }
-            return saved
-        }
-
-        @JavascriptInterface
-        fun saveJsonFile(jsonText: String, fileName: String): Boolean {
-            val saved = LocalWavSaver.saveJsonText(this@MainActivity, jsonText, fileName)
-            runOnUiThread {
-                val message = if (saved) {
-                    "Presets JSON salvos em Downloads: $fileName"
-                } else {
-                    "Não foi possível salvar os presets em Downloads."
-                }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
-            }
-            return saved
-        }
-
-        @JavascriptInterface
-        fun saveImageFile(base64Data: String, fileName: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val saved = LocalWavSaver.saveBase64Png(this@MainActivity, base64Data, fileName)
-            runOnUiThread {
-                val message = if (saved) {
-                    "Imagem salva na Galeria (SlowCore Studio): $fileName"
-                } else {
-                    "Não foi possível salvar a imagem na Galeria."
-                }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-            }
-            return saved
-        }
-
-        @JavascriptInterface
-        fun shareImageFile(base64Data: String, fileName: String, shareTitle: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return LocalWavSaver.shareBase64Png(this@MainActivity, base64Data, fileName, shareTitle)
-        }
-
-        @JavascriptInterface
-        fun notifyPlaybackState(isPlaying: Boolean, title: String) {
-            runOnUiThread {
-                val cleanTitle = title.trim()
-                if (isPlaying) {
-                    // outra aba começou a tocar: barrinha, capa e efeito da anterior não valem mais
-                    if (lastPlayingSource != source) {
-                        MediaPlaybackService.updateDetails(PlaybackDetails.EMPTY)
-                        MediaControlBridge.updateEffectState(lastEffectBySource[source] ?: EffectState.EMPTY)
-                    }
-                    lastPlayingSource = source
-                    hasActiveMediaSession = true
-                    ensureNotificationPermissionOnce()
-                    MediaPlaybackService.startOrUpdate(
-                        this@MainActivity,
-                        cleanTitle.ifEmpty { getString(R.string.app_name) },
-                        isPlaying = true,
-                    )
-                    syncYouTubeWebViewSuspension()
-                    return@runOnUiThread
-                }
-
-                if (lastPlayingSource != null && lastPlayingSource != source) {
-                    return@runOnUiThread
-                }
-
-                if (cleanTitle.isEmpty()) {
-                    hasActiveMediaSession = false
-                    MediaPlaybackService.stop(this@MainActivity)
-                } else if (hasActiveMediaSession) {
-                    MediaPlaybackService.startOrUpdate(
-                        this@MainActivity,
-                        cleanTitle,
-                        isPlaying = false,
-                    )
-                }
-                syncYouTubeWebViewSuspension()
-            }
-        }
-
-        /** Fase 10: a página avisa se a repetição está ligada (botão Repetir da notificação). */
-        @JavascriptInterface
-        fun notifyRepeatState(on: Boolean) {
-            runOnUiThread {
-                // só a aba que está tocando manda no botão
-                if (lastPlayingSource != null && lastPlayingSource != source) {
-                    return@runOnUiThread
-                }
-                MediaPlaybackService.updateRepeatState(on)
-            }
-        }
-
-        /** Etapa 10.8: posição, duração, velocidade e capa para a barrinha da notificação. */
-        @JavascriptInterface
-        fun notifyPlaybackDetails(json: String) {
-            val details = PlaybackDetails.parse(json, SystemClock.elapsedRealtime()) ?: return
-            runOnUiThread {
-                if (lastPlayingSource == source) MediaPlaybackService.updateDetails(details)
-            }
-        }
-
-        /** Fase 11: estado atual do efeito para a Bolha. Só atualiza pela aba que está tocando. */
-        @JavascriptInterface
-        fun notifyEffectState(json: String) {
-            val state = EffectState.parse(json) ?: return
-            runOnUiThread {
-                lastEffectBySource[source] = state
-                if (lastPlayingSource == source) {
-                    MediaControlBridge.updateEffectState(state)
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun loadCustomPresetsJson(): String {
-            return SharedPresetStore.load(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun saveCustomPresetsJson(json: String): Boolean {
-            // Apenas o Arquivo Local cria/edita presets; páginas web só leem a lista.
-            if (source != SOURCE_LOCAL) return false
-            return SharedPresetStore.save(this@MainActivity, json)
-        }
-
-        /** Card "Bolha sobre outros apps" da aba Arquivo Local. */
-        @JavascriptInterface
-        fun openFloatingBubble(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            runOnUiThread { requestFloatingBubble() }
-            return true
-        }
-
-        @JavascriptInterface
-        fun openFloatingBubbleOptions(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            runOnUiThread { showFloatingBubbleOptions() }
-            return true
-        }
-
-        /**
-         * Pedido da Bolha (5C.1) em JSON. Só para as abas web e só para a página do endereço
-         * pedido (a página em branco que o WebView cria antes de carregar não conta).
-         */
-        @JavascriptInterface
-        fun consumePendingHandoff(pageUrl: String?): String {
-            if (source != SOURCE_WEB) return ""
-            val pending = pendingWebHandoff ?: return ""
-            if (SystemClock.elapsedRealtime() - pending.createdAtMs > HANDOFF_TTL_MS) {
-                pendingWebHandoff = null
-                return ""
-            }
-            if (!WebHandoffPlanner.isSamePage(pending.url, pageUrl)) return ""
-            pendingWebHandoff = null
-            return pending.json
-        }
-
-        /** Etapa 6.5: loop de chuva em base64 para a página (todas as abas). "" se não existir. */
-        @JavascriptInterface
-        fun readTextureBase64(fileName: String?): String {
-            if (fileName == null || fileName !in RAIN_TEXTURE_FILES) return ""
-            return runCatching {
-                assets.open("textures/$fileName").use { input ->
-                    android.util.Base64.encodeToString(input.readBytes(), android.util.Base64.NO_WRAP)
-                }
-            }.getOrDefault("")
-        }
-
-        @JavascriptInterface
-        fun isFloatingBubbleRunning(): Boolean =
-            source == SOURCE_LOCAL && FloatingBubbleService.isRunning
-
-        @JavascriptInterface
-        fun isFloatingBubbleAutoShowEnabled(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val prefs = BubblePrefs(this@MainActivity)
-            if (prefs.autoShow && !FloatingBubbleService.canShow(this@MainActivity)) {
-                prefs.autoShow = false
-                return false
-            }
-            return prefs.autoShow
-        }
-
-        @JavascriptInterface
-        fun setFloatingBubbleAutoShow(enabled: Boolean): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val prefs = BubblePrefs(this@MainActivity)
-            if (!enabled) {
-                prefs.autoShow = false
-                pendingAutoShowEnable = false
-                return false
-            }
-            if (FloatingBubbleService.canShow(this@MainActivity)) {
-                prefs.autoShow = true
-                return true
-            }
-            runOnUiThread { requestFloatingBubble(forAutoShow = true) }
-            return false
-        }
-
-        @JavascriptInterface
-        fun getPersonalPlaylistJson(): String {
-            if (source != SOURCE_LOCAL) return "[]"
-            return PersonalPlaylistManager.getStore(this@MainActivity).toJsonArrayString()
-        }
-
-        @JavascriptInterface
-        fun getYoutubeDownloadStatusJson(): String {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return ""
-            return PersonalPlaylistManager.getState().toJsonString()
-        }
-
-        @JavascriptInterface
-        fun isYoutubeVideoInPlaylist(url: String): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            return PersonalPlaylistManager.isVideoInPlaylist(this@MainActivity, url)
-        }
-
-        @JavascriptInterface
-        fun startYoutubeAudioDownload(url: String, preferredTitle: String): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            val started = PersonalPlaylistManager.startDownload(
-                this@MainActivity,
-                url,
-                preferredTitle,
-            )
-            if (source == SOURCE_WEB) {
-                runOnUiThread {
-                    val msgRes = if (started) {
-                        R.string.playlist_download_started
-                    } else {
-                        R.string.playlist_download_busy
-                    }
-                    Toast.makeText(this@MainActivity, msgRes, Toast.LENGTH_SHORT).show()
-                }
-            }
-            return started
-        }
-
-        @JavascriptInterface
-        fun cancelYoutubeAudioDownload(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.cancelDownload()
-        }
-
-        @JavascriptInterface
-        fun removePersonalPlaylistTrack(trackId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.removeTrackFromDevice(this@MainActivity, trackId)
-        }
-
-        @JavascriptInterface
-        fun movePersonalPlaylistTrack(trackId: String, direction: Int): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            PersonalPlaylistManager.getStore(this@MainActivity).move(trackId, direction)
-            return true
-        }
-
-        @JavascriptInterface
-        fun exportPersonalPlaylistTrackToDownloads(trackId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val store = PersonalPlaylistManager.getStore(this@MainActivity)
-            val track = store.findById(trackId) ?: return false
-            val audioFile = store.getAudioFile(trackId) ?: return false
-            val ext = audioFile.extension.ifBlank { "m4a" }
-            val displayName = LocalWavSaver.sanitizeFileName("${track.title}.$ext", audioFile.name)
-            val saved = LocalWavSaver.copyFileToDownloads(
-                this@MainActivity,
-                audioFile,
-                displayName,
-                track.mimeType,
-            )
-            runOnUiThread {
-                val message = if (saved) {
-                    getString(R.string.playlist_export_ok, displayName)
-                } else {
-                    getString(R.string.playlist_export_fail)
-                }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
-            }
-            return saved
-        }
-
-        @JavascriptInterface
-        fun updateYoutubeDownloaderEngine(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.updateEngine(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun getYouTubeAccountStatusJson(): String {
-            if (source != SOURCE_LOCAL) return ""
-            return PersonalPlaylistManager.getYouTubeAccountStatusJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun setUseYouTubeAccountForDownloads(enabled: Boolean): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            PersonalPlaylistManager.setUseYouTubeAccountEnabled(this@MainActivity, enabled)
-            return true
-        }
-
-        /** Fase 12 (Etapa 12.2): leitura e escrita de playlists apenas para o próprio app (SOURCE_LOCAL). */
-        @JavascriptInterface
-        fun getLocalScreen(): String =
-            if (source == SOURCE_LOCAL) currentLocalScreen else LOCAL_SCREEN_STUDIO
-
-        @JavascriptInterface
-        fun getPlaylistsJson(): String {
-            if (source != SOURCE_LOCAL) return "[]"
-            return PersonalPlaylistManager.getCollectionStore(this@MainActivity).toJsonArrayString()
-        }
-
-        @JavascriptInterface
-        fun savePlaylist(payloadJson: String): String {
-            if (source != SOURCE_LOCAL) return ""
-            val saved = PersonalPlaylistManager.getCollectionStore(this@MainActivity)
-                .saveFromJson(payloadJson) ?: return ""
-            PersonalPlaylistManager.notifyCollectionsChanged()
-            return saved.id
-        }
-
-        @JavascriptInterface
-        fun deletePlaylist(playlistId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val ok = PersonalPlaylistManager.getCollectionStore(this@MainActivity).delete(playlistId)
-            if (ok) PersonalPlaylistManager.notifyCollectionsChanged()
-            return ok
-        }
-
-        @JavascriptInterface
-        fun setPlaylistTracks(playlistId: String, trackIdsJson: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            PersonalPlaylistManager.getCollectionStore(this@MainActivity)
-                .setTracksFromJson(playlistId, trackIdsJson) ?: return false
-            PersonalPlaylistManager.notifyCollectionsChanged()
-            return true
-        }
-
-        @JavascriptInterface
-        fun openAddToPlaylistDialog(trackRef: String): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            val track = PersonalPlaylistManager.resolveDownloadedTrack(this@MainActivity, trackRef)
-                ?: return false
-            runOnUiThread { showAddToPlaylistDialog(track) }
-            return true
-        }
-
-        @JavascriptInterface
-        fun pickDeviceAudioFiles(targetPlaylistId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            pendingDeviceImportPlaylistId = targetPlaylistId.trim().ifEmpty { null }
-            runOnUiThread {
-                runCatching {
-                    deviceAudioPickerLauncher.launch(arrayOf("audio/*"))
-                }.onFailure {
-                    pendingDeviceImportPlaylistId = null
-                    Toast.makeText(
-                        this@MainActivity,
-                        R.string.import_local_failed,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-            return true
-        }
-
-        @JavascriptInterface
-        fun openTrackRadio(payloadJson: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
-            fun optStringOrNull(key: String): String? =
-                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
-            val radio = WebHandoffPlanner.planRadio(
-                videoId = optStringOrNull("videoId"),
-                title = optStringOrNull("title"),
-                artist = optStringOrNull("author"),
-                presetId = optStringOrNull("presetId"),
-                ambienceId = optStringOrNull("ambienceId"),
-                secondAmbienceId = optStringOrNull("secondAmbienceId"),
-            ) ?: return false
-            runOnUiThread { openRadioHandoff(radio) }
-            return true
-        }
-
-        @JavascriptInterface
-        fun recordTrackPlay(trackId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.recordTrackPlay(this@MainActivity, trackId) != null
-        }
-
-        @JavascriptInterface
-        fun getPlayHistoryJson(): String {
-            if (source != SOURCE_LOCAL) return "[]"
-            return PersonalPlaylistManager.getPlayHistoryJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun getListenAgainJson(): String {
-            if (source != SOURCE_LOCAL) return "{}"
-            return PersonalPlaylistManager.getListenAgainJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun clearPlayHistory(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            PersonalPlaylistManager.clearPlayHistory(this@MainActivity)
-            return true
-        }
-
-        @JavascriptInterface
-        fun recordListeningJson(payloadJson: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.recordListeningSession(this@MainActivity, payloadJson)
-        }
-
-        @JavascriptInterface
-        fun getMonthlyHistoryJson(): String {
-            if (source != SOURCE_LOCAL) {
-                return "{\"version\":1,\"startedAtMs\":0,\"buckets\":[]}"
-            }
-            return PersonalPlaylistManager.getMonthlyHistoryJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun getChannelReleasesJson(): String {
-            if (source != SOURCE_LOCAL) return "{}"
-            return PersonalPlaylistManager.getChannelReleasesJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun refreshChannelReleases(force: Boolean): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.refreshChannelReleasesIfDue(this@MainActivity, force = force)
-        }
-
-        @JavascriptInterface
-        fun openReleaseVideo(payloadJson: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
-            fun optStringOrNull(key: String): String? =
-                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
-            val handoff = WebHandoffPlanner.planWatchVideo(
-                videoId = optStringOrNull("videoId"),
-                presetId = optStringOrNull("presetId"),
-                ambienceId = optStringOrNull("ambienceId"),
-                secondAmbienceId = optStringOrNull("secondAmbienceId"),
-            ) ?: return false
-            runOnUiThread { openReleaseHandoff(handoff) }
-            return true
-        }
-
-        @JavascriptInterface
-        fun saveRadioQueue(payloadJson: String): Boolean {
-            if (source != SOURCE_WEB) return false
-            val saved = PersonalPlaylistManager.saveRadioQueueJson(this@MainActivity, payloadJson)
-            runOnUiThread {
-                val msg = if (saved != null) {
-                    getString(R.string.saved_radio_ok, saved.tracks.size)
-                } else {
-                    getString(R.string.saved_radio_empty)
-                }
-                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
-            }
-            return saved != null
-        }
-
-        @JavascriptInterface
-        fun getSavedRadiosJson(): String {
-            if (source != SOURCE_LOCAL) return "[]"
-            return PersonalPlaylistManager.getSavedRadiosJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun removeSavedRadio(radioId: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.removeSavedRadio(this@MainActivity, radioId)
-        }
-
-        @JavascriptInterface
-        fun openSavedRadioTrack(payloadJson: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val obj = runCatching { JSONObject(payloadJson) }.getOrNull() ?: return false
-            fun optStringOrNull(key: String): String? =
-                if (obj.isNull(key)) null else obj.optString(key, "").trim().ifEmpty { null }
-            val videoId = optStringOrNull("videoId")
-            val presetId = optStringOrNull("presetId")
-            val ambienceId = optStringOrNull("ambienceId")
-            val secondAmbienceId = optStringOrNull("secondAmbienceId")
-            val handoff = if (WebHandoffPlanner.isValidVideoId(videoId)) {
-                WebHandoffPlanner.planWatchVideo(
-                    videoId = videoId,
-                    presetId = presetId,
-                    ambienceId = ambienceId,
-                    secondAmbienceId = secondAmbienceId,
-                )
-            } else {
-                WebHandoffPlanner.planRadio(
-                    videoId = null,
-                    title = optStringOrNull("title"),
-                    artist = optStringOrNull("artist"),
-                    presetId = presetId,
-                    ambienceId = ambienceId,
-                    secondAmbienceId = secondAmbienceId,
-                )
-            } ?: return false
-            runOnUiThread {
-                openYouTubeMusicHandoff(handoff, R.string.saved_radio_opening)
-            }
-            return true
-        }
-
-        @JavascriptInterface
-        fun loadPlaybackResumeJson(): String {
-            if (source != SOURCE_LOCAL) return ""
-            return PersonalPlaylistManager.loadPlaybackResumeJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun savePlaybackResumeJson(json: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.savePlaybackResumeJson(this@MainActivity, json)
-        }
-
-        @JavascriptInterface
-        fun clearPlaybackResume(): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.clearPlaybackResume(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun getSleepTimerJson(): String {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return ""
-            return MediaPlaybackService.getSleepTimerJson()
-        }
-
-        @JavascriptInterface
-        fun startSleepTimerMinutes(minutes: Int): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            return MediaPlaybackService.startSleepTimerMinutes(minutes)
-        }
-
-        @JavascriptInterface
-        fun startSleepTimerEndOfTrack(): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            return MediaPlaybackService.startSleepTimerEndOfTrack()
-        }
-
-        @JavascriptInterface
-        fun cancelSleepTimer(): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            return MediaPlaybackService.cancelSleepTimer()
-        }
-
-        @JavascriptInterface
-        fun notifyTrackEnded(): Boolean {
-            if (source != SOURCE_LOCAL && source != SOURCE_WEB) return false
-            return MediaPlaybackService.notifyTrackEndedForSleepTimer()
-        }
-
-        @JavascriptInterface
-        fun loadLyricsJson(trackKey: String): String {
-            if (source != SOURCE_LOCAL) return ""
-            return PersonalPlaylistManager.loadLyricsJson(this@MainActivity, trackKey)
-        }
-
-        @JavascriptInterface
-        fun saveLyricsJson(trackKey: String, json: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.saveLyricsJson(this@MainActivity, trackKey, json)
-        }
-
-        @JavascriptInterface
-        fun deleteLyrics(trackKey: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.deleteLyrics(this@MainActivity, trackKey)
-        }
-
-        @JavascriptInterface
-        fun getLyricsSettingsJson(): String {
-            if (source != SOURCE_LOCAL) return ""
-            return PersonalPlaylistManager.getLyricsSettingsJson(this@MainActivity)
-        }
-
-        @JavascriptInterface
-        fun setLyricsSettingsJson(json: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            return PersonalPlaylistManager.setLyricsSettingsJson(this@MainActivity, json)
-        }
-
-        @JavascriptInterface
-        fun requestLyricsSearch(requestId: String, trackName: String, artistName: String): Boolean {
-            if (source != SOURCE_LOCAL) return false
-            val cleanReqId = requestId.trim()
-            if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
-            PersonalPlaylistManager.searchLyricsOnlineAsync(
-                context = this@MainActivity,
-                trackName = trackName,
-                artistName = artistName,
-            ) { resultJson ->
-                runOnUiThread {
-                    val escapedId = JSONObject.quote(cleanReqId)
-                    val escapedResult = JSONObject.quote(resultJson)
-                    localWebView.evaluateJavascript(
-                        "window.__SLOWCORE_LYRICS_SEARCH_RESULT__?.($escapedId, $escapedResult)",
-                        null,
-                    )
-                }
-            }
-            return true
-        }
-
-        @JavascriptInterface
-        fun switchTab(tab: String) {
-            runOnUiThread {
-                val targetId = when (tab) {
-                    "playlists" -> R.id.nav_playlists
-                    "youtube" -> R.id.nav_youtube
-                    "youtube-music" -> R.id.nav_ytmusic
-                    "web" -> R.id.nav_web
-                    else -> R.id.nav_local
-                }
-                if (bottomNav.selectedItemId != targetId) {
-                    bottomNav.selectedItemId = targetId
-                } else {
-                    selectTab(targetId)
-                }
-            }
-        }
-    }
+    internal data class PendingWebHandoff(val json: String, val url: String, val createdAtMs: Long)
 
     companion object {
         /** Aba a abrir quando o app é aberto pela Bolha. */
@@ -1926,14 +1172,14 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_HANDOFF_SECOND_AMBIENCE = "com.slowcore.studio.HANDOFF_SECOND_AMBIENCE"
 
         /** Etapa 6.5: loops de chuva CC0 que a página pode pedir (assets/textures/). */
-        private val RAIN_TEXTURE_FILES = setOf("rain-calm.ogg", "rain-storm.ogg")
+        internal val RAIN_TEXTURE_FILES = setOf("rain-calm.ogg", "rain-storm.ogg")
         private const val OVERLAY_RECHECK_DELAY_MS = 800L
-        private const val HANDOFF_TTL_MS = 60_000L
+        internal const val HANDOFF_TTL_MS = 60_000L
 
         private const val LOCAL_STUDIO_URL =
             "https://appassets.androidplatform.net/assets/local-studio/index.html"
-        private const val YOUTUBE_MOBILE_HOST = "m.youtube.com"
-        private const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
+        internal const val YOUTUBE_MOBILE_HOST = "m.youtube.com"
+        internal const val YOUTUBE_MUSIC_HOST = "music.youtube.com"
         private const val WEB_PLAYER_HOST = "web-player"
         private const val YOUTUBE_MOBILE_URL = "https://m.youtube.com"
         private const val YOUTUBE_MUSIC_URL = "https://music.youtube.com"
@@ -1942,9 +1188,9 @@ class MainActivity : AppCompatActivity() {
         private val SITE_MEDIA_HOOK_ORIGINS =
             setOf("https://soundcloud.com", "https://*.soundcloud.com")
         private const val BANDCAMP_URL = "https://bandcamp.com"
-        private const val SOURCE_LOCAL = "local"
-        private const val SOURCE_WEB = "web"
-        private const val LOCAL_SCREEN_STUDIO = "studio"
+        internal const val SOURCE_LOCAL = "local"
+        internal const val SOURCE_WEB = "web"
+        internal const val LOCAL_SCREEN_STUDIO = "studio"
         private const val LOCAL_SCREEN_PLAYLISTS = "playlists"
         private const val NOTICE_PREFS = "slowcore_notices"
         private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"

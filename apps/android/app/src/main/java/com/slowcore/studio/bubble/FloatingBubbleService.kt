@@ -370,7 +370,7 @@ class FloatingBubbleService : Service() {
         return Rect(0, 0, dm.widthPixels, dm.heightPixels)
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+    private fun dp(value: Int): Int = BubblePanelViews.dp(this, value)
 
     @SuppressLint("ClickableViewAccessibility", "InflateParams")
     private fun showBubble() {
@@ -599,29 +599,7 @@ class FloatingBubbleService : Service() {
         grid: LinearLayout,
         chips: List<BubbleChip>,
         createView: (BubbleChip) -> TextView,
-    ) {
-        chips.chunked(2).forEachIndexed { rowIndex, rowChips ->
-            val row = LinearLayout(themedContext).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { if (rowIndex > 0) topMargin = dp(8) }
-            }
-            rowChips.forEachIndexed { colIndex, chip ->
-                row.addView(
-                    createView(chip),
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (colIndex > 0) marginStart = dp(8)
-                    },
-                )
-            }
-            if (rowChips.size == 1) {
-                row.addView(View(themedContext), LinearLayout.LayoutParams(0, 0, 1f))
-            }
-            grid.addView(row)
-        }
-    }
+    ) = BubblePanelViews.populateTwoColumnGrid(themedContext, grid, chips, createView)
 
     private fun bindPanel(view: View) {
         ViewCompat.setAccessibilityHeading(view.findViewById(R.id.panelTitle), true)
@@ -701,49 +679,31 @@ class FloatingBubbleService : Service() {
     }
 
     private fun createAppSpeedChip(chip: BubbleChip): TextView =
-        TextView(themedContext).apply {
-            tag = APP_SPEED_TAG_PREFIX + chip.presetId
-            text = chip.label
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(6), 0, dp(6), 0)
-            textSize = 13f
-            maxLines = 2
-            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                val cmd = MediaCommandScript.setPresetCommand(chip.presetId) ?: return@setOnClickListener
-                if (!MediaControlBridge.dispatch(cmd)) {
-                    showAppHintReason(getString(R.string.bubble_app_unavailable))
-                }
+        BubblePanelViews.createChipView(
+            context = themedContext,
+            tag = APP_SPEED_TAG_PREFIX + chip.presetId,
+            label = chip.label,
+        ) {
+            val cmd = MediaCommandScript.setPresetCommand(chip.presetId) ?: return@createChipView
+            if (!MediaControlBridge.dispatch(cmd)) {
+                showAppHintReason(getString(R.string.bubble_app_unavailable))
             }
         }
 
     private fun createAppAmbienceChip(chip: BubbleChip): TextView =
-        TextView(themedContext).apply {
-            tag = APP_AMBIENCE_TAG_PREFIX + chip.presetId
-            text = chip.label
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(6), 0, dp(6), 0)
-            textSize = 13f
-            maxLines = 2
-            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                val blocked = MediaControlBridge.effectState.blockedReason(chip.presetId)
-                if (blocked != null) {
-                    showAppHintReason(blocked)
-                    return@setOnClickListener
-                }
-                val cmd = MediaCommandScript.toggleAmbienceCommand(chip.presetId) ?: return@setOnClickListener
-                if (!MediaControlBridge.dispatch(cmd)) {
-                    showAppHintReason(getString(R.string.bubble_app_unavailable))
-                }
+        BubblePanelViews.createChipView(
+            context = themedContext,
+            tag = APP_AMBIENCE_TAG_PREFIX + chip.presetId,
+            label = chip.label,
+        ) {
+            val blocked = MediaControlBridge.effectState.blockedReason(chip.presetId)
+            if (blocked != null) {
+                showAppHintReason(blocked)
+                return@createChipView
+            }
+            val cmd = MediaCommandScript.toggleAmbienceCommand(chip.presetId) ?: return@createChipView
+            if (!MediaControlBridge.dispatch(cmd)) {
+                showAppHintReason(getString(R.string.bubble_app_unavailable))
             }
         }
 
@@ -774,32 +734,23 @@ class FloatingBubbleService : Service() {
     }
 
     private fun createChip(chip: BubbleChip): TextView =
-        TextView(themedContext).apply {
-            tag = chip.presetId
-            text = chip.label
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(6), 0, dp(6), 0)
-            textSize = 13f
-            maxLines = 2
-            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                if (chip.isAmbience) {
-                    // Fase 8: até 2 ambientes; chip apagado só explica por quê
-                    val reason = state.toggleAmbience(chip.presetId)
-                    if (reason != null) {
-                        showChipReason(reason)
-                        return@setOnClickListener
-                    }
-                } else {
-                    state.selectPreset(chip.presetId)
+        BubblePanelViews.createChipView(
+            context = themedContext,
+            tag = chip.presetId,
+            label = chip.label,
+        ) {
+            if (chip.isAmbience) {
+                // Fase 8: até 2 ambientes; chip apagado só explica por quê
+                val reason = state.toggleAmbience(chip.presetId)
+                if (reason != null) {
+                    showChipReason(reason)
+                    return@createChipView
                 }
-                if (!state.enabled) state.setEnabled(true)
-                persistAndApply()
+            } else {
+                state.selectPreset(chip.presetId)
             }
+            if (!state.enabled) state.setEnabled(true)
+            persistAndApply()
         }
 
     /**
@@ -822,20 +773,15 @@ class FloatingBubbleService : Service() {
         }
     }
 
-    private fun sliderListener(onUserChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-            if (!fromUser) return
-            onUserChange(progress)
-            if (!state.enabled) state.setEnabled(true)
-            applyEffects()
-        }
-
-        override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
-
-        override fun onStopTrackingTouch(seekBar: SeekBar) {
-            prefs.saveSnapshot(state.toSnapshot())
-        }
-    }
+    private fun sliderListener(onUserChange: (Int) -> Unit): SeekBar.OnSeekBarChangeListener =
+        BubblePanelViews.createSeekBarListener(
+            onUserChange = { progress ->
+                onUserChange(progress)
+                if (!state.enabled) state.setEnabled(true)
+                applyEffects()
+            },
+            onRelease = { prefs.saveSnapshot(state.toSnapshot()) },
+        )
 
     private fun persistAndApply() {
         prefs.saveSnapshot(state.toSnapshot())
@@ -843,21 +789,14 @@ class FloatingBubbleService : Service() {
     }
 
     private fun createStudioChip(chip: StudioModePlanner.PitchChip): TextView =
-        TextView(themedContext).apply {
-            tag = STUDIO_TAG_PREFIX + chip.presetId
-            text = chip.label
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(4), 0, dp(4), 0)
-            textSize = 12f
-            maxLines = 2
-            setTextColor(ContextCompat.getColor(context, R.color.studio_text))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
-            contentDescription = getString(R.string.studio_chip_a11y, chip.label)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onStudioChip(chip) }
-        }
+        BubblePanelViews.createChipView(
+            context = themedContext,
+            tag = STUDIO_TAG_PREFIX + chip.presetId,
+            label = chip.label,
+            horizontalPaddingDp = 4,
+            textSizeSp = 12f,
+            contentDescription = getString(R.string.studio_chip_a11y, chip.label),
+        ) { onStudioChip(chip) }
 
     /** Etapa 5C.4.1: com o Modo Estúdio ligado muda o tom na hora; desligado, pede para ligar. */
     private fun onStudioChip(chip: StudioModePlanner.PitchChip) {
@@ -969,21 +908,16 @@ class FloatingBubbleService : Service() {
     }
 
     private fun createHandoffChip(presetId: String, label: String): TextView =
-        TextView(themedContext).apply {
-            text = label
-            gravity = Gravity.CENTER
-            minHeight = dp(48)
-            setPadding(dp(4), 0, dp(4), 0)
-            textSize = 13f
-            maxLines = 1
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(context, R.color.studio_violet_light))
-            background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_chip)
-            contentDescription = getString(R.string.bubble_handoff_a11y, label)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { handoffToSlowCore(presetId, label) }
-        }
+        BubblePanelViews.createChipView(
+            context = themedContext,
+            label = label,
+            horizontalPaddingDp = 4,
+            textSizeSp = 13f,
+            maxLines = 1,
+            textColorRes = R.color.studio_violet_light,
+            bold = true,
+            contentDescription = getString(R.string.bubble_handoff_a11y, label),
+        ) { handoffToSlowCore(presetId, label) }
 
     /**
      * Etapa 5C.1: sem root ninguém muda a velocidade de outro app, então a mesma música
