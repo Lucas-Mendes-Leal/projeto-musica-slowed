@@ -88,6 +88,7 @@ internal class SlowCoreJsBridge(
                     activity,
                     cleanTitle.ifEmpty { activity.getString(R.string.app_name) },
                     isPlaying = true,
+                    isLocalSource = source == MainActivity.SOURCE_LOCAL,
                 )
                 activity.syncYouTubeWebViewSuspension()
                 return@runOnUiThread
@@ -105,6 +106,7 @@ internal class SlowCoreJsBridge(
                     activity,
                     cleanTitle,
                     isPlaying = false,
+                    isLocalSource = source == MainActivity.SOURCE_LOCAL,
                 )
             }
             activity.syncYouTubeWebViewSuspension()

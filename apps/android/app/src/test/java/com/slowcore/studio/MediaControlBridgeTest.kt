@@ -57,4 +57,23 @@ class MediaControlBridgeTest {
         assertNull(MediaCommandScript.build("sleepStop:999"))
         assertNull(MediaCommandScript.build("sleepStop:abc"))
     }
+
+    @Test
+    fun buildsDuckCommandsWithSafeBounds() {
+        assertEquals(
+            "window.__SLOWCORE_ANDROID_CONTROL__?.setDuck?.(25 / 100)",
+            MediaCommandScript.build(MediaCommandScript.setDuckCommand(25)),
+        )
+        assertEquals(
+            "window.__SLOWCORE_ANDROID_CONTROL__?.setDuck?.(100 / 100)",
+            MediaCommandScript.build(MediaCommandScript.setDuckCommand(200)),
+        )
+        assertEquals(
+            "window.__SLOWCORE_ANDROID_CONTROL__?.setDuck?.(0 / 100)",
+            MediaCommandScript.build(MediaCommandScript.setDuckCommand(-10)),
+        )
+        assertNull(MediaCommandScript.build("setDuck:101"))
+        assertNull(MediaCommandScript.build("setDuck:-1"))
+        assertNull(MediaCommandScript.build("setDuck:abc"))
+    }
 }

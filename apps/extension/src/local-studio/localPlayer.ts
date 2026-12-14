@@ -104,6 +104,8 @@ export interface LocalPlayerController {
   /** Etapa 14.4: abaixa o volume suavemente e pausa ao terminar o timer. */
   sleepStop?(fadeSeconds?: number): boolean;
   cancelSleepFade?(): boolean;
+  /** Etapa P5.1: reduz ou restaura suavemente o ganho de saída durante AudioFocus duck (0..1). */
+  setDuck?(gainFactor: number): boolean;
   dispose(): void;
 }
 
@@ -159,6 +161,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private graphController: AudioGraphController | null = null;
   private deckGain: GainNode | null = null;
   private masterLimiter: DynamicsCompressorNode | null = null;
+  private duckGain: GainNode | null = null;
+  private duckGainValue = 1;
   private sleepGain: GainNode | null = null;
   private sleepFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private preparedNext: PreparedNextTrack | null = null;
@@ -360,6 +364,22 @@ export class LocalAudioPlayer implements LocalPlayerController {
     return hadTimer;
   }
 
+  setDuck(gainFactor: number): boolean {
+    if (this.disposed) return false;
+    const clamped = Number.isFinite(gainFactor) ? Math.min(1, Math.max(0, gainFactor)) : 1;
+    this.duckGainValue = clamped;
+    if (this.duckGain && this.context) {
+      const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      this.duckGain.gain.cancelScheduledValues?.(now);
+      if (typeof this.duckGain.gain.setTargetAtTime === 'function') {
+        this.duckGain.gain.setTargetAtTime(clamped, now, 0.04);
+      } else {
+        this.duckGain.gain.value = clamped;
+      }
+    }
+    return true;
+  }
+
   seek(seconds: number): void {
     if (!this.buffer || this.disposed) {
       return;
@@ -488,6 +508,14 @@ export class LocalAudioPlayer implements LocalPlayerController {
       }
       this.masterLimiter = null;
     }
+    if (this.duckGain) {
+      try {
+        this.duckGain.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.duckGain = null;
+    }
     if (this.sleepGain) {
       try {
         this.sleepGain.disconnect();
@@ -558,8 +586,13 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const sleepGain = ctx.createGain();
     sleepGain.gain.value = 1;
     sleepGain.gain.setValueAtTime?.(1, now);
-    limiter.connect(sleepGain);
     sleepGain.connect(ctx.destination);
+    const duckGain = ctx.createGain();
+    duckGain.gain.value = this.duckGainValue;
+    duckGain.gain.setValueAtTime?.(this.duckGainValue, now);
+    limiter.connect(duckGain);
+    duckGain.connect(sleepGain);
+    this.duckGain = duckGain;
     this.sleepGain = sleepGain;
     this.masterLimiter = limiter;
     return limiter;

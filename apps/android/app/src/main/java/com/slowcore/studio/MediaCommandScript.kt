@@ -42,6 +42,9 @@ object MediaCommandScript {
         return "${MediaControlBridge.COMMAND_SLEEP_STOP}:$clamped"
     }
 
+    fun setDuckCommand(percent: Int): String =
+        "${MediaControlBridge.COMMAND_SET_DUCK}:${percent.coerceIn(0, 100)}"
+
     fun build(command: String): String? {
         if (command in SIMPLE_COMMANDS) {
             return "window.__SLOWCORE_ANDROID_CONTROL__?.$command?.()"
@@ -66,6 +69,10 @@ object MediaCommandScript {
             MediaControlBridge.COMMAND_SLEEP_STOP -> {
                 val secs = arg.toIntOrNull()?.takeIf { it in 0..MAX_SLEEP_FADE_SECONDS } ?: return null
                 "window.__SLOWCORE_ANDROID_CONTROL__?.sleepStop?.($secs)"
+            }
+            MediaControlBridge.COMMAND_SET_DUCK -> {
+                val pct = arg.toIntOrNull()?.takeIf { it in 0..100 } ?: return null
+                "window.__SLOWCORE_ANDROID_CONTROL__?.setDuck?.($pct / 100)"
             }
             else -> null
         }

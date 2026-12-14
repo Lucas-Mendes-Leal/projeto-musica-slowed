@@ -598,6 +598,7 @@ export function LocalStudioApp({
       sleepStop: (fadeSeconds = SLEEP_TIMER_FADE_SECONDS) =>
         playerRef.current?.sleepStop?.(fadeSeconds) ?? false,
       sleepCancel: () => playerRef.current?.cancelSleepFade?.() ?? false,
+      setDuck: (gainFactor: number) => playerRef.current?.setDuck?.(gainFactor) ?? false,
     };
     registerAndroidMediaControl(control);
     return () => {

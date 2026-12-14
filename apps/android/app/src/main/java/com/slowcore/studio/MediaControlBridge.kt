@@ -19,6 +19,8 @@ object MediaControlBridge {
     /** Etapa 14.4: timer para dormir ("sleepStop:<segundos>" / "sleepCancel"). */
     const val COMMAND_SLEEP_STOP = "sleepStop"
     const val COMMAND_SLEEP_CANCEL = "sleepCancel"
+    /** Etapa P5.1: redução suave de ganho durante AudioFocus duck ("setDuck:<0..100>"). */
+    const val COMMAND_SET_DUCK = "setDuck"
 
     @Volatile
     private var listener: ((String) -> Unit)? = null

@@ -497,3 +497,38 @@ describe('Etapa P3.2 · Cadencia adaptativa de ticks', () => {
     }
   });
 });
+
+describe('Etapa P5.1 · AudioFocus duck suave', () => {
+  it('reduz e restaura duckGain sem interferir em sleepGain nem em sleepStop', async () => {
+    const mock = createMockContext();
+    const player = new LocalAudioPlayer(() => mock.context as never);
+    player.loadBuffer(createBuffer(180));
+
+    // Permite aplicar duck antes de dar play e preserva no boot do grafo
+    expect(player.setDuck(0.25)).toBe(true);
+    await player.play();
+
+    // startDeck cria inputGain (0), deckGain (1), sleepGain (2) e duckGain (3)
+    const createdGains = mock.context.createGain.mock.results.map(
+      (r) =>
+        r.value as {
+          connect: ReturnType<typeof vi.fn>;
+          gain: {
+            value: number;
+            setTargetAtTime: ReturnType<typeof vi.fn>;
+          };
+        },
+    );
+    const sleepGain = createdGains[2]!;
+    const duckGain = createdGains[3]!;
+    expect(duckGain.connect).toHaveBeenCalledWith(sleepGain);
+    expect(duckGain.gain.value).toBe(0.25);
+
+    expect(player.setDuck(1)).toBe(true);
+    expect(duckGain.gain.setTargetAtTime).toHaveBeenCalledWith(1, 0, 0.04);
+    expect(sleepGain.gain.value).toBe(1);
+
+    player.dispose();
+    expect(player.setDuck(0.5)).toBe(false);
+  });
+});

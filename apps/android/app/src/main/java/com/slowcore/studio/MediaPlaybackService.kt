@@ -5,10 +5,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -29,10 +34,29 @@ class MediaPlaybackService : Service() {
     private var mediaSession: MediaSessionCompat? = null
     private var currentTitle: String = "SlowCore Studio"
     private var currentIsPlaying: Boolean = true
+    private var currentIsLocalSource: Boolean = true
     private var isInForeground: Boolean = false
     private lateinit var artworkLoader: ArtworkLoader
     private var artworkUrl: String = ""
     private var artwork: Bitmap? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var audioFocusState: AudioFocusState = AudioFocusState()
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var noisyReceiverRegistered: Boolean = false
+
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                handleBecomingNoisy()
+            }
+        }
+    }
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        mainHandler.post {
+            handleAudioFocusChange(focusChange)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,21 +64,22 @@ class MediaPlaybackService : Service() {
         super.onCreate()
         activeInstance = this
         artworkLoader = ArtworkLoader(this)
+        ContextCompat.registerReceiver(
+            this,
+            becomingNoisyReceiver,
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        noisyReceiverRegistered = true
         ensureNotificationChannel()
         val session = MediaSessionCompat(this, "SlowCoreMediaSession").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() {
-                    currentIsPlaying = true
-                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
-                    refreshSessionAndNotification()
-                    notifyPlaybackStateListeners()
+                    handlePlayRequested()
                 }
 
                 override fun onPause() {
-                    currentIsPlaying = false
-                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
-                    refreshSessionAndNotification()
-                    notifyPlaybackStateListeners()
+                    handlePauseRequested()
                 }
 
                 override fun onStop() {
@@ -105,17 +130,11 @@ class MediaPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_PLAY -> {
-                currentIsPlaying = true
-                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
-                refreshSessionAndNotification()
-                notifyPlaybackStateListeners()
+                handlePlayRequested()
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> {
-                currentIsPlaying = false
-                MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
-                refreshSessionAndNotification()
-                notifyPlaybackStateListeners()
+                handlePauseRequested()
                 return START_NOT_STICKY
             }
             ACTION_NEXT -> {
@@ -132,9 +151,12 @@ class MediaPlaybackService : Service() {
                 return START_NOT_STICKY
             }
             else -> {
+                val isLocal = intent?.getBooleanExtra(EXTRA_IS_LOCAL_SOURCE, currentIsLocalSource)
+                    ?: currentIsLocalSource
                 applyUpdate(
                     intent?.getStringExtra(EXTRA_TITLE).orEmpty(),
                     intent?.getBooleanExtra(EXTRA_IS_PLAYING, true) ?: true,
+                    isLocal,
                 )
                 return START_NOT_STICKY
             }
@@ -142,14 +164,29 @@ class MediaPlaybackService : Service() {
     }
 
     /** Atualiza título/estado e a notificação do serviço já em execução. */
-    private fun applyUpdate(title: String, isPlaying: Boolean) {
+    private fun applyUpdate(title: String, isPlaying: Boolean, isLocalSource: Boolean = currentIsLocalSource) {
         val rawTitle = title.trim()
         if (rawTitle.isNotEmpty()) {
             currentTitle = rawTitle
         } else if (currentTitle.isBlank()) {
             currentTitle = getString(R.string.app_name)
         }
+        currentIsLocalSource = isLocalSource
         currentIsPlaying = isPlaying
+        if (isPlaying) {
+            if (AudioFocusPolicy.shouldManageSystemAudioFocus(isLocalSource)) {
+                val decision = AudioFocusPolicy.onUserManualPlay(audioFocusState)
+                audioFocusState = decision.state
+                applyFocusActions(decision.actions)
+                requestSystemAudioFocusIfNeeded()
+            } else {
+                abandonSystemAudioFocus()
+            }
+        } else if (!audioFocusState.pausedByTransientLoss) {
+            val decision = AudioFocusPolicy.onUserManualPause(audioFocusState)
+            audioFocusState = decision.state
+            applyFocusActions(decision.actions)
+        }
         if (isPlaying && sleepTimerState.mode == SleepTimerMode.END_OF_TRACK) {
             val (nextSleep, changedTrack) =
                 SleepTimerLogic.evaluateTrackTitleChanged(sleepTimerState, currentTitle)
@@ -170,6 +207,13 @@ class MediaPlaybackService : Service() {
         if (activeInstance === this) {
             activeInstance = null
         }
+        if (noisyReceiverRegistered) {
+            runCatching { unregisterReceiver(becomingNoisyReceiver) }
+            noisyReceiverRegistered = false
+        }
+        abandonSystemAudioFocus()
+        sleepHandler.removeCallbacks(sleepTicker)
+        mainHandler.removeCallbacksAndMessages(null)
         isInForeground = false
         mediaSession?.isActive = false
         mediaSession?.release()
@@ -179,8 +223,130 @@ class MediaPlaybackService : Service() {
         super.onDestroy()
     }
 
+    private fun handlePlayRequested() {
+        currentIsPlaying = true
+        if (AudioFocusPolicy.shouldManageSystemAudioFocus(currentIsLocalSource)) {
+            val decision = AudioFocusPolicy.onUserManualPlay(audioFocusState)
+            audioFocusState = decision.state
+            applyFocusActions(decision.actions)
+            requestSystemAudioFocusIfNeeded()
+        }
+        MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
+        refreshSessionAndNotification()
+        notifyPlaybackStateListeners()
+    }
+
+    private fun handlePauseRequested() {
+        currentIsPlaying = false
+        val decision = AudioFocusPolicy.onUserManualPause(audioFocusState)
+        audioFocusState = decision.state
+        applyFocusActions(decision.actions)
+        MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
+        refreshSessionAndNotification()
+        notifyPlaybackStateListeners()
+    }
+
+    private fun handleBecomingNoisy() {
+        val decision = AudioFocusPolicy.onBecomingNoisy(audioFocusState, currentIsPlaying)
+        audioFocusState = decision.state
+        applyFocusActions(decision.actions)
+    }
+
+    private fun handleAudioFocusChange(focusChange: Int) {
+        if (!AudioFocusPolicy.shouldManageSystemAudioFocus(currentIsLocalSource)) return
+        val decision = AudioFocusPolicy.onAudioFocusChange(audioFocusState, focusChange, currentIsPlaying)
+        audioFocusState = decision.state
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
+            releaseSystemAudioFocusHandle()
+        }
+        applyFocusActions(decision.actions)
+    }
+
+    private fun applyFocusActions(actions: List<AudioFocusAction>) {
+        for (action in actions) {
+            when (action) {
+                AudioFocusAction.DUCK -> {
+                    MediaControlBridge.dispatch(
+                        MediaCommandScript.setDuckCommand(AudioFocusPolicy.DUCK_GAIN_PERCENT),
+                    )
+                }
+                AudioFocusAction.UNDUCK -> {
+                    MediaControlBridge.dispatch(
+                        MediaCommandScript.setDuckCommand(AudioFocusPolicy.FULL_GAIN_PERCENT),
+                    )
+                }
+                AudioFocusAction.PAUSE -> {
+                    currentIsPlaying = false
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PAUSE)
+                    refreshSessionAndNotification()
+                    notifyPlaybackStateListeners()
+                }
+                AudioFocusAction.RESUME -> {
+                    currentIsPlaying = true
+                    MediaControlBridge.dispatch(MediaControlBridge.COMMAND_PLAY)
+                    refreshSessionAndNotification()
+                    notifyPlaybackStateListeners()
+                }
+            }
+        }
+    }
+
+    private fun requestSystemAudioFocusIfNeeded() {
+        if (!AudioFocusPolicy.shouldManageSystemAudioFocus(currentIsLocalSource)) {
+            abandonSystemAudioFocus()
+            return
+        }
+        if (audioFocusState.hasFocus) return
+        val audioManager = getSystemService(AudioManager::class.java) ?: return
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attrs)
+                .setAcceptsDelayedFocusGain(false)
+                .setWillPauseWhenDucked(false)
+                .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
+                .build()
+                .also { audioFocusRequest = it }
+            audioManager.requestAudioFocus(req)
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(
+                audioFocusChangeListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN,
+            )
+        }
+        if (granted == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            audioFocusState = AudioFocusPolicy.onFocusGranted(audioFocusState)
+        }
+    }
+
+    private fun releaseSystemAudioFocusHandle() {
+        val audioManager = getSystemService(AudioManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioFocusRequest?.let { req ->
+                runCatching { audioManager.abandonAudioFocusRequest(req) }
+            }
+            audioFocusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { audioManager.abandonAudioFocus(audioFocusChangeListener) }
+        }
+    }
+
+    private fun abandonSystemAudioFocus() {
+        releaseSystemAudioFocusHandle()
+        val decision = AudioFocusPolicy.onFocusAbandoned(audioFocusState)
+        audioFocusState = decision.state
+        applyFocusActions(decision.actions)
+    }
+
     private fun handleStopRequested() {
         cancelSleepTimer()
+        abandonSystemAudioFocus()
         MediaControlBridge.dispatch(MediaControlBridge.COMMAND_STOP)
         mediaSession?.isActive = false
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -396,6 +562,7 @@ class MediaPlaybackService : Service() {
         private const val ACTION_TOGGLE_REPEAT = "com.slowcore.studio.action.TOGGLE_REPEAT"
         private const val EXTRA_TITLE = "extra_title"
         private const val EXTRA_IS_PLAYING = "extra_is_playing"
+        private const val EXTRA_IS_LOCAL_SOURCE = "extra_is_local_source"
 
         private const val TAG = "SlowCoreMedia"
 
@@ -605,15 +772,21 @@ class MediaPlaybackService : Service() {
          * proíbe em segundo plano e derrubava o app.
          * Retorna false quando o sistema não permitiu iniciar (o áudio segue tocando).
          */
-        fun startOrUpdate(context: Context, title: String, isPlaying: Boolean = true): Boolean {
+        fun startOrUpdate(
+            context: Context,
+            title: String,
+            isPlaying: Boolean = true,
+            isLocalSource: Boolean = true,
+        ): Boolean {
             activeInstance?.let { service ->
-                service.applyUpdate(title, isPlaying)
+                service.applyUpdate(title, isPlaying, isLocalSource)
                 return true
             }
             val intent = Intent(context, MediaPlaybackService::class.java).apply {
                 action = ACTION_START_OR_UPDATE
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_IS_PLAYING, isPlaying)
+                putExtra(EXTRA_IS_LOCAL_SOURCE, isLocalSource)
             }
             return try {
                 ContextCompat.startForegroundService(context, intent)

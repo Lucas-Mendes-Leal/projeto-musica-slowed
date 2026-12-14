@@ -182,6 +182,8 @@ export interface SlowCoreAndroidMediaControl {
   /** Etapa 14.4: timer para dormir com abaixamento gradual de volume. */
   sleepStop?(fadeSeconds?: number): boolean;
   sleepCancel?(): boolean;
+  /** Etapa P5.1: duck suave (0..1) durante AudioFocus transitório. */
+  setDuck?(gainFactor: number): boolean;
 }
 
 export interface SlowCoreAndroidBridge {
