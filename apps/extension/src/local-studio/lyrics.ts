@@ -91,13 +91,17 @@ export interface LyricsProvider {
 }
 
 const BRACKET_NOISE_REGEX =
-  /[\(\[\{]\s*(?:official(?:\s+(?:music\s+)?(?:video|audio|lyric\s*video|visualizer))?|clipe\s+oficial|v[ií]deo\s+oficial|[aá]udio\s+oficial|lyric\s*video|visualizer|hd|4k|8k|hq|remaster(?:ed|izada?)?|slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|reverb|sped\s*up|nightcore|8d(?:\s+audio)?|bass\s*boost(?:ed)?|live|ao\s+vivo|legendado|tradu[cç][aã]o|explicit|clean(?:\s+version)?)\s*[\)\]\}]/gi;
+  /[\(\[\{]\s*(?:official(?:\s+(?:music\s+)?(?:video|audio|lyric\s*video|visualizer))?|v[ií]deo\s*clipe(?:\s+oficial)?|clipe(?:\s+oficial)?|v[ií]deo\s+oficial|[aá]udio\s+oficial|lyric\s*video|visualizer|hd|4k|8k|hq|remaster(?:ed|izada?)?|(?:(?:ultra|super)\s+)?slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|reverb|sped\s*up(?:\s+[^\)\]\}]*)?|speed\s*up(?:\s+[^\)\]\}]*)?|nightcore|daycore|muffled|tiktok(?:\s+version)?|(?:0?\.[5-9]\d*|1\.[1-5]\d*)x|8d(?:\s+audio)?|bass\s*boost(?:ed)?|live(?:\s+(?:at|in|from|session)[^\)\]\}]*)?|ao\s+vivo(?:\s+[^\)\]\}]*)?|ac[uú]stic[oa](?:\s+[^\)\]\}]*)?|dvd(?:\s+[^\)\]\}]*)?|est[uú]dio(?:\s+[^\)\]\}]*)?|sessions?(?:\s+[^\)\]\}]*)?|prod\.?(?:\s+by)?\s+[^\)\]\}]*|(?:[^\)\]\}]*\b)?remix(?:\b[^\)\]\}]*)?|radio\s+edit|extended(?:\s+(?:mix|version))?|vers[aã]o\s+[^\)\]\}]*|com\s+letra|letra(?:\s+oficial)?|instrumental|karaoke|legendado|tradu[cç][aã]o|explicit|clean(?:\s+version)?)\s*[\)\]\}]/gi;
 const BRACKET_FEAT_REGEX =
-  /[\(\[\{]\s*(?:feat\.?|ft\.?|featuring|part\.?)\s+[^\)\]\}]+\s*[\)\]\}]/gi;
+  /[\(\[\{]\s*(?:feat\.?|ft\.?|featuring|part\.?|participa[cç][aã]o(?:\s+(?:de|especial(?:\s+de)?))?)\s+[^\)\]\}]+\s*[\)\]\}]/gi;
 const TRAILING_NOISE_REGEX =
-  /\s*(?:-|–|—|\|)\s*(?:official(?:\s+(?:music\s+)?(?:video|audio))?|clipe\s+oficial|[aá]udio\s+oficial|slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|sped\s*up|nightcore|8d(?:\s+audio)?|hd|4k|lyrics?)\s*$/gi;
+  /\s*(?:-|–|—|\|)\s*(?:official(?:\s+(?:music\s+)?(?:video|audio|lyric\s*video|visualizer))?|v[ií]deo\s*clipe(?:\s+oficial)?|clipe(?:\s+oficial)?|v[ií]deo\s+oficial|[aá]udio\s+oficial|lyric\s*video|visualizer|legendado|tradu[cç][aã]o|ao\s+vivo|ac[uú]stic[oa]|dvd(?:\s+[^|\-–—]+)?|(?:(?:ultra|super)\s+)?slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|reverb|sped\s*up|speed\s*up|nightcore|daycore|muffled|tiktok(?:\s+version)?|remix|radio\s+edit|extended(?:\s+(?:mix|version))?|com\s+letra|letra(?:\s+oficial)?|instrumental|karaoke|8d(?:\s+audio)?|hd|4k|8k|hq|lyrics?)\s*$/gi;
 const TRAILING_FEAT_REGEX =
-  /\s+(?:feat\.?|ft\.?|featuring|part\.?)\s+.+$/gi;
+  /\s+(?:feat\.?|ft\.?|featuring|part\.?|participa[cç][aã]o(?:\s+(?:de|especial(?:\s+de)?))?)\s+.+$/gi;
+const SPEED_VARIANT_TAG_REGEX =
+  /(?:\b(?:(?:ultra|super)\s+)?slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?\b|\bsped\s*up\b|\bspeed\s*up\b|\bnightcore\b|\bdaycore\b|\btiktok(?:\s+version)?\b|[\(\[\{]\s*(?:0?\.[5-9]\d*|1\.[1-5]\d*)x\s*[\)\]\}])/i;
+const ARTIST_COLLAB_SPLIT_REGEX =
+  /\s*[,;\/+&]\s*|\s+(?:x|vs\.?|feat\.?|ft\.?|featuring|part\.?|participa[cç][aã]o(?:\s+(?:de|especial(?:\s+de)?))?)\s+/i;
 const LRC_TIMESTAMP_REGEX = /\[(\d{1,3}):(\d{1,2})(?:[.,](\d{1,3}))?\]/g;
 const LRC_OFFSET_TAG_REGEX = /^\[offset:\s*([+-]?\d+)\s*\]$/i;
 const LRC_INLINE_WORD_TIME_REGEX = /<\d{1,3}:\d{1,2}(?:[.,]\d{1,3})?>/g;
@@ -107,10 +111,32 @@ const VTT_SRT_TIMING_REGEX =
 export function cleanLyricsArtistName(rawArtist: string | null | undefined): string {
   if (!rawArtist) return '';
   let clean = rawArtist.trim();
-  clean = clean.replace(/\s*-\s*topic$/i, '');
-  clean = clean.replace(/\s*(?:vevo|official|oficial)$/i, '');
-  clean = clean.replace(/\s+/g, ' ').trim();
-  return clean;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const before = clean;
+    clean = clean.replace(/\s*-\s*topic$/i, '').trim();
+    clean = clean.replace(/\s*(?:vevo|canal\s+oficial|oficial|official)$/i, '').trim();
+    clean = clean.replace(/\s+(?:records|m[uú]sicas?|music|tv)$/i, '').trim();
+    if (!clean) {
+      clean = before;
+      break;
+    }
+    if (clean === before) break;
+  }
+  return clean.replace(/\s+/g, ' ').trim();
+}
+
+/** Detecta se o título bruto indica versão desacelerada/acelerada (slowed, sped up, nightcore, etc.). */
+export function hasSpeedVariantTag(rawTitle: string | null | undefined): boolean {
+  if (!rawTitle) return false;
+  return SPEED_VARIANT_TAG_REGEX.test(rawTitle);
+}
+
+/** Extrai o artista principal antes de marcadores de parceria (sem quebrar nomes com " e "). */
+export function extractPrimaryArtistName(rawArtist: string | null | undefined): string {
+  const cleaned = cleanLyricsArtistName(rawArtist);
+  if (!cleaned) return '';
+  const primary = cleaned.split(ARTIST_COLLAB_SPLIT_REGEX)[0]?.trim() ?? '';
+  return primary || cleaned;
 }
 
 export function cleanLyricsTrackTitle(rawTitle: string | null | undefined): {
@@ -306,10 +332,14 @@ export function chooseBestLyricsCandidates(
     readonly trackName: string;
     readonly artistName?: string | null;
     readonly durationSeconds?: number;
+    readonly ignoreDurationPenalty?: boolean;
   },
 ): LyricsCandidate[] {
   const targetTitleNorm = normalizeComparisonText(target.trackName);
   const targetArtistNorm = normalizeComparisonText(target.artistName ?? '');
+  const targetPrimaryArtistNorm = normalizeComparisonText(
+    extractPrimaryArtistName(target.artistName ?? ''),
+  );
   const targetDuration =
     typeof target.durationSeconds === 'number' &&
     Number.isFinite(target.durationSeconds) &&
@@ -335,6 +365,14 @@ export function chooseBestLyricsCandidates(
       if (candArtistNorm === targetArtistNorm) {
         score += 35;
       } else if (
+        targetPrimaryArtistNorm &&
+        targetPrimaryArtistNorm !== targetArtistNorm &&
+        (candArtistNorm === targetPrimaryArtistNorm ||
+          candArtistNorm.includes(targetPrimaryArtistNorm) ||
+          targetPrimaryArtistNorm.includes(candArtistNorm))
+      ) {
+        score += 28;
+      } else if (
         candArtistNorm.includes(targetArtistNorm) ||
         targetArtistNorm.includes(candArtistNorm)
       ) {
@@ -344,10 +382,14 @@ export function chooseBestLyricsCandidates(
 
     if (targetDuration > 0 && cand.durationSeconds > 0) {
       const diff = Math.abs(cand.durationSeconds - targetDuration);
-      if (diff <= 2) score += 30;
-      else if (diff <= 5) score += 18;
-      else if (diff <= 15) score += 6;
-      else if (diff > 45) score -= 25;
+      if (target.ignoreDurationPenalty) {
+        if (diff <= 5) score += 8;
+      } else {
+        if (diff <= 2) score += 30;
+        else if (diff <= 5) score += 18;
+        else if (diff <= 15) score += 6;
+        else if (diff > 45) score -= 25;
+      }
     }
     return score;
   };

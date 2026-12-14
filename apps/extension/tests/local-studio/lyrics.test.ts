@@ -7,7 +7,9 @@ import {
   convertVttOrSrtToLrc,
   createRateLimitedLyricsProvider,
   extractEmbeddedLyricsFromArrayBuffer,
+  extractPrimaryArtistName,
   findActiveLyricsLineIndex,
+  hasSpeedVariantTag,
   mapLyricsLineToTrackTime,
   mapLyricsTime,
   parseLrc,
@@ -231,5 +233,122 @@ describe('lyrics.ts (Etapa 14.5)', () => {
     clock += 200;
     await limited.search({ trackName: 'Dois', artistName: 'A' });
     expect(waits).toEqual([800]);
+  });
+
+  it('limpa títulos em português, DVD, acústico, remix e canais brasileiros sem apagar nomes legítimos (B1)', () => {
+    expect(
+      cleanLyricsTrackTitle('Banda Aurora - Noite de Verão (Ao Vivo) [Videoclipe Oficial].mp3'),
+    ).toEqual({
+      title: 'Noite de Verão',
+      inferredArtist: 'Banda Aurora',
+    });
+    expect(
+      cleanLyricsTrackTitle('Cantor Alfa - Chuva Fina (Acústico) [DVD Turnê Sul] (Prod. Produtor Demo)'),
+    ).toEqual({
+      title: 'Chuva Fina',
+      inferredArtist: 'Cantor Alfa',
+    });
+    expect(
+      cleanLyricsTrackTitle('Banda Aurora - Vento Calmo (DJ Teste Remix) [Ultra Slowed + Reverb]'),
+    ).toEqual({
+      title: 'Vento Calmo',
+      inferredArtist: 'Banda Aurora',
+    });
+    expect(
+      cleanLyricsTrackTitle('Cantor Alfa - Brisa do Mar Participação Cantora Beta - Videoclipe Oficial'),
+    ).toEqual({
+      title: 'Brisa do Mar',
+      inferredArtist: 'Cantor Alfa',
+    });
+    expect(
+      cleanLyricsTrackTitle('Lua Nova (Participação Especial de Convidado) [Com Letra]'),
+    ).toEqual({
+      title: 'Lua Nova',
+      inferredArtist: null,
+    });
+
+    expect(cleanLyricsArtistName('Banda Aurora Canal Oficial')).toBe('Banda Aurora');
+    expect(cleanLyricsArtistName('Produtora Sul Oficial - Topic')).toBe('Produtora Sul');
+    expect(cleanLyricsArtistName('Estúdio Fictício Records')).toBe('Estúdio Fictício');
+    expect(cleanLyricsArtistName('Cantor Alfa Músicas')).toBe('Cantor Alfa');
+    expect(cleanLyricsArtistName('Oficial')).toBe('Oficial');
+  });
+
+  it('detecta tags de velocidade e extrai artista principal sem quebrar duplas com "e" (B1)', () => {
+    expect(hasSpeedVariantTag('Brisa Fictícia (Ultra Slowed + Reverb)')).toBe(true);
+    expect(hasSpeedVariantTag('Horizonte - Sped Up [TikTok Version]')).toBe(true);
+    expect(hasSpeedVariantTag('Batida Noturna (0.85x)')).toBe(true);
+    expect(hasSpeedVariantTag('Noite de Verão (Ao Vivo) [DJ Teste Remix]')).toBe(false);
+    expect(hasSpeedVariantTag('Chuva Fina (Acústico)')).toBe(false);
+
+    expect(extractPrimaryArtistName('Cantor Alfa, Cantora Beta')).toBe('Cantor Alfa');
+    expect(extractPrimaryArtistName('Cantor Alfa & Cantora Beta')).toBe('Cantor Alfa');
+    expect(extractPrimaryArtistName('MC Norte x DJ Sul')).toBe('MC Norte');
+    expect(extractPrimaryArtistName('Cantor Alfa feat. Convidado')).toBe('Cantor Alfa');
+    expect(extractPrimaryArtistName('Cantor Alfa part. Cantora Beta')).toBe('Cantor Alfa');
+    expect(extractPrimaryArtistName('Banda Sol e Mar')).toBe('Banda Sol e Mar');
+    expect(extractPrimaryArtistName('DJ X')).toBe('DJ X');
+  });
+
+  it('ignora penalidade de duração em faixas slowed e prioriza artista principal em parcerias (B1)', () => {
+    // Arquivo já desacelerado (235 s) contra faixa original (180 s, diff = 55 s > 45 s):
+    // sem ignoreDurationPenalty, o candidato parcial de 235 s venceria pela diferença de 0 s.
+    const candidatesSpeed = [
+      {
+        id: 'wrong-partial-235',
+        trackName: 'Vento Calmo',
+        artistName: 'Outro Artista & Banda Aurora',
+        durationSeconds: 235,
+        syncedLyrics: '[00:05.00]Versão errada',
+        plainLyrics: null,
+        source: 'lrclib' as const,
+      },
+      {
+        id: 'exact-orig-180',
+        trackName: 'Vento Calmo',
+        artistName: 'Banda Aurora',
+        durationSeconds: 180,
+        syncedLyrics: '[00:04.00]Verso original',
+        plainLyrics: null,
+        source: 'lrclib' as const,
+      },
+    ];
+    const rankedSpeed = chooseBestLyricsCandidates(candidatesSpeed, {
+      trackName: 'Vento Calmo',
+      artistName: 'Banda Aurora',
+      durationSeconds: 235,
+      ignoreDurationPenalty: true,
+    });
+    expect(rankedSpeed[0]?.id).toBe('exact-orig-180');
+
+    // Parceria: prioriza candidato do artista principal sobre faixa homônima de terceiro
+    const rankedCollab = chooseBestLyricsCandidates(
+      [
+        {
+          id: 'homonimo-terceiro',
+          trackName: 'Chuva Fina',
+          artistName: 'Terceiro Desconhecido',
+          durationSeconds: 190,
+          syncedLyrics: '[00:05.00]Outra letra',
+          plainLyrics: null,
+          source: 'lrclib' as const,
+        },
+        {
+          id: 'artista-principal',
+          trackName: 'Chuva Fina',
+          artistName: 'Cantor Alfa',
+          durationSeconds: 190,
+          syncedLyrics: '[00:05.00]Letra certa',
+          plainLyrics: null,
+          source: 'lrclib' as const,
+        },
+      ],
+      {
+        trackName: 'Chuva Fina',
+        artistName: 'Cantor Alfa & Cantora Beta',
+        durationSeconds: 190,
+      },
+    );
+    expect(rankedCollab[0]?.id).toBe('artista-principal');
   });
 });

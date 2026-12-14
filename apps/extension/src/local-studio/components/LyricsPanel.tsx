@@ -25,7 +25,9 @@ import {
   createLrclibProvider,
   createRateLimitedLyricsProvider,
   deleteLyricsCacheFallback,
+  extractPrimaryArtistName,
   findActiveLyricsLineIndex,
+  hasSpeedVariantTag,
   loadLyricsCacheFallback,
   loadLyricsSettingsFallback,
   mapLyricsLineToTrackTime,
@@ -86,6 +88,7 @@ export function LyricsPanel({
   onSeek,
 }: LyricsPanelProps) {
   const cleaned = useMemo(() => cleanLyricsTrackTitle(rawTitle), [rawTitle]);
+  const isSpeedVariant = useMemo(() => hasSpeedVariantTag(rawTitle), [rawTitle]);
   const cleanedArtist = useMemo(
     () => cleaned.inferredArtist || cleanLyricsArtistName(rawAuthor) || '',
     [rawAuthor, cleaned.inferredArtist],
@@ -151,6 +154,11 @@ export function LyricsPanel({
   }
 
   function candidateToRecord(cand: LyricsCandidate): StoredLyricsRecord {
+    const shouldUseRatio =
+      isSpeedVariant &&
+      trackDurationSeconds > 1 &&
+      cand.durationSeconds > 1 &&
+      Math.abs(cand.durationSeconds - trackDurationSeconds) / cand.durationSeconds >= 0.08;
     return {
       version: LYRICS_STORAGE_VERSION,
       trackKey,
@@ -161,7 +169,7 @@ export function LyricsPanel({
       plainLyrics: cand.plainLyrics,
       source: cand.source,
       offsetSeconds: 0,
-      useDurationRatio: false,
+      useDurationRatio: shouldUseRatio,
       savedAtMs: Date.now(),
     };
   }
@@ -175,32 +183,44 @@ export function LyricsPanel({
     setSearching(true);
     setSearchError(null);
     const provider = resolveActiveProvider(settings.providerBaseUrl);
+    const rankingTarget = {
+      trackName: titleQuery,
+      artistName: artistQuery,
+      durationSeconds: trackDurationSeconds,
+      ignoreDurationPenalty: isSpeedVariant,
+    };
+
     let res = await provider.search({
       trackName: titleQuery,
       artistName: artistQuery,
     });
     if (token !== searchTokenRef.current) return;
 
-    let ranked = res.ok
-      ? chooseBestLyricsCandidates(res.candidates, {
-          trackName: titleQuery,
-          artistName: artistQuery,
-          durationSeconds: trackDurationSeconds,
-        })
-      : [];
+    let ranked = res.ok ? chooseBestLyricsCandidates(res.candidates, rankingTarget) : [];
 
-    if (res.ok && ranked.length === 0 && artistQuery.trim().length > 0) {
+    const trimmedArtist = artistQuery.trim();
+    if (res.ok && ranked.length === 0 && trimmedArtist.length > 0) {
+      const primaryArtist = extractPrimaryArtistName(trimmedArtist);
+      if (primaryArtist && primaryArtist.toLowerCase() !== trimmedArtist.toLowerCase()) {
+        res = await provider.search({
+          trackName: titleQuery,
+          artistName: primaryArtist,
+        });
+        if (token !== searchTokenRef.current) return;
+        if (res.ok) {
+          ranked = chooseBestLyricsCandidates(res.candidates, rankingTarget);
+        }
+      }
+    }
+
+    if (res.ok && ranked.length === 0 && trimmedArtist.length > 0) {
       res = await provider.search({
         trackName: titleQuery,
         artistName: '',
       });
       if (token !== searchTokenRef.current) return;
       if (res.ok) {
-        ranked = chooseBestLyricsCandidates(res.candidates, {
-          trackName: titleQuery,
-          artistName: '',
-          durationSeconds: trackDurationSeconds,
-        });
+        ranked = chooseBestLyricsCandidates(res.candidates, rankingTarget);
       }
     }
 
