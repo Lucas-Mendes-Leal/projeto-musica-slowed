@@ -1,5 +1,5 @@
 import type { SpectralProfile } from '@slowcore/audio-presets';
-import { measureLoudnessLufs } from '../audio/rainTextures.js';
+import { measureLoudnessAndPeak } from '../audio/rainTextures.js';
 import type { AudioBufferLike } from '../audio/wavEncoder.js';
 import type { LocalStudioAudioAdapter } from './localPlayer.js';
 import type { QueueItem } from './playlistQueue.js';
@@ -13,6 +13,7 @@ export interface CachedTrackAnalysis {
   readonly spectral: SpectralProfile | null;
   readonly waveformPeaks: readonly number[];
   readonly loudnessLufs: number | null;
+  readonly peakLinear?: number | null;
   readonly durationSeconds: number;
   readonly updatedAtMs: number;
 }
@@ -61,6 +62,12 @@ function readAllEntries(): Record<string, CachedTrackAnalysis> {
         loudnessLufs:
           typeof rec.loudnessLufs === 'number' && Number.isFinite(rec.loudnessLufs)
             ? rec.loudnessLufs
+            : null,
+        peakLinear:
+          typeof rec.peakLinear === 'number' &&
+          Number.isFinite(rec.peakLinear) &&
+          rec.peakLinear >= 0
+            ? rec.peakLinear
             : null,
         durationSeconds,
         updatedAtMs:
@@ -127,22 +134,34 @@ export function clearTrackAnalysisCache(): void {
   }
 }
 
-export function computeBufferLoudnessLufs(buffer: AudioBufferLike): number | null {
+export function computeBufferLoudnessAndPeak(buffer: AudioBufferLike): {
+  readonly loudnessLufs: number | null;
+  readonly peakLinear: number | null;
+} {
   try {
     if (!buffer || buffer.numberOfChannels <= 0 || buffer.length <= 0) {
-      return null;
+      return { loudnessLufs: null, peakLinear: null };
     }
     const channels: Float32Array[] = [];
     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
       const channelData = buffer.getChannelData(ch);
-      if (!channelData || channelData.length === 0) return null;
+      if (!channelData || channelData.length === 0) {
+        return { loudnessLufs: null, peakLinear: null };
+      }
       channels.push(channelData);
     }
-    const lufs = measureLoudnessLufs(channels, buffer.sampleRate);
-    return Number.isFinite(lufs) ? lufs : null;
+    const { lufs, peakLinear } = measureLoudnessAndPeak(channels, buffer.sampleRate);
+    return {
+      loudnessLufs: Number.isFinite(lufs) ? lufs : null,
+      peakLinear: Number.isFinite(peakLinear) && peakLinear >= 0 ? peakLinear : null,
+    };
   } catch {
-    return null;
+    return { loudnessLufs: null, peakLinear: null };
   }
+}
+
+export function computeBufferLoudnessLufs(buffer: AudioBufferLike): number | null {
+  return computeBufferLoudnessAndPeak(buffer).loudnessLufs;
 }
 
 export function resolveTrackAnalysis(
@@ -169,13 +188,14 @@ export function resolveTrackAnalysis(
   const bpmResult = adapter.estimateBpm(buffer);
   const spectral = adapter.analyzeSpectral?.(buffer) ?? null;
   const waveformPeaks = adapter.extractWaveform(buffer, waveformBuckets);
-  const loudnessLufs = computeBufferLoudnessLufs(buffer);
+  const { loudnessLufs, peakLinear } = computeBufferLoudnessAndPeak(buffer);
 
   const entry: CachedTrackAnalysis = {
     bpm: bpmResult.bpm,
     spectral,
     waveformPeaks,
     loudnessLufs,
+    peakLinear,
     durationSeconds,
     updatedAtMs: Date.now(),
   };

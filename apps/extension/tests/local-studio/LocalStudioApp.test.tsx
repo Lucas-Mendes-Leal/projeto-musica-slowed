@@ -1464,6 +1464,7 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     expect(mockPlayer.loadBuffer).toHaveBeenLastCalledWith(
       expect.any(Object),
       expect.any(Number),
+      expect.any(Number),
     );
 
     await user.click(screen.getByRole('button', { name: /^Tocar$/i }));

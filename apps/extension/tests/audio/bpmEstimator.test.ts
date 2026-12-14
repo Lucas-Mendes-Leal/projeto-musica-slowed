@@ -196,4 +196,62 @@ describe('bpmEstimator', () => {
     expect(peaks[10]).toBeCloseTo(0.25 / 0.9, 2);
     expect(Math.max(...peaks.slice(55, 90))).toBe(1);
   });
+
+  it('detecta BPM em faixa acustica/percussiva sem subgrave (banda media 180-3600 Hz, B2)', () => {
+    const sr = 44100;
+    const duration = 12;
+    const length = sr * duration;
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+
+    // Som puramente medio-agudo (500 Hz + 1400 Hz), sem energia abaixo de 180 Hz, a 104 BPM
+    const beatSamples = (60 / 104) * sr;
+    const hitSamples = Math.round(0.06 * sr);
+    for (let idx = 0; ; idx++) {
+      const start = Math.round(idx * beatSamples);
+      if (start >= length) break;
+      for (let j = 0; j < hitSamples && start + j < length; j++) {
+        const t = j / sr;
+        const sample =
+          0.5 * Math.sin(2 * Math.PI * 500 * t) * Math.exp(-t / 0.018) +
+          0.35 * Math.sin(2 * Math.PI * 1400 * t) * Math.exp(-t / 0.012);
+        left[start + j] = sample;
+        right[start + j] = sample;
+      }
+    }
+
+    const res = estimateBpmFromChannels([left, right], sr);
+    expect(res.bpm).not.toBeNull();
+    expect(Math.abs((res.bpm ?? 0) - 104)).toBeLessThanOrEqual(3);
+  });
+
+  it('mantem pulso rapido de 172 BPM sem cair pela metade e combina bumbo+caixa a 116 BPM (B2)', () => {
+    const sr = 44100;
+    const fast = estimateBpmFromChannels(createSyntheticBeatChannels(172, 12, sr), sr);
+    expect(fast.bpm).not.toBeNull();
+    expect(Math.abs((fast.bpm ?? 0) - 172)).toBeLessThanOrEqual(3);
+
+    // Bumbo grave nos tempos 1 e 3 + caixa media (900 Hz) nos tempos 2 e 4 a 116 BPM
+    const length = sr * 12;
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+    const beatSamples = (60 / 116) * sr;
+    const hitSamples = Math.round(0.07 * sr);
+    for (let beat = 0; ; beat++) {
+      const start = Math.round(beat * beatSamples);
+      if (start >= length) break;
+      const isKick = beat % 2 === 0;
+      for (let j = 0; j < hitSamples && start + j < length; j++) {
+        const t = j / sr;
+        const sample = isKick
+          ? 0.8 * Math.sin(2 * Math.PI * 62 * t) * Math.exp(-t / 0.03)
+          : 0.7 * Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t / 0.015);
+        left[start + j] = sample;
+        right[start + j] = sample;
+      }
+    }
+    const groove = estimateBpmFromChannels([left, right], sr);
+    expect(groove.bpm).not.toBeNull();
+    expect(Math.abs((groove.bpm ?? 0) - 116)).toBeLessThanOrEqual(3);
+  });
 });

@@ -297,6 +297,7 @@ export function LocalStudioApp({
   const [effectiveBpm, setEffectiveBpm] = useState<number | null>(null);
   const [spectralProfile, setSpectralProfile] = useState<SpectralProfile | null>(null);
   const [activeTrackLoudnessLufs, setActiveTrackLoudnessLufs] = useState<number | null>(null);
+  const [activeTrackPeakLinear, setActiveTrackPeakLinear] = useState<number | null>(null);
   const [activeLyricsTrackKey, setActiveLyricsTrackKey] = useState<string>('');
   const [embeddedLyrics, setEmbeddedLyrics] = useState<EmbeddedLyricsData | null>(null);
   const [lyricsOpen, setLyricsOpen] = useState<boolean>(false);
@@ -797,6 +798,7 @@ export function LocalStudioApp({
     setEffectiveBpm(analysis.bpm);
     setSpectralProfile(analysis.spectral);
     setActiveTrackLoudnessLufs(analysis.loudnessLufs);
+    setActiveTrackPeakLinear(analysis.peakLinear ?? null);
     setBpmInput(analysis.bpm !== null ? String(analysis.bpm) : '');
 
     // o trecho marcado era da faixa anterior; "Repetir música" continua
@@ -850,6 +852,7 @@ export function LocalStudioApp({
         id: nextItem.id,
         buffer: decoded,
         loudnessLufs: analysis.loudnessLufs,
+        peakLinear: analysis.peakLinear ?? null,
       });
     } catch {
       // Se falhar ou for abortado o pre-carregamento, o fluxo normal em onEnded continua funcionando
@@ -965,7 +968,7 @@ export function LocalStudioApp({
       });
       const player = playerRef.current;
       if (player) {
-        player.loadBuffer(decoded, analysis.loudnessLufs);
+        player.loadBuffer(decoded, analysis.loudnessLufs, analysis.peakLinear ?? null);
         player.setCompareOriginal(false);
         const startPos = clampResumePosition(
           options?.initialPositionSeconds ?? 0,
@@ -2168,7 +2171,10 @@ export function LocalStudioApp({
                         : (() => {
                             const db =
                               Math.round(
-                                computeNormalizationGainDb(activeTrackLoudnessLufs) * 10,
+                                computeNormalizationGainDb(
+                                  activeTrackLoudnessLufs,
+                                  activeTrackPeakLinear,
+                                ) * 10,
                               ) / 10;
                             return `Mesmo volume: ${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
                           })()}

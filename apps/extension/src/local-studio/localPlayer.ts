@@ -74,6 +74,7 @@ export interface PreparedNextTrack {
   readonly id: string;
   readonly buffer: AudioBuffer;
   readonly loudnessLufs?: number | null;
+  readonly peakLinear?: number | null;
 }
 
 export interface PreparedTransitionEvent {
@@ -91,7 +92,11 @@ export interface LocalPlayerState {
 }
 
 export interface LocalPlayerController {
-  loadBuffer(buffer: AudioBuffer, loudnessLufs?: number | null): void;
+  loadBuffer(
+    buffer: AudioBuffer,
+    loudnessLufs?: number | null,
+    peakLinear?: number | null,
+  ): void;
   applySettings(settings: AudioSettings): void;
   setCompareOriginal(compareOriginal: boolean): void;
   /** Etapa 14.2: nivelamento -14 LUFS antes dos efeitos (+6 dB max). */
@@ -181,6 +186,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private crossfade: CrossfadeConfig = DEFAULT_CROSSFADE_CONFIG;
   private loudnessNormalizationEnabled = true;
   private currentLoudnessLufs: number | null = null;
+  private currentPeakLinear: number | null = null;
   private fadingOut: {
     readonly source: AudioBufferSourceNode;
     readonly inputGain: GainNode;
@@ -206,11 +212,16 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.createAudioContext = createAudioContext;
   }
 
-  loadBuffer(buffer: AudioBuffer, loudnessLufs: number | null = null): void {
+  loadBuffer(
+    buffer: AudioBuffer,
+    loudnessLufs: number | null = null,
+    peakLinear: number | null = null,
+  ): void {
     if (this.disposed) return;
     this.pause();
     this.buffer = buffer;
     this.currentLoudnessLufs = loudnessLufs ?? null;
+    this.currentPeakLinear = peakLinear ?? null;
     this.anchorBufferOffset = 0;
     this.anchorContextTime = 0;
     this.emitState();
@@ -324,6 +335,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       1,
       0,
       this.currentLoudnessLufs,
+      this.currentPeakLinear,
     );
     this.startTickTimer();
     this.emitState();
@@ -627,17 +639,24 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.sleepGain.gain.value = 1;
   }
 
-  private computeActiveInputGain(loudnessLufs: number | null | undefined): number {
+  private computeActiveInputGain(
+    loudnessLufs: number | null | undefined,
+    peakLinear?: number | null,
+  ): number {
     if (this.compareOriginal) return 1;
     return computeNormalizationGainLinear(
       loudnessLufs,
       this.loudnessNormalizationEnabled,
+      peakLinear,
     );
   }
 
   private syncInputGain(): void {
     if (!this.inputGain || !this.context) return;
-    const gainValue = this.computeActiveInputGain(this.currentLoudnessLufs);
+    const gainValue = this.computeActiveInputGain(
+      this.currentLoudnessLufs,
+      this.currentPeakLinear,
+    );
     const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
     this.inputGain.gain.cancelScheduledValues?.(now);
     if (typeof this.inputGain.gain.setTargetAtTime === 'function') {
@@ -653,6 +672,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     initialGain: number,
     fadeInSeconds: number,
     loudnessLufs: number | null | undefined,
+    peakLinear: number | null | undefined,
   ): void {
     const ctx = this.context!;
     const effectiveParams = this.getEffectiveParams();
@@ -665,7 +685,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
 
     const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
     const inputGain = ctx.createGain();
-    const normGain = this.computeActiveInputGain(loudnessLufs);
+    const normGain = this.computeActiveInputGain(loudnessLufs, peakLinear);
     inputGain.gain.value = normGain;
     inputGain.gain.setValueAtTime?.(normGain, now);
     source.connect(inputGain);
@@ -720,7 +740,15 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.cleanupActivePlayback();
       this.buffer = next.buffer;
       this.currentLoudnessLufs = next.loudnessLufs ?? null;
-      this.startDeck(next.buffer, 0, 1, 0, this.currentLoudnessLufs);
+      this.currentPeakLinear = next.peakLinear ?? null;
+      this.startDeck(
+        next.buffer,
+        0,
+        1,
+        0,
+        this.currentLoudnessLufs,
+        this.currentPeakLinear,
+      );
       this.startTickTimer();
       this.emitState();
       this.emitPreparedTransition({ id: next.id, crossfaded: false });
@@ -799,7 +827,15 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.preparedNext = null;
     this.buffer = next.buffer;
     this.currentLoudnessLufs = next.loudnessLufs ?? null;
-    this.startDeck(next.buffer, 0, 0, fadeSeconds, this.currentLoudnessLufs);
+    this.currentPeakLinear = next.peakLinear ?? null;
+    this.startDeck(
+      next.buffer,
+      0,
+      0,
+      fadeSeconds,
+      this.currentLoudnessLufs,
+      this.currentPeakLinear,
+    );
     this.startTickTimer();
     this.emitState();
     this.emitPreparedTransition({ id: next.id, crossfaded: true });

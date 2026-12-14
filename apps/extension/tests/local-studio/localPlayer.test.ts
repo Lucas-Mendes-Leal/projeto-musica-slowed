@@ -324,6 +324,34 @@ describe('LocalAudioPlayer · Mesmo volume em todas (Etapa 14.2)', () => {
     };
     expect(secondInputGain.gain.value).toBeCloseTo(Math.pow(10, -6 / 20), 4);
   });
+
+  it('limita o ganho pre-efeito pelo pico da faixa (headroom) ao carregar e na proxima faixa (B2)', async () => {
+    const mock = createMockContext();
+    const player = new LocalAudioPlayer(() => mock.context as never);
+    player.applySettings(getPresetById('normal').settings);
+
+    // -22 LUFS pediria +6 dB, mas pico 0.85 (-1.41 dBFS) limita o ganho a ~ +0.41 dB
+    player.loadBuffer(createBuffer(120), -22, 0.85);
+    await player.play();
+    const firstInputGain = mock.context.createGain.mock.results[0]!.value as {
+      gain: { value: number };
+    };
+    expect(firstInputGain.gain.value).toBeLessThanOrEqual(Math.pow(10, 0.5 / 20));
+    expect(firstInputGain.gain.value).toBeGreaterThan(1.03);
+
+    const gainsBeforeNext = mock.context.createGain.mock.results.length;
+    player.prepareNext({
+      id: 'headroom-next',
+      buffer: createBuffer(90),
+      loudnessLufs: -19,
+      peakLinear: 0.99,
+    });
+    mock.sources[0]!.onended?.();
+    const nextInputGain = mock.context.createGain.mock.results[gainsBeforeNext]!.value as {
+      gain: { value: number };
+    };
+    expect(nextInputGain.gain.value).toBe(1);
+  });
 });
 
 describe('LocalAudioPlayer · Timer para dormir (Etapa 14.4)', () => {

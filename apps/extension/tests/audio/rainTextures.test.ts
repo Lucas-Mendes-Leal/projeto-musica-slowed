@@ -6,6 +6,7 @@ import {
   computeRainGain,
   getLoadedRainTexture,
   loadRainTexture,
+  measureLoudnessAndPeak,
   measureLoudnessLufs,
   smoothMusicLoudness,
   setRainTextureUrlResolver,
@@ -156,5 +157,33 @@ describe('mesmo volume em todas (-14 LUFS com descarte de silêncio, Etapa 14.2)
     expect(computeNormalizationGainLinear(-8, true)).toBeCloseTo(Math.pow(10, -6 / 20), 4);
     expect(computeNormalizationGainLinear(-26, true)).toBeCloseTo(Math.pow(10, 6 / 20), 4);
     expect(computeNormalizationGainLinear(-26, false)).toBe(1);
+  });
+
+  it('limita ganho positivo pelo headroom ate -1 dBFS e mede pico na mesma passada (B2)', () => {
+    // Faixa dinamica (-20 LUFS) com transiente em 0.84 (~ -1.51 dBFS): boost maximo seguro ~ +0.51 dB
+    const cappedDb = computeNormalizationGainDb(-20, 0.84);
+    expect(cappedDb).toBeGreaterThan(0.45);
+    expect(cappedDb).toBeLessThan(0.6);
+
+    // Transiente ja no teto (pico 1.0 = 0 dBFS): nao aumenta (0 dB), evitando bombeamento no limiter
+    expect(computeNormalizationGainDb(-18, 1.0)).toBe(0);
+    expect(computeNormalizationGainLinear(-18, true, 1.0)).toBe(1);
+
+    // Faixa baixa (-26 LUFS) com pico baixo (0.25 = -12 dBFS): libera os +6 dB completos
+    expect(computeNormalizationGainDb(-26, 0.25)).toBe(6);
+
+    // Faixa alta (-8 LUFS) com pico 0.98 continua recebendo corte negativo de -6 dB
+    expect(computeNormalizationGainDb(-8, 0.98)).toBeCloseTo(-6, 4);
+
+    // measureLoudnessAndPeak retorna exatamente o mesmo LUFS + pico real
+    const sr = 48000;
+    const ch = new Float32Array(sr);
+    for (let i = 0; i < ch.length; i++) {
+      ch[i] = 0.6 * Math.sin((2 * Math.PI * 997 * i) / sr);
+    }
+    ch[1234] = -0.92;
+    const measured = measureLoudnessAndPeak([ch, ch], sr);
+    expect(measured.peakLinear).toBeCloseTo(0.92, 5);
+    expect(measured.lufs).toBeCloseTo(measureLoudnessLufs([ch, ch], sr), 6);
   });
 });

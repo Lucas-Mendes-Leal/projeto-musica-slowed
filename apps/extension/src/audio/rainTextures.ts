@@ -168,6 +168,7 @@ export const LOUDNESS_NORMALIZATION_CONFIG = {
   targetLufs: -14,
   maxBoostDb: 6,
   maxCutDb: -18,
+  peakCeilingDbfs: -1,
   absoluteGateLufs: -70,
   relativeGateOffsetLu: -10,
   blockDurationSeconds: 0.4,
@@ -176,6 +177,7 @@ export const LOUDNESS_NORMALIZATION_CONFIG = {
 
 export function computeNormalizationGainDb(
   measuredLufs: number | null | undefined,
+  peakLinear?: number | null,
 ): number {
   if (
     measuredLufs === null ||
@@ -186,34 +188,50 @@ export function computeNormalizationGainDb(
     return 0;
   }
   const delta = LOUDNESS_NORMALIZATION_CONFIG.targetLufs - measuredLufs;
-  return Math.min(
+  const rawClamped = Math.min(
     LOUDNESS_NORMALIZATION_CONFIG.maxBoostDb,
     Math.max(LOUDNESS_NORMALIZATION_CONFIG.maxCutDb, delta),
   );
+  if (
+    rawClamped > 0 &&
+    typeof peakLinear === 'number' &&
+    Number.isFinite(peakLinear) &&
+    peakLinear > 0
+  ) {
+    const peakDbfs = 20 * Math.log10(peakLinear);
+    const safeBoostDb = Math.max(0, LOUDNESS_NORMALIZATION_CONFIG.peakCeilingDbfs - peakDbfs);
+    return Math.min(rawClamped, safeBoostDb);
+  }
+  return rawClamped;
 }
 
 export function computeNormalizationGainLinear(
   measuredLufs: number | null | undefined,
   enabled: boolean,
+  peakLinear?: number | null,
 ): number {
   if (!enabled) return 1;
-  const db = computeNormalizationGainDb(measuredLufs);
+  const db = computeNormalizationGainDb(measuredLufs, peakLinear);
   return db === 0 ? 1 : Math.pow(10, db / 20);
 }
 
 /**
- * Volume percebido (LUFS com descarte de trechos silenciosos, BS.1770-4):
- * usa blocos de 400 ms, corte absoluto (-70 LUFS) e relativo (-10 LU).
+ * Mede volume percebido (BS.1770-4, -14 LUFS) e pico máximo absoluto na mesma passada,
+ * evitando acionar o limiter sem necessidade em faixas dinâmicas com picos altos.
  */
-export function measureLoudnessLufs(
+export function measureLoudnessAndPeak(
   channels: readonly Float32Array[],
   sampleRate: number,
-): number {
-  if (channels.length === 0) return RAIN_LEVEL_CONFIG.minMusicLufs;
+): { readonly lufs: number; readonly peakLinear: number } {
+  if (channels.length === 0) {
+    return { lufs: RAIN_LEVEL_CONFIG.minMusicLufs, peakLinear: 0 };
+  }
   const safeRate =
     Number.isFinite(sampleRate) && sampleRate > 0 ? sampleRate : 48000;
   const maxLength = channels.reduce((acc, ch) => Math.max(acc, ch.length), 0);
-  if (maxLength === 0) return RAIN_LEVEL_CONFIG.minMusicLufs;
+  if (maxLength === 0) {
+    return { lufs: RAIN_LEVEL_CONFIG.minMusicLufs, peakLinear: 0 };
+  }
 
   const blockSize = Math.max(
     1,
@@ -231,6 +249,8 @@ export function measureLoudnessLufs(
   const b2 = [1, -2, 1];
   const a2 = [-1.99004745483398, 0.99007225036621];
 
+  let peakLinear = 0;
+
   for (const data of channels) {
     if (data.length === 0) continue;
     let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, z1 = 0, z2 = 0;
@@ -240,6 +260,8 @@ export function measureLoudnessLufs(
 
     for (let i = 0; i < data.length; i++) {
       const x = data[i] ?? 0;
+      const absX = x < 0 ? -x : x;
+      if (absX > peakLinear) peakLinear = absX;
       const y = b1[0]! * x + b1[1]! * x1 + b1[2]! * x2 - a1[0]! * y1 - a1[1]! * y2;
       x2 = x1; x1 = x; y2 = y1; y1 = y;
       const z = b2[0]! * y + b2[1]! * u1 + b2[2]! * u2 - a2[0]! * z1 - a2[1]! * z2;
@@ -272,7 +294,7 @@ export function measureLoudnessLufs(
     }
   }
   if (absCount === 0 || absSum <= 0) {
-    return RAIN_LEVEL_CONFIG.minMusicLufs;
+    return { lufs: RAIN_LEVEL_CONFIG.minMusicLufs, peakLinear };
   }
 
   // Porta relativa (-10 LU abaixo da média não silenciada)
@@ -289,10 +311,22 @@ export function measureLoudnessLufs(
     }
   }
   if (gatedCount === 0 || gatedSum <= 0) {
-    return RAIN_LEVEL_CONFIG.minMusicLufs;
+    return { lufs: RAIN_LEVEL_CONFIG.minMusicLufs, peakLinear };
   }
-  return Math.max(
+  const lufs = Math.max(
     RAIN_LEVEL_CONFIG.minMusicLufs,
     -0.691 + 10 * Math.log10(gatedSum / gatedCount),
   );
+  return { lufs, peakLinear };
+}
+
+/**
+ * Volume percebido (LUFS com descarte de trechos silenciosos, BS.1770-4):
+ * usa blocos de 400 ms, corte absoluto (-70 LUFS) e relativo (-10 LU).
+ */
+export function measureLoudnessLufs(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+): number {
+  return measureLoudnessAndPeak(channels, sampleRate).lufs;
 }

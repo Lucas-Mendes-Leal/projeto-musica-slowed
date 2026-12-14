@@ -11,11 +11,49 @@ const SKIP_INTRO_THRESHOLD_SECONDS = 30;
 const SKIP_INTRO_RATIO = 0.1;
 const MAX_ANALYSIS_SECONDS = 45;
 const LOWPASS_CUTOFF_HZ = 180;
+const MID_HIGH_CUTOFF_HZ = 3600;
 const ENVELOPE_HOP_SECONDS = 0.01;
 const MIN_SEARCH_BPM = 60;
 const MAX_SEARCH_BPM = 200;
 const PREFERRED_CENTER_BPM = 118;
 const PREFERRED_OCTAVE_SIGMA = 0.55;
+const ONSET_MEAN_HALF_WINDOW = 15;
+
+function computeBandOnset(
+  energy: Float32Array,
+  numFrames: number,
+): { readonly onset: Float32Array; readonly energySum: number } {
+  const rawOnset = new Float32Array(numFrames);
+  let onsetMax = 0;
+  for (let i = 1; i < numFrames; i++) {
+    const diff = Math.max(0, (energy[i] ?? 0) - (energy[i - 1] ?? 0));
+    rawOnset[i] = diff;
+    if (diff > onsetMax) {
+      onsetMax = diff;
+    }
+  }
+
+  const onset = new Float32Array(numFrames);
+  if (onsetMax <= 1e-8) {
+    return { onset, energySum: 0 };
+  }
+
+  let energySum = 0;
+  for (let i = 0; i < numFrames; i++) {
+    const start = Math.max(0, i - ONSET_MEAN_HALF_WINDOW);
+    const end = Math.min(numFrames - 1, i + ONSET_MEAN_HALF_WINDOW);
+    let localSum = 0;
+    for (let j = start; j <= end; j++) {
+      localSum += rawOnset[j] ?? 0;
+    }
+    const localMean = localSum / (end - start + 1);
+    const val = Math.max(0, (rawOnset[i] ?? 0) - localMean);
+    onset[i] = val;
+    energySum += val * val;
+  }
+
+  return { onset, energySum };
+}
 
 function clampBpm(value: number): number {
   return Math.min(AUDIO_LIMITS.bpm.max, Math.max(AUDIO_LIMITS.bpm.min, Math.round(value)));
@@ -52,11 +90,13 @@ export function estimateBpmFromChannels(
     return { bpm: null, confidence: 0 };
   }
 
-  // 1. Downmix mono + filtro passa-baixa para destacar bumbo/pulso
+  // 1. Downmix mono + duas bandas de energia: grave (<=180 Hz) e transientes medios (180..3600 Hz)
   const numChannels = channels.length;
   const dt = 1 / sampleRate;
-  const rc = 1 / (2 * Math.PI * LOWPASS_CUTOFF_HZ);
-  const alpha = dt / (rc + dt);
+  const rcLow = 1 / (2 * Math.PI * LOWPASS_CUTOFF_HZ);
+  const alphaLow = dt / (rcLow + dt);
+  const rcMidHigh = 1 / (2 * Math.PI * MID_HIGH_CUTOFF_HZ);
+  const alphaMidHigh = dt / (rcMidHigh + dt);
 
   const hop = Math.max(1, Math.round(sampleRate * ENVELOPE_HOP_SECONDS));
   const envRate = sampleRate / hop;
@@ -65,12 +105,17 @@ export function estimateBpmFromChannels(
     return { bpm: null, confidence: 0 };
   }
 
-  const energy = new Float32Array(numFrames);
-  let lpState = 0;
+  const lowEnergy = new Float32Array(numFrames);
+  const midEnergy = new Float32Array(numFrames);
+  let lpLow = 0;
+  let lpMidHigh = 0;
+  let lowEnergySqSum = 0;
+  let midEnergySqSum = 0;
   let maxSignalAbs = 0;
 
   for (let frame = 0; frame < numFrames; frame++) {
-    let sumSq = 0;
+    let lowSumSq = 0;
+    let midSumSq = 0;
     const baseSample = startOffset + frame * hop;
 
     for (let s = 0; s < hop; s++) {
@@ -86,51 +131,59 @@ export function estimateBpmFromChannels(
         maxSignalAbs = abs;
       }
 
-      lpState += alpha * (monoSample - lpState);
-      sumSq += lpState * lpState;
+      lpLow += alphaLow * (monoSample - lpLow);
+      lpMidHigh += alphaMidHigh * (monoSample - lpMidHigh);
+      const midSample = lpMidHigh - lpLow;
+      lowSumSq += lpLow * lpLow;
+      midSumSq += midSample * midSample;
     }
 
-    energy[frame] = Math.sqrt(sumSq / hop);
+    const lowRms = Math.sqrt(lowSumSq / hop);
+    const midRms = Math.sqrt(midSumSq / hop);
+    lowEnergy[frame] = lowRms;
+    midEnergy[frame] = midRms;
+    lowEnergySqSum += lowRms * lowRms;
+    midEnergySqSum += midRms * midRms;
   }
 
   if (maxSignalAbs < 1e-4) {
     return { bpm: null, confidence: 0 };
   }
 
-  // 2. Curva de onset retificada menos media local
-  const rawOnset = new Float32Array(numFrames);
-  let onsetMax = 0;
-  for (let i = 1; i < numFrames; i++) {
-    const diff = Math.max(0, (energy[i] ?? 0) - (energy[i - 1] ?? 0));
-    rawOnset[i] = diff;
-    if (diff > onsetMax) {
-      onsetMax = diff;
-    }
-  }
+  // 2. Curva de onset por banda + combinacao ponderada sem amplificar ruido silencioso
+  const lowOnsetBand = computeBandOnset(lowEnergy, numFrames);
+  const midOnsetBand = computeBandOnset(midEnergy, numFrames);
+  const lowTotalRms = Math.sqrt(lowEnergySqSum / numFrames);
+  const midTotalRms = Math.sqrt(midEnergySqSum / numFrames);
+  const dominantRms = Math.max(lowTotalRms, midTotalRms);
 
-  if (onsetMax <= 1e-8) {
+  const lowActive = lowOnsetBand.energySum > 1e-10 && lowTotalRms >= dominantRms * 0.08;
+  const midActive = midOnsetBand.energySum > 1e-10 && midTotalRms >= dominantRms * 0.08;
+
+  if (!lowActive && !midActive) {
     return { bpm: null, confidence: 0 };
   }
 
+  let lowWeight = 0;
+  let midWeight = 0;
+  if (lowActive && midActive) {
+    const lowPower = lowTotalRms * 1.35;
+    const midPower = midTotalRms;
+    lowWeight = lowPower / (lowPower + midPower);
+    midWeight = 1 - lowWeight;
+  } else if (lowActive) {
+    lowWeight = 1;
+  } else {
+    midWeight = 1;
+  }
+
+  const lowInvRms = lowActive ? 1 / Math.sqrt(lowOnsetBand.energySum / numFrames) : 0;
+  const midInvRms = midActive ? 1 / Math.sqrt(midOnsetBand.energySum / numFrames) : 0;
   const onset = new Float32Array(numFrames);
-  const halfMeanWindow = 15;
-  let onsetEnergySum = 0;
-
   for (let i = 0; i < numFrames; i++) {
-    const start = Math.max(0, i - halfMeanWindow);
-    const end = Math.min(numFrames - 1, i + halfMeanWindow);
-    let localSum = 0;
-    for (let j = start; j <= end; j++) {
-      localSum += rawOnset[j] ?? 0;
-    }
-    const localMean = localSum / (end - start + 1);
-    const val = Math.max(0, (rawOnset[i] ?? 0) - localMean);
-    onset[i] = val;
-    onsetEnergySum += val * val;
-  }
-
-  if (onsetEnergySum <= 1e-10) {
-    return { bpm: null, confidence: 0 };
+    onset[i] =
+      lowWeight * (lowOnsetBand.onset[i] ?? 0) * lowInvRms +
+      midWeight * (midOnsetBand.onset[i] ?? 0) * midInvRms;
   }
 
   // 3. Autocorrelacao em 60..200 BPM com interpolacao linear e peso perceptual
@@ -175,7 +228,7 @@ export function estimateBpmFromChannels(
     }
   }
 
-  // Protecao anti-2x: baladas lentas (70-75 BPM) com colcheias nao devem dobrar para 140-150 BPM
+  // Protecao anti-2x e anti-0.5x: evita dobrar baladas e evita dividir faixas rapidas ao meio
   if (bestBpm >= 135) {
     const halfCenter = Math.round(bestBpm / 2);
     let bestHalfBpm = halfCenter;
@@ -192,6 +245,25 @@ export function estimateBpmFromChannels(
     if (bestHalfCorr > bestRawCorr * 1.12) {
       bestBpm = bestHalfBpm;
       bestRawCorr = bestHalfCorr;
+    }
+  } else if (bestBpm <= 95) {
+    const doubleCenter = Math.round(bestBpm * 2);
+    if (doubleCenter >= 150 && doubleCenter <= MAX_SEARCH_BPM) {
+      let bestDoubleBpm = doubleCenter;
+      let bestDoubleCorr = 0;
+      const minDouble = Math.max(150, doubleCenter - 1);
+      const maxDouble = Math.min(MAX_SEARCH_BPM, doubleCenter + 1);
+      for (let d = minDouble; d <= maxDouble; d++) {
+        const candidateCorr = rawCorrs[d] ?? 0;
+        if (candidateCorr > bestDoubleCorr) {
+          bestDoubleCorr = candidateCorr;
+          bestDoubleBpm = d;
+        }
+      }
+      if (bestDoubleCorr >= bestRawCorr * 0.92) {
+        bestBpm = bestDoubleBpm;
+        bestRawCorr = bestDoubleCorr;
+      }
     }
   }
 
