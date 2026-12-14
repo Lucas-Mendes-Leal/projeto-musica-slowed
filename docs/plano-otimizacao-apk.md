@@ -1,0 +1,116 @@
+# Plano Geral de Otimização, Refatoração e Estabilidade do APK (`v0.18.0+`)
+
+> **Escopo:** somente o aplicativo Android (**`apps/android` + assets/bundles embutidos**).
+> **Regra de planejamento:** este documento define o plano mestre (**P1–P6**) e as **pendências pós-P6**. As micro-etapas concretas de cada etapa (**P2** em diante) são geradas **somente na pesquisa própria daquela etapa**, depois de ler o código exato e mapear todas as dependências.
+
+---
+
+## Regra fixa anti-regressão (obrigatória em todas as etapas)
+
+Nenhuma refatoração ou otimização é feita “no escuro”:
+1. **Pesquisa própria da etapa:** inspecionar os arquivos envolvidos, medir o comportamento atual no **moto g05** e só então listar as micro-etapas.
+2. **Mapa de impacto:** antes de editar qualquer arquivo, mapear tudo o que chama ou depende dele (ponte JS ↔ Kotlin, serviços, Bolha, notificação, armazenamento).
+3. **Testes reais ANTES de mexer:** escrever testes automatizados que falhariam se um contrato quebrar (evitando testes tautológicos).
+4. **Mudança pequena e isolada:** avançar uma micro-etapa por vez.
+5. **Conferência DEPOIS:** rodar `npm run check`, `npm run package:mobile`, `npm run build:android-assets`, `:app:testDebugUnitTest` e validar no **moto g05** sem regredir nenhuma outra área.
+
+---
+
+## Pendências registradas (para depois de P1–P6)
+
+- **Pendência A — Release e Tag no GitHub (`v0.18.0` ou versão otimizada pós-P6):** publicar *tag* e *release* no GitHub após concluir a rodada de performance, refatoração e estabilidade do APK.
+- **Pendência B — Revisão de Qualidade Funcional e Polimento UX:** avaliar funcionalidade por funcionalidade do ponto de vista de uso (precisão do Auto-BPM e do `-14 LUFS` por gênero, taxa de acerto da busca de letras em português/remixes, ergonomia de uma mão na Bolha e no Estúdio, comportamento com fonte grande do sistema Android e teclado sobre campos). Separada de P1–P6 para nunca misturar refatoração estrutural com mudança de regra/experiência.
+- **Pendência C — Portabilidade e Backup Local Completo (opcional):** exportação/importação única de playlists, histórico, letras offline e presets salvos para facilitar troca de aparelho ou reinstalação.
+
+---
+
+## Visão geral das etapas (`P1`–`P6`)
+
+### Etapa P1 · Linha de Base, Inventário Completo e Medição Real no `moto g05` *(concluída em 2026-12-13)*
+- Auditoria estática do APK e da ponte JS ↔ Kotlin + medições reais em aparelho antes de qualquer alteração.
+
+### Etapa P2 · Abertura do App, Ciclo de Vida das Abas e WebViews (YouTube / YT Music / Web)
+- **Objetivo:** eliminar trabalho desperdiçado na inicialização e reduzir consumo de RAM/CPU do navegador interno sem perder nenhuma função no YouTube, YT Music, SoundCloud ou Bandcamp.
+- **Alvos da pesquisa própria:** criação tardia do `youtubeWebView`, suspensão/limpeza quando oculto sem som web tocando, redução de chamadas `evaluateJavascript` em abas inativas, otimização de `slowcore-inject.js` (`143,2 kB`) e remoção de I/O síncrono na *thread* principal (`onCreate` e ponte).
+
+### Etapa P3 · Motor de Áudio, Memória (RAM), Tamanho do APK e Fluidez do Estúdio Offline
+- **Objetivo:** deixar o tocador offline mais leve, reduzir tempo de troca manual de faixa e enxugar bundle e APK.
+- **Alvos da pesquisa própria:** divisão do bundle único de `482,4 kB` do `local-studio` (carregamento sob demanda de painéis como Letras e Retrospectiva), limpeza de código exclusivo da extensão desktop que hoje entra no bundle do APK, gerenciamento de RAM de `AudioBuffer`s, fluidez da troca manual (`~9,2 s` atuais quando não pré-carregada) e estudo de *split* de APK por ABI (`arm64-v8a` vs pacote universal) + limpeza de órfãos em `cache/`.
+
+### Etapa P4 · Refatoração Estrutural e Eliminação de Código Duplicado
+- **Objetivo:** eliminar lógica duplicada e dividir os arquivos monolíticos gigantes em módulos coesos sem alterar comportamento externo.
+- **Alvos da pesquisa própria:** duplicações reais (ex.: limpeza de nomes/artistas entre Kotlin e TS, *parsers* JSON manuais, formatação de efeitos, validações de bridge) e divisão modular segura de [`MainActivity.kt`](../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt), [`FloatingBubbleService.kt`](../apps/android/app/src/main/java/com/slowcore/studio/bubble/FloatingBubbleService.kt), [`PersonalPlaylistManager.kt`](../apps/android/app/src/main/java/com/slowcore/studio/playlist/PersonalPlaylistManager.kt), [`LocalStudioApp.tsx`](../apps/extension/src/local-studio/LocalStudioApp.tsx), [`PlaylistsView.tsx`](../apps/extension/src/local-studio/components/PlaylistsView.tsx) e [`floatingOverlay.ts`](../apps/extension/src/content/floatingOverlay.ts).
+
+### Etapa P5 · Caça a Pontos Fracos, Falhas Silenciosas e Estabilidade
+- **Objetivo:** corrigir lacunas reais de app Android de áudio e resistência a cenários adversos.
+- **Alvos da pesquisa própria:**
+  - Interrupções reais de áudio: **`ACTION_AUDIO_BECOMING_NOISY`** (fone Bluetooth/cabo desconectado), **`AudioFocus`** (ligação/áudio de outro app) e controles físicos de fone com tela apagada;
+  - Qualidade elétrica da transição: prevenção de *clicks/pops* em trocas de preset ao vivo, toggle de `-14 LUFS`, *loop A–B*, *seek* e *crossfade*;
+  - Segurança e isolamento da ponte (`saveWavFile` e `saveJsonFile` atualmente sem trava `SOURCE_LOCAL`, `StrictMode` em debug, vazamentos de *listeners*/`BroadcastReceiver`s);
+  - Testes de estresse: cliques rápidos, morte do processo (*process death*) pelo Android, queda de rede durante `yt-dlp`/LRCLIB/RSS, falta de espaço e recuperação de `.bak`.
+
+### Etapa P6 · Bateria Final Completa, Comparativo Antes × Depois e Fechamento
+- **Objetivo:** provar com números que o APK ficou mais rápido, leve e estável mantendo 100% das funções intactas.
+- **Alvos da pesquisa própria:** bateria de regressão completa no **moto g05** percorrendo toda a Matriz de Regressão da P1, tabela comparativa **Antes (P1) × Depois (P6)**, atualização de docs/ADR e preparação para retomar as pendências.
+
+---
+
+## Resultados da Etapa P1 (`v0.18.0` · `moto g05`, Android 15)
+
+### 1. Inventário atual do APK e maiores concentrações de código
+- **Abas e módulos nativos:** `54` arquivos Kotlin distribuídos entre `MainActivity.kt` (`1.770` linhas), `FloatingBubbleService.kt` (`1.494`), `PersonalPlaylistManager.kt` (`1.205`), `MediaPlaybackService.kt` (`646`), 6 armazenamentos JSON atômicos (`SafeJsonFile` + `.bak`), `StudioEngine.kt` (`378`), `YouTubeSubtitleParser.kt` e `LyricsOnlineFetcher.kt`.
+- **Maiores módulos JS/TS empacotados no APK:** `LocalStudioApp.tsx` (`2.384` linhas), `floatingOverlay.ts` (`1.962`), `PlaylistsView.tsx` (`1.525`), `lyrics.ts` (`1.106`), `androidBridge.ts` (`994`), `localPlayer.ts` (`867`), `floatingOverlayStyles.ts` (`846`), `monthlyRecap.ts` (`796`), `audioGraph.ts` (`732`), `LyricsPanel.tsx` (`720`).
+- **Superfície `@JavascriptInterface` (`SlowCoreJsBridge`):** **`64`** métodos no total — **`53`** travados em `SOURCE_LOCAL` e **`11`** acessíveis também a páginas externas (`SOURCE_WEB`: `saveWavFile`, `saveJsonFile`, `notifyPlaybackState`, `notifyRepeatState`, `notifyPlaybackDetails`, `notifyEffectState`, `loadCustomPresetsJson`, `consumePendingHandoff`, `readTextureBase64`, `saveRadioQueue`, `switchTab`).
+- **Lacunas estáticas encontradas logo na auditoria:**
+  - `ACTION_AUDIO_BECOMING_NOISY`: **ausente** (`False`).
+  - `AudioFocus` (`requestAudioFocus` / `OnAudioFocusChangeListener`): **ausente** (`False`).
+  - `StrictMode` em build debug: **ausente** (`False`).
+  - `WebView.pauseTimers()` ao minimizar: **ausente** (`False`).
+  - `saveWavFile` e `saveJsonFile`: **sem guarda `if (source != SOURCE_LOCAL) return false`** (expostos a `SOURCE_WEB`).
+
+### 2. Composição do APK (`app-debug.apk` · `152,13 MB` / `934` entradas)
+
+| Pasta / Componente no APK | Arquivos | Tamanho comprimido | Tamanho real | Observação |
+|---|---:|---:|---:|---|
+| `lib/x86_64/` | 7 | `50,92 MB` | `52,39 MB` | Bibliotecas nativas para emulador x86_64 |
+| `lib/arm64-v8a/` | 7 | `48,05 MB` | `49,47 MB` | Celulares 64-bit modernos (ex.: `moto g05`) |
+| `lib/armeabi-v7a/` | 7 | `41,65 MB` | `42,56 MB` | Celulares 32-bit antigos |
+| `<root>` (`classes*.dex` + meta) | 11 | `6,82 MB` | `15,27 MB` | Código Kotlin/Java + dependências |
+| `res/` | 829 | `3,34 MB` | `3,64 MB` | Recursos Android + Material/AppCompat |
+| `assets/` | 13 | `1,18 MB` | `1,19 MB` | Bundles JS/CSS + texturas CC0 (`rain-*.ogg`) |
+
+**Maiores arquivos em `assets/`:**
+- `assets/local-studio/assets/index-*.js`: **`482.442 B` (~471 KB)** (bundle único de Estúdio + Playlists + Letras + Retrospectiva)
+- `assets/textures/rain-calm.ogg` + `rain-storm.ogg`: **`564.947 B` (~552 KB)**
+- `assets/slowcore-inject.js`: **`143.174 B` (~140 KB)** (injetado nas abas web)
+- `assets/local-studio/assets/index-*.css`: **`35.665 B` (~35 KB)**
+
+### 3. Linha de Base Oficial ("ANTES" — `v0.18.0` no `moto g05`, Android 15)
+
+| Métrica medida em aparelho real | Valor medido ("ANTES") | Observação técnica |
+|---|---:|---|
+| **Abertura fria (Android `am start -W`, 3x)** | `2.979 / 2.047 / 2.103 ms` (**média `2.376 ms`**) | Criação simultânea de **2 `WebView`s** em `onCreate` |
+| **Abertura fria até UI WebView útil (3x)** | `4.377 / 3.368 / 3.290 ms` (**média `3.678 ms`**) | Inclui parse/execução de `482 KB` JS |
+| **RAM — S1: Abertura limpa em Playlists** | **`166,1 MB`** (`Java 16,4 · Native 21,0 · Gfx 26,7 MB`) | `webviews=2` já instanciadas antes de abrir YouTube |
+| **RAM — S2: Tocando música offline (`Slowed`)** | **`174,4 MB`** (`Gfx 39,7 MB`) | CPU ativa tocando: **`54,0%`**; pausado em repouso: **`4,0%`** |
+| **Tempo para decodificar 1ª faixa ao dar Play** | **`1.452 ms` (`~1,45 s`)** | A partir da fila em `Todas as músicas` |
+| **Tempo de troca manual (`Próxima` sem pré-carga)** | **`9.249 ms` (`~9,25 s`)** | Decodificação + análise BPM/espectro/waveform/LUFS na thread JS |
+| **RAM — S3: YouTube (`m.youtube.com`) aberto** | **`246,0 MB`** (`Gfx 73,4 MB`) | Salto de `+71,6 MB` ao carregar site completo; CPU: **`22,0%`** |
+| **RAM — S4: Voltou do YouTube → Playlists (5 s repouso)** | **`196,9 MB`** (**`+30,8 MB` retidos**) | **CPU continua em `25,0%`** com YouTube oculto em repouso |
+| **Disco interno do app (`du -sh`)** | `files 10M · cache 56M · db 3,5K · prefs 28K` | Pasta `cache/` (`56 MB`) merece auditoria em P2/P5 |
+| **Logcat na bateria de base** | `fatals=0 · skippedFrames=3 · chromiumErr=1` | Sem crashes na linha de base |
+
+### 4. Principais gargalos confirmados pelos números (prioridade para P2–P5)
+1. **YouTube oculto consumindo CPU e RAM (`S4`):** após visitar a aba YouTube e voltar para Playlists em repouso, a CPU saltou de `4,0%` para **`25,0%`** e `+30,8 MB` ficaram retidos porque o `youtubeWebView` segue ativo em segundo plano.
+2. **`2 WebView`s criados na abertura + bundle único de `482 KB`:** atrasa o arranque útil (`~3,7 s`) e consome `166 MB` antes mesmo de o usuário tocar em qualquer música ou aba web.
+3. **Troca manual de faixa (`~9,2 s`):** fora da janela dos últimos 30 s do `prepareNext`, apertar **Próxima** ainda bloqueia por ~9 s decodificando/analisando no `moto g05`.
+4. **Confiabilidade de áudio Android e segurança da ponte:** ausência de `ACTION_AUDIO_BECOMING_NOISY` e `AudioFocus`, além de `saveWavFile`/`saveJsonFile` ainda acessíveis a `SOURCE_WEB`.
+5. **Tamanho do APK universal (`152,13 MB`):** 92% são bibliotecas nativas de 3 ABIs juntas; um *split* para `arm64-v8a` reduz o APK real em mais de 60%.
+
+### 5. Matriz de Regressão do APK (checklist obrigatório em P2–P6)
+Toda alteração só é aceita se **todos** os itens abaixo continuarem passando (nos testes automatizados e/ou no `moto g05`):
+- **Abertura e navegação:** abertura inicial certa (Playlists quando há músicas; Estúdio se vazio), troca livre entre as 5 abas sem pausar áudio offline e mini tocador sincronizado.
+- **Motor offline e fila:** 19 presets + até 2 ambientes + personalizados, Comparar A/B, BPM `÷2`/`×2`, loop música/trecho, `-14 LUFS` (ligar/desligar sem pausa), `prepareNext` sem silêncio, *crossfade*, retomada pausada pós-`force-stop` e exportação `.wav`.
+- **Playlists, downloads e descoberta:** criar/editar/excluir playlists, aleatório, seletor nativo sem permissão de armazenamento, download `yt-dlp` com progresso e cancelamento, **Ouvir de novo**, **Lançamentos** RSS, **Rádios guardadas**, **Letra** em camadas (`.lrc` + LRCLIB + cache offline + `+0,5 s`), **Retrospectiva do mês** (`<canvas>` + Galeria + `FileProvider`).
+- **Timer, notificação e Bolha:** timer por minutos e *Fim desta música* com tela apagada, controles na notificação (Play/Pause/Próxima/Anterior/Repetir/seekbar), Bolha com 2 ambientes/chuva ao lado de outros apps, Modo SlowCore na Bolha, Modo Estúdio e bloqueio seguro em DRM.
+- **Web e isolamento:** YouTube (`m.youtube.com`), YT Music (`music.youtube.com` + Guardar rádio), SoundCloud minimizado em tela apagada, Bandcamp seguro (só velocidade/tom) e isolamento estrito entre `SOURCE_WEB` e `SOURCE_LOCAL`.

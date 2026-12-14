@@ -1,6 +1,6 @@
 # Plano das Fases 11 a 14 — Bolha, playlists, recomendações e som
 
-> **Estado em 2026-12-13:** **Fases 11, 12, 13 e 14 concluídas** (extensão `0.13.0`, APK `versionCode = 22` / `0.18.0`). Veja [`CHANGELOG.md`](../CHANGELOG.md) e [ADR 011](decisoes/011-som-continuo-volume-retomada-timer-letras-e-retrospectiva.md). Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
+> **Estado em 2026-12-13:** **Fases 11, 12, 13 e 14 concluídas** (extensão `0.13.0`, APK `versionCode = 22` / `0.18.0`). Veja [`CHANGELOG.md`](../CHANGELOG.md) e [ADR 011](decisoes/011-som-continuo-volume-retomada-timer-letras-e-retrospectiva.md). Próximo ciclo ativo (otimização, refatoração e estabilidade do APK + pendências): [`docs/plano-otimizacao-apk.md`](plano-otimizacao-apk.md). Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
 
 ## Ordem de construção recomendada
 1. **Fase 11** — a Bolha troca o efeito do próprio SlowCore.
