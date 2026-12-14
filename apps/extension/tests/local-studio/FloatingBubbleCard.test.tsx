@@ -32,7 +32,7 @@ describe('FloatingBubbleCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Bolha desligada')).toBeInTheDocument();
     expect(
-      screen.getByText(/Troca velocidade \(Slowed, Nightcore, Sped Up\)/),
+      screen.getByText(/Troca efeitos e velocidade por cima de qualquer player/),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar Bolha Flutuante' }));
@@ -78,7 +78,7 @@ describe('FloatingBubbleCard', () => {
 
     render(<FloatingBubbleCard bridge={bridge} />);
     const toggle = screen.getByRole('switch', {
-      name: /Mostrar a Bolha ao sair do app com música/i,
+      name: /Mostrar bolha ao minimizar com música/i,
     });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(toggle).toHaveTextContent('Desligado');

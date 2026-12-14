@@ -98,6 +98,8 @@ export const FLOATING_OVERLAY_CSS = `
   background: #0e1016;
   color: #f3f4f6;
   border-left: 1px solid #262b3a;
+  border-radius: 20px 0 0 20px;
+  overflow: hidden;
   box-shadow: -12px 0 36px rgba(0, 0, 0, 0.58);
   transform: translateX(0);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -130,9 +132,9 @@ export const FLOATING_OVERLAY_CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: rgba(139, 92, 246, 0.18);
   border: 1px solid rgba(139, 92, 246, 0.42);
   color: #c4b5fd;
@@ -177,7 +179,7 @@ export const FLOATING_OVERLAY_CSS = `
   gap: 6px;
   min-height: 40px;
   padding: 8px 11px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid #262b3a;
   background: #161a24;
   color: #e5e7eb;
@@ -187,6 +189,13 @@ export const FLOATING_OVERLAY_CSS = `
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sc-btn--pill {
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-weight: 700;
 }
 
 .sc-btn:hover:not(:disabled) {
@@ -201,9 +210,9 @@ export const FLOATING_OVERLAY_CSS = `
 }
 
 .sc-btn--power-on {
-  border-color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.24);
-  color: #f5f3ff;
+  border-color: #a78bfa;
+  background: #8b5cf6;
+  color: #ffffff;
 }
 
 .sc-btn--remember-on {
@@ -264,6 +273,67 @@ export const FLOATING_OVERLAY_CSS = `
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.sc-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid #262b3a;
+  background: #161a24;
+}
+
+.sc-drawer-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9ca3af;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sc-drawer-tab--active {
+  border-color: rgba(139, 92, 246, 0.72);
+  background: #8b5cf6;
+  color: #ffffff;
+}
+
+.sc-drawer-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #34d399;
+  flex-shrink: 0;
+}
+
+.sc-drawer-tab-dot[hidden] {
+  display: none;
+}
+
+.sc-drawer-tab-dot--busy {
+  background: #06b6d4;
+}
+
+.sc-drawer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sc-drawer-panel[hidden] {
+  display: none;
 }
 
 .sc-ad-banner {
@@ -449,8 +519,8 @@ export const FLOATING_OVERLAY_CSS = `
 
 .sc-tab {
   min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 9px;
+  padding: 6px 12px;
+  border-radius: 999px;
   border: 1px solid #262b3a;
   background: #161a24;
   color: #9ca3af;
@@ -506,8 +576,8 @@ export const FLOATING_OVERLAY_CSS = `
 
 .sc-saved-pill {
   min-height: 44px;
-  padding: 6px 12px;
-  border-radius: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
   border: 1px solid #262b3a;
   background: #161a24;
   color: #9ca3af;
@@ -838,6 +908,7 @@ export const FLOATING_OVERLAY_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .sc-trigger,
   .sc-drawer,
+  .sc-drawer-tab,
   .sc-btn,
   .sc-preset-card {
     transition: none;

@@ -874,4 +874,64 @@ describe('sites que refazem a página ou seguram o som (Etapa 10.9)', () => {
 
     overlay.dispose();
   });
+
+  it('separa Efeitos e Ações em abas, mostra ponto de status no download e volta para Efeitos ao reabrir (D5.2)', () => {
+    const overlay = new FloatingOverlayController({
+      callbacks: {
+        ...createCallbacks(),
+        onDownloadToPlaylist: vi.fn(),
+        onLoopChange: vi.fn(),
+        onMarkLoopPoint: vi.fn(),
+        onStartSleepMinutes: vi.fn(),
+      },
+    });
+    overlay.mount();
+    overlay.update(createStatus(), { visible: true });
+    overlay.open();
+
+    const shadow = overlay.getShadowRoot()!;
+    expect(shadow.querySelector('.sc-title')?.textContent).toBe('SlowCore');
+    expect(
+      shadow.querySelector('.sc-header-actions button')?.classList.contains('sc-btn--pill'),
+    ).toBe(true);
+
+    const effectsTab = shadow.querySelector('[data-drawer-tab="effects"]') as HTMLButtonElement;
+    const actionsTab = shadow.querySelector('[data-drawer-tab="actions"]') as HTMLButtonElement;
+    const effectsPanel = shadow.querySelector('[data-drawer-panel="effects"]') as HTMLDivElement;
+    const actionsPanel = shadow.querySelector('[data-drawer-panel="actions"]') as HTMLDivElement;
+    const actionsDot = shadow.querySelector('[data-actions-dot="true"]') as HTMLSpanElement;
+
+    expect(effectsTab.getAttribute('aria-selected')).toBe('true');
+    expect(actionsTab.getAttribute('aria-selected')).toBe('false');
+    expect(effectsPanel.hidden).toBe(false);
+    expect(actionsPanel.hidden).toBe(true);
+    expect(effectsPanel.querySelector('[data-preset-id="slowed-reverb"]')).not.toBeNull();
+    expect(actionsPanel.querySelector('[data-loop-section="true"]')).not.toBeNull();
+    expect(actionsDot.hidden).toBe(true);
+
+    fireEvent.click(actionsTab);
+    expect(effectsTab.getAttribute('aria-selected')).toBe('false');
+    expect(actionsTab.getAttribute('aria-selected')).toBe('true');
+    expect(effectsPanel.hidden).toBe(true);
+    expect(actionsPanel.hidden).toBe(false);
+
+    overlay.setDownloadState({ status: 'busy', label: 'Baixando...' });
+    expect(actionsDot.hidden).toBe(false);
+    expect(actionsDot.classList.contains('sc-drawer-tab-dot--busy')).toBe(true);
+
+    overlay.setDownloadState({ status: 'done', label: '✓ Baixado com sucesso' });
+    expect(actionsDot.hidden).toBe(false);
+    expect(actionsDot.classList.contains('sc-drawer-tab-dot--busy')).toBe(false);
+
+    overlay.setDownloadState({ status: 'idle' });
+    expect(actionsDot.hidden).toBe(true);
+
+    overlay.close();
+    overlay.open();
+    expect(effectsPanel.hidden).toBe(false);
+    expect(actionsPanel.hidden).toBe(true);
+    expect(effectsTab.getAttribute('aria-selected')).toBe('true');
+
+    overlay.dispose();
+  });
 });

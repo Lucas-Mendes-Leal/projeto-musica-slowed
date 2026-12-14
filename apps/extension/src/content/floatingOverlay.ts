@@ -95,6 +95,12 @@ export interface FloatingOverlayControllerOptions {
 }
 
 type CategoryFilter = 'all' | 'slowed' | 'nightcore' | 'atmospheric';
+type DrawerTab = 'effects' | 'actions';
+
+const DRAWER_TABS: readonly { readonly id: DrawerTab; readonly label: string }[] = [
+  { id: 'effects', label: 'Efeitos' },
+  { id: 'actions', label: 'Ações' },
+];
 
 const CATEGORY_TABS: readonly { readonly id: CategoryFilter; readonly label: string }[] = [
   { id: 'all', label: 'Todos' },
@@ -253,6 +259,11 @@ export class FloatingOverlayController {
   private closeBtn!: HTMLButtonElement;
   private adBannerEl!: HTMLDivElement;
   private limitedBannerEl!: HTMLDivElement;
+  private drawerTabs = new Map<DrawerTab, HTMLButtonElement>();
+  private activeDrawerTab: DrawerTab = 'effects';
+  private effectsPanelEl: HTMLDivElement | null = null;
+  private actionsPanelEl: HTMLDivElement | null = null;
+  private actionsTabDotEl: HTMLSpanElement | null = null;
   private rememberBtn!: HTMLButtonElement;
   private localStudioBtn!: HTMLButtonElement;
   private downloadPlaylistBtn: HTMLButtonElement | null = null;
@@ -459,6 +470,7 @@ export class FloatingOverlayController {
   open(): void {
     if (this.disposed || !this.mounted || !this.visible) return;
     this.openState = true;
+    this.applyDrawerTab('effects');
     this.syncOpenState();
     this.callbacks.onRequestCustomPresets?.();
   }
@@ -713,6 +725,11 @@ export class FloatingOverlayController {
     this.shadowRoot = null;
     this.rootEl = null;
     this.categoryTabs.clear();
+    this.drawerTabs.clear();
+    this.activeDrawerTab = 'effects';
+    this.effectsPanelEl = null;
+    this.actionsPanelEl = null;
+    this.actionsTabDotEl = null;
     this.presetButtons.clear();
     this.savedFilterTabs.clear();
     this.savedSectionEl = null;
@@ -784,6 +801,15 @@ export class FloatingOverlayController {
       const showAdd = canDownload && this.downloadState.status === 'done';
       this.addToPlaylistBtn.hidden = !showAdd;
       this.addToPlaylistBtn.disabled = !showAdd;
+    }
+
+    if (this.actionsTabDotEl) {
+      const status = this.downloadState.status;
+      this.actionsTabDotEl.hidden = status !== 'busy' && status !== 'done';
+      this.actionsTabDotEl.classList.toggle(
+        'sc-drawer-tab-dot--busy',
+        status === 'busy',
+      );
     }
   }
 
@@ -1078,6 +1104,22 @@ export class FloatingOverlayController {
     this.triggerBtn.setAttribute('aria-expanded', String(shown));
   }
 
+  private applyDrawerTab(tab: DrawerTab): void {
+    this.activeDrawerTab = tab;
+    for (const [tabId, tabBtn] of this.drawerTabs) {
+      const isSelected = tabId === tab;
+      tabBtn.setAttribute('aria-selected', String(isSelected));
+      tabBtn.tabIndex = isSelected ? 0 : -1;
+      tabBtn.classList.toggle('sc-drawer-tab--active', isSelected);
+    }
+    if (this.effectsPanelEl) {
+      this.effectsPanelEl.hidden = tab !== 'effects';
+    }
+    if (this.actionsPanelEl) {
+      this.actionsPanelEl.hidden = tab !== 'actions';
+    }
+  }
+
   private applyCategoryFilter(category: CategoryFilter): void {
     this.activeCategory = category;
     for (const [tabId, tabBtn] of this.categoryTabs) {
@@ -1231,7 +1273,7 @@ export class FloatingOverlayController {
 
     if (this.customPresets.length === 0) {
       this.savedEmptyEl.textContent =
-        'Nenhum preset salvo ainda. Crie no Arquivo local e salve com um nome.';
+        'Nenhum preset salvo ainda. Salve um no Estúdio.';
       this.savedEmptyEl.hidden = false;
     } else if (visible.length === 0) {
       this.savedEmptyEl.textContent = 'Nenhum preset salvo nesta categoria.';
@@ -1365,7 +1407,7 @@ export class FloatingOverlayController {
 
     const titleEl = this.doc.createElement('h2');
     titleEl.className = 'sc-title';
-    titleEl.textContent = 'SlowCore Studio';
+    titleEl.textContent = 'SlowCore';
 
     this.subtitleEl = this.doc.createElement('p');
     this.subtitleEl.className = 'sc-subtitle';
@@ -1381,7 +1423,7 @@ export class FloatingOverlayController {
 
     this.powerBtn = this.doc.createElement('button');
     this.powerBtn.type = 'button';
-    this.powerBtn.className = 'sc-btn';
+    this.powerBtn.className = 'sc-btn sc-btn--pill';
     this.powerBtn.setAttribute('aria-pressed', 'false');
     this.powerBtn.textContent = 'Desligado';
     this.powerBtn.addEventListener('click', () => this.callbacks.onTogglePower());
@@ -1414,6 +1456,55 @@ export class FloatingOverlayController {
     this.limitedBannerEl.hidden = true;
     this.limitedBannerEl.textContent = LIMITED_EFFECTS_NOTICE;
     body.appendChild(this.limitedBannerEl);
+
+    // Abas principais da gaveta (D5 — Opcao A: Efeitos | Acoes)
+    const drawerTabsEl = this.doc.createElement('div');
+    drawerTabsEl.className = 'sc-drawer-tabs';
+    drawerTabsEl.setAttribute('role', 'tablist');
+    drawerTabsEl.setAttribute('aria-label', 'Seções da gaveta');
+
+    for (const tab of DRAWER_TABS) {
+      const tabBtn = this.doc.createElement('button');
+      tabBtn.type = 'button';
+      tabBtn.className = 'sc-drawer-tab';
+      tabBtn.setAttribute('role', 'tab');
+      tabBtn.dataset.drawerTab = tab.id;
+
+      const labelSpan = this.doc.createElement('span');
+      labelSpan.textContent = tab.label;
+      tabBtn.appendChild(labelSpan);
+
+      if (tab.id === 'actions') {
+        const statusDot = this.doc.createElement('span');
+        statusDot.className = 'sc-drawer-tab-dot';
+        statusDot.dataset.actionsDot = 'true';
+        statusDot.hidden = true;
+        statusDot.setAttribute('aria-hidden', 'true');
+        this.actionsTabDotEl = statusDot;
+        tabBtn.appendChild(statusDot);
+      }
+
+      tabBtn.addEventListener('click', () => this.applyDrawerTab(tab.id));
+      this.drawerTabs.set(tab.id, tabBtn);
+      drawerTabsEl.appendChild(tabBtn);
+    }
+    body.appendChild(drawerTabsEl);
+
+    const effectsPanel = this.doc.createElement('div');
+    effectsPanel.className = 'sc-drawer-panel';
+    effectsPanel.setAttribute('role', 'tabpanel');
+    effectsPanel.dataset.drawerPanel = 'effects';
+    this.effectsPanelEl = effectsPanel;
+
+    const actionsPanel = this.doc.createElement('div');
+    actionsPanel.className = 'sc-drawer-panel';
+    actionsPanel.setAttribute('role', 'tabpanel');
+    actionsPanel.dataset.drawerPanel = 'actions';
+    actionsPanel.hidden = true;
+    this.actionsPanelEl = actionsPanel;
+
+    body.appendChild(effectsPanel);
+    body.appendChild(actionsPanel);
 
     // Acoes rapidas: Lembrar nesta musica + Arquivo local
     const quickActions = this.doc.createElement('div');
@@ -1498,14 +1589,14 @@ export class FloatingOverlayController {
       quickActions.appendChild(saveRadioBtn);
     }
 
-    body.appendChild(quickActions);
+    actionsPanel.appendChild(quickActions);
 
     if (this.callbacks.onLoopChange && this.callbacks.onMarkLoopPoint) {
-      this.buildLoopSection(body);
+      this.buildLoopSection(actionsPanel);
     }
 
     if (this.callbacks.onStartSleepMinutes) {
-      this.buildSleepSection(body);
+      this.buildSleepSection(actionsPanel);
     }
 
     // Secao de presets + abas de categoria
@@ -1514,7 +1605,7 @@ export class FloatingOverlayController {
 
     const presetsTitle = this.doc.createElement('h3');
     presetsTitle.className = 'sc-section-title';
-    presetsTitle.textContent = 'Presets rápidos (1 toque)';
+    presetsTitle.textContent = 'Presets rápidos';
 
     this.customBadgeEl = this.doc.createElement('span');
     this.customBadgeEl.className = 'sc-custom-pill';
@@ -1529,7 +1620,7 @@ export class FloatingOverlayController {
     presetsHead.appendChild(presetsTitle);
     presetsHead.appendChild(this.customBadgeEl);
     presetsHead.appendChild(this.mixBadgeEl);
-    body.appendChild(presetsHead);
+    effectsPanel.appendChild(presetsHead);
 
     const tabsEl = this.doc.createElement('div');
     tabsEl.className = 'sc-tabs';
@@ -1546,7 +1637,7 @@ export class FloatingOverlayController {
       this.categoryTabs.set(tab.id, tabBtn);
       tabsEl.appendChild(tabBtn);
     }
-    body.appendChild(tabsEl);
+    effectsPanel.appendChild(tabsEl);
 
     this.presetGridEl = this.doc.createElement('div');
     this.presetGridEl.className = 'sc-preset-grid';
@@ -1626,15 +1717,15 @@ export class FloatingOverlayController {
     });
     this.presetGridEl.appendChild(this.customCardBtn);
 
-    body.appendChild(this.presetGridEl);
+    effectsPanel.appendChild(this.presetGridEl);
 
     if (this.callbacks.onSelectAmbience) {
-      this.buildMixRow(body);
+      this.buildMixRow(effectsPanel);
     }
 
     // Bloco "Seus salvos" (presets personalizados) logo acima do Ajuste fino
     if (this.callbacks.onApplyCustomPreset) {
-      this.buildSavedPresetsSection(body);
+      this.buildSavedPresetsSection(effectsPanel);
     }
 
     // Painel expansivel Ajuste fino (Manual)
@@ -1875,8 +1966,7 @@ export class FloatingOverlayController {
 
       const compatHint = this.doc.createElement('p');
       compatHint.className = 'sc-field-hint';
-      compatHint.textContent =
-        'Use se algum vídeo do YouTube ficar mudo por bloqueio de áudio do navegador.';
+      compatHint.textContent = 'Ative se algum vídeo ficar mudo.';
 
       this.manualPanelEl.appendChild(compatRow);
       this.manualPanelEl.appendChild(compatHint);
@@ -1894,8 +1984,9 @@ export class FloatingOverlayController {
 
     manualBox.appendChild(this.manualToggleBtn);
     manualBox.appendChild(this.manualPanelEl);
-    body.appendChild(manualBox);
+    effectsPanel.appendChild(manualBox);
 
+    this.applyDrawerTab('effects');
     this.drawerEl.appendChild(body);
 
     const footer = this.doc.createElement('footer');
@@ -1904,7 +1995,7 @@ export class FloatingOverlayController {
     dot.className = 'sc-footer-dot';
     dot.setAttribute('aria-hidden', 'true');
     const footerText = this.doc.createElement('span');
-    footerText.textContent = 'Proteção contra estouro ligada';
+    footerText.textContent = 'Proteção de áudio ativa';
     footer.appendChild(dot);
     footer.appendChild(footerText);
     this.drawerEl.appendChild(footer);

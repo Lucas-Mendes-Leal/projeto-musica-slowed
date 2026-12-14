@@ -72,9 +72,8 @@ export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
             Bolha Flutuante
           </h2>
           <p className="mt-1 text-xs text-gray-400">
-            Troca velocidade (Slowed, Nightcore, Sped Up) e ambientes do
-            SlowCore com o app minimizado, e também aplica Reverb (eco), Graves
-            e EQ por cima de outros apps (YouTube, Spotify etc.).
+            Troca efeitos e velocidade por cima de qualquer player ou com a
+            tela minimizada.
           </p>
           <p className="mt-1 text-xs font-semibold" aria-live="polite">
             {running ? (
@@ -124,10 +123,10 @@ export function FloatingBubbleCard({ bridge }: FloatingBubbleCardProps) {
         >
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-semibold">
-              Mostrar a Bolha ao sair do app com música
+              Mostrar bolha ao minimizar com música
             </span>
             <span className="mt-0.5 block text-[11px] text-gray-400">
-              Abre sozinha ao sair com música tocando (exceto YouTube) e fecha ao voltar.
+              Aparece fora do app e some ao voltar.
             </span>
           </span>
           <span
