@@ -8,6 +8,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.JsResult
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -29,6 +31,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -60,8 +63,9 @@ import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var webViewContainer: FrameLayout
     private lateinit var localWebView: WebView
-    private lateinit var youtubeWebView: WebView
+    private var youtubeWebView: WebView? = null
     private lateinit var bottomNav: BottomNavigationView
     private lateinit var webControlsBar: LinearLayout
     private lateinit var webUrlInput: EditText
@@ -71,6 +75,9 @@ class MainActivity : AppCompatActivity() {
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var activeTab: Int = R.id.nav_local
+    private var localWebViewLoaded = false
+    private var youtubeWebViewPaused = false
+    private val injectionGuard = WebInjectionProbeGuard()
     private var loadedYoutubeHost: String? = null
     private var lastWebPlayerUrl: String = SOUNDCLOUD_URL
     private var suppressNavSelection = false
@@ -91,8 +98,12 @@ class MainActivity : AppCompatActivity() {
 
     private val playlistUpdateListener: () -> Unit = {
         runOnUiThread {
-            localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
-            youtubeWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            if (localWebViewLoaded) {
+                localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            }
+            if (WebTabLifecycle.shouldDispatchJsToWebView(youtubeWebView != null, loadedYoutubeHost != null && !youtubeWebViewPaused)) {
+                youtubeWebView?.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+            }
             val state = PersonalPlaylistManager.getState()
             if (state.stage == DownloadStage.DONE && !state.trackId.isNullOrBlank()) {
                 val key = "${state.trackId}:${state.message}"
@@ -106,8 +117,12 @@ class MainActivity : AppCompatActivity() {
 
     private val sleepTimerListener: (SleepTimerSnapshot) -> Unit = {
         runOnUiThread {
-            localWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
-            youtubeWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
+            if (localWebViewLoaded) {
+                localWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
+            }
+            if (WebTabLifecycle.shouldDispatchJsToWebView(youtubeWebView != null, loadedYoutubeHost != null && !youtubeWebViewPaused)) {
+                youtubeWebView?.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
+            }
         }
     }
 
@@ -185,8 +200,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        webViewContainer = findViewById(R.id.webViewContainer)
         localWebView = findViewById(R.id.localWebView)
-        youtubeWebView = findViewById(R.id.youtubeWebView)
         bottomNav = findViewById(R.id.bottomNav)
         webControlsBar = findViewById(R.id.webControlsBar)
         webUrlInput = findViewById(R.id.webUrlInput)
@@ -210,7 +225,6 @@ class MainActivity : AppCompatActivity() {
         currentLocalScreen = if (initialTab == InitialAppTab.PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
 
         setupLocalWebView()
-        setupYouTubeWebView()
         setupWebControls()
         setupBottomNavigation(initialNavId)
         setupBackNavigation()
@@ -243,8 +257,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun flushLocalPlaybackResume() {
-        if (::localWebView.isInitialized) {
+        if (::localWebView.isInitialized && localWebViewLoaded) {
             localWebView.evaluateJavascript("window.__SLOWCORE_FLUSH_RESUME__?.()", null)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (
+            WebTabLifecycle.shouldReleaseHiddenWebViewOnTrim(
+                trimLevel = level,
+                webTabVisible = isWebTabActive(),
+                webAudioPlaying = isWebAudioPlaying(),
+                hasWebView = youtubeWebView != null,
+            )
+        ) {
+            releaseYouTubeWebView()
         }
     }
 
@@ -254,7 +282,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(NOTICE_PREFS, MODE_PRIVATE)
         val timesShown = prefs.getInt(KEY_YOUTUBE_LEAVE_SHOWN, 0)
         val webPlaying = MediaPlaybackService.isAppPlaying && lastPlayingSource == SOURCE_WEB
-        if (!YouTubeLeaveNotice.shouldShow(webPlaying, youtubeWebView.url, timesShown)) return
+        if (!YouTubeLeaveNotice.shouldShow(webPlaying, youtubeWebView?.url, timesShown)) return
         prefs.edit().putInt(KEY_YOUTUBE_LEAVE_SHOWN, timesShown + 1).apply()
         Toast.makeText(applicationContext, R.string.youtube_leave_notice, Toast.LENGTH_LONG).show()
     }
@@ -291,7 +319,17 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                localWebViewLoaded = true
                 notifyLocalScreen(currentLocalScreen)
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: RenderProcessGoneDetail?,
+            ): Boolean {
+                if (view !== localWebView) return true
+                recreateLocalWebView()
+                return true
             }
         }
 
@@ -330,30 +368,124 @@ class MainActivity : AppCompatActivity() {
         localWebView.loadUrl(LOCAL_STUDIO_URL)
     }
 
+    private fun isWebTabActive(): Boolean {
+        return WebTabLifecycle.isWebTab(activeTab, R.id.nav_local, R.id.nav_playlists)
+    }
+
+    private fun isWebAudioPlaying(): Boolean {
+        return MediaPlaybackService.isAppPlaying && lastPlayingSource == SOURCE_WEB
+    }
+
+    private fun hostMarkerForTab(tabId: Int): String = when (tabId) {
+        R.id.nav_ytmusic -> YOUTUBE_MUSIC_HOST
+        R.id.nav_web -> WEB_PLAYER_HOST
+        else -> YOUTUBE_MOBILE_HOST
+    }
+
+    private fun ensureYouTubeWebView(): WebView {
+        youtubeWebView?.let { return it }
+        val webView = WebView(this).apply {
+            id = View.generateViewId()
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.studio_bg))
+            visibility = View.GONE
+        }
+        webViewContainer.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        youtubeWebView = webView
+        youtubeWebViewPaused = false
+        configureYouTubeWebView(webView)
+        return webView
+    }
+
+    private fun releaseYouTubeWebView() {
+        val existing = youtubeWebView ?: return
+        youtubeWebView = null
+        loadedYoutubeHost = null
+        youtubeWebViewPaused = false
+        injectionGuard.reset()
+        webViewContainer.removeView(existing)
+        existing.stopLoading()
+        existing.onPause()
+        existing.removeJavascriptInterface("SlowCoreAndroid")
+        existing.webViewClient = WebViewClient()
+        existing.webChromeClient = null
+        existing.destroy()
+    }
+
+    private fun recreateLocalWebView() {
+        val old = localWebView
+        localWebViewLoaded = false
+        webViewContainer.removeView(old)
+        old.stopLoading()
+        old.removeJavascriptInterface("SlowCoreAndroid")
+        old.webViewClient = WebViewClient()
+        old.webChromeClient = null
+        old.destroy()
+
+        val fresh = WebView(this).apply {
+            id = R.id.localWebView
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.studio_bg))
+            visibility = if (isWebTabActive()) View.GONE else View.VISIBLE
+        }
+        webViewContainer.addView(
+            fresh,
+            0,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        localWebView = fresh
+        setupLocalWebView()
+    }
+
+    private fun syncYouTubeWebViewSuspension() {
+        val webView = youtubeWebView ?: return
+        val shouldPause = WebTabLifecycle.shouldSuspendWebView(
+            webTabVisible = isWebTabActive(),
+            webAudioPlaying = isWebAudioPlaying(),
+            hasWebView = true,
+        )
+        if (shouldPause && !youtubeWebViewPaused) {
+            if (loadedYoutubeHost != null) {
+                webView.evaluateJavascript("window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()", null)
+            }
+            webView.onPause()
+            youtubeWebViewPaused = true
+        } else if (!shouldPause && youtubeWebViewPaused) {
+            webView.onResume()
+            youtubeWebViewPaused = false
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
-    private fun setupYouTubeWebView() {
-        youtubeWebView.settings.apply {
+    private fun configureYouTubeWebView(webView: WebView) {
+        webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
-        youtubeWebView.addJavascriptInterface(SlowCoreJsBridge(SOURCE_WEB), "SlowCoreAndroid")
+        webView.addJavascriptInterface(SlowCoreJsBridge(SOURCE_WEB), "SlowCoreAndroid")
 
         // Etapa 10.9: o SoundCloud monta o player antes de a página terminar de abrir; o gancho
         // precisa entrar primeiro. Sem esse recurso no WebView, sobram só velocidade e tom.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             val mediaHook = assets.open(MEDIA_HOOK_ASSET).bufferedReader().use { it.readText() }
             WebViewCompat.addDocumentStartJavaScript(
-                youtubeWebView,
+                webView,
                 mediaHook,
                 SITE_MEDIA_HOOK_ORIGINS,
             )
         }
 
-        youtubeWebView.webViewClient = object : WebViewClient() {
+        webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?,
@@ -361,6 +493,13 @@ class MainActivity : AppCompatActivity() {
                 val url = request?.url ?: return false
                 val scheme = url.scheme?.lowercase()
                 return scheme != "https" && scheme != "http"
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                if (view === youtubeWebView) {
+                    injectionGuard.reset()
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -376,9 +515,23 @@ class MainActivity : AppCompatActivity() {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 maybeInjectPlayerOverlay(view, url)
             }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: RenderProcessGoneDetail?,
+            ): Boolean {
+                if (view !== youtubeWebView) return true
+                val activeWeb = isWebTabActive()
+                val lastUrl = view?.url
+                releaseYouTubeWebView()
+                if (activeWeb && !lastUrl.isNullOrBlank()) {
+                    openWebUrl(activeTab, hostMarkerForTab(activeTab), lastUrl)
+                }
+                return true
+            }
         }
 
-        youtubeWebView.webChromeClient = object : WebChromeClient() {
+        webView.webChromeClient = object : WebChromeClient() {
             // YouTube/YT Music pedem "Sair desta página?" quando algo está tocando. Dentro do
             // SlowCore a troca de página sempre parte do usuário (abas, Bolha), então confirma.
             override fun onJsBeforeUnload(
@@ -454,8 +607,14 @@ class MainActivity : AppCompatActivity() {
                 target is SharedTarget.YouTubeMusic ||
                 target is SharedTarget.WebPlayer
 
-        if (shouldInject) {
-            view.evaluateJavascript(injectScript, null)
+        if (shouldInject && injectionGuard.tryBeginProbe(url, SystemClock.elapsedRealtime())) {
+            view.evaluateJavascript("window.__SLOWCORE_ANDROID_INJECTED__===true") { probeResult ->
+                injectionGuard.finishProbe(url)
+                if (view !== youtubeWebView) return@evaluateJavascript
+                if (probeResult != "true") {
+                    view.evaluateJavascript(injectScript, null)
+                }
+            }
         }
 
         if (activeTab == R.id.nav_web && url.startsWith("http")) {
@@ -491,7 +650,9 @@ class MainActivity : AppCompatActivity() {
         }
         webControlsBar.visibility = if (tabId == R.id.nav_web) View.VISIBLE else View.GONE
         localWebView.visibility = View.GONE
-        youtubeWebView.visibility = View.VISIBLE
+        val webView = ensureYouTubeWebView()
+        webView.visibility = View.VISIBLE
+        syncYouTubeWebViewSuspension()
         if (bottomNav.selectedItemId != tabId) {
             suppressNavSelection = true
             try {
@@ -500,7 +661,7 @@ class MainActivity : AppCompatActivity() {
                 suppressNavSelection = false
             }
         }
-        youtubeWebView.loadUrl(url)
+        webView.loadUrl(url)
     }
 
     private fun handleIncomingIntent(incomingIntent: Intent?) {
@@ -884,7 +1045,7 @@ class MainActivity : AppCompatActivity() {
             appPlaying = MediaPlaybackService.isAppPlaying,
             screenInteractive = screenInteractive,
             playingFromWeb = lastPlayingSource == SOURCE_WEB,
-            webPageUrl = youtubeWebView.url,
+            webPageUrl = youtubeWebView?.url,
         )
         if (shouldShow) {
             FloatingBubbleService.startAuto(this)
@@ -985,7 +1146,9 @@ class MainActivity : AppCompatActivity() {
     private fun notifyLocalScreen(screen: String) {
         val resolved = if (screen == LOCAL_SCREEN_PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
         currentLocalScreen = resolved
-        localWebView.evaluateJavascript("window.__SLOWCORE_SET_LOCAL_SCREEN__?.('$resolved')", null)
+        if (localWebViewLoaded) {
+            localWebView.evaluateJavascript("window.__SLOWCORE_SET_LOCAL_SCREEN__?.('$resolved')", null)
+        }
     }
 
     private fun selectTab(itemId: Int) {
@@ -994,42 +1157,58 @@ class MainActivity : AppCompatActivity() {
         when (itemId) {
             R.id.nav_local -> {
                 localWebView.visibility = View.VISIBLE
-                youtubeWebView.visibility = View.GONE
+                youtubeWebView?.visibility = View.GONE
+                syncYouTubeWebViewSuspension()
                 notifyLocalScreen(LOCAL_SCREEN_STUDIO)
-                localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+                if (localWebViewLoaded) {
+                    localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+                }
             }
             R.id.nav_playlists -> {
                 localWebView.visibility = View.VISIBLE
-                youtubeWebView.visibility = View.GONE
+                youtubeWebView?.visibility = View.GONE
+                syncYouTubeWebViewSuspension()
                 notifyLocalScreen(LOCAL_SCREEN_PLAYLISTS)
-                PersonalPlaylistManager.refreshChannelReleasesIfDue(this, force = false)
-                localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+                localWebView.post {
+                    if (!isFinishing && !isDestroyed) {
+                        PersonalPlaylistManager.refreshChannelReleasesIfDue(this, force = false)
+                    }
+                }
+                if (localWebViewLoaded) {
+                    localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
+                }
             }
             R.id.nav_youtube -> {
                 localWebView.visibility = View.GONE
-                youtubeWebView.visibility = View.VISIBLE
+                val webView = ensureYouTubeWebView()
+                webView.visibility = View.VISIBLE
+                syncYouTubeWebViewSuspension()
                 if (loadedYoutubeHost != YOUTUBE_MOBILE_HOST) {
                     loadedYoutubeHost = YOUTUBE_MOBILE_HOST
-                    youtubeWebView.loadUrl(YOUTUBE_MOBILE_URL)
+                    webView.loadUrl(YOUTUBE_MOBILE_URL)
                 }
             }
             R.id.nav_ytmusic -> {
                 localWebView.visibility = View.GONE
-                youtubeWebView.visibility = View.VISIBLE
+                val webView = ensureYouTubeWebView()
+                webView.visibility = View.VISIBLE
+                syncYouTubeWebViewSuspension()
                 if (loadedYoutubeHost != YOUTUBE_MUSIC_HOST) {
                     loadedYoutubeHost = YOUTUBE_MUSIC_HOST
-                    youtubeWebView.loadUrl(YOUTUBE_MUSIC_URL)
+                    webView.loadUrl(YOUTUBE_MUSIC_URL)
                 }
             }
             R.id.nav_web -> {
                 localWebView.visibility = View.GONE
-                youtubeWebView.visibility = View.VISIBLE
+                val webView = ensureYouTubeWebView()
+                webView.visibility = View.VISIBLE
+                syncYouTubeWebViewSuspension()
                 if (loadedYoutubeHost != WEB_PLAYER_HOST) {
                     loadedYoutubeHost = WEB_PLAYER_HOST
                     if (webUrlInput.text.isNullOrBlank()) {
                         webUrlInput.setText(lastWebPlayerUrl)
                     }
-                    youtubeWebView.loadUrl(lastWebPlayerUrl)
+                    webView.loadUrl(lastWebPlayerUrl)
                 }
             }
         }
@@ -1038,7 +1217,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleMediaControlCommand(command: String) {
         val script = MediaCommandScript.build(command) ?: return
         val targetView = if (lastPlayingSource == SOURCE_WEB) youtubeWebView else localWebView
-        targetView.evaluateJavascript(script, null)
+        targetView?.evaluateJavascript(script, null)
         if (command == MediaControlBridge.COMMAND_STOP) {
             hasActiveMediaSession = false
         }
@@ -1049,8 +1228,9 @@ class MainActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && youtubeWebView.canGoBack()) {
-                        youtubeWebView.goBack()
+                    val webView = youtubeWebView
+                    if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && webView?.canGoBack() == true) {
+                        webView.goBack()
                     } else {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -1082,7 +1262,7 @@ class MainActivity : AppCompatActivity() {
             MediaPlaybackService.stop(this)
         }
         localWebView.destroy()
-        youtubeWebView.destroy()
+        releaseYouTubeWebView()
         super.onDestroy()
     }
 
@@ -1157,6 +1337,7 @@ class MainActivity : AppCompatActivity() {
                         cleanTitle.ifEmpty { getString(R.string.app_name) },
                         isPlaying = true,
                     )
+                    syncYouTubeWebViewSuspension()
                     return@runOnUiThread
                 }
 
@@ -1174,6 +1355,7 @@ class MainActivity : AppCompatActivity() {
                         isPlaying = false,
                     )
                 }
+                syncYouTubeWebViewSuspension()
             }
         }
 
