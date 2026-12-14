@@ -18,7 +18,7 @@ Nenhuma refatoração ou otimização é feita “no escuro”:
 
 ## Pendências registradas (para depois de P1–P6)
 
-- **Pendência A — Release e Tag no GitHub (`v0.18.0` ou versão otimizada pós-P6):** publicar *tag* e *release* no GitHub após concluir a rodada de performance, refatoração e estabilidade do APK.
+- **Pendência A — Release e Tag no GitHub *(concluída em 2026-12-14)*:** publicadas as *releases* históricas (`v0.5.0-android` até `v0.11.0-bolha-ambientes`) + nova *tag* e *release* `Latest` `v0.18.0-android-otimizado` no repositório privado, com APKs (`arm64-v8a` e `universal`) e pacotes móveis (`.zip`/`.crx`/`.xpi`) anexados.
 - **Pendência B — Revisão de Qualidade Funcional e Polimento UX:** avaliar funcionalidade por funcionalidade do ponto de vista de uso (precisão do Auto-BPM e do `-14 LUFS` por gênero, taxa de acerto da busca de letras em português/remixes, ergonomia de uma mão na Bolha e no Estúdio, comportamento com fonte grande do sistema Android e teclado sobre campos). Separada de P1–P6 para nunca misturar refatoração estrutural com mudança de regra/experiência.
 - **Pendência C — Portabilidade e Backup Local Completo (opcional):** exportação/importação única de playlists, histórico, letras offline e presets salvos para facilitar troca de aparelho ou reinstalação.
 
@@ -271,5 +271,6 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 
 ---
 
-## Próximo passo escolhido pelo usuário
-- **Pendência A — Release e Tag no GitHub:** publicar a nova *tag* e *release* no repositório após a conclusão de **P1–P6** (depois seguir com as Pendências **B** e **C** se desejar).
+## Próximos passos opcionais
+- **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado` como `Latest` no repositório privado).
+- Ficam disponíveis para quando o usuário desejar: **Pendência B** (revisão de qualidade funcional/UX) e **Pendência C** (portabilidade e backup local completo).
