@@ -85,4 +85,9 @@ class BubbleModeTest {
             BubbleMode.formatSummary(customMix, catalog),
         )
     }
+
+    @Test
+    fun definesEffectsAndMorePanelTabsInOrder() {
+        assertEquals(listOf(BubblePanelTab.EFFECTS, BubblePanelTab.MORE), BubblePanelTab.entries)
+    }
 }

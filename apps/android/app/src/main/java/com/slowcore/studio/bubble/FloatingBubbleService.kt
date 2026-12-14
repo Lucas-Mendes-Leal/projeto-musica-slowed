@@ -79,6 +79,7 @@ class FloatingBubbleService : Service() {
     private var bubbleView: View? = null
     private var panelView: View? = null
     private var panelMode: BubbleMode? = null
+    private var panelTab: BubblePanelTab = BubblePanelTab.EFFECTS
     private var lastMode: BubbleMode = BubbleMode.OTHER_APPS
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var panelParams: WindowManager.LayoutParams? = null
@@ -512,6 +513,7 @@ class FloatingBubbleService : Service() {
         val view = buildPanelView(mode)
         // Preenche textos/avisos antes de medir: a altura depende deles
         appHintReasonActive = false
+        panelTab = BubblePanelTab.EFFECTS
         panelMode = mode
         panelView = view
         refreshUi(relayout = false)
@@ -549,6 +551,7 @@ class FloatingBubbleService : Service() {
         val view = buildPanelView(mode)
         mainHandler.removeCallbacks(restoreAppHint)
         appHintReasonActive = false
+        panelTab = BubblePanelTab.EFFECTS
         panelMode = mode
         panelView = view
         refreshUi(relayout = false)
@@ -669,6 +672,13 @@ class FloatingBubbleService : Service() {
             }
         }
         view.findViewById<TextView>(R.id.btnStudioOff).setOnClickListener { StudioMode.stop(this) }
+        view.findViewById<TextView>(R.id.btnCollapse).setOnClickListener { collapse() }
+        view.findViewById<TextView>(R.id.extTabEffects).setOnClickListener {
+            selectPanelTab(BubblePanelTab.EFFECTS)
+        }
+        view.findViewById<TextView>(R.id.extTabMore).setOnClickListener {
+            selectPanelTab(BubblePanelTab.MORE)
+        }
         view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener { stopSelf() }
     }
@@ -676,6 +686,12 @@ class FloatingBubbleService : Service() {
     private fun bindAppPanel(view: View) {
         ViewCompat.setAccessibilityHeading(view.findViewById(R.id.appPanelTitle), true)
         view.findViewById<TextView>(R.id.appBtnCollapse).setOnClickListener { collapse() }
+        view.findViewById<TextView>(R.id.appTabEffects).setOnClickListener {
+            selectPanelTab(BubblePanelTab.EFFECTS)
+        }
+        view.findViewById<TextView>(R.id.appTabMore).setOnClickListener {
+            selectPanelTab(BubblePanelTab.MORE)
+        }
         populateTwoColumnGrid(view.findViewById(R.id.appSpeedGrid), appSpeedChips, ::createAppSpeedChip)
         populateTwoColumnGrid(view.findViewById(R.id.appAmbienceGrid), appAmbienceChips, ::createAppAmbienceChip)
         view.findViewById<TextView>(R.id.appSleepBtn15).setOnClickListener {
@@ -726,10 +742,51 @@ class FloatingBubbleService : Service() {
             }
         }
 
+    private fun selectPanelTab(nextTab: BubblePanelTab) {
+        if (panelTab == nextTab) return
+        panelTab = nextTab
+        val panel = panelView ?: return
+        val mode = panelMode ?: return
+        applyCurrentTab(panel, mode)
+        relayoutPanelIfNeeded(panel, relayout = true)
+    }
+
+    private fun applyCurrentTab(panel: View, mode: BubbleMode) {
+        val selectedDesc = getString(R.string.bubble_chip_selected)
+        if (mode == BubbleMode.SLOWCORE) {
+            val effectsTab = panel.findViewById<TextView>(R.id.appTabEffects) ?: return
+            val moreTab = panel.findViewById<TextView>(R.id.appTabMore) ?: return
+            val effectsSection = panel.findViewById<View>(R.id.appSectionEffects) ?: return
+            val moreSection = panel.findViewById<View>(R.id.appSectionMore) ?: return
+            BubblePanelViews.applyTabSelection(
+                panelTab,
+                effectsTab,
+                moreTab,
+                effectsSection,
+                moreSection,
+                selectedDesc,
+            )
+        } else {
+            val effectsTab = panel.findViewById<TextView>(R.id.extTabEffects) ?: return
+            val moreTab = panel.findViewById<TextView>(R.id.extTabMore) ?: return
+            val effectsSection = panel.findViewById<View>(R.id.extSectionEffects) ?: return
+            val moreSection = panel.findViewById<View>(R.id.extSectionMore) ?: return
+            BubblePanelViews.applyTabSelection(
+                panelTab,
+                effectsTab,
+                moreTab,
+                effectsSection,
+                moreSection,
+                selectedDesc,
+            )
+        }
+    }
+
     private fun showAppHintReason(reason: String) {
         val hint = panelView?.findViewById<TextView>(R.id.appAmbienceHint) ?: return
         mainHandler.removeCallbacks(restoreAppHint)
         appHintReasonActive = true
+        hint.visibility = View.VISIBLE
         hint.text = "⚠ $reason"
         hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
         hint.announceForAccessibility(reason)
@@ -744,9 +801,11 @@ class FloatingBubbleService : Service() {
     private fun updateAppAmbienceHint(panel: View?, effect: EffectState) {
         val hint = panel?.findViewById<TextView>(R.id.appAmbienceHint) ?: return
         if (effect.effectsLimited) {
+            hint.visibility = View.VISIBLE
             hint.setText(R.string.bubble_app_limited_notice)
             hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
         } else {
+            hint.visibility = View.GONE
             hint.setText(R.string.bubble_app_ambience_hint)
             hint.setTextColor(ContextCompat.getColor(this, R.color.studio_muted))
         }
@@ -779,6 +838,7 @@ class FloatingBubbleService : Service() {
     private fun showChipReason(reason: String) {
         val hint = panelView?.findViewById<TextView>(R.id.chipHint) ?: return
         mainHandler.removeCallbacks(restoreChipHint)
+        hint.visibility = View.VISIBLE
         hint.text = "⚠ $reason"
         hint.setTextColor(ContextCompat.getColor(this, R.color.studio_amber))
         hint.announceForAccessibility(reason)
@@ -787,6 +847,7 @@ class FloatingBubbleService : Service() {
 
     private val restoreChipHint = Runnable {
         panelView?.findViewById<TextView>(R.id.chipHint)?.apply {
+            visibility = View.GONE
             setText(R.string.bubble_chips_hint)
             setTextColor(ContextCompat.getColor(context, R.color.studio_muted))
         }
@@ -1148,6 +1209,7 @@ class FloatingBubbleService : Service() {
         }
 
         // O aviso/detecção mudam a altura: reencaixa o card na tela
+        applyCurrentTab(panel, BubbleMode.OTHER_APPS)
         relayoutPanelIfNeeded(panel, relayout)
     }
 
@@ -1205,6 +1267,7 @@ class FloatingBubbleService : Service() {
             updateAppAmbienceHint(panel, effect)
         }
         refreshAppSleepSection(panel)
+        applyCurrentTab(panel, BubbleMode.SLOWCORE)
         relayoutPanelIfNeeded(panel, relayout)
     }
 
