@@ -86,10 +86,10 @@ export function LyricsPanel({
   onSeek,
 }: LyricsPanelProps) {
   const cleaned = useMemo(() => cleanLyricsTrackTitle(rawTitle), [rawTitle]);
-  const cleanedArtist = useMemo(() => {
-    const fromAuthor = cleanLyricsArtistName(rawAuthor);
-    return fromAuthor || cleaned.inferredArtist || '';
-  }, [rawAuthor, cleaned.inferredArtist]);
+  const cleanedArtist = useMemo(
+    () => cleaned.inferredArtist || cleanLyricsArtistName(rawAuthor) || '',
+    [rawAuthor, cleaned.inferredArtist],
+  );
 
   const [record, setRecord] = useState<StoredLyricsRecord | null>(null);
   const [candidates, setCandidates] = useState<readonly LyricsCandidate[]>([]);
@@ -175,11 +175,35 @@ export function LyricsPanel({
     setSearching(true);
     setSearchError(null);
     const provider = resolveActiveProvider(settings.providerBaseUrl);
-    const res = await provider.search({
+    let res = await provider.search({
       trackName: titleQuery,
       artistName: artistQuery,
     });
     if (token !== searchTokenRef.current) return;
+
+    let ranked = res.ok
+      ? chooseBestLyricsCandidates(res.candidates, {
+          trackName: titleQuery,
+          artistName: artistQuery,
+          durationSeconds: trackDurationSeconds,
+        })
+      : [];
+
+    if (res.ok && ranked.length === 0 && artistQuery.trim().length > 0) {
+      res = await provider.search({
+        trackName: titleQuery,
+        artistName: '',
+      });
+      if (token !== searchTokenRef.current) return;
+      if (res.ok) {
+        ranked = chooseBestLyricsCandidates(res.candidates, {
+          trackName: titleQuery,
+          artistName: '',
+          durationSeconds: trackDurationSeconds,
+        });
+      }
+    }
+
     setSearching(false);
 
     if (!res.ok) {
@@ -188,11 +212,6 @@ export function LyricsPanel({
       return;
     }
 
-    const ranked = chooseBestLyricsCandidates(res.candidates, {
-      trackName: titleQuery,
-      artistName: artistQuery,
-      durationSeconds: trackDurationSeconds,
-    });
     setCandidates(ranked);
 
     if (ranked.length === 0) {

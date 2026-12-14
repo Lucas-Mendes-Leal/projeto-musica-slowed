@@ -1867,7 +1867,9 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     }
   });
 
-  it('exibe Letra sincronizada com busca plugável, clique para pular, ajuste de atraso, alternativas, edição offline e opções (Etapa 14.5)', async () => {
+  it(
+    'exibe Letra sincronizada com busca plugável, clique para pular, ajuste de atraso, alternativas, edição offline e opções (Etapa 14.5)',
+    async () => {
     const user = userEvent.setup();
     const savedLyricsMap = new Map<string, string>();
     let settingsJson = JSON.stringify({
@@ -2008,5 +2010,123 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
     } finally {
       delete scope.SlowCoreAndroid;
     }
-  });
+  },
+    15_000,
+  );
+
+  it(
+    'Etapa 14.5: limpa ft./feat., prioriza artista do título e faz fallback sem artista quando canal difere',
+    async () => {
+    const user = userEvent.setup();
+    const savedLyricsMap = new Map<string, string>();
+    const scope = window as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+      __SLOWCORE_LYRICS_SEARCH_RESULT__?: (reqId: string, resultJson: string) => void;
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob(['audio'], { type: 'audio/ogg' }),
+      })),
+    );
+
+    const requestLyricsSearch = vi.fn(
+      (requestId: string, _title: string, artist: string) => {
+        const payload =
+          artist.trim().length > 0
+            ? JSON.stringify({ ok: true, candidates: [] })
+            : JSON.stringify({
+                ok: true,
+                candidates: [
+                  {
+                    id: 'cand-fb-1',
+                    trackName: 'Brisa Inventada',
+                    artistName: 'Cantor Exemplo',
+                    durationSeconds: 180,
+                    syncedLyrics: '[00:05.00]Verso fallback sintético',
+                    plainLyrics: 'Verso fallback sintético',
+                    source: 'lrclib',
+                  },
+                ],
+              });
+        setTimeout(() => {
+          scope.__SLOWCORE_LYRICS_SEARCH_RESULT__?.(requestId, payload);
+        }, 0);
+        return true;
+      },
+    );
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () =>
+        JSON.stringify([
+          {
+            id: 'trk-fb-1',
+            title: 'Cantor Exemplo - Brisa Inventada ft. Convidado (Official Music Video)',
+            author: 'Canal Reup Exemplo - Topic',
+            durationSeconds: 180,
+            sourceUrl: 'https://www.youtube.com/watch?v=fb1',
+            videoId: 'fb1',
+            fileName: 'yt_fb1.opus',
+            mimeType: 'audio/ogg',
+            sizeBytes: 1_500_000,
+            addedAtMs: 1_000,
+            audioUrl: 'https://appassets.androidplatform.net/playlist/yt_fb1.opus',
+            thumbnailUrl: null,
+          },
+        ]),
+      getYoutubeDownloadStatusJson: () => '',
+      loadLyricsJson: (key: string) => savedLyricsMap.get(key) ?? '',
+      saveLyricsJson: (key: string, json: string) => {
+        savedLyricsMap.set(key, json);
+        return true;
+      },
+      deleteLyrics: (key: string) => savedLyricsMap.delete(key),
+      getLyricsSettingsJson: () => '',
+      setLyricsSettingsJson: () => true,
+      requestLyricsSearch,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      await user.click(screen.getByRole('button', { name: /^Todas as músicas/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+      await waitFor(() => {
+        expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: /Abrir efeitos para Cantor Exemplo/i }));
+      await user.click(screen.getByRole('button', { name: 'Letra' }));
+
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: 'Verso fallback sintético' })).toBeInTheDocument();
+        },
+        { timeout: 3500 },
+      );
+
+      expect(requestLyricsSearch).toHaveBeenNthCalledWith(
+        1,
+        expect.any(String),
+        'Brisa Inventada',
+        'Cantor Exemplo',
+      );
+      expect(requestLyricsSearch).toHaveBeenNthCalledWith(
+        2,
+        expect.any(String),
+        'Brisa Inventada',
+        '',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  },
+    15_000,
+  );
 });

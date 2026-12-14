@@ -89,8 +89,12 @@ export interface LyricsProvider {
 const AUDIO_EXT_REGEX = /\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|webm)$/i;
 const BRACKET_NOISE_REGEX =
   /[\(\[\{]\s*(?:official(?:\s+(?:music\s+)?(?:video|audio|lyric\s*video|visualizer))?|clipe\s+oficial|v[ií]deo\s+oficial|[aá]udio\s+oficial|lyric\s*video|visualizer|hd|4k|8k|hq|remaster(?:ed|izada?)?|slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|reverb|sped\s*up|nightcore|8d(?:\s+audio)?|bass\s*boost(?:ed)?|live|ao\s+vivo|legendado|tradu[cç][aã]o|explicit|clean(?:\s+version)?)\s*[\)\]\}]/gi;
+const BRACKET_FEAT_REGEX =
+  /[\(\[\{]\s*(?:feat\.?|ft\.?|featuring|part\.?)\s+[^\)\]\}]+\s*[\)\]\}]/gi;
 const TRAILING_NOISE_REGEX =
   /\s*(?:-|–|—|\|)\s*(?:official(?:\s+(?:music\s+)?(?:video|audio))?|clipe\s+oficial|[aá]udio\s+oficial|slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|sped\s*up|nightcore|8d(?:\s+audio)?|hd|4k|lyrics?)\s*$/gi;
+const TRAILING_FEAT_REGEX =
+  /\s+(?:feat\.?|ft\.?|featuring|part\.?)\s+.+$/gi;
 const LRC_TIMESTAMP_REGEX = /\[(\d{1,3}):(\d{1,2})(?:[.,](\d{1,3}))?\]/g;
 const LRC_OFFSET_TAG_REGEX = /^\[offset:\s*([+-]?\d+)\s*\]$/i;
 const LRC_INLINE_WORD_TIME_REGEX = /<\d{1,3}:\d{1,2}(?:[.,]\d{1,3})?>/g;
@@ -125,14 +129,20 @@ export function cleanLyricsTrackTitle(rawTitle: string | null | undefined): {
   clean = clean.replace(/_/g, ' ');
   for (let pass = 0; pass < 3; pass += 1) {
     clean = clean.replace(BRACKET_NOISE_REGEX, ' ').trim();
+    clean = clean.replace(BRACKET_FEAT_REGEX, ' ').trim();
     clean = clean.replace(TRAILING_NOISE_REGEX, ' ').trim();
+    clean = clean.replace(TRAILING_FEAT_REGEX, ' ').trim();
   }
   clean = clean.replace(/\s+/g, ' ').trim();
 
   const sepMatch = /^(.{2,60}?)\s+(?:-|–|—)\s+(.{2,})$/.exec(clean);
   if (sepMatch) {
     const artist = cleanLyricsArtistName(sepMatch[1]!);
-    const track = sepMatch[2]!.trim();
+    const track = sepMatch[2]!
+      .replace(BRACKET_FEAT_REGEX, ' ')
+      .replace(TRAILING_FEAT_REGEX, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (artist && track) {
       return { title: track, inferredArtist: artist };
     }

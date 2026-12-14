@@ -96,6 +96,14 @@ describe('lyrics.ts (Etapa 14.5)', () => {
       title: 'Brisa Fictícia',
       inferredArtist: 'Banda Demo',
     });
+    expect(cleanLyricsTrackTitle('Banda Demo - Brisa Fictícia ft. Convidado (Official Music Video).m4a')).toEqual({
+      title: 'Brisa Fictícia',
+      inferredArtist: 'Banda Demo',
+    });
+    expect(cleanLyricsTrackTitle('Brisa Fictícia (feat. Convidado) [Official Audio]')).toEqual({
+      title: 'Brisa Fictícia',
+      inferredArtist: null,
+    });
     expect(cleanLyricsTrackTitle('Horizonte Sintético - Sped Up [4K]')).toEqual({
       title: 'Horizonte Sintético',
       inferredArtist: null,
