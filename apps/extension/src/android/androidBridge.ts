@@ -277,6 +277,13 @@ export interface SlowCoreAndroidBridge {
   getMonthlyHistoryJson?(): string;
   saveImageFile?(base64Data: string, filename: string): boolean;
   shareImageFile?(base64Data: string, filename: string, shareTitle: string): boolean;
+  /** Pendência C (Etapa C2): backup e restauração local completo em JSON (travado em SOURCE_LOCAL). */
+  exportBackupToDownloads?(studioPreferencesJson: string): string;
+  shareBackupFile?(studioPreferencesJson: string): boolean;
+  pickBackupFileForImport?(): boolean;
+  inspectBackupJsonText?(rawJson: string): string;
+  applyPendingBackup?(mode: 'merge' | 'replace'): string;
+  clearPendingBackup?(): boolean;
 }
 
 type StringOrEmpty = string;
@@ -290,6 +297,7 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_FLUSH_RESUME__?: () => void;
   __SLOWCORE_SLEEP_TIMER_UPDATED__?: () => void;
   __SLOWCORE_LYRICS_SEARCH_RESULT__?: (requestId: string, resultJson: string) => void;
+  __SLOWCORE_BACKUP_PREVIEW__?: (previewJson: string | null) => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -992,5 +1000,206 @@ export function parseSavedRadiosJson(raw: string | undefined | null): SavedRadio
     return radios;
   } catch {
     return [];
+  }
+}
+
+export interface BackupStudioPreferences {
+  readonly loudnessNormEnabled: boolean;
+  readonly crossfade: {
+    readonly enabled: boolean;
+    readonly durationSeconds: number;
+  };
+}
+
+export interface BackupExportResponse {
+  readonly ok: boolean;
+  readonly fileName?: string;
+  readonly sizeBytes?: number;
+  readonly error?: string;
+}
+
+export interface BackupPreview {
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly format: string;
+  readonly schemaVersion: number;
+  readonly exportedAtMs: number;
+  readonly appVersion: string;
+  readonly playlistsCount: number;
+  readonly customPresetsCount: number;
+  readonly playHistoryCount: number;
+  readonly monthlyBucketsCount: number;
+  readonly lyricsCount: number;
+  readonly savedRadiosCount: number;
+  readonly catalogTracksCount: number;
+  readonly matchedLocalTracksCount: number;
+  readonly hasStudioPreferences: boolean;
+  readonly hasLyricsSettings: boolean;
+}
+
+export interface BackupRestoreResult {
+  readonly ok: boolean;
+  readonly mode: 'merge' | 'replace';
+  readonly error?: string;
+  readonly matchedLocalTracksCount: number;
+  readonly playlistsRestored: number;
+  readonly customPresetsRestored: number;
+  readonly playHistoryRestored: number;
+  readonly monthlyBucketsRestored: number;
+  readonly lyricsRestored: number;
+  readonly savedRadiosRestored: number;
+  readonly studioPreferences?: BackupStudioPreferences | null;
+}
+
+function toSafeCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+}
+
+function parseBackupStudioPreferences(raw: unknown): BackupStudioPreferences | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const xfadeRaw =
+    obj.crossfade && typeof obj.crossfade === 'object' && !Array.isArray(obj.crossfade)
+      ? (obj.crossfade as Record<string, unknown>)
+      : null;
+  const durationRaw =
+    xfadeRaw && typeof xfadeRaw.durationSeconds === 'number' && Number.isFinite(xfadeRaw.durationSeconds)
+      ? Math.round(xfadeRaw.durationSeconds)
+      : 4;
+  return {
+    loudnessNormEnabled: obj.loudnessNormEnabled === false ? false : true,
+    crossfade: {
+      enabled: Boolean(xfadeRaw?.enabled),
+      durationSeconds: Math.min(12, Math.max(2, durationRaw)),
+    },
+  };
+}
+
+export function parseBackupExportResponseJson(
+  raw: string | undefined | null,
+): BackupExportResponse {
+  if (!raw || typeof raw !== 'string') {
+    return { ok: false, error: 'Não foi possível exportar o backup.' };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Resposta inválida ao exportar o backup.' };
+    }
+    const obj = parsed as Record<string, unknown>;
+    const ok = Boolean(obj.ok);
+    const fileName = typeof obj.fileName === 'string' ? obj.fileName.trim() : undefined;
+    const sizeBytes =
+      typeof obj.sizeBytes === 'number' && Number.isFinite(obj.sizeBytes)
+        ? Math.max(0, Math.round(obj.sizeBytes))
+        : undefined;
+    const error = typeof obj.error === 'string' ? obj.error.trim() : undefined;
+    return { ok, fileName, sizeBytes, error };
+  } catch {
+    return { ok: false, error: 'Resposta inválida ao exportar o backup.' };
+  }
+}
+
+export function parseBackupPreviewJson(raw: string | undefined | null): BackupPreview {
+  const invalid = (error: string): BackupPreview => ({
+    ok: false,
+    error,
+    format: '',
+    schemaVersion: 0,
+    exportedAtMs: 0,
+    appVersion: '',
+    playlistsCount: 0,
+    customPresetsCount: 0,
+    playHistoryCount: 0,
+    monthlyBucketsCount: 0,
+    lyricsCount: 0,
+    savedRadiosCount: 0,
+    catalogTracksCount: 0,
+    matchedLocalTracksCount: 0,
+    hasStudioPreferences: false,
+    hasLyricsSettings: false,
+  });
+  if (!raw || typeof raw !== 'string') {
+    return invalid('Arquivo de backup inválido.');
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return invalid('Arquivo de backup inválido.');
+    }
+    const obj = parsed as Record<string, unknown>;
+    const ok = Boolean(obj.ok);
+    const error = typeof obj.error === 'string' && obj.error.trim() ? obj.error.trim() : undefined;
+    if (!ok) {
+      return invalid(error ?? 'Arquivo de backup inválido.');
+    }
+    return {
+      ok: true,
+      format: typeof obj.format === 'string' ? obj.format.trim() : '',
+      schemaVersion: toSafeCount(obj.schemaVersion),
+      exportedAtMs: toSafeCount(obj.exportedAtMs),
+      appVersion: typeof obj.appVersion === 'string' ? obj.appVersion.trim() : '',
+      playlistsCount: toSafeCount(obj.playlistsCount),
+      customPresetsCount: toSafeCount(obj.customPresetsCount),
+      playHistoryCount: toSafeCount(obj.playHistoryCount),
+      monthlyBucketsCount: toSafeCount(obj.monthlyBucketsCount),
+      lyricsCount: toSafeCount(obj.lyricsCount),
+      savedRadiosCount: toSafeCount(obj.savedRadiosCount),
+      catalogTracksCount: toSafeCount(obj.catalogTracksCount),
+      matchedLocalTracksCount: toSafeCount(obj.matchedLocalTracksCount),
+      hasStudioPreferences: Boolean(obj.hasStudioPreferences),
+      hasLyricsSettings: Boolean(obj.hasLyricsSettings),
+    };
+  } catch {
+    return invalid('Não foi possível ler os dados do backup.');
+  }
+}
+
+export function parseBackupRestoreResultJson(
+  raw: string | undefined | null,
+  fallbackMode: 'merge' | 'replace' = 'merge',
+): BackupRestoreResult {
+  const invalid = (error: string): BackupRestoreResult => ({
+    ok: false,
+    mode: fallbackMode,
+    error,
+    matchedLocalTracksCount: 0,
+    playlistsRestored: 0,
+    customPresetsRestored: 0,
+    playHistoryRestored: 0,
+    monthlyBucketsRestored: 0,
+    lyricsRestored: 0,
+    savedRadiosRestored: 0,
+    studioPreferences: null,
+  });
+  if (!raw || typeof raw !== 'string') {
+    return invalid('Não foi possível restaurar o backup.');
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return invalid('Resposta inválida ao restaurar o backup.');
+    }
+    const obj = parsed as Record<string, unknown>;
+    const mode = obj.mode === 'replace' ? 'replace' : obj.mode === 'merge' ? 'merge' : fallbackMode;
+    const ok = Boolean(obj.ok);
+    const error = typeof obj.error === 'string' && obj.error.trim() ? obj.error.trim() : undefined;
+    if (!ok) {
+      return { ...invalid(error ?? 'Não foi possível restaurar o backup.'), mode };
+    }
+    return {
+      ok: true,
+      mode,
+      matchedLocalTracksCount: toSafeCount(obj.matchedLocalTracksCount),
+      playlistsRestored: toSafeCount(obj.playlistsRestored),
+      customPresetsRestored: toSafeCount(obj.customPresetsRestored),
+      playHistoryRestored: toSafeCount(obj.playHistoryRestored),
+      monthlyBucketsRestored: toSafeCount(obj.monthlyBucketsRestored),
+      lyricsRestored: toSafeCount(obj.lyricsRestored),
+      savedRadiosRestored: toSafeCount(obj.savedRadiosRestored),
+      studioPreferences: parseBackupStudioPreferences(obj.studioPreferences),
+    };
+  } catch {
+    return invalid('Resposta inválida ao restaurar o backup.');
   }
 }

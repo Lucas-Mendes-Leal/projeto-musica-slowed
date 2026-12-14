@@ -1,5 +1,6 @@
 import type { CustomPreset } from '@slowcore/audio-presets';
 import {
+  Archive,
   ArrowDownToLine,
   ArrowLeft,
   ChevronDown,
@@ -37,6 +38,8 @@ import {
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
   type AndroidBridgeGlobalScope,
+  type BackupRestoreResult,
+  type BackupStudioPreferences,
   type ChannelReleaseItem,
   type ChannelReleasesSnapshot,
   type ListenAgainSnapshot,
@@ -81,6 +84,12 @@ const LazyPlaylistTrackPickerModal = lazy(() =>
   })),
 );
 
+const LazyBackupPanel = lazy(() =>
+  import('./BackupPanel').then((m) => ({
+    default: m.BackupPanel,
+  })),
+);
+
 export interface PlayPlaylistTracksOptions {
   readonly shuffle?: boolean;
   readonly effect?: PlaylistEffectConfig | null;
@@ -111,9 +120,11 @@ export interface PlaylistsViewProps {
   onOpenRelease?(release: ChannelReleaseItem): void;
   onOpenSavedRadioTrack?(track: SavedRadioTrack): void;
   readonly sleepTimer?: SleepTimerState;
+  readonly studioPreferences?: BackupStudioPreferences;
   onStartSleepMinutes?(minutes: number): void;
   onStartSleepEndOfTrack?(): void;
   onCancelSleepTimer?(): void;
+  onBackupRestored?(result: BackupRestoreResult): void;
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
@@ -139,9 +150,11 @@ function PlaylistsViewComponent({
   onOpenRelease,
   onOpenSavedRadioTrack,
   sleepTimer,
+  studioPreferences,
   onStartSleepMinutes,
   onStartSleepEndOfTrack,
   onCancelSleepTimer,
+  onBackupRestored,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
 
@@ -199,6 +212,7 @@ function PlaylistsViewComponent({
   const [organizing, setOrganizing] = useState(false);
   const [trackPickerOpen, setTrackPickerOpen] = useState(false);
   const [effectPanelOpen, setEffectPanelOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
 
   const refreshFromBridge = useCallback(() => {
     if (!androidBridge) return;
@@ -516,6 +530,21 @@ function PlaylistsViewComponent({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!opened && androidBridge.exportBackupToDownloads && (
+              <button
+                type="button"
+                aria-expanded={backupOpen}
+                onClick={() => setBackupOpen((prev) => !prev)}
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                  backupOpen
+                    ? 'border-violet-400 bg-violet-600/20 text-violet-100'
+                    : 'border-studio-border bg-studio-bg text-gray-100 hover:border-violet-500/60 hover:text-white'
+                }`}
+              >
+                <Archive className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                <span>Backup</span>
+              </button>
+            )}
             {!opened && androidBridge.pickDeviceAudioFiles && (
               <button
                 type="button"
@@ -553,6 +582,20 @@ function PlaylistsViewComponent({
 
         {opened === null ? (
           <>
+            {backupOpen && (
+              <LazyPanelBoundary label="backup">
+                <LazyBackupPanel
+                  bridge={androidBridge}
+                  studioPreferences={studioPreferences}
+                  onRestored={(result) => {
+                    refreshFromBridge();
+                    onBackupRestored?.(result);
+                  }}
+                  onClose={() => setBackupOpen(false)}
+                />
+              </LazyPanelBoundary>
+            )}
+
             {showDiscoverSection && (
               <DiscoverSection
                 snapshot={listenAgain}

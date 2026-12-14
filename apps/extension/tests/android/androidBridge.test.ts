@@ -8,6 +8,9 @@ import {
   arrayBufferToBase64,
   getAndroidBridge,
   parseChannelReleasesJson,
+  parseBackupExportResponseJson,
+  parseBackupPreviewJson,
+  parseBackupRestoreResultJson,
   parseLocalScreen,
   parsePersonalPlaylistJson,
   parsePlaylistsJson,
@@ -643,5 +646,69 @@ describe('ponte de várias playlists (Etapa 12.2)', () => {
         ],
       },
     ]);
+  });
+
+  it('parses backup export, preview and restore responses safely (C3)', () => {
+    expect(parseBackupExportResponseJson('')).toEqual({
+      ok: false,
+      error: 'Não foi possível exportar o backup.',
+    });
+    expect(
+      parseBackupExportResponseJson(
+        JSON.stringify({ ok: true, fileName: 'slowcore-backup-2026-12-14.json', sizeBytes: 4096 }),
+      ),
+    ).toEqual({
+      ok: true,
+      fileName: 'slowcore-backup-2026-12-14.json',
+      sizeBytes: 4096,
+      error: undefined,
+    });
+
+    expect(parseBackupPreviewJson('{quebrado').ok).toBe(false);
+    const preview = parseBackupPreviewJson(
+      JSON.stringify({
+        ok: true,
+        format: 'slowcore-studio-backup',
+        schemaVersion: 1,
+        playlistsCount: 3,
+        customPresetsCount: 2,
+        matchedLocalTracksCount: 5,
+        catalogTracksCount: 6,
+      }),
+    );
+    expect(preview).toMatchObject({
+      ok: true,
+      format: 'slowcore-studio-backup',
+      schemaVersion: 1,
+      playlistsCount: 3,
+      customPresetsCount: 2,
+      matchedLocalTracksCount: 5,
+      catalogTracksCount: 6,
+    });
+
+    const restored = parseBackupRestoreResultJson(
+      JSON.stringify({
+        ok: true,
+        mode: 'replace',
+        playlistsRestored: 3,
+        studioPreferences: {
+          loudnessNormEnabled: false,
+          crossfade: { enabled: true, durationSeconds: 99 },
+        },
+      }),
+    );
+    expect(restored).toMatchObject({
+      ok: true,
+      mode: 'replace',
+      playlistsRestored: 3,
+      studioPreferences: {
+        loudnessNormEnabled: false,
+        crossfade: { enabled: true, durationSeconds: 12 },
+      },
+    });
+    expect(parseBackupRestoreResultJson('', 'replace')).toMatchObject({
+      ok: false,
+      mode: 'replace',
+    });
   });
 });

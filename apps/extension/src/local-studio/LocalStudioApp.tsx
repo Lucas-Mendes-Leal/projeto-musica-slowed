@@ -58,6 +58,7 @@ import {
   registerAndroidMediaControl,
   unregisterAndroidMediaControl,
   type AndroidBridgeGlobalScope,
+  type BackupRestoreResult,
   type ChannelReleaseItem,
   type LocalStudioScreen,
   type PersonalPlaylistTrack,
@@ -95,6 +96,7 @@ import {
   MAX_PREPARED_DURATION_SECONDS,
   PRELOAD_LEAD_SECONDS,
   createBrowserLocalStudioAdapter,
+  sanitizeCrossfadeConfig,
   type CrossfadeConfig,
   type LocalPlayerController,
   type LocalPlayerState,
@@ -1511,6 +1513,21 @@ export function LocalStudioApp({
     setSleepTimer(EMPTY_SLEEP_TIMER_STATE);
   }
 
+  function handleBackupRestored(result: BackupRestoreResult): void {
+    void bridge
+      .send({ type: 'GET_STATE' })
+      .then((res) => {
+        if (!isErrorResponse(res) && (isStateOnlyResponse(res) || isStateAndTabResponse(res))) {
+          setCustomPresets(res.state.customPresets);
+        }
+      })
+      .catch(() => undefined);
+    if (result.studioPreferences) {
+      setLoudnessNormEnabled(result.studioPreferences.loudnessNormEnabled);
+      setCrossfade(sanitizeCrossfadeConfig(result.studioPreferences.crossfade));
+    }
+  }
+
   /** Próxima/anterior da notificação: sempre tocam. "Anterior" no meio da faixa volta ao começo. */
   skipTrackRef.current = (direction) => {
     const player = playerRef.current;
@@ -1969,9 +1986,11 @@ export function LocalStudioApp({
             : undefined
         }
         sleepTimer={sleepTimer}
+        studioPreferences={{ loudnessNormEnabled, crossfade }}
         onStartSleepMinutes={handleStartSleepMinutes}
         onStartSleepEndOfTrack={handleStartSleepEndOfTrack}
         onCancelSleepTimer={handleCancelSleepTimer}
+        onBackupRestored={handleBackupRestored}
       />
     );
   }
