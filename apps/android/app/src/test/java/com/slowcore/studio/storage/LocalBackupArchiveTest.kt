@@ -320,4 +320,14 @@ class LocalBackupArchiveTest {
         assertTrue(h.customPresetsJson.contains("safe-1"))
         assertNotNull(h.playlistStore.findById(existingPl.id))
     }
+
+    @Test
+    fun parsesRestoreModeStrictlyCaseInsensitive() {
+        assertEquals(BackupRestoreMode.MERGE, LocalBackupArchive.parseRestoreMode("merge"))
+        assertEquals(BackupRestoreMode.MERGE, LocalBackupArchive.parseRestoreMode(" MERGE "))
+        assertEquals(BackupRestoreMode.REPLACE, LocalBackupArchive.parseRestoreMode("Replace"))
+        assertNull(LocalBackupArchive.parseRestoreMode("apagar"))
+        assertNull(LocalBackupArchive.parseRestoreMode(""))
+        assertNull(LocalBackupArchive.parseRestoreMode(null))
+    }
 }

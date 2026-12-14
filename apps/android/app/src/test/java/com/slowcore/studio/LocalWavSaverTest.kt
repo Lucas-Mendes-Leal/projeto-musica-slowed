@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Base64
 
@@ -115,5 +116,38 @@ class LocalWavSaverTest {
         assertTrue(SlowCoreJsBridge.isLocalWriteAllowed(MainActivity.SOURCE_LOCAL))
         assertFalse(SlowCoreJsBridge.isLocalWriteAllowed(MainActivity.SOURCE_WEB))
         assertFalse(SlowCoreJsBridge.isLocalWriteAllowed("arbitrary"))
+    }
+
+    @Test
+    fun preparesBoundedShareJsonFileSanitizingTraversalAndReadsUtf8WithinLimit() {
+        val cacheDir = tempFolder.newFolder("backup_cache")
+        val payload = """{"format":"slowcore-studio-backup","nota":"Acento ç ã é"}"""
+
+        // Tentativa de path traversal e extensão faltando ficam presas em cache/shares/*.json
+        val file = LocalWavSaver.prepareShareJsonFile(cacheDir, payload, "../../evil/meu-backup")
+        assertNotNull(file)
+        assertEquals("shares", file!!.parentFile?.name)
+        assertEquals("meu-backup.json", file.name)
+        assertEquals(payload, file.readText(Charsets.UTF_8))
+
+        // Recusa payload acima do limite configurado
+        assertNull(LocalWavSaver.prepareShareJsonFile(cacheDir, payload, "pequeno.json", maxBytes = 10))
+
+        // Poda mantendo no máximo 5 arquivos em shares/
+        for (i in 1..6) {
+            Thread.sleep(15)
+            assertNotNull(LocalWavSaver.prepareShareJsonFile(cacheDir, payload, "bkp-$i.json"))
+        }
+        assertEquals(5, File(cacheDir, "shares").listFiles().orEmpty().size)
+
+        // readBoundedUtf8 aceita UTF-8 com acentos dentro do limite e recusa acima do teto
+        val utf8Bytes = payload.toByteArray(Charsets.UTF_8)
+        assertEquals(
+            payload,
+            LocalWavSaver.readBoundedUtf8(ByteArrayInputStream(utf8Bytes), maxBytes = utf8Bytes.size),
+        )
+        assertNull(
+            LocalWavSaver.readBoundedUtf8(ByteArrayInputStream(utf8Bytes), maxBytes = utf8Bytes.size - 1),
+        )
     }
 }

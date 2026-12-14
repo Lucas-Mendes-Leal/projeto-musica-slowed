@@ -7,6 +7,7 @@ import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.WebHandoffPlanner
 import com.slowcore.studio.playlist.PersonalPlaylistManager
+import com.slowcore.studio.storage.LocalBackupArchive
 import org.json.JSONObject
 
 /**
@@ -646,6 +647,84 @@ internal class SlowCoreJsBridge(
                 )
             }
         }
+        return true
+    }
+
+    @JavascriptInterface
+    fun exportBackupToDownloads(studioPreferencesJson: String): String {
+        if (!isLocalWriteAllowed(source)) {
+            return JSONObject().put("ok", false).put("error", "Acesso negado.").toString()
+        }
+        val json = PersonalPlaylistManager.exportBackupJson(activity, studioPreferencesJson)
+        val fileName = PersonalPlaylistManager.buildBackupFileName()
+        val saved = LocalWavSaver.saveBackupJsonText(activity, json, fileName)
+        runOnUiIfAlive {
+            val message = if (saved) {
+                "Backup salvo em Downloads: $fileName"
+            } else {
+                "Não foi possível salvar o backup em Downloads."
+            }
+            Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+        }
+        return JSONObject().apply {
+            put("ok", saved)
+            if (saved) {
+                put("fileName", fileName)
+                put("sizeBytes", json.toByteArray(Charsets.UTF_8).size)
+            } else {
+                put("error", "Não foi possível salvar o backup em Downloads.")
+            }
+        }.toString()
+    }
+
+    @JavascriptInterface
+    fun shareBackupFile(studioPreferencesJson: String): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
+        val json = PersonalPlaylistManager.exportBackupJson(activity, studioPreferencesJson)
+        val fileName = PersonalPlaylistManager.buildBackupFileName()
+        return LocalWavSaver.shareJsonText(activity, json, fileName, "Compartilhar backup do SlowCore")
+    }
+
+    @JavascriptInterface
+    fun pickBackupFileForImport(): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
+        runOnUiIfAlive { activity.launchBackupFilePicker() }
+        return true
+    }
+
+    @JavascriptInterface
+    fun inspectBackupJsonText(rawJson: String): String {
+        if (!isLocalWriteAllowed(source)) {
+            return JSONObject().put("ok", false).put("error", "Acesso negado.").toString()
+        }
+        val preview = PersonalPlaylistManager.inspectBackupJson(activity, rawJson)
+        activity.pendingBackupImportJson = if (preview.ok) rawJson else null
+        return preview.toJson().toString()
+    }
+
+    @JavascriptInterface
+    fun applyPendingBackup(mode: String): String {
+        if (!isLocalWriteAllowed(source)) {
+            return JSONObject().put("ok", false).put("error", "Acesso negado.").toString()
+        }
+        val parsedMode = LocalBackupArchive.parseRestoreMode(mode)
+            ?: return JSONObject().put("ok", false).put("error", "Modo de restauração inválido.").toString()
+        val raw = activity.pendingBackupImportJson
+            ?: return JSONObject().put("ok", false).put("error", "Nenhum backup validado para restaurar.").toString()
+        activity.pendingBackupImportJson = null
+        val result = PersonalPlaylistManager.restoreBackupJson(activity, raw, parsedMode)
+        if (result.ok) {
+            runOnUiIfAlive {
+                Toast.makeText(activity, "Backup restaurado com sucesso.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        return result.toJson().toString()
+    }
+
+    @JavascriptInterface
+    fun clearPendingBackup(): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
+        activity.pendingBackupImportJson = null
         return true
     }
 

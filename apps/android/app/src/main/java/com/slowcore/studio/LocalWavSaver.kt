@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.slowcore.studio.storage.LocalBackupArchive
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -18,6 +20,7 @@ object LocalWavSaver {
 
     internal const val MAX_WAV_BYTES = 128 * 1024 * 1024
     internal const val MAX_JSON_BYTES = 2 * 1024 * 1024
+    internal const val MAX_BACKUP_JSON_BYTES = LocalBackupArchive.MAX_BACKUP_BYTES
 
     fun sanitizeFileName(rawName: String, fallback: String): String {
         val baseOnly = rawName.substringAfterLast('/').substringAfterLast('\\').trim()
@@ -96,6 +99,39 @@ object LocalWavSaver {
         }
     }
 
+    fun saveBackupJsonText(context: Context, jsonText: String, fileName: String): Boolean {
+        val bytes = validateJsonTextBytes(jsonText, MAX_BACKUP_JSON_BYTES) ?: return false
+        return try {
+            val cleanName = sanitizeFileName(fileName, "slowcore-backup.json")
+                .let { if (it.endsWith(".json", ignoreCase = true)) it else "$it.json" }
+            writeStreamToDownloads(context, cleanName, "application/json") { output ->
+                output.write(bytes)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    internal fun readBoundedUtf8(
+        input: InputStream,
+        maxBytes: Int = MAX_BACKUP_JSON_BYTES,
+    ): String? {
+        if (maxBytes <= 0) return null
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) {
+                return null
+            }
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray().toString(Charsets.UTF_8)
+    }
+
     private val PNG_MAGIC = byteArrayOf(
         0x89.toByte(),
         0x50,
@@ -128,6 +164,22 @@ object LocalWavSaver {
         return bytes
     }
 
+    private fun writeShareFile(cacheDir: File, bytes: ByteArray, cleanName: String): File {
+        val shareDir = File(cacheDir, "shares")
+        shareDir.mkdirs()
+        val outFile = File(shareDir, cleanName)
+        FileOutputStream(outFile).use { output ->
+            output.write(bytes)
+            output.flush()
+        }
+        // Mantém no máximo 5 arquivos temporários em cache/shares
+        val existing = shareDir.listFiles()?.sortedByDescending { it.lastModified() }.orEmpty()
+        for (stale in existing.drop(5)) {
+            stale.delete()
+        }
+        return outFile
+    }
+
     internal fun prepareSharePngFile(
         cacheDir: File,
         base64Data: String,
@@ -136,19 +188,19 @@ object LocalWavSaver {
         val bytes = decodeValidatedPngBase64(base64Data) ?: return null
         val cleanName = sanitizeFileName(fileName, "slowcore-retrospectiva.png")
             .let { if (it.endsWith(".png", ignoreCase = true)) it else "$it.png" }
-        val shareDir = File(cacheDir, "shares")
-        shareDir.mkdirs()
-        val outFile = File(shareDir, cleanName)
-        FileOutputStream(outFile).use { output ->
-            output.write(bytes)
-            output.flush()
-        }
-        // Mantém no máximo 5 imagens temporárias em cache/shares
-        val existing = shareDir.listFiles()?.sortedByDescending { it.lastModified() }.orEmpty()
-        for (stale in existing.drop(5)) {
-            stale.delete()
-        }
-        return outFile
+        return writeShareFile(cacheDir, bytes, cleanName)
+    }
+
+    internal fun prepareShareJsonFile(
+        cacheDir: File,
+        jsonText: String,
+        fileName: String,
+        maxBytes: Int = MAX_BACKUP_JSON_BYTES,
+    ): File? {
+        val bytes = validateJsonTextBytes(jsonText, maxBytes) ?: return null
+        val cleanName = sanitizeFileName(fileName, "slowcore-backup.json")
+            .let { if (it.endsWith(".json", ignoreCase = true)) it else "$it.json" }
+        return writeShareFile(cacheDir, bytes, cleanName)
     }
 
     fun saveBase64Png(context: Context, base64Data: String, fileName: String): Boolean {
@@ -203,6 +255,34 @@ object LocalWavSaver {
         }
     }
 
+    private fun shareFile(
+        context: Context,
+        outFile: File,
+        mimeType: String,
+        shareTitle: String,
+        fallbackTitle: String,
+    ): Boolean {
+        val authority = "${context.packageName}.fileprovider"
+        val contentUri = FileProvider.getUriForFile(context, authority, outFile)
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, contentUri)
+            clipData = ClipData.newRawUri(shareTitle, contentUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(
+            sendIntent,
+            shareTitle.trim().ifEmpty { fallbackTitle },
+        ).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (context !is android.app.Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        context.startActivity(chooser)
+        return true
+    }
+
     fun shareBase64Png(
         context: Context,
         base64Data: String,
@@ -211,25 +291,21 @@ object LocalWavSaver {
     ): Boolean {
         return try {
             val outFile = prepareSharePngFile(context.cacheDir, base64Data, fileName) ?: return false
-            val authority = "${context.packageName}.fileprovider"
-            val contentUri = FileProvider.getUriForFile(context, authority, outFile)
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-                clipData = ClipData.newRawUri(shareTitle, contentUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            val chooser = Intent.createChooser(
-                sendIntent,
-                shareTitle.trim().ifEmpty { "Compartilhar retrospectiva" },
-            ).apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (context !is android.app.Activity) {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            }
-            context.startActivity(chooser)
-            true
+            shareFile(context, outFile, "image/png", shareTitle, "Compartilhar retrospectiva")
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun shareJsonText(
+        context: Context,
+        jsonText: String,
+        fileName: String,
+        shareTitle: String,
+    ): Boolean {
+        return try {
+            val outFile = prepareShareJsonFile(context.cacheDir, jsonText, fileName) ?: return false
+            shareFile(context, outFile, "application/json", shareTitle, "Compartilhar backup do SlowCore")
         } catch (_: Exception) {
             false
         }

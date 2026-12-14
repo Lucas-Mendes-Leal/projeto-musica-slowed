@@ -4,6 +4,11 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import com.slowcore.studio.SharedPresetStore
+import com.slowcore.studio.storage.BackupPreview
+import com.slowcore.studio.storage.BackupRestoreMode
+import com.slowcore.studio.storage.BackupRestoreResult
+import com.slowcore.studio.storage.LocalBackupArchive
 import com.slowcore.studio.storage.StorageHygiene
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -13,6 +18,9 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
@@ -571,6 +579,54 @@ object PersonalPlaylistManager {
             val json = LyricsOnlineFetcher.search(baseUrl, trackName, artistName)
             runCatching { onResult(json) }
         }
+    }
+
+    private fun createBackupArchive(context: Context): LocalBackupArchive {
+        val appContext = context.applicationContext
+        return LocalBackupArchive(
+            listLocalTracks = { getStore(appContext).list() },
+            playlistStore = getCollectionStore(appContext),
+            historyStore = getHistoryStore(appContext),
+            lyricsStore = getLyricsStore(appContext),
+            savedRadioStore = getSavedRadioStore(appContext),
+            loadCustomPresetsJson = { SharedPresetStore.load(appContext) },
+            saveCustomPresetsJson = { json -> SharedPresetStore.save(appContext, json) },
+            loadLyricsSettingsJson = { getLyricsSettingsJson(appContext) },
+            saveLyricsSettingsJson = { json -> setLyricsSettingsJson(appContext, json) },
+        )
+    }
+
+    fun buildBackupFileName(nowMs: Long = System.currentTimeMillis()): String {
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(nowMs))
+        return "slowcore-backup-$day.json"
+    }
+
+    fun exportBackupJson(context: Context, studioPreferencesJson: String?): String {
+        val appContext = context.applicationContext
+        val versionName = runCatching {
+            @Suppress("DEPRECATION")
+            appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.19.0"
+        return createBackupArchive(appContext).exportJson(
+            appVersion = versionName,
+            studioPreferencesJson = studioPreferencesJson,
+        )
+    }
+
+    fun inspectBackupJson(context: Context, rawJson: String): BackupPreview {
+        return createBackupArchive(context).inspect(rawJson)
+    }
+
+    fun restoreBackupJson(
+        context: Context,
+        rawJson: String,
+        mode: BackupRestoreMode,
+    ): BackupRestoreResult {
+        val result = createBackupArchive(context).restore(rawJson, mode)
+        if (result.ok) {
+            notifyListeners()
+        }
+        return result
     }
 
     fun addListener(listener: () -> Unit) {

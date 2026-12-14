@@ -732,6 +732,13 @@ class LocalBackupArchive(
         const val MAX_RADIOS = 100
         const val MAX_CATALOG_TRACKS = 5_000
 
+        fun parseRestoreMode(raw: String?): BackupRestoreMode? =
+            when (raw?.trim()?.lowercase()) {
+                "merge" -> BackupRestoreMode.MERGE
+                "replace" -> BackupRestoreMode.REPLACE
+                else -> null
+            }
+
         private fun remapId(rawId: String, idMap: Map<String, String>): String =
             idMap[rawId] ?: rawId
 

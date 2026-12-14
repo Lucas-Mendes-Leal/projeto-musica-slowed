@@ -57,6 +57,8 @@ import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.playlist.PersonalPlaylistTrack
 import com.slowcore.studio.playlist.YouTubeUrlValidator
 import com.slowcore.studio.playlist.YouTubeValidationResult
+import com.slowcore.studio.storage.BackupPreview
+import com.slowcore.studio.storage.LocalBackupArchive
 import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
@@ -160,6 +162,55 @@ class MainActivity : AppCompatActivity() {
     private var awaitingOverlayPermission = false
     internal var pendingAutoShowEnable = false
     internal var pendingDeviceImportPlaylistId: String? = null
+    @Volatile
+    internal var pendingBackupImportJson: String? = null
+
+    internal val backupFilePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) {
+            pendingBackupImportJson = null
+            if (isUiAlive() && localWebViewLoaded) {
+                localWebView.evaluateJavascript("window.__SLOWCORE_BACKUP_PREVIEW__?.(null)", null)
+            }
+            return@registerForActivityResult
+        }
+        Thread(
+            {
+                val raw = runCatching {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        LocalWavSaver.readBoundedUtf8(input, LocalBackupArchive.MAX_BACKUP_BYTES)
+                    }
+                }.getOrNull()
+                val preview = if (raw == null) {
+                    BackupPreview(
+                        ok = false,
+                        error = "Não foi possível ler o arquivo (ou ele ultrapassa o limite de 8 MB).",
+                    )
+                } else {
+                    PersonalPlaylistManager.inspectBackupJson(this, raw)
+                }
+                pendingBackupImportJson = if (preview.ok) raw else null
+                val escapedJson = JSONObject.quote(preview.toJson().toString())
+                runOnUiThread {
+                    if (isUiAlive() && localWebViewLoaded) {
+                        localWebView.evaluateJavascript(
+                            "window.__SLOWCORE_BACKUP_PREVIEW__?.($escapedJson)",
+                            null,
+                        )
+                    }
+                }
+            },
+            "slowcore-backup-read",
+        ).apply { isDaemon = true }.start()
+    }
+
+    internal fun launchBackupFilePicker(): Boolean {
+        return runCatching {
+            backupFilePickerLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            true
+        }.getOrDefault(false)
+    }
 
     internal val deviceAudioPickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -1199,6 +1250,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        pendingBackupImportJson = null
         MediaPlaybackService.removeSleepTimerListener(sleepTimerListener)
         PersonalPlaylistManager.removeListener(playlistUpdateListener)
         MediaControlBridge.unregister(mediaCommandListener)
