@@ -205,7 +205,7 @@ export function CustomPresetsSection({
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-studio-border bg-studio-card px-2.5 py-2 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
         >
           <Plus className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
-          <span>+ Salvar preset</span>
+          <span>Salvar preset</span>
         </button>
       </div>
 

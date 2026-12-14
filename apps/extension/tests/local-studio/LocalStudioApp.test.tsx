@@ -937,8 +937,20 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
       await user.click(screen.getByRole('button', { name: 'Abrir Estúdio' }));
       expect(switchTab).toHaveBeenCalledWith('studio');
       expect(screen.getByRole('heading', { name: 'Estúdio' })).toBeInTheDocument();
-      expect(screen.getByText(/Modo de processamento/i)).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Presets' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('button', { name: 'Salvar preset' })).toBeInTheDocument();
       expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+
+      // Sub-aba Ajuste tem Modo + BPM
+      await user.click(screen.getByRole('tab', { name: 'Ajuste' }));
+      expect(screen.getByText(/Modo de processamento/i)).toBeInTheDocument();
+      expect(screen.getByLabelText('Ajustar BPM manualmente')).toBeInTheDocument();
+
+      // Sub-aba Exportar tem A/B, Mesmo volume e WAV
+      await user.click(screen.getByRole('tab', { name: 'Exportar' }));
+      expect(screen.getByRole('button', { name: /Comparar A\/B/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mesmo volume em todas' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Baixar versão pronta/i })).toBeInTheDocument();
       expect(mockPlayer.pause).not.toHaveBeenCalled();
 
       // Alternar para Playlists via callback nativo mostra MobileTopBar no topo

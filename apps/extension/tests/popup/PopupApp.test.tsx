@@ -451,7 +451,7 @@ describe('Popup App', () => {
 
     await screen.findByText(/Conectado: YouTube Music/i);
 
-    await user.click(screen.getByRole('button', { name: /\+ Salvar preset/i }));
+    await user.click(screen.getByRole('button', { name: /Salvar preset/i }));
     const nameInput = screen.getByLabelText(/Nome do novo preset/i);
     await user.type(nameInput, 'Super Slowed 0.68x');
     await user.click(screen.getByRole('button', { name: /^Salvar$/i }));
