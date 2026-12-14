@@ -16,8 +16,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Motor nativo da Camada B (5C.3): celulares ARM + x86_64 para o emulador
+        // Etapa P3.4: permite gerar APK enxuto via `-PabiFilter=arm64-v8a` mantendo universal por padrão (CI)
+        val supportedAbis = setOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        val rawAbiFilter = (findProperty("abiFilter") as? String)?.trim().orEmpty()
+        val configuredAbis =
+            if (rawAbiFilter.isEmpty()) {
+                listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            } else {
+                rawAbiFilter
+                    .split(',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .onEach { abi ->
+                        if (abi !in supportedAbis) {
+                            throw GradleException("ABI inválida em -PabiFilter: $abi")
+                        }
+                    }
+            }
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += configuredAbis
         }
     }
 

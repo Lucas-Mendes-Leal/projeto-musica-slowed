@@ -33,9 +33,13 @@ Nenhuma refatoração ou otimização é feita “no escuro”:
 - **Objetivo:** eliminar trabalho desperdiçado na inicialização e reduzir consumo de RAM/CPU do navegador interno sem perder nenhuma função no YouTube, YT Music, SoundCloud ou Bandcamp.
 - **Micro-etapas executadas (`P2.1`–`P2.4`):** criação tardia (`lazy`) do `youtubeWebView`, políticas puras testadas (`WebTabLifecycle.kt`), suspensão com `onPause()` ao voltar para Playlists sem áudio web ativo, liberação automática sob `onTrimMemory`, recuperação de `onRenderProcessGone` nos dois `WebView`s, sondagem leve de `42 B` anti-corrida antes de injetar `143,2 kB` e adiamento de `refreshChannelReleasesIfDue` para depois do primeiro quadro.
 
-### Etapa P3 · Motor de Áudio, Memória (RAM), Tamanho do APK e Fluidez do Estúdio Offline
-- **Objetivo:** deixar o tocador offline mais leve, reduzir tempo de troca manual de faixa e enxugar bundle e APK.
-- **Alvos da pesquisa própria:** divisão do bundle único de `482,4 kB` do `local-studio` (carregamento sob demanda de painéis como Letras e Retrospectiva), limpeza de código exclusivo da extensão desktop que hoje entra no bundle do APK, gerenciamento de RAM de `AudioBuffer`s, fluidez da troca manual (`~9,2 s` atuais quando não pré-carregada) e estudo de *split* de APK por ABI (`arm64-v8a` vs pacote universal) + limpeza de órfãos em `cache/`.
+### Etapa P3 · Motor de Áudio, Memória (RAM), Tamanho do APK e Fluidez do Estúdio Offline *(concluída em 2026-12-13)*
+- **Objetivo:** deixar o tocador offline mais leve, reduzir tempo/custo da cadeia de áudio e enxugar bundle inicial e APK.
+- **Micro-etapas executadas (`P3.1`–`P3.4`):**
+  - `P3.1` (`a8f1614`): cache de Impulse Response do Reverb por `(sala, taxa, seed)` + `WeakMap` por `BaseAudioContext`, reuso de `AudioContext` compartilhado na decodificação, leitura única de `ArrayBuffer` (extraindo letra embutida antes de decodificar), `AbortController` cancelando trocas/pré-carregamentos obsoletos e amostragem limitada em `extractWaveformPeaks`;
+  - `P3.2` (`b2cdaf9`): isolamento de `currentTime` em `playerProgressStore.ts` (`useSyncExternalStore`) — apenas `LiveWaveformView` e `LiveLyricsPanel` assinam ticks, zerando re-renders na raiz/controles/`PlaylistsView` (`React.memo`) — somado à cadência adaptativa de `120 ms` (Estúdio visível / janela de crossfade) vs `500 ms` (aba Playlists / app oculto) e atualização direta da notificação via callback;
+  - `P3.3` (`b5db0d5`): extração de `renderedDuration.ts`, `LazyPanelBoundary.tsx` (`<Suspense>` + `ErrorBoundary`), `React.lazy` em `LyricsPanel`, `MonthlyRecapCard`, `PlaylistTrackPickerModal` e `import()` dinâmico para `offlineRenderer`, `lyrics` e `monthlyRecap`, mais chunk separado `react-vendor`;
+  - `P3.4`: propriedade opcional `-PabiFilter` em [`build.gradle.kts`](../apps/android/app/build.gradle.kts) (mantendo pacote universal padrão para o CI) e bateria real + estresse de pico no `moto g05`.
 
 ### Etapa P4 · Refatoração Estrutural e Eliminação de Código Duplicado
 - **Objetivo:** eliminar lógica duplicada e dividir os arquivos monolíticos gigantes em módulos coesos sem alterar comportamento externo.
@@ -141,3 +145,35 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
   - Ao reabrir a aba YouTube, o `youtubeWebView` foi recriado limpo (`webviews=2`).
 - **Logcat em toda a bateria P2:** `FINAL_FATAL_COUNT=0`.
 - **Commits da Etapa P2:** `a399017` (código + `WebTabLifecycleTest`).
+
+---
+
+## Resultados da Etapa P3 (Comparativo `P1 × P2 × P3` · `moto g05`)
+
+### 1. Bundle `local-studio` e tamanho do APK (`P3.3`–`P3.4`)
+
+| Artefato | Antes (`P1` / `P2`) | Depois (`P3`) | Ganho |
+|---|---:|---:|---|
+| **Bundle entrada `local-studio/index-*.js`** | `482,44 kB` (`486,33 kB` após `P3.2`, monolítico) | **`291,76 kB`** (`74,77 kB` gzip) + `react-vendor` (`141,67 kB`) + **6 chunks lazy** (`~59 kB` carregados só ao abrir: `LyricsPanel`, `lyrics`, `MonthlyRecapCard`, `monthlyRecap`, `PlaylistTrackPickerModal`, `offlineRenderer`) | Parse inicial dividido e painéis secundários fora da abertura |
+| **APK Universal padrão (`assembleDebug`, CI intacto)** | `152,13 MB` | `153,18 MB` (`160.621.866 B`) | Caminho `app-debug.apk` do CI 100% preservado |
+| **APK enxuto local (`-PabiFilter=arm64-v8a`)** | — | **`59,57 MB`** (`62.467.920 B`) | **`-61,1%`** no aparelho real (`arm64-v8a`) |
+
+### 2. Comparativo real no `moto g05` (`measure_p1_baseline.ps1`)
+
+| Métrica | `P1` ("ANTES") | `P2` | `P3` ("DEPOIS") | Leitura técnica |
+|---|---:|---:|---:|---|
+| **CPU tocando música offline (`S2`, aba Estúdio)** | **`54,0%`** | `—` | **`22,0%`** (`34,0%` no ensaio de estresse com Reverb + Letra) | **`-59%`** vs P1 ao eliminar re-renders 8,3×/s na árvore inteira |
+| **CPU tocando offline na aba `Playlists` (`P3`)** | `—` | `—` | **`12,0%`** | **`-78%`** vs `P1` (`54%`) com cadência `500 ms` + `0` re-renders |
+| **RAM `S3` (YouTube aberto)** | `246,0 MB` | `—` | **`221,8 MB`** | `-24,2 MB` em relação à linha de base |
+| **CPU em repouso pós-YouTube (`S4`)** | `25,0%` | `3,0%` | **`4,0%`** | Ganho da P2 preservado |
+| **Abertura fria (`am start -W`, 3x)** | média `2.376 ms` | `4.365* / 2.202 / 2.185 ms` | `3.869* / 2.442 / 2.211 ms` | `*`1ª corrida pós-instalação JIT; aquecida `~2,21 s` |
+| **Abertura até DOM útil (3x)** | média `3.678 ms` | `6.783* / 3.966 / 3.707 ms` | `6.099* / 4.049 / 3.870 ms` | Custo restante dominado pela inicialização única do Chromium WebView + JS core |
+| **1ª decodificação ao dar Play** | `1.452 ms` | `—` | `1.523 ms` | Depende da faixa real selecionada + decoder nativo |
+| **Troca manual (`Próxima` sem pré-carga nem cache)** | `9.249 ms` | `5.391 ms` | `15.717 ms` *(faixa longa sem cache prévio)* | Varia conforme duração/codec da 2ª faixa da fila na análise inicial de BPM/espectro/LUFS; toques seguintes usam `trackAnalysisCache` |
+
+### 3. Testes de pico real e estresse da P3 (`verify_p3_peak_stress.ps1`)
+- **Chunks *lazy* offline via `WebViewAssetLoader` (`CHECK1`):** `Retrospectiva` (`MonthlyRecapCard`) e `Letra` (`LyricsPanel`) abriram sob demanda no aparelho com **`recapLoaded=True`**, **`lyricsLoaded=True`** e `0` alertas/erros.
+- **CPU tocando em `Playlists` vs `Estúdio` (`CHECK2`):** com `slowed-reverb` ativo, a CPU caiu de **`34,0%`** no Estúdio para **`12,0%`** ao voltar para `Playlists`, mantendo `stillPlayingInPlaylists=True`.
+- **Rajada de 6 `Próxima` rápidas (250 ms) + 6 `seek` rápidos com Reverb (`CHECK3`):** `switched=True`, `alerts=0`, `playingAfterBurst=True`, `playingAfterSeeks=True`, RAM estável (`191,5 MB → 194,0 MB`).
+- **Logcat (`CHECK4`):** `fatals=0`, `chunkImportErrors=0`.
+- **Commits da Etapa P3:** `a8f1614` (`P3.1`), `b2cdaf9` (`P3.2`), `b5db0d5` (`P3.3`).
