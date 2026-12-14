@@ -263,6 +263,13 @@ export interface SlowCoreAndroidBridge {
   startSleepTimerEndOfTrack?(): boolean;
   cancelSleepTimer?(): boolean;
   notifyTrackEnded?(): boolean;
+  /** Fase 14 (Etapa 14.5): letras sincronizadas por camadas (cache offline + busca plugável). */
+  loadLyricsJson?(trackKey: string): string;
+  saveLyricsJson?(trackKey: string, json: string): boolean;
+  deleteLyrics?(trackKey: string): boolean;
+  getLyricsSettingsJson?(): string;
+  setLyricsSettingsJson?(json: string): boolean;
+  requestLyricsSearch?(requestId: string, trackName: StringOrEmpty, artistName: StringOrEmpty): boolean;
 }
 
 type StringOrEmpty = string;
@@ -275,6 +282,7 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: LocalStudioScreen) => void;
   __SLOWCORE_FLUSH_RESUME__?: () => void;
   __SLOWCORE_SLEEP_TIMER_UPDATED__?: () => void;
+  __SLOWCORE_LYRICS_SEARCH_RESULT__?: (requestId: string, resultJson: string) => void;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {

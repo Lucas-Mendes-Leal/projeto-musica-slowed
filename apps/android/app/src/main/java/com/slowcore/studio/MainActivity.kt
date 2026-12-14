@@ -1623,6 +1623,58 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun loadLyricsJson(trackKey: String): String {
+            if (source != SOURCE_LOCAL) return ""
+            return PersonalPlaylistManager.loadLyricsJson(this@MainActivity, trackKey)
+        }
+
+        @JavascriptInterface
+        fun saveLyricsJson(trackKey: String, json: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.saveLyricsJson(this@MainActivity, trackKey, json)
+        }
+
+        @JavascriptInterface
+        fun deleteLyrics(trackKey: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.deleteLyrics(this@MainActivity, trackKey)
+        }
+
+        @JavascriptInterface
+        fun getLyricsSettingsJson(): String {
+            if (source != SOURCE_LOCAL) return ""
+            return PersonalPlaylistManager.getLyricsSettingsJson(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun setLyricsSettingsJson(json: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            return PersonalPlaylistManager.setLyricsSettingsJson(this@MainActivity, json)
+        }
+
+        @JavascriptInterface
+        fun requestLyricsSearch(requestId: String, trackName: String, artistName: String): Boolean {
+            if (source != SOURCE_LOCAL) return false
+            val cleanReqId = requestId.trim()
+            if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
+            PersonalPlaylistManager.searchLyricsOnlineAsync(
+                context = this@MainActivity,
+                trackName = trackName,
+                artistName = artistName,
+            ) { resultJson ->
+                runOnUiThread {
+                    val escapedId = JSONObject.quote(cleanReqId)
+                    val escapedResult = JSONObject.quote(resultJson)
+                    localWebView.evaluateJavascript(
+                        "window.__SLOWCORE_LYRICS_SEARCH_RESULT__?.($escapedId, $escapedResult)",
+                        null,
+                    )
+                }
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun switchTab(tab: String) {
             runOnUiThread {
                 val targetId = when (tab) {

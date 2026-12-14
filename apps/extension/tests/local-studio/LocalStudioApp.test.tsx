@@ -1866,4 +1866,147 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('exibe Letra sincronizada com busca plugável, clique para pular, ajuste de atraso, alternativas, edição offline e opções (Etapa 14.5)', async () => {
+    const user = userEvent.setup();
+    const savedLyricsMap = new Map<string, string>();
+    let settingsJson = JSON.stringify({
+      autoFetchOnDownload: false,
+      providerBaseUrl: 'https://lrclib.net',
+    });
+
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: Record<string, unknown>;
+      __SLOWCORE_LYRICS_SEARCH_RESULT__?: (reqId: string, resultJson: string) => void;
+    };
+
+    const requestLyricsSearch = vi.fn((requestId: string) => {
+      const payload = JSON.stringify({
+        ok: true,
+        candidates: [
+          {
+            id: 'cand-1',
+            trackName: 'Melodia Sintética',
+            artistName: 'Banda Fictícia',
+            durationSeconds: 180,
+            syncedLyrics:
+              '[00:05.00]Verso inventado um\n[00:15.00]Refrão fictício dois\n[00:30.00]Fecho imaginário três',
+            plainLyrics: 'Verso inventado um',
+            source: 'lrclib',
+          },
+          {
+            id: 'cand-2',
+            trackName: 'Melodia Sintética (Alternativa)',
+            artistName: 'Banda Fictícia',
+            durationSeconds: 180,
+            syncedLyrics: '[00:08.00]Outra versão inventada',
+            plainLyrics: null,
+            source: 'lrclib',
+          },
+        ],
+      });
+      setTimeout(() => {
+        scope.__SLOWCORE_LYRICS_SEARCH_RESULT__?.(requestId, payload);
+      }, 0);
+      return true;
+    });
+
+    const saveLyricsJson = vi.fn((key: string, json: string) => {
+      savedLyricsMap.set(key, json);
+      return true;
+    });
+    const setLyricsSettingsJson = vi.fn((json: string) => {
+      settingsJson = json;
+      return true;
+    });
+
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => '[]',
+      getYoutubeDownloadStatusJson: () => '',
+      loadLyricsJson: (key: string) => savedLyricsMap.get(key) ?? '',
+      saveLyricsJson,
+      deleteLyrics: (key: string) => savedLyricsMap.delete(key),
+      getLyricsSettingsJson: () => settingsJson,
+      setLyricsSettingsJson,
+      requestLyricsSearch,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [
+            new File(
+              ['a'],
+              'Banda Fictícia - Melodia Sintética (Official Video).wav',
+              { type: 'audio/wav' },
+            ),
+          ],
+        },
+      });
+      await screen.findByRole('heading', {
+        name: 'Banda Fictícia - Melodia Sintética (Official Video).wav',
+      });
+
+      await user.click(screen.getByRole('button', { name: 'Letra' }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Verso inventado um' })).toBeInTheDocument();
+      });
+      expect(requestLyricsSearch).toHaveBeenCalledWith(
+        expect.any(String),
+        'Melodia Sintética',
+        'Banda Fictícia',
+      );
+      expect(saveLyricsJson).toHaveBeenCalled();
+
+      // Acompanha posição atual e tocar na linha leva até ela
+      act(() => {
+        mockPlayer.seek(16);
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Refrão fictício dois' })).toHaveAttribute(
+          'aria-current',
+          'true',
+        );
+      });
+
+      mockPlayer.seek.mockClear();
+      await user.click(screen.getByRole('button', { name: 'Fecho imaginário três' }));
+      expect(mockPlayer.seek).toHaveBeenCalledWith(30);
+
+      // Adiantar / atrasar persiste no aparelho
+      await user.click(screen.getByRole('button', { name: 'Atrasar (+0,5 s)' }));
+      expect(screen.getByRole('button', { name: /\+0\.5 s · Zerar/i })).toBeInTheDocument();
+
+      // Troca candidato com "Não é esta"
+      await user.click(screen.getByRole('button', { name: 'Não é esta' }));
+      await user.click(
+        screen.getByRole('button', { name: /Melodia Sintética \(Alternativa\)/i }),
+      );
+      expect(screen.getByRole('button', { name: 'Outra versão inventada' })).toBeInTheDocument();
+
+      // Edição manual salva offline e Opções começa com busca ao baixar desligada
+      await user.click(screen.getByRole('button', { name: 'Colar / editar' }));
+      const editor = screen.getByLabelText('Texto da letra para salvar offline');
+      fireEvent.change(editor, { target: { value: '[00:02.00]Letra editada à mão' } });
+      await user.click(screen.getByRole('button', { name: 'Salvar no aparelho' }));
+      expect(screen.getByRole('button', { name: 'Letra editada à mão' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Opções de letra' }));
+      const autoCheck = screen.getByLabelText(/Buscar letra automaticamente ao baixar/i);
+      expect(autoCheck).not.toBeChecked();
+      await user.click(autoCheck);
+      expect(setLyricsSettingsJson).toHaveBeenCalledWith(
+        expect.stringContaining('"autoFetchOnDownload":true'),
+      );
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });

@@ -33,6 +33,7 @@ import {
   CheckCircle2,
   Download,
   FileAudio,
+  FileText,
   Pause,
   Play,
   Radio,
@@ -107,7 +108,12 @@ import {
   type PlayPlaylistTracksOptions,
 } from './components/PlaylistsView';
 import { PresetJsonTools } from './components/PresetJsonTools';
+import { LyricsPanel } from './components/LyricsPanel';
 import { SleepTimerControl } from './components/SleepTimerControl';
+import {
+  extractEmbeddedLyricsFromArrayBuffer,
+  type EmbeddedLyricsData,
+} from './lyrics';
 import {
   EMPTY_SLEEP_TIMER_STATE,
   SLEEP_TIMER_FADE_SECONDS,
@@ -332,6 +338,9 @@ export function LocalStudioApp({
   const [effectiveBpm, setEffectiveBpm] = useState<number | null>(null);
   const [spectralProfile, setSpectralProfile] = useState<SpectralProfile | null>(null);
   const [activeTrackLoudnessLufs, setActiveTrackLoudnessLufs] = useState<number | null>(null);
+  const [activeLyricsTrackKey, setActiveLyricsTrackKey] = useState<string>('');
+  const [embeddedLyrics, setEmbeddedLyrics] = useState<EmbeddedLyricsData | null>(null);
+  const [lyricsOpen, setLyricsOpen] = useState<boolean>(false);
   const [bpmInput, setBpmInput] = useState<string>('');
 
   const [mode, setMode] = useState<ProcessingMode>('auto');
@@ -688,7 +697,11 @@ export function LocalStudioApp({
     resolvedFileName: string,
     decoded: AudioBuffer,
     analysis: CachedTrackAnalysis,
-    options?: { readonly preserveLoopSection?: boolean },
+    options?: {
+      readonly preserveLoopSection?: boolean;
+      readonly lyricsTrackKey?: string;
+      readonly embeddedLyrics?: EmbeddedLyricsData | null;
+    },
   ): void {
     setFileName(resolvedFileName);
     if (source instanceof File) {
@@ -702,6 +715,13 @@ export function LocalStudioApp({
       setActiveTrackThumbnail(source.thumbnailUrl ?? null);
       setActiveTrackVideoId(source.videoId ?? null);
     }
+    setActiveLyricsTrackKey(
+      options?.lyricsTrackKey ??
+        (source instanceof File
+          ? `local:${resolvedFileName}:${decoded.length}`
+          : source.trackId ?? `local:${resolvedFileName}:${decoded.length}`),
+    );
+    setEmbeddedLyrics(options?.embeddedLyrics ?? null);
     setAudioBuffer(decoded);
     setWaveformPeaks([...analysis.waveformPeaks]);
     setDetectedBpm(analysis.bpm);
@@ -823,6 +843,9 @@ export function LocalStudioApp({
       let resolvedFileName: string;
       let decoded: AudioBuffer;
       let analysis: CachedTrackAnalysis;
+      let extractedEmbedded: EmbeddedLyricsData | null = null;
+      let lyricsTrackKey =
+        !(source instanceof File) && source.trackId ? source.trackId : '';
       if (prepared) {
         preparedNextRef.current = null;
         resolvedFileName = prepared.fileName;
@@ -836,10 +859,23 @@ export function LocalStudioApp({
         resolvedFileName = file.name;
         const analysisKey = buildTrackAnalysisKey(source, file);
         analysis = resolveTrackAnalysis(analysisKey, decoded, adapter, 100);
+        if (!lyricsTrackKey) {
+          lyricsTrackKey = analysisKey ?? '';
+        }
+        if (typeof file.arrayBuffer === 'function') {
+          try {
+            const rawBuf = await file.arrayBuffer();
+            extractedEmbedded = extractEmbeddedLyricsFromArrayBuffer(rawBuf);
+          } catch {
+            extractedEmbedded = null;
+          }
+        }
       }
 
       applyLoadedTrackState(source, resolvedFileName, decoded, analysis, {
         preserveLoopSection: options?.preserveLoopSection,
+        lyricsTrackKey: lyricsTrackKey || undefined,
+        embeddedLyrics: extractedEmbedded,
       });
       const player = playerRef.current;
       if (player) {
@@ -2057,6 +2093,20 @@ export function LocalStudioApp({
                   onStartEndOfTrack={handleStartSleepEndOfTrack}
                   onCancel={handleCancelSleepTimer}
                 />
+
+                <button
+                  type="button"
+                  aria-pressed={lyricsOpen}
+                  onClick={() => setLyricsOpen((prev) => !prev)}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                    lyricsOpen
+                      ? 'border-violet-400 bg-violet-600/20 text-violet-100'
+                      : 'border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 hover:text-white'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
+                  <span>Letra</span>
+                </button>
               </div>
 
               <button
@@ -2080,6 +2130,18 @@ export function LocalStudioApp({
               onChange={updateLoop}
               onMarkPoint={handleMarkLoopPoint}
             />
+
+            {lyricsOpen && fileName && (
+              <LyricsPanel
+                trackKey={activeLyricsTrackKey || `local:${fileName}`}
+                rawTitle={stripAudioExtension(fileName)}
+                rawAuthor={activeTrackAuthor}
+                trackDurationSeconds={playerState.duration}
+                currentTime={playerState.currentTime}
+                embeddedLyrics={embeddedLyrics}
+                onSeek={(secs) => playerRef.current?.seek(secs)}
+              />
+            )}
 
             {exportStatus && (
               <div

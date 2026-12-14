@@ -23,6 +23,8 @@ object PersonalPlaylistManager {
     private const val PLAYLIST_DIR_NAME = "personal_playlist"
     private const val PREFS_NAME = "slowcore_playlist_prefs"
     private const val PREF_USE_YOUTUBE_ACCOUNT = "use_youtube_account"
+    private const val PREF_AUTO_FETCH_LYRICS_ON_DOWNLOAD = "auto_fetch_lyrics_on_download"
+    private const val PREF_LYRICS_PROVIDER_URL = "lyrics_provider_url"
     private const val OPUS_FIRST_FORMAT_SELECTOR =
         "bestaudio[acodec=opus][abr>=200]/bestaudio[abr>=200]/bestaudio[acodec=opus]/bestaudio[ext=webm]/bestaudio[ext=m4a][abr>=128]/bestaudio/best"
 
@@ -31,6 +33,9 @@ object PersonalPlaylistManager {
     }
     private val releasesWorker = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "slowcore-channel-rss").apply { isDaemon = true }
+    }
+    private val lyricsWorker = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "slowcore-lyrics-fetch").apply { isDaemon = true }
     }
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val engineLock = Any()
@@ -64,6 +69,9 @@ object PersonalPlaylistManager {
 
     @Volatile
     private var cachedResumeStore: PlaybackResumeStore? = null
+
+    @Volatile
+    private var cachedLyricsStore: LyricsStore? = null
 
     fun playlistDir(context: Context): File {
         return File(context.applicationContext.filesDir, PLAYLIST_DIR_NAME).apply {
@@ -120,6 +128,14 @@ object PersonalPlaylistManager {
         }
     }
 
+    fun getLyricsStore(context: Context): LyricsStore {
+        return cachedLyricsStore ?: synchronized(this) {
+            cachedLyricsStore ?: LyricsStore(playlistDir(context)).also {
+                cachedLyricsStore = it
+            }
+        }
+    }
+
     fun loadPlaybackResumeJson(context: Context): String {
         return getResumeStore(context).loadRawJson()
     }
@@ -142,6 +158,7 @@ object PersonalPlaylistManager {
         val removedTrack = getStore(context).remove(trackId)
         val removedFromCollections = getCollectionStore(context).removeTrackFromAll(trackId)
         val removedFromHistory = getHistoryStore(context).removeTrack(trackId)
+        getLyricsStore(context).delete(trackId)
         if (removedTrack || removedFromCollections || removedFromHistory) {
             notifyListeners()
         }
@@ -447,6 +464,66 @@ object PersonalPlaylistManager {
         }.toString()
     }
 
+    fun isAutoFetchLyricsOnDownloadEnabled(context: Context): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(PREF_AUTO_FETCH_LYRICS_ON_DOWNLOAD, false)
+    }
+
+    fun getLyricsProviderBaseUrl(context: Context): String {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return LyricsOnlineFetcher.sanitizeBaseUrl(
+            prefs.getString(PREF_LYRICS_PROVIDER_URL, LyricsOnlineFetcher.DEFAULT_BASE_URL),
+        )
+    }
+
+    fun getLyricsSettingsJson(context: Context): String {
+        return JSONObject().apply {
+            put("autoFetchOnDownload", isAutoFetchLyricsOnDownloadEnabled(context))
+            put("providerBaseUrl", getLyricsProviderBaseUrl(context))
+        }.toString()
+    }
+
+    fun setLyricsSettingsJson(context: Context, rawJson: String): Boolean {
+        val obj = runCatching { JSONObject(rawJson) }.getOrNull() ?: return false
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        if (obj.has("autoFetchOnDownload")) {
+            editor.putBoolean(PREF_AUTO_FETCH_LYRICS_ON_DOWNLOAD, obj.optBoolean("autoFetchOnDownload", false))
+        }
+        if (obj.has("providerBaseUrl")) {
+            val cleanUrl = LyricsOnlineFetcher.sanitizeBaseUrl(obj.optString("providerBaseUrl", ""))
+            editor.putString(PREF_LYRICS_PROVIDER_URL, cleanUrl)
+        }
+        editor.apply()
+        return true
+    }
+
+    fun loadLyricsJson(context: Context, trackKey: String): String {
+        return getLyricsStore(context).loadRawJson(trackKey)
+    }
+
+    fun saveLyricsJson(context: Context, trackKey: String, rawJson: String): Boolean {
+        return getLyricsStore(context).saveRawJson(trackKey, rawJson)
+    }
+
+    fun deleteLyrics(context: Context, trackKey: String): Boolean {
+        return getLyricsStore(context).delete(trackKey)
+    }
+
+    fun searchLyricsOnlineAsync(
+        context: Context,
+        trackName: String,
+        artistName: String,
+        onResult: (String) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        lyricsWorker.execute {
+            val baseUrl = getLyricsProviderBaseUrl(appContext)
+            val json = LyricsOnlineFetcher.search(baseUrl, trackName, artistName)
+            runCatching { onResult(json) }
+        }
+    }
+
     fun addListener(listener: () -> Unit) {
         listeners.add(listener)
     }
@@ -723,6 +800,65 @@ object PersonalPlaylistManager {
             )
             store.addOrUpdate(track)
 
+            // Etapa 14.5 (Camada 2): aproveita legendas sincronizadas do vídeo sem pedir fora
+            val lyricsStore = getLyricsStore(appContext)
+            val subtitleFile = YouTubeSubtitleParser.pickBestSubtitleFile(tempDir)
+            val savedSubtitle = if (subtitleFile != null) {
+                val lrc = runCatching {
+                    YouTubeSubtitleParser.vttOrSrtToLrc(subtitleFile.readText(Charsets.UTF_8))
+                }.getOrDefault("")
+                if (lrc.isNotBlank()) {
+                    lyricsStore.saveSubtitleLrc(
+                        trackKey = track.id,
+                        lrcText = lrc,
+                        title = track.title,
+                        artist = track.author,
+                        durationSeconds = track.durationSeconds,
+                    )
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+            if (
+                !savedSubtitle &&
+                isAutoFetchLyricsOnDownloadEnabled(appContext) &&
+                hasInternetConnection(appContext) &&
+                lyricsStore.loadRawJson(track.id).isEmpty()
+            ) {
+                searchLyricsOnlineAsync(appContext, track.title, track.author) { resultJson ->
+                    val parsed = runCatching { JSONObject(resultJson) }.getOrNull() ?: return@searchLyricsOnlineAsync
+                    if (!parsed.optBoolean("ok", false)) return@searchLyricsOnlineAsync
+                    val cands = parsed.optJSONArray("candidates") ?: return@searchLyricsOnlineAsync
+                    if (cands.length() == 0) return@searchLyricsOnlineAsync
+                    var chosen = cands.optJSONObject(0)
+                    for (idx in 0 until cands.length()) {
+                        val c = cands.optJSONObject(idx) ?: continue
+                        if (!c.isNull("syncedLyrics") && c.optString("syncedLyrics", "").isNotBlank()) {
+                            chosen = c
+                            break
+                        }
+                    }
+                    if (chosen != null && lyricsStore.loadRawJson(track.id).isEmpty()) {
+                        val record = JSONObject().apply {
+                            put("version", LyricsStore.SCHEMA_VERSION)
+                            put("trackKey", track.id)
+                            put("title", chosen.optString("trackName", track.title))
+                            put("artist", chosen.optString("artistName", track.author))
+                            put("durationSeconds", chosen.optInt("durationSeconds", track.durationSeconds))
+                            put("syncedLyrics", chosen.opt("syncedLyrics") ?: JSONObject.NULL)
+                            put("plainLyrics", chosen.opt("plainLyrics") ?: JSONObject.NULL)
+                            put("source", chosen.optString("source", "lrclib"))
+                            put("offsetSeconds", 0.0)
+                            put("useDurationRatio", false)
+                            put("savedAtMs", System.currentTimeMillis())
+                        }.toString()
+                        lyricsStore.saveRawJson(track.id, record)
+                    }
+                }
+            }
+
             updateState(
                 DownloadProgressState(
                     stage = DownloadStage.DONE,
@@ -796,6 +932,9 @@ object PersonalPlaylistManager {
             addOption("--audio-format", "best")
             addOption("--write-info-json")
             addOption("--write-thumbnail")
+            addOption("--write-subs")
+            addOption("--sub-langs", "pt,pt-BR,en,es")
+            addOption("--sub-format", "vtt/srt/best")
             addOption("--no-mtime")
             addOption("--no-warnings")
             addOption("-o", outputTemplate)
