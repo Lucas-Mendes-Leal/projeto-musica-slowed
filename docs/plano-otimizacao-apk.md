@@ -286,5 +286,5 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 
 ## Próximos passos opcionais
 - **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado` como `Latest` no repositório privado).
-- **Pendência B — Revisão de qualidade funcional e polimento UX:** **concluída** (`B1`–`B4`, `611aff4`–`c1cbc53` + validação real no `moto g05`).
+- **Pendência B — Revisão de qualidade funcional e polimento UX:** **concluída** (`B1`–`B4`, `611aff4`–`c1cbc53` + validação real no `moto g05`, publicada na Release `v0.19.0-qualidade-ux`).
 - Fica disponível para quando o usuário desejar: **Pendência C** (portabilidade e backup local completo de playlists, histórico, letras offline e presets salvos).
