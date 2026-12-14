@@ -15,6 +15,8 @@ interface LoopControlsProps {
   readonly disabled?: boolean;
   /** Texto curto embaixo dos botões (ex.: por que está desativado). */
   readonly hint?: string | null;
+  /** Mostra só o botão Trecho em largura total (usado dentro do menu Mais do Player mobile). */
+  readonly sectionOnly?: boolean;
   readonly onChange: (loop: LoopState) => void;
   readonly onMarkPoint: (point: LoopPoint) => void;
 }
@@ -38,6 +40,7 @@ export function LoopControls({
   duration,
   disabled = false,
   hint = null,
+  sectionOnly = false,
   onChange,
   onMarkPoint,
 }: LoopControlsProps) {
@@ -91,22 +94,24 @@ export function LoopControls({
 
   return (
     <section aria-label="Repetir" className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={disabled}
-          aria-pressed={loop.repeatTrack}
-          onClick={() => onChange({ ...loop, repeatTrack: !loop.repeatTrack })}
-          className={`${BUTTON_BASE} ${loop.repeatTrack ? ACTIVE_CLASSES : IDLE_CLASSES}`}
-        >
-          <Repeat1 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 leading-tight">
-            <span className="block font-semibold">Repetir música</span>
-            <span className="block text-[10px] opacity-80">
-              {loop.repeatTrack ? 'Ligado' : 'Desligado'}
+      <div className={sectionOnly ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
+        {!sectionOnly && (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-pressed={loop.repeatTrack}
+            onClick={() => onChange({ ...loop, repeatTrack: !loop.repeatTrack })}
+            className={`${BUTTON_BASE} ${loop.repeatTrack ? ACTIVE_CLASSES : IDLE_CLASSES}`}
+          >
+            <Repeat1 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 leading-tight">
+              <span className="block font-semibold">Repetir música</span>
+              <span className="block text-[10px] opacity-80">
+                {loop.repeatTrack ? 'Ligado' : 'Desligado'}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        )}
 
         <button
           type="button"

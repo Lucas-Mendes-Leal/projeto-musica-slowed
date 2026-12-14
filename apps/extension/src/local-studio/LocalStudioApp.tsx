@@ -47,7 +47,6 @@ import {
   Play,
   Radio,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
   Upload,
   Volume2,
@@ -124,6 +123,7 @@ import {
   type CachedTrackAnalysis,
 } from './trackAnalysisCache';
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
+import { MobilePlayerView } from './components/MobilePlayerView';
 import { MobileTopBar } from './components/MobileTopBar';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
 import { PlaylistMiniPlayer } from './components/PlaylistMiniPlayer';
@@ -2205,12 +2205,114 @@ export function LocalStudioApp({
     );
   }
 
+  if (activeScreen === 'studio' && isAndroidMobileShell) {
+    return (
+      <div className="min-h-screen bg-studio-bg text-gray-100">
+        <MobileTopBar title="Player" />
+        {loadError && (
+          <div
+            role="alert"
+            className="mx-auto mt-3 max-w-md px-4"
+          >
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              {loadError}
+            </div>
+          </div>
+        )}
+        <MobilePlayerView
+          hasTrack={Boolean(audioBuffer)}
+          trackTitle={fileName ? stripAudioExtension(fileName) : ''}
+          trackAuthor={activeTrackAuthor}
+          thumbnailUrl={activeTrackThumbnail}
+          activeEffectLabel={activeEffectLabel}
+          compareOriginal={playerState.compareOriginal}
+          decoding={decoding}
+          isPlaying={playerState.isPlaying}
+          canPrevious={queue.currentIndex > 0}
+          canNext={canPlayNext}
+          isShuffled={queueIsShuffled}
+          canShuffle={queue.items.length > 1}
+          loop={loopState}
+          duration={playerState.duration}
+          sleepTimer={sleepTimer}
+          queueCount={queue.items.length}
+          waveformNode={
+            <LiveWaveformView
+              progressStore={progressStore}
+              peaks={waveformPeaks}
+              duration={playerState.duration}
+              estimatedOutputDuration={estimatedOutputDuration}
+              onSeek={(secs) => playerRef.current?.seek(secs)}
+              loopRegion={
+                loopState.section
+                  ? { ...loopState.section, active: loopState.sectionActive }
+                  : null
+              }
+            />
+          }
+          lyricsNode={
+            fileName ? (
+              <LiveLyricsPanel
+                progressStore={progressStore}
+                trackKey={activeLyricsTrackKey || `local:${fileName}`}
+                rawTitle={stripAudioExtension(fileName)}
+                rawAuthor={activeTrackAuthor}
+                trackDurationSeconds={playerState.duration}
+                embeddedLyrics={embeddedLyrics}
+                onSeek={(secs) => playerRef.current?.seek(secs)}
+              />
+            ) : null
+          }
+          queueNode={
+            queue.items.length > 0 ? (
+              <PlaylistQueuePanel
+                hideTransport
+                queue={queue}
+                isPlaying={playerState.isPlaying}
+                speedLabel={`${(activeSettings.enabled ? activeSettings.speed : 1).toFixed(2)}x`}
+                busy={decoding}
+                isShuffled={queueIsShuffled}
+                onTogglePlay={handleTogglePlay}
+                onPrevious={handleQueuePrevious}
+                onNext={handleQueueNext}
+                onSelect={handleQueueSelect}
+                onMove={handleQueueMove}
+                onRemove={handleQueueRemove}
+                onAddClick={() => addFilesInputRef.current?.click()}
+                onDropFiles={addToQueue}
+                onToggleShuffle={handleToggleQueueShuffle}
+                crossfade={crossfade}
+                loopEngaged={isLoopEngaged(loopState)}
+                onCrossfadeChange={setCrossfade}
+              />
+            ) : null
+          }
+          onTogglePlay={handleTogglePlay}
+          onPrevious={handleQueuePrevious}
+          onNext={handleQueueNext}
+          onToggleShuffle={handleToggleQueueShuffle}
+          onToggleRepeatTrack={() =>
+            updateLoop({ ...loopState, repeatTrack: !loopState.repeatTrack })
+          }
+          onLoopChange={updateLoop}
+          onMarkLoopPoint={handleMarkLoopPoint}
+          onStartSleepMinutes={handleStartSleepMinutes}
+          onStartSleepEndOfTrack={handleStartSleepEndOfTrack}
+          onCancelSleepTimer={handleCancelSleepTimer}
+          onOpenEditor={openEditorScreen}
+          onOpenPlaylists={openPlaylistsScreen}
+          onPickFile={() => fileInputRef.current?.click()}
+          onOpenRadio={currentRadioAction}
+          onLyricsVisibilityChange={setLyricsOpen}
+        />
+        {fileInputs}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-studio-bg text-gray-100">
-      {isAndroidMobileShell ? (
-        <MobileTopBar title="Player" />
-      ) : (
-        <header className="border-b border-studio-border bg-studio-card/90">
+      <header className="border-b border-studio-border bg-studio-card/90">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
@@ -2233,7 +2335,6 @@ export function LocalStudioApp({
             />
           </div>
         </header>
-      )}
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         {loadError && (
@@ -2554,27 +2655,6 @@ export function LocalStudioApp({
           </section>
         )}
 
-        {isAndroidMobileShell && (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-studio-border bg-studio-card px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                Efeito ativo
-              </p>
-              <p className="truncate text-sm font-semibold text-violet-300">
-                {activeEffectLabel}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openEditorScreen}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-            >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              <span>Abrir Estúdio</span>
-            </button>
-          </section>
-        )}
-
         {/* Atalho para a aba Playlists (ou card completo em APKs antigos) */}
         {getAndroidBridge()?.getPlaylistsJson ? (
           <PlaylistsShortcutCard onOpenPlaylists={openPlaylistsScreen} />
@@ -2588,29 +2668,23 @@ export function LocalStudioApp({
 
         {fileInputs}
 
-        {!isAndroidMobileShell && (
-          <>
-            {editorGrid}
-            {/* Bolha Flutuante (fallback só se o topo não estiver ativo) */}
-            <FloatingBubbleCard />
-          </>
-        )}
+        {editorGrid}
+        {/* Bolha Flutuante (fallback caso renderizado sem barra mobile) */}
+        <FloatingBubbleCard />
       </main>
 
-      {!isAndroidMobileShell && (
-        <footer className="mt-8 border-t border-studio-border bg-studio-card/60">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-gray-400 sm:px-6">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck
-                className="h-3.5 w-3.5 shrink-0 text-emerald-400"
-                aria-hidden="true"
-              />
-              <span>Proteção contra estouro e normalização (-1 dBTP) ativas</span>
-            </span>
-            <span>Processamento offline no navegador · Sem envio para servidores</span>
-          </div>
-        </footer>
-      )}
+      <footer className="mt-8 border-t border-studio-border bg-studio-card/60">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-gray-400 sm:px-6">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck
+              className="h-3.5 w-3.5 shrink-0 text-emerald-400"
+              aria-hidden="true"
+            />
+            <span>Proteção contra estouro e normalização (-1 dBTP) ativas</span>
+          </span>
+          <span>Processamento offline no navegador · Sem envio para servidores</span>
+        </div>
+      </footer>
     </div>
   );
 }

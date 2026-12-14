@@ -27,6 +27,7 @@ export interface PlaylistQueuePanelProps {
   readonly isShuffled?: boolean;
   readonly crossfade?: CrossfadeConfig;
   readonly loopEngaged?: boolean;
+  readonly hideTransport?: boolean;
   onTogglePlay(): void;
   onPrevious(): void;
   onNext(): void;
@@ -53,6 +54,7 @@ export function PlaylistQueuePanel({
   isShuffled = false,
   crossfade,
   loopEngaged = false,
+  hideTransport = false,
   onTogglePlay,
   onPrevious,
   onNext,
@@ -100,8 +102,8 @@ export function PlaylistQueuePanel({
             Fila ({total} {total === 1 ? 'faixa' : 'faixas'})
           </span>
         </h3>
-        <div className="flex flex-wrap items-center gap-2">
-          {total > 1 && onToggleShuffle && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!hideTransport && total > 1 && onToggleShuffle && (
             <button
               type="button"
               onClick={onToggleShuffle}
@@ -143,40 +145,42 @@ export function PlaylistQueuePanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={onPrevious}
-          disabled={!canPrevious || busy}
-          className={`${transportButtonClass} border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 focus-visible:ring-violet-500`}
-        >
-          <SkipBack className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Anterior</span>
-        </button>
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          disabled={busy || total === 0}
-          aria-label={isPlaying ? 'Pausar fila' : 'Tocar fila'}
-          className={`${transportButtonClass} border-violet-500/60 bg-violet-600 text-white hover:bg-violet-500 focus-visible:ring-violet-400`}
-        >
-          {isPlaying ? (
-            <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{isPlaying ? 'Pausar' : 'Tocar'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={!canNext || busy}
-          className={`${transportButtonClass} border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 focus-visible:ring-violet-500`}
-        >
-          <span>Próxima</span>
-          <SkipForward className="h-4 w-4 shrink-0" aria-hidden="true" />
-        </button>
-      </div>
+      {!hideTransport && (
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={onPrevious}
+            disabled={!canPrevious || busy}
+            className={`${transportButtonClass} border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 focus-visible:ring-violet-500`}
+          >
+            <SkipBack className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Anterior</span>
+          </button>
+          <button
+            type="button"
+            onClick={onTogglePlay}
+            disabled={busy || total === 0}
+            aria-label={isPlaying ? 'Pausar fila' : 'Tocar fila'}
+            className={`${transportButtonClass} border-violet-500/60 bg-violet-600 text-white hover:bg-violet-500 focus-visible:ring-violet-400`}
+          >
+            {isPlaying ? (
+              <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>{isPlaying ? 'Pausar' : 'Tocar'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={!canNext || busy}
+            className={`${transportButtonClass} border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 focus-visible:ring-violet-500`}
+          >
+            <span>Próxima</span>
+            <SkipForward className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <ol className="space-y-1.5" aria-label="Faixas na fila">
         {queue.items.map((item, index) => {
@@ -311,10 +315,12 @@ export function PlaylistQueuePanel({
         </div>
       )}
 
-      <p className="text-[11px] text-gray-500">
-        Ao terminar, a próxima faixa toca sozinha com o mesmo efeito. A fila
-        fica só na memória deste aparelho.
-      </p>
+      {!hideTransport && (
+        <p className="text-[11px] text-gray-500">
+          Ao terminar, a próxima faixa toca sozinha com o mesmo efeito. A fila
+          fica só na memória deste aparelho.
+        </p>
+      )}
     </section>
   );
 }

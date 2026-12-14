@@ -922,11 +922,18 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
           files: [new File(['a'], 'faixa-shell.wav', { type: 'audio/wav' })],
         },
       });
-      await screen.findByRole('heading', { name: 'faixa-shell.wav' });
-      await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+      await screen.findByRole('heading', { name: 'faixa-shell' });
+      expect(screen.queryByText(/Baixar versão pronta/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Suas Playlists Offline/i)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Ajustar BPM manualmente/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Letra' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Fila (1)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mais' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
       mockPlayer.pause.mockClear();
 
-      // Abrir Estúdio pelo botão do Player muda para a tela 'editor' sem pausar
+      // Abrir Estúdio pela pílula do efeito muda para a tela 'editor' sem pausar
       await user.click(screen.getByRole('button', { name: 'Abrir Estúdio' }));
       expect(switchTab).toHaveBeenCalledWith('studio');
       expect(screen.getByRole('heading', { name: 'Estúdio' })).toBeInTheDocument();
