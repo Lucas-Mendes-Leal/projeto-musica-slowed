@@ -222,7 +222,9 @@ describe('PersonalPlaylistCard', () => {
       />,
     );
 
-    expect(screen.getByText(/Modo gratuito \(Opus ~160 kbps\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Entre na sua conta YouTube se tiver Premium/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entrar no YouTube' }));
     expect(switchTab).toHaveBeenCalledWith('youtube');
 
@@ -232,7 +234,7 @@ describe('PersonalPlaylistCard', () => {
     });
 
     expect(
-      screen.getByText(/Conta YouTube conectada · Tenta 256 kbps \(Premium\)/),
+      screen.getByText(/Conta YouTube conectada \(qualidade máxima quando disponível\)/),
     ).toBeInTheDocument();
     const toggle = screen.getByRole('checkbox', { name: 'Usar conta nos downloads' });
     expect(toggle).toBeChecked();

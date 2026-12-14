@@ -54,24 +54,6 @@ export interface DiscoverSectionProps {
   readonly onRemoveSavedRadio?: (radioId: string) => boolean;
 }
 
-function formatOfflineUpdatedAt(updatedAtMs: number, prefix = 'Atualizado offline em'): string {
-  if (!Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
-    return 'Atualizado offline agora';
-  }
-  try {
-    const formatted = new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(updatedAtMs));
-    return `${prefix} ${formatted}`;
-  } catch {
-    return 'Atualizado offline no aparelho';
-  }
-}
-
 function formatItemRecencyLabel(item: ListenAgainItem, referenceNowMs: number): string {
   if (item.neverPlayed || item.playCount <= 0) {
     return 'Nunca tocada';
@@ -167,12 +149,12 @@ export function DiscoverSection({
           : 'Descobrir — Ouvir de novo';
   const sectionHeading =
     effectiveTab === 'releases'
-      ? 'Descobrir · Lançamentos'
+      ? 'Lançamentos'
       : effectiveTab === 'saved-radios'
-        ? 'Descobrir · Rádios guardadas'
+        ? 'Rádios guardadas'
         : effectiveTab === 'recap'
-          ? 'Descobrir · Retrospectiva'
-          : 'Descobrir · Ouvir de novo';
+          ? 'Retrospectiva'
+          : 'Ouvir de novo';
 
   function toggleRadioExpanded(radioId: string) {
     setExpandedRadioIds((prev) => {
@@ -206,21 +188,19 @@ export function DiscoverSection({
 
           {effectiveTab === 'releases' ? (
             <p className="text-xs text-gray-400">
-              {releases && releases.updatedAtMs > 0
-                ? `${formatOfflineUpdatedAt(releases.updatedAtMs)} · tocar abre no YT Music com o efeito atual`
-                : 'Ainda não atualizado · precisa de internet na primeira vez para ler seus canais'}
+              Novidades dos canais das suas músicas.
             </p>
           ) : effectiveTab === 'saved-radios' ? (
             <p className="text-xs text-gray-400">
-              Filas guardadas do YouTube Music neste aparelho · tocar abre com o efeito atual
+              Rádios salvas para abrir rápido.
             </p>
           ) : effectiveTab === 'recap' ? (
             <p className="text-xs text-gray-400">
-              Resumo local do seu mês em imagem pronta para salvar ou compartilhar
+              Seu resumo mensal pronto para compartilhar.
             </p>
           ) : (
             <p className="text-xs text-gray-400">
-              {formatOfflineUpdatedAt(snapshot.updatedAtMs)} · histórico guardado só neste aparelho
+              Músicas da sua biblioteca paradas há mais tempo.
             </p>
           )}
         </div>
@@ -285,7 +265,7 @@ export function DiscoverSection({
               type="button"
               aria-pressed={effectiveTab === 'listen-again'}
               onClick={() => setTab('listen-again')}
-              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+              className={`min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                 effectiveTab === 'listen-again'
                   ? 'bg-violet-600 text-white'
                   : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
@@ -299,7 +279,7 @@ export function DiscoverSection({
               type="button"
               aria-pressed={effectiveTab === 'releases'}
               onClick={() => setTab('releases')}
-              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+              className={`min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                 effectiveTab === 'releases'
                   ? 'bg-violet-600 text-white'
                   : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
@@ -313,7 +293,7 @@ export function DiscoverSection({
               type="button"
               aria-pressed={effectiveTab === 'saved-radios'}
               onClick={() => setTab('saved-radios')}
-              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+              className={`min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                 effectiveTab === 'saved-radios'
                   ? 'bg-violet-600 text-white'
                   : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
@@ -327,7 +307,7 @@ export function DiscoverSection({
               type="button"
               aria-pressed={effectiveTab === 'recap'}
               onClick={() => setTab('recap')}
-              className={`min-h-[44px] rounded-xl px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+              className={`min-h-[44px] rounded-full px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                 effectiveTab === 'recap'
                   ? 'bg-violet-600 text-white'
                   : 'border border-studio-border bg-studio-bg text-gray-300 hover:text-white'
@@ -352,10 +332,7 @@ export function DiscoverSection({
           {snapshot.tracks.length === 0 ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
               <History className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-              <span>
-                Você já ouviu todas as músicas salvas nos últimos {snapshot.staleDays} dias. Quando
-                uma faixa ficar parada ou você baixar novas músicas, ela aparece aqui.
-              </span>
+              <span>Nenhuma música parada por enquanto.</span>
             </div>
           ) : (
             <ul className="space-y-2" aria-label="Músicas para ouvir de novo">
@@ -434,8 +411,8 @@ export function DiscoverSection({
               <Disc3 className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
               <span>
                 {releases && releases.updatedAtMs > 0
-                  ? 'Nenhum lançamento novo encontrado fora das músicas que você já baixou.'
-                  : 'Toque em Atualizar com internet para buscar os últimos lançamentos dos canais das suas músicas.'}
+                  ? 'Nenhum lançamento novo no momento.'
+                  : 'Toque em Atualizar para buscar novidades dos seus canais.'}
               </span>
             </div>
           ) : (
@@ -508,8 +485,7 @@ export function DiscoverSection({
         <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
           <ListMusic className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
           <span>
-            Nenhuma rádio guardada ainda. Abra uma rádio na aba YouTube Music, toque no botão
-            flutuante e escolha “Guardar esta rádio” para ver os nomes depois sem internet.
+            Nenhuma rádio salva ainda. Guarde uma fila pela Bolha no YT Music.
           </span>
         </div>
       ) : (
@@ -529,7 +505,6 @@ export function DiscoverSection({
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold text-gray-100">{radio.name}</h3>
                     <p className="text-xs text-gray-400">
-                      {formatOfflineUpdatedAt(radio.savedAtMs, 'Guardada em')} ·{' '}
                       {radio.tracks.length}{' '}
                       {radio.tracks.length === 1 ? 'música' : 'músicas'}
                     </p>

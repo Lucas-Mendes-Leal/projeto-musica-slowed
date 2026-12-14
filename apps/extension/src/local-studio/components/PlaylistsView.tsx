@@ -852,8 +852,8 @@ function PlaylistsViewComponent({
                           key={key}
                           className={
                             isGrid
-                              ? 'flex flex-col justify-between gap-2.5 rounded-2xl border border-studio-border bg-studio-card p-3'
-                              : 'flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3.5'
+                              ? 'group flex flex-col justify-between gap-2.5 rounded-2xl border border-studio-border bg-studio-card p-3 transition hover:border-violet-500/50'
+                              : 'flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3 transition hover:border-violet-500/50'
                           }
                           style={borderColor ? { borderColor } : undefined}
                         >
@@ -862,7 +862,7 @@ function PlaylistsViewComponent({
                             onClick={onOpen}
                             className={
                               isGrid
-                                ? 'flex flex-col items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400'
+                                ? 'flex w-full flex-col items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400'
                                 : 'flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400'
                             }
                           >
@@ -873,13 +873,14 @@ function PlaylistsViewComponent({
                               color={color}
                               isAll={isAll}
                               isFavorites={isFavorites}
+                              size={isGrid ? 'lg' : 'sm'}
                             />
                             <div className={isGrid ? 'w-full min-w-0' : 'min-w-0 flex-1'}>
                               <h2 className="truncate text-sm font-semibold text-gray-100">
                                 {title}
                               </h2>
                               <p className="text-xs text-gray-400">{subtitle}</p>
-                              {effectBadge && (
+                              {!isGrid && effectBadge && (
                                 <span className="mt-1 inline-block rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
                                   {effectBadge}
                                 </span>
@@ -890,29 +891,40 @@ function PlaylistsViewComponent({
                           <div
                             className={
                               isGrid
-                                ? 'flex items-center justify-end gap-1.5'
+                                ? 'flex items-center justify-between gap-2 pt-0.5'
                                 : 'flex shrink-0 items-center gap-1.5'
                             }
                           >
-                            {onEdit && (
+                            {isGrid && (
+                              <div className="min-w-0 flex-1">
+                                {effectBadge && (
+                                  <span className="inline-block max-w-full truncate rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
+                                    {effectBadge}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {onEdit && (
+                                <button
+                                  type="button"
+                                  onClick={onEdit}
+                                  aria-label={`Editar ${title}`}
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-300 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                                >
+                                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={onEdit}
-                                aria-label={`Editar ${title}`}
-                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-300 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                                disabled={busy || collectionTracks.length === 0}
+                                onClick={onPlay}
+                                aria-label={`Tocar ${title}`}
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm shadow-violet-950/50 transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
                               >
-                                <Pencil className="h-4 w-4" aria-hidden="true" />
+                                <Play className="h-4 w-4" aria-hidden="true" />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={busy || collectionTracks.length === 0}
-                              onClick={onPlay}
-                              aria-label={`Tocar ${title}`}
-                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
-                            >
-                              <Play className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            </div>
                           </div>
                         </article>
                       );
@@ -924,7 +936,7 @@ function PlaylistsViewComponent({
                         {renderCollectionCard({
                           key: 'all-tracks',
                           title: 'Todas as músicas',
-                          subtitle: `${tracks.length} ${tracks.length === 1 ? 'música' : 'músicas'} no aparelho`,
+                          subtitle: `${tracks.length} ${tracks.length === 1 ? 'música' : 'músicas'}`,
                           collectionTracks: tracks,
                           color: DEFAULT_PLAYLIST_COLOR,
                           isAll: true,

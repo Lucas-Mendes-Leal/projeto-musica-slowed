@@ -92,7 +92,7 @@ export function PlaylistDownloadBox({
   accountStatus,
   headingId = 'playlist-download-title',
   title = 'Baixar por link',
-  subtitle = 'Prioriza Opus original (~160 kbps · 48 kHz) sem reconversão e libera 256 kbps (Opus/M4A) automaticamente se sua conta YouTube Premium estiver conectada.',
+  subtitle = 'Cole um link do YouTube ou YT Music para salvar na sua biblioteca.',
   onRefresh,
 }: PlaylistDownloadBoxProps) {
   const [urlInput, setUrlInput] = useState('');
@@ -173,7 +173,7 @@ export function PlaylistDownloadBox({
           {accountStatus.loggedIn ? (
             <>
               <span className="font-medium text-emerald-200">
-                Conta YouTube conectada · Tenta 256 kbps (Premium) automaticamente
+                Conta YouTube conectada (qualidade máxima quando disponível)
               </span>
               {bridge.setUseYouTubeAccountForDownloads && (
                 <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-gray-200">
@@ -193,8 +193,7 @@ export function PlaylistDownloadBox({
           ) : (
             <>
               <span className="text-gray-300">
-                Modo gratuito (Opus ~160 kbps) · Para liberar 256 kbps com YouTube
-                Premium, entre na sua conta na aba YouTube.
+                Entre na sua conta YouTube se tiver Premium para baixar em qualidade máxima.
               </span>
               {bridge.switchTab && (
                 <button

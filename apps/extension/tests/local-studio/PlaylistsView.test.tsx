@@ -155,7 +155,7 @@ describe('PlaylistsView (Etapa 12.3)', () => {
     );
 
     expect(screen.getByText('Todas as músicas')).toBeInTheDocument();
-    expect(screen.getByText('2 músicas no aparelho')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Todas as músicas.*2 músicas/i })).toBeInTheDocument();
     expect(screen.getByText('Favoritas')).toBeInTheDocument();
     expect(screen.getByText('Estudo Calmo')).toBeInTheDocument();
     expect(screen.getByText('Slowed + Reverb + Chuva')).toBeInTheDocument();
@@ -255,7 +255,7 @@ describe('PlaylistsView (Etapa 12.3)', () => {
     expect(onOpenStudio).toHaveBeenCalledTimes(1);
 
     // Abrir Todas as músicas e testar confirmação de exclusão do aparelho
-    fireEvent.click(screen.getByRole('button', { name: /Todas as músicas.*no aparelho/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Todas as músicas.*2 músicas/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Excluir Melodia Sintética do aparelho' }));
     expect(bridge.removePersonalPlaylistTrack).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão' }));
@@ -717,8 +717,10 @@ describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     const discover = screen.getByLabelText('Descobrir — Ouvir de novo');
-    expect(within(discover).getByText(/Atualizado offline/i)).toBeInTheDocument();
-    expect(within(discover).getByText(/histórico guardado só neste aparelho/i)).toBeInTheDocument();
+    expect(
+      within(discover).getByText('Músicas da sua biblioteca paradas há mais tempo.'),
+    ).toBeInTheDocument();
+    expect(within(discover).queryByText(/Atualizado offline/i)).not.toBeInTheDocument();
     expect(within(discover).getByText(/há 18 dias · 4x antes/i)).toBeInTheDocument();
     expect(within(discover).getAllByText(/Nunca tocada/i).length).toBeGreaterThan(0);
 
@@ -824,7 +826,10 @@ describe('PlaylistsView · Lançamentos por RSS (Etapa 13.3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     fireEvent.click(screen.getByRole('button', { name: /Lançamentos/i }));
     const releasesSection = screen.getByLabelText('Descobrir — Lançamentos');
-    expect(within(releasesSection).getByText(/Atualizado offline/i)).toBeInTheDocument();
+    expect(
+      within(releasesSection).getByText('Novidades dos canais das suas músicas.'),
+    ).toBeInTheDocument();
+    expect(within(releasesSection).queryByText(/Atualizado offline/i)).not.toBeInTheDocument();
     expect(within(releasesSection).getByText('Faixa Recente do Canal')).toBeInTheDocument();
     expect(within(releasesSection).getByText(/Canal Áudio · Ontem/i)).toBeInTheDocument();
 
@@ -1124,6 +1129,11 @@ describe('PlaylistsView · Topo limpo, chips, menu + e Lista/Capas (Etapa D3.1)'
 
     fireEvent.click(downloadChip);
     expect(screen.getByLabelText('Link do vídeo do YouTube')).toBeInTheDocument();
+    expect(
+      screen.getByText('Cole um link do YouTube ou YT Music para salvar na sua biblioteca.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Opus/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/160 kbps/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Todas as músicas')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
@@ -1219,6 +1229,7 @@ describe('PlaylistsView · Topo limpo, chips, menu + e Lista/Capas (Etapa D3.1)'
       fireEvent.click(screen.getByRole('button', { name: 'Ver como capas' }));
       expect(gridSection).toHaveAttribute('data-view-mode', 'grid');
       expect(window.localStorage.getItem('slowcore.playlists.viewMode')).toBe('grid');
+      expect(gridSection.querySelector('.aspect-square.w-full')).not.toBeNull();
 
       fireEvent.click(screen.getByRole('button', { name: 'Tocar Estudo Calmo' }));
       expect(onPlayTracks).toHaveBeenCalledTimes(1);
