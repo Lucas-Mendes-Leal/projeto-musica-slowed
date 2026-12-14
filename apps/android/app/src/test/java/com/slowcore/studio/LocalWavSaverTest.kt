@@ -78,4 +78,42 @@ class LocalWavSaverTest {
         assertEquals(5, shareFiles.size)
         assertFalse(shareFiles.any { it.name == "passwd.png" })
     }
+
+    @Test
+    fun validatesWavMagicHeaderAndBoundsAndLocksBridgeWritesToLocalSource() {
+        assertNull(LocalWavSaver.decodeValidatedWavBase64(""))
+        assertNull(LocalWavSaver.decodeValidatedWavBase64("%%%invalido%%%"))
+
+        // Menor que 12 bytes deve ser recusado
+        val shortBytes = Base64.getEncoder().encodeToString(byteArrayOf('R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(), 0, 0, 0, 0))
+        assertNull(LocalWavSaver.decodeValidatedWavBase64(shortBytes))
+
+        // PNG disfarçado de WAV não tem cabeçalho RIFF....WAVE
+        val pngB64 = Base64.getEncoder().encodeToString(minimalPngBytes)
+        assertNull(LocalWavSaver.decodeValidatedWavBase64(pngB64))
+
+        // WAV mínimo válido (RIFF + 4 bytes de tamanho + WAVE)
+        val validWav = byteArrayOf(
+            'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
+            0x24, 0x00, 0x00, 0x00,
+            'W'.code.toByte(), 'A'.code.toByte(), 'V'.code.toByte(), 'E'.code.toByte(),
+        )
+        val validWavB64 = Base64.getEncoder().encodeToString(validWav)
+        assertArrayEquals(validWav, LocalWavSaver.decodeValidatedWavBase64(validWavB64))
+        assertArrayEquals(
+            validWav,
+            LocalWavSaver.decodeValidatedWavBase64("data:audio/wav;base64,$validWavB64"),
+        )
+        assertNull(LocalWavSaver.decodeValidatedWavBase64(validWavB64, maxBytes = 8))
+
+        // Validação de JSON (vazio/limite)
+        assertNull(LocalWavSaver.validateJsonTextBytes("   "))
+        assertNotNull(LocalWavSaver.validateJsonTextBytes("""{"presets":[]}"""))
+        assertNull(LocalWavSaver.validateJsonTextBytes("""{"presets":[1,2,3]}""", maxBytes = 8))
+
+        // Trava de ponte JS para escrita de arquivos
+        assertTrue(SlowCoreJsBridge.isLocalWriteAllowed(MainActivity.SOURCE_LOCAL))
+        assertFalse(SlowCoreJsBridge.isLocalWriteAllowed(MainActivity.SOURCE_WEB))
+        assertFalse(SlowCoreJsBridge.isLocalWriteAllowed("arbitrary"))
+    }
 }

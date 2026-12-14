@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.StrictMode
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.View
@@ -87,14 +88,18 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var lastNotifiedDoneKey: String? = null
 
+    private fun isUiAlive(): Boolean = !isFinishing && !isDestroyed
+
     private val mediaCommandListener: (String) -> Unit = { command ->
         runOnUiThread {
+            if (!isUiAlive()) return@runOnUiThread
             handleMediaControlCommand(command)
         }
     }
 
     private val playlistUpdateListener: () -> Unit = {
         runOnUiThread {
+            if (!isUiAlive()) return@runOnUiThread
             if (localWebViewLoaded) {
                 localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
             }
@@ -114,6 +119,7 @@ class MainActivity : AppCompatActivity() {
 
     private val sleepTimerListener: (SleepTimerSnapshot) -> Unit = {
         runOnUiThread {
+            if (!isUiAlive()) return@runOnUiThread
             if (localWebViewLoaded) {
                 localWebView.evaluateJavascript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()", null)
             }
@@ -167,6 +173,7 @@ class MainActivity : AppCompatActivity() {
             targetPlaylistId = targetPlaylistId,
         ) { result ->
             runOnUiThread {
+                if (!isUiAlive()) return@runOnUiThread
                 val addedCount = result.addedTracks.size
                 val dupCount = result.duplicateTracks.size
                 val message = when {
@@ -211,21 +218,69 @@ class MainActivity : AppCompatActivity() {
         MediaPlaybackService.addSleepTimerListener(sleepTimerListener)
 
         // Só no APK de teste (debug): permite inspecionar os WebViews pelo
-        // chrome://inspect com o celular no cabo. O APK de release fica fechado.
+        // chrome://inspect com o celular no cabo e ativa StrictMode só com log.
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true)
+            enableDebugStrictMode()
         }
 
-        val initialTab = StartTabPlanner.choose(PersonalPlaylistManager.getStore(this).list().isNotEmpty())
-        val initialNavId = if (initialTab == InitialAppTab.PLAYLISTS) R.id.nav_playlists else R.id.nav_local
+        val savedWebUrl = savedInstanceState?.getString(STATE_LAST_WEB_URL)
+        if (!savedWebUrl.isNullOrBlank() && (savedWebUrl.startsWith("https://") || savedWebUrl.startsWith("http://"))) {
+            lastWebPlayerUrl = savedWebUrl
+        }
+        val validTabs = setOf(
+            R.id.nav_local,
+            R.id.nav_playlists,
+            R.id.nav_youtube,
+            R.id.nav_ytmusic,
+            R.id.nav_web,
+        )
+        val restoredTabId = savedInstanceState?.getInt(STATE_ACTIVE_TAB, 0)?.takeIf { it in validTabs }
+        val initialNavId = if (restoredTabId != null) {
+            restoredTabId
+        } else {
+            val initialTab = StartTabPlanner.choose(PersonalPlaylistManager.getStore(this).list().isNotEmpty())
+            if (initialTab == InitialAppTab.PLAYLISTS) R.id.nav_playlists else R.id.nav_local
+        }
         activeTab = initialNavId
-        currentLocalScreen = if (initialTab == InitialAppTab.PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
+        val savedScreen = savedInstanceState?.getString(STATE_LOCAL_SCREEN)
+        currentLocalScreen = when {
+            initialNavId == R.id.nav_playlists -> LOCAL_SCREEN_PLAYLISTS
+            initialNavId == R.id.nav_local -> LOCAL_SCREEN_STUDIO
+            savedScreen == LOCAL_SCREEN_PLAYLISTS -> LOCAL_SCREEN_PLAYLISTS
+            else -> LOCAL_SCREEN_STUDIO
+        }
 
         setupLocalWebView()
         setupWebControls()
         setupBottomNavigation(initialNavId)
         setupBackNavigation()
         handleIncomingIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_ACTIVE_TAB, activeTab)
+        outState.putString(STATE_LOCAL_SCREEN, currentLocalScreen)
+        outState.putString(STATE_LAST_WEB_URL, lastWebPlayerUrl)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun enableDebugStrictMode() {
+        StrictMode.setThreadPolicy(
+            StrictMode.ThreadPolicy.Builder()
+                .detectNetwork()
+                .detectCustomSlowCalls()
+                .penaltyLog()
+                .build(),
+        )
+        StrictMode.setVmPolicy(
+            StrictMode.VmPolicy.Builder()
+                .detectLeakedClosableObjects()
+                .detectLeakedRegistrationObjects()
+                .detectActivityLeaks()
+                .penaltyLog()
+                .build(),
+        )
     }
 
     override fun onStart() {
@@ -254,7 +309,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun flushLocalPlaybackResume() {
-        if (::localWebView.isInitialized && localWebViewLoaded) {
+        if (isUiAlive() && ::localWebView.isInitialized && localWebViewLoaded) {
             localWebView.evaluateJavascript("window.__SLOWCORE_FLUSH_RESUME__?.()", null)
         }
     }
@@ -918,7 +973,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun notifyBubbleCardUpdated() {
-        localWebView.evaluateJavascript("window.__SLOWCORE_BUBBLE_UPDATED__?.()", null)
+        if (isUiAlive() && ::localWebView.isInitialized) {
+            localWebView.evaluateJavascript("window.__SLOWCORE_BUBBLE_UPDATED__?.()", null)
+        }
     }
 
     private fun maybeAutoShowBubble() {
@@ -1194,5 +1251,8 @@ class MainActivity : AppCompatActivity() {
         private const val LOCAL_SCREEN_PLAYLISTS = "playlists"
         private const val NOTICE_PREFS = "slowcore_notices"
         private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"
+        private const val STATE_ACTIVE_TAB = "slowcore_state_active_tab"
+        private const val STATE_LOCAL_SCREEN = "slowcore_state_local_screen"
+        private const val STATE_LAST_WEB_URL = "slowcore_state_last_web_url"
     }
 }

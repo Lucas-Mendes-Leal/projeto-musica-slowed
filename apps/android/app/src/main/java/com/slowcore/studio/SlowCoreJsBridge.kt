@@ -20,10 +20,19 @@ internal class SlowCoreJsBridge(
     private fun JSONObject.optNonBlankStringOrNull(key: String): String? =
         if (isNull(key)) null else optString(key, "").trim().ifEmpty { null }
 
+    private inline fun runOnUiIfAlive(crossinline block: () -> Unit) {
+        activity.runOnUiThread {
+            if (!activity.isFinishing && !activity.isDestroyed) {
+                block()
+            }
+        }
+    }
+
     @JavascriptInterface
     fun saveWavFile(base64Data: String, fileName: String): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
         val saved = LocalWavSaver.saveBase64Wav(activity, base64Data, fileName)
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             val message = if (saved) {
                 "WAV salvo em Downloads: $fileName"
             } else {
@@ -36,8 +45,9 @@ internal class SlowCoreJsBridge(
 
     @JavascriptInterface
     fun saveJsonFile(jsonText: String, fileName: String): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
         val saved = LocalWavSaver.saveJsonText(activity, jsonText, fileName)
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             val message = if (saved) {
                 "Presets JSON salvos em Downloads: $fileName"
             } else {
@@ -50,9 +60,9 @@ internal class SlowCoreJsBridge(
 
     @JavascriptInterface
     fun saveImageFile(base64Data: String, fileName: String): Boolean {
-        if (source != MainActivity.SOURCE_LOCAL) return false
+        if (!isLocalWriteAllowed(source)) return false
         val saved = LocalWavSaver.saveBase64Png(activity, base64Data, fileName)
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             val message = if (saved) {
                 "Imagem salva na Galeria (SlowCore Studio): $fileName"
             } else {
@@ -161,15 +171,15 @@ internal class SlowCoreJsBridge(
     /** Card "Bolha sobre outros apps" da aba Arquivo Local. */
     @JavascriptInterface
     fun openFloatingBubble(): Boolean {
-        if (source != MainActivity.SOURCE_LOCAL) return false
-        activity.runOnUiThread { activity.requestFloatingBubble() }
+        if (!isLocalWriteAllowed(source)) return false
+        runOnUiIfAlive { activity.requestFloatingBubble() }
         return true
     }
 
     @JavascriptInterface
     fun openFloatingBubbleOptions(): Boolean {
-        if (source != MainActivity.SOURCE_LOCAL) return false
-        activity.runOnUiThread { activity.showFloatingBubbleOptions() }
+        if (!isLocalWriteAllowed(source)) return false
+        runOnUiIfAlive { activity.showFloatingBubbleOptions() }
         return true
     }
 
@@ -229,7 +239,7 @@ internal class SlowCoreJsBridge(
             prefs.autoShow = true
             return true
         }
-        activity.runOnUiThread { activity.requestFloatingBubble(forAutoShow = true) }
+        runOnUiIfAlive { activity.requestFloatingBubble(forAutoShow = true) }
         return false
     }
 
@@ -385,7 +395,7 @@ internal class SlowCoreJsBridge(
     fun pickDeviceAudioFiles(targetPlaylistId: String): Boolean {
         if (source != MainActivity.SOURCE_LOCAL) return false
         activity.pendingDeviceImportPlaylistId = targetPlaylistId.trim().ifEmpty { null }
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             runCatching {
                 activity.deviceAudioPickerLauncher.launch(arrayOf("audio/*"))
             }.onFailure {
@@ -412,7 +422,7 @@ internal class SlowCoreJsBridge(
             ambienceId = obj.optNonBlankStringOrNull("ambienceId"),
             secondAmbienceId = obj.optNonBlankStringOrNull("secondAmbienceId"),
         ) ?: return false
-        activity.runOnUiThread { activity.openRadioHandoff(radio) }
+        runOnUiIfAlive { activity.openRadioHandoff(radio) }
         return true
     }
 
@@ -477,7 +487,7 @@ internal class SlowCoreJsBridge(
             ambienceId = obj.optNonBlankStringOrNull("ambienceId"),
             secondAmbienceId = obj.optNonBlankStringOrNull("secondAmbienceId"),
         ) ?: return false
-        activity.runOnUiThread { activity.openReleaseHandoff(handoff) }
+        runOnUiIfAlive { activity.openReleaseHandoff(handoff) }
         return true
     }
 
@@ -533,7 +543,7 @@ internal class SlowCoreJsBridge(
                 secondAmbienceId = secondAmbienceId,
             )
         } ?: return false
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             activity.openYouTubeMusicHandoff(handoff, R.string.saved_radio_opening)
         }
         return true
@@ -627,7 +637,7 @@ internal class SlowCoreJsBridge(
             trackName = trackName,
             artistName = artistName,
         ) { resultJson ->
-            activity.runOnUiThread {
+            runOnUiIfAlive {
                 val escapedId = JSONObject.quote(cleanReqId)
                 val escapedResult = JSONObject.quote(resultJson)
                 activity.localWebView.evaluateJavascript(
@@ -641,7 +651,7 @@ internal class SlowCoreJsBridge(
 
     @JavascriptInterface
     fun switchTab(tab: String) {
-        activity.runOnUiThread {
+        runOnUiIfAlive {
             val targetId = when (tab) {
                 "playlists" -> R.id.nav_playlists
                 "youtube" -> R.id.nav_youtube
@@ -655,5 +665,10 @@ internal class SlowCoreJsBridge(
                 activity.selectTab(targetId)
             }
         }
+    }
+
+    companion object {
+        internal fun isLocalWriteAllowed(source: String): Boolean =
+            source == MainActivity.SOURCE_LOCAL
     }
 }

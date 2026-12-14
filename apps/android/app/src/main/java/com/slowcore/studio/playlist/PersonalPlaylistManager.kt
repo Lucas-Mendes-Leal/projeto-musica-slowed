@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import com.slowcore.studio.storage.StorageHygiene
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -459,12 +460,24 @@ object PersonalPlaylistManager {
         val cleanTargetPlaylist = targetPlaylistId?.trim()?.takeIf { it.isNotEmpty() }
 
         worker.execute {
+            val rootDir = playlistDir(appContext)
+            StorageHygiene.cleanupStaleTempEntries(rootDir)
+            if (!StorageHygiene.hasEnoughFreeSpace(rootDir, StorageHygiene.MIN_IMPORT_FREE_BYTES)) {
+                onComplete?.invoke(
+                    LocalDeviceTrackImporter.ImportBatchResult(
+                        addedTracks = emptyList(),
+                        duplicateTracks = emptyList(),
+                        failedCount = uris.size,
+                    ),
+                )
+                return@execute
+            }
             val store = getStore(appContext)
             val result = LocalDeviceTrackImporter.importFromUris(
                 context = appContext,
                 uris = uris,
                 store = store,
-                rootDir = playlistDir(appContext),
+                rootDir = rootDir,
             )
             var collectionsUpdated = false
             if (cleanTargetPlaylist != null) {
@@ -607,6 +620,22 @@ object PersonalPlaylistManager {
         }
 
         val appContext = context.applicationContext
+        val rootDir = playlistDir(appContext)
+        if (!StorageHygiene.hasEnoughFreeSpace(rootDir, StorageHygiene.MIN_DOWNLOAD_FREE_BYTES)) {
+            val lowSpaceMessage =
+                "Pouco espaço livre no aparelho. Libere pelo menos 50 MB para baixar esta música."
+            updateState(
+                DownloadProgressState(
+                    stage = DownloadStage.ERROR,
+                    sourceUrl = validation.canonicalUrl,
+                    message = lowSpaceMessage,
+                    errorMessage = lowSpaceMessage,
+                    busy = false,
+                ),
+            )
+            return false
+        }
+
         val store = getStore(appContext)
         val existing = store.findByVideoId(validation.videoId)
         if (existing != null) {
@@ -721,6 +750,7 @@ object PersonalPlaylistManager {
         preferredTitle: String,
     ) {
         val rootDir = playlistDir(appContext)
+        StorageHygiene.cleanupStaleTempEntries(rootDir)
         val tempDir = File(rootDir, "tmp_${videoId}_${System.currentTimeMillis()}")
         tempDir.mkdirs()
         val processId = "sc_${UUID.randomUUID()}"

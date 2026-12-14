@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Base64
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileInputStream
@@ -16,6 +15,9 @@ import java.io.InputStream
 import java.io.OutputStream
 
 object LocalWavSaver {
+
+    internal const val MAX_WAV_BYTES = 128 * 1024 * 1024
+    internal const val MAX_JSON_BYTES = 2 * 1024 * 1024
 
     fun sanitizeFileName(rawName: String, fallback: String): String {
         val baseOnly = rawName.substringAfterLast('/').substringAfterLast('\\').trim()
@@ -26,10 +28,54 @@ object LocalWavSaver {
         return if (cleaned.isNotEmpty()) cleaned else fallback
     }
 
+    internal fun decodeValidatedWavBase64(
+        rawBase64: String,
+        maxBytes: Int = MAX_WAV_BYTES,
+    ): ByteArray? {
+        val trimmed = rawBase64.trim()
+        if (trimmed.isEmpty()) return null
+        val payload = trimmed
+            .removePrefix("data:audio/wav;base64,")
+            .removePrefix("data:audio/x-wav;base64,")
+            .trim()
+        if (payload.isEmpty() || payload.length > maxBytes.toLong() * 2L) return null
+        val bytes =
+            try {
+                java.util.Base64.getMimeDecoder().decode(payload)
+            } catch (_: IllegalArgumentException) {
+                return null
+            }
+        if (bytes.size < 12 || bytes.size > maxBytes) return null
+        // Cabeçalho obrigatório: RIFF....WAVE
+        if (
+            bytes[0] != 'R'.code.toByte() ||
+            bytes[1] != 'I'.code.toByte() ||
+            bytes[2] != 'F'.code.toByte() ||
+            bytes[3] != 'F'.code.toByte() ||
+            bytes[8] != 'W'.code.toByte() ||
+            bytes[9] != 'A'.code.toByte() ||
+            bytes[10] != 'V'.code.toByte() ||
+            bytes[11] != 'E'.code.toByte()
+        ) {
+            return null
+        }
+        return bytes
+    }
+
+    internal fun validateJsonTextBytes(
+        jsonText: String,
+        maxBytes: Int = MAX_JSON_BYTES,
+    ): ByteArray? {
+        if (jsonText.isBlank()) return null
+        val bytes = jsonText.toByteArray(Charsets.UTF_8)
+        if (bytes.isEmpty() || bytes.size > maxBytes) return null
+        return bytes
+    }
+
     fun saveBase64Wav(context: Context, base64Data: String, fileName: String): Boolean {
+        val bytes = decodeValidatedWavBase64(base64Data) ?: return false
         return try {
             val cleanName = sanitizeFileName(fileName, "slowcore-musica.wav")
-            val bytes = Base64.decode(base64Data, Base64.DEFAULT)
             writeStreamToDownloads(context, cleanName, "audio/wav") { output ->
                 output.write(bytes)
             }
@@ -39,9 +85,9 @@ object LocalWavSaver {
     }
 
     fun saveJsonText(context: Context, jsonText: String, fileName: String): Boolean {
+        val bytes = validateJsonTextBytes(jsonText) ?: return false
         return try {
             val cleanName = sanitizeFileName(fileName, "slowcore-presets.json")
-            val bytes = jsonText.toByteArray(Charsets.UTF_8)
             writeStreamToDownloads(context, cleanName, "application/json") { output ->
                 output.write(bytes)
             }
