@@ -2,7 +2,7 @@
 
 Ecossistema gratuito, 100% local e open-source para criar versões **Slowed + Reverb**, **Nightcore**, **Sped Up** e variações de áudio de forma **automática ou manual**.
 
-> **Status atual:** **`v0.6.0-android-overlay`** — Fases V1 a V4 concluídas (Extensão Desktop & Mobile/APK + Estúdio Web Local/Vídeo MP4 + **Modo Produtor Demucs & Troca de Estilo Offline `ACE-Step 1.5 Turbo` na RTX 3060** + **Players Web opcionais / DRM** + **Portfólio e Guia de Contribuição**) e **Fase 5 Android (Caminho C, sem root)** concluída: *Compartilhar → SlowCore*, aba **Web / Links**, controles na tela bloqueada, fila offline e **Bolha Flutuante** com Reverb/Graves/EQ por cima de outros apps. Veja [`CHANGELOG.md`](CHANGELOG.md).
+> **Status atual:** **`v0.18.0` (APK Android) / `v0.13.0` (Extensão)** — Fases V1 a V4, Caminho C e **Fases 11–14 concluídas** (Bolha controle SlowCore, várias playlists offline, descoberta offline *Ouvir de novo* / RSS / *Rádios guardadas*, passagem sem silêncio, normalização `-14 LUFS`, retomada automática, timer para dormir, letra sincronizada e retrospectiva mensal offline). Veja [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 

@@ -1,6 +1,6 @@
 # Plano das Fases 11 a 14 — Bolha, playlists, recomendações e som
 
-> **Estado em 2026-12-13:** **Fases 11, 12 e 13 concluídas** (extensão `0.12.0`, APK `versionCode = 21` / `0.17.0`). Próxima etapa: **14.1**. Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
+> **Estado em 2026-12-13:** **Fases 11, 12, 13 e 14 concluídas** (extensão `0.13.0`, APK `versionCode = 22` / `0.18.0`). Veja [`CHANGELOG.md`](../CHANGELOG.md) e [ADR 011](decisoes/011-som-continuo-volume-retomada-timer-letras-e-retrospectiva.md). Uma micro-etapa por vez, com testes verdes, conferência no celular, checagem de privacidade, commit e push.
 
 ## Ordem de construção recomendada
 1. **Fase 11** — a Bolha troca o efeito do próprio SlowCore.
@@ -231,26 +231,26 @@ Da pesquisa do Spotify e de outros tocadores, o que mais falta no app é tocar s
 
 ### Implementação
 
-#### 14.1 · Sem silêncio entre as músicas (resolve a pendência 10.P2)
+#### 14.1 · Sem silêncio entre as músicas (resolve a pendência 10.P2) *(concluído em 2026-12-13)*
 - Hoje a próxima só é aberta e analisada quando a atual acaba: ~8 s ou mais no moto g05.
 - `localPlayer.ts`: `prepareNext(buffer)`. A próxima é aberta ~30 s antes do fim e começa no `onended`. Meta: menos de 0,2 s, medido.
 - Guardar por música o BPM, o espectro, a forma de onda e o volume, para analisar uma vez só.
 - **Memória:** 4 min abertos ocupam ~90 MB. No máximo 1 preparada; músicas longas (acima de ~10 min) não são preparadas. Mudou a fila, descarta e prepara a certa.
 - **Transição suave** (desligada; 2 a 12 s): dois sons ao mesmo tempo, com um **limiter único no final**, para a soma não estourar. Não vale com "Repetir" ligado. Conferir se o moto g05 aguenta dois efeitos juntos; se falhar, reduzir a duração ou o eco da que está saindo.
 
-#### 14.2 · Mesmo volume em todas
+#### 14.2 · Mesmo volume em todas *(concluído em 2026-12-13)*
 - Reusar `measureLoudnessLufs` (`audio/rainTextures.ts`), acrescentando o descarte dos trechos em silêncio, que hoje entram na média.
 - Alvo −14 LUFS (o mesmo do Spotify), ganho antes dos efeitos, aumento máximo de +6 dB e limiter no final. Ligado por padrão, com chave para desligar.
 
-#### 14.3 · Continuar de onde parou e tela inicial
+#### 14.3 · Continuar de onde parou e tela inicial *(concluído em 2026-12-13)*
 - Guardar no aparelho fila, música, posição, aleatório, repetição e efeito: a cada 5 s tocando, ao pausar e ao sair. Volta **pausado**.
 - Só músicas salvas no app. Arquivo aberto avulso não volta.
 
-#### 14.4 · Timer para dormir
+#### 14.4 · Timer para dormir *(concluído em 2026-12-13)*
 - 15, 30, 60 min, outro tempo ou "fim desta música". Abaixa o volume por 20 s e pausa. Mostra o tempo que falta e botão Desligar.
 - A contagem fica no `MediaPlaybackService` (com a tela apagada, o relógio da página atrasa). Comando novo `sleepStop` pelo `MediaCommandScript`. Vale também no SoundCloud. Atalho na Bolha.
 
-#### 14.5 · Letra da música
+#### 14.5 · Letra da música *(concluído em 2026-12-13)*
 - Arquitetura em camadas para não depender de um único site externo:
   1. **Camada 1 — 100% offline (sempre primeiro):** cache `.lrc` guardado no aparelho, leitura de letras embutidas nas tags do áudio (`USLT`/`SYLT`/`LYRICS`/`©lyr`) e opção de importar arquivo `.lrc` ou colar/editar letra manual.
   2. **Camada 2 — Legendas do vídeo (`yt-dlp`):** para músicas baixadas do YouTube sem letra local, poder aproveitar legendas sincronizadas do vídeo convertidas para `.lrc`.
@@ -263,13 +263,13 @@ Da pesquisa do Spotify e de outros tocadores, o que mais falta no app é tocar s
 - Envia só nome da música e do artista. Nenhuma letra entra no repositório, nos testes ou nos docs (usar texto inventado).
 - Pedidos no ritmo de 1 por segundo, com identificação do app.
 
-#### 14.6 · Retrospectiva do mês
+#### 14.6 · Retrospectiva do mês *(concluído em 2026-12-13)*
 - Usa o histórico da etapa 13.2, acrescentando segundos ouvidos e efeito usado. Horas, músicas, artistas, efeito favorito e dia em que mais ouviu.
 - Imagem feita no celular (canvas) para salvar ou compartilhar. Nada é enviado.
 - Só conta a partir do dia em que o histórico existir.
 
-#### 14.7 · Fechamento
-- Docs, CHANGELOG, versões.
+#### 14.7 · Fechamento *(concluído em 2026-12-13)*
+- Docs, [ADR 011](decisoes/011-som-continuo-volume-retomada-timer-letras-e-retrospectiva.md), `CHANGELOG.md` (`v0.18.0-som-e-praticidade`) e versões (`0.13.0` / Android `versionCode = 22`, `0.18.0`).
 
 ### Verificação
 - Automática: fila com próxima preparada e descartada, ganho nos limites, restauração com música apagada, timer, LRC inválido, título limpo, contas do mês.

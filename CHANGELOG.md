@@ -8,6 +8,23 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
+## [v0.18.0-som-e-praticidade] — Fase 14: Som e praticidade (14.1–14.7)
+
+### Adicionado
+- **Sem silêncio entre faixas e transição suave (Etapa 14.1):** pré-carregamento da próxima música ~30 s antes do término com cache local de análise (`BPM`, espectro, forma de onda e volume), descarte seguro ao alterar a fila e transição suave opcional de `2–12 s` protegida por um *limiter* único na saída (`localPlayer.ts`).
+- **Mesmo volume em todas (Etapa 14.2):** normalização pré-efeito para `-14 LUFS` descartando silêncios na medição (teto de `+6 dB` e *limiter* final), ligada por padrão com controle para desligar sem pausar.
+- **Continuar de onde parou e tela inicial inteligente (Etapa 14.3):** abertura automática em **Playlists** quando há faixas salvas (ou **Arquivo Local** se vazia) e retomada pausada da fila, posição, aleatório, repetição e efeito via `PlaybackResumeStore.kt`, sem misturar arquivos avulsos.
+- **Timer para dormir (Etapa 14.4):** contagem regressiva nativa em `MediaPlaybackService.kt` (`15`, `30`, `60 min`, personalizado ou *Fim desta música*) com *fade-out* gradual de `20 s` (também no SoundCloud) e atalho rápido na Bolha Flutuante.
+- **Letra da música em camadas (Etapa 14.5):** prioridade *offline-first* (cache no aparelho, tags embutidas, importação `.lrc`/edição manual e legendas sincronizadas de downloads no `yt-dlp`) + provedor online plugável (`https://lrclib.net` padrão a `1 req/s`, envio apenas de título/artista com busca ao baixar desligada por padrão), acompanhamento automático na velocidade *Slowed*/*Nightcore*, salto ao tocar na linha e ajuste de atraso (`±0,5 s`).
+- **Retrospectiva do mês offline (Etapa 14.6):** registro diário/mensal de segundos reais (corrigido por `0,5x–2,0x`, ignorando *seeks* e *loops*) e efeito utilizado em `PlayHistoryStore.kt` (`monthly_history.json` a partir da data inicial do histórico), painel na aba **Descobrir → Retrospectiva** com cartão vetorial `<canvas>` (`1080×1350`) pronto para salvar na Galeria e compartilhar via `FileProvider`.
+
+### Corrigido e conferido no moto g05
+- **Busca real de letras em vídeos do YouTube:** removidos créditos `feat.`/`ft.` com fallback sem artista quando o canal difere (`06246f2`) e ampliado o buffer do provedor nativo para `2 MB` após respostas válidas do LRCLIB excederem `512 KB` (`4711ff9`).
+- **Conferência ponta a ponta em aparelho real (`moto g05`, Android 15):** retomada pós-reinício, normalização de volume, timer para dormir, letra sincronizada em *Slowed* + cache offline, contagem de segundos sem inflar em *seek*, exportação PNG na Galeria e compartilhamento via `FileProvider` aprovados com `0` exceções fatais.
+- **Documentação e versões:** criado [ADR 011](docs/decisoes/011-som-continuo-volume-retomada-timer-letras-e-retrospectiva.md); extensão `0.13.0`; app Android `versionCode = 22` / `versionName = "0.18.0"`.
+
+---
+
 ## [v0.17.0-descobrir] — Fase 13: Recomendações para quem ouve offline (13.1–13.5)
 
 ### Adicionado
