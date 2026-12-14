@@ -1,5 +1,6 @@
 package com.slowcore.studio
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,5 +136,20 @@ class WebTabLifecycleTest {
         assertFalse(WebTabLifecycle.shouldDispatchJsToWebView(hasWebView = false, hasLoadedPage = false))
         assertFalse(WebTabLifecycle.shouldDispatchJsToWebView(hasWebView = true, hasLoadedPage = false))
         assertTrue(WebTabLifecycle.shouldDispatchJsToWebView(hasWebView = true, hasLoadedPage = true))
+    }
+
+    @Test
+    fun recognizesOnlyOnlineTabAsWebTabAndParsesOnlineSources() {
+        assertFalse(WebTabLifecycle.isWebTab(tabId = 1, onlineTabId = 4))
+        assertFalse(WebTabLifecycle.isWebTab(tabId = 2, onlineTabId = 4))
+        assertFalse(WebTabLifecycle.isWebTab(tabId = 3, onlineTabId = 4))
+        assertTrue(WebTabLifecycle.isWebTab(tabId = 4, onlineTabId = 4))
+
+        assertEquals(OnlineSource.YOUTUBE, OnlineSource.fromKey(null))
+        assertEquals(OnlineSource.YOUTUBE, OnlineSource.fromKey("youtube"))
+        assertEquals(OnlineSource.YT_MUSIC, OnlineSource.fromKey("ytmusic"))
+        assertEquals(OnlineSource.YT_MUSIC, OnlineSource.fromKey("youtube-music"))
+        assertEquals(OnlineSource.LINKS, OnlineSource.fromKey("links"))
+        assertEquals(OnlineSource.LINKS, OnlineSource.fromKey("web"))
     }
 }

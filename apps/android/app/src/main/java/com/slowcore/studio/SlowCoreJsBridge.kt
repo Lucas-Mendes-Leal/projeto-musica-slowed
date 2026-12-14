@@ -184,6 +184,13 @@ internal class SlowCoreJsBridge(
         return true
     }
 
+    @JavascriptInterface
+    fun closeFloatingBubble(): Boolean {
+        if (!isLocalWriteAllowed(source)) return false
+        runOnUiIfAlive { activity.closeFloatingBubble() }
+        return true
+    }
+
     /**
      * Pedido da Bolha (5C.1) em JSON. Só para as abas web e só para a página do endereço
      * pedido (a página em branco que o WebView cria antes de carregar não conta).
@@ -731,17 +738,13 @@ internal class SlowCoreJsBridge(
     @JavascriptInterface
     fun switchTab(tab: String) {
         runOnUiIfAlive {
-            val targetId = when (tab) {
-                "playlists" -> R.id.nav_playlists
-                "youtube" -> R.id.nav_youtube
-                "youtube-music" -> R.id.nav_ytmusic
-                "web" -> R.id.nav_web
-                else -> R.id.nav_local
-            }
-            if (activity.bottomNav.selectedItemId != targetId) {
-                activity.bottomNav.selectedItemId = targetId
-            } else {
-                activity.selectTab(targetId)
+            when (tab) {
+                "youtube" -> activity.selectOnlineSource(OnlineSource.YOUTUBE)
+                "youtube-music" -> activity.selectOnlineSource(OnlineSource.YT_MUSIC)
+                "web", "online" -> activity.selectOnlineSource(OnlineSource.LINKS)
+                "playlists" -> activity.showPlaylistsTab()
+                "studio", "editor" -> activity.showStudioTab()
+                else -> activity.showLocalTab()
             }
         }
     }

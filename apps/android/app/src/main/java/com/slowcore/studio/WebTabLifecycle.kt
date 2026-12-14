@@ -1,5 +1,20 @@
 package com.slowcore.studio
 
+enum class OnlineSource(val key: String) {
+    YOUTUBE("youtube"),
+    YT_MUSIC("ytmusic"),
+    LINKS("links"),
+    ;
+
+    companion object {
+        fun fromKey(raw: String?): OnlineSource = when (raw?.trim()?.lowercase()) {
+            YT_MUSIC.key, "youtube-music" -> YT_MUSIC
+            LINKS.key, "web" -> LINKS
+            else -> YOUTUBE
+        }
+    }
+}
+
 /**
  * Políticas puras de ciclo de vida do WebView web (`youtubeWebView`) e guarda anti-corrida
  * da sondagem de injeção no YouTube / YT Music / SoundCloud / Bandcamp (Etapa P2).
@@ -12,8 +27,8 @@ object WebTabLifecycle {
     const val TRIM_LEVEL_UI_HIDDEN = 20
     const val TRIM_LEVEL_BACKGROUND = 40
 
-    fun isWebTab(tabId: Int, localTabId: Int, playlistsTabId: Int): Boolean {
-        return tabId != localTabId && tabId != playlistsTabId
+    fun isWebTab(tabId: Int, onlineTabId: Int): Boolean {
+        return tabId == onlineTabId
     }
 
     /**

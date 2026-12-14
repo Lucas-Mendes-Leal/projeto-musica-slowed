@@ -47,6 +47,7 @@ import {
   Play,
   Radio,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   Volume2,
@@ -123,7 +124,9 @@ import {
   type CachedTrackAnalysis,
 } from './trackAnalysisCache';
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
+import { MobileTopBar } from './components/MobileTopBar';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
+import { PlaylistMiniPlayer } from './components/PlaylistMiniPlayer';
 import { PlaylistQueuePanel } from './components/PlaylistQueuePanel';
 import { PlaylistsShortcutCard } from './components/PlaylistsShortcutCard';
 import {
@@ -1915,6 +1918,13 @@ export function LocalStudioApp({
     getAndroidBridge()?.switchTab?.('local');
   }
 
+  function openEditorScreen(): void {
+    setActiveScreen('editor');
+    getAndroidBridge()?.switchTab?.('studio');
+  }
+
+  const isAndroidMobileShell = typeof getAndroidBridge()?.openFloatingBubble === 'function';
+
   const activeMixLabel = mixLabelForCurrent(
     activeSettings,
     activeCustomPreset?.name ?? null,
@@ -1948,7 +1958,7 @@ export function LocalStudioApp({
       : undefined;
 
   if (activeScreen === 'playlists') {
-    return (
+    const playlistsView = (
       <PlaylistsView
         busy={decoding}
         customPresets={customPresets}
@@ -1993,33 +2003,229 @@ export function LocalStudioApp({
         onBackupRestored={handleBackupRestored}
       />
     );
+    if (isAndroidMobileShell) {
+      return (
+        <div className="min-h-screen bg-studio-bg text-gray-100">
+          <MobileTopBar title="Playlists" />
+          {playlistsView}
+        </div>
+      );
+    }
+    return playlistsView;
+  }
+
+  const fileInputs = (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
+        onChange={handleFileChange}
+        className="hidden"
+        aria-label="Selecionar arquivo de áudio local"
+      />
+      <input
+        ref={addFilesInputRef}
+        type="file"
+        multiple
+        accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
+        onChange={handleAddFilesChange}
+        className="hidden"
+        aria-label="Adicionar músicas à fila"
+      />
+    </>
+  );
+
+  const editorGrid = (
+    <div className="grid gap-6 lg:grid-cols-12">
+      <div className="space-y-4 lg:col-span-7">
+        <section className="space-y-3 rounded-2xl border border-studio-border bg-studio-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+              Modo de processamento
+            </h2>
+
+            <div className="inline-flex max-w-full flex-wrap rounded-xl border border-studio-border bg-studio-bg p-1 text-xs">
+              <button
+                type="button"
+                aria-pressed={mode === 'auto'}
+                onClick={() => handleModeSwitch('auto')}
+                className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                  mode === 'auto'
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                Automático (recomendado)
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === 'manual'}
+                onClick={() => handleModeSwitch('manual')}
+                className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                  mode === 'manual'
+                    ? 'bg-cyan-600 text-white'
+                    : 'text-gray-300 hover:text-white'
+                }`}
+              >
+                Manual
+              </button>
+            </div>
+          </div>
+
+          {mode === 'auto' ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2.5 text-xs text-violet-100">
+              <Sparkles
+                className="mt-0.5 h-4 w-4 shrink-0 text-violet-300"
+                aria-hidden="true"
+              />
+              <p>{autoRecommendation.explanation}</p>
+            </div>
+          ) : (
+            <p className="rounded-xl border border-studio-border bg-studio-bg px-3.5 py-2.5 text-xs text-gray-300">
+              Modo Manual ativo: os sliders abaixo determinam velocidade,
+              tom, eco e equalização diretamente.
+            </p>
+          )}
+        </section>
+
+        <div className="rounded-2xl border border-studio-border bg-studio-card/70 p-4 space-y-4">
+          <PresetGrid
+            activeSettings={activeSettings}
+            onSelectPreset={handleSelectPreset}
+            onSelectCustom={handleSelectCustom}
+            onSelectAmbience={handleSelectAmbience}
+            isCustomPresetActive={Boolean(activeCustomPreset)}
+            activeCustomPresetName={activeCustomPreset?.name ?? null}
+            customMixBase={customMixBase}
+            columnsClassName="grid-cols-2 sm:grid-cols-3"
+          />
+
+          <CustomPresetsSection
+            showRememberButton={false}
+            customPresets={customPresets}
+            currentSettings={activeSettings}
+            activeCustomPresetId={activeCustomPreset?.id ?? null}
+            editingPreset={editingPreset}
+            onSaveCustomPreset={handleSaveCustomPreset}
+            onApplyCustomPreset={handleApplyCustomPreset}
+            onStartEditCustomPreset={handleStartEditCustomPreset}
+            onCancelEditCustomPreset={() => setEditingPresetId(null)}
+            onDeleteCustomPreset={handleDeleteCustomPreset}
+          />
+        </div>
+      </div>
+
+      <div className="lg:col-span-5">
+        <ManualControls
+          settings={activeSettings}
+          onChange={handleManualControlChange}
+          onReset={handleResetManual}
+          defaultExpanded={true}
+          expanded={manualExpanded}
+          onExpandedChange={setManualExpanded}
+        />
+      </div>
+    </div>
+  );
+
+  if (activeScreen === 'editor') {
+    return (
+      <div className="min-h-screen bg-studio-bg text-gray-100 pb-4">
+        <MobileTopBar
+          title="Estúdio"
+          subtitle={fileName ? stripAudioExtension(fileName) : undefined}
+        />
+        <main className="mx-auto max-w-5xl space-y-4 px-4 py-4 sm:px-6">
+          {!audioBuffer && (
+            <section className="rounded-2xl border border-studio-border bg-studio-card p-4 space-y-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-100">
+                  Nenhuma música carregada
+                </h2>
+                <p className="mt-1 text-xs text-gray-400">
+                  Escolha uma música para ouvir os efeitos ao vivo enquanto edita.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={decoding}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  <span>Abrir do aparelho</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openPlaylistsScreen}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-studio-border bg-studio-bg px-4 text-xs font-semibold text-gray-200 transition hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                >
+                  <span>Ir para Playlists</span>
+                </button>
+              </div>
+            </section>
+          )}
+
+          {fileInputs}
+          {editorGrid}
+
+          <div className="rounded-2xl border border-studio-border bg-studio-card p-4">
+            <PresetJsonTools
+              bridge={bridge}
+              onCustomPresetsChange={setCustomPresets}
+            />
+          </div>
+
+          <PlaylistMiniPlayer
+            track={miniPlayerTrack}
+            isPlaying={playerState.isPlaying}
+            hasNext={canPlayNext}
+            effectLabel={activeEffectLabel}
+            isShuffled={queueIsShuffled}
+            canShuffle={queue.items.length > 1}
+            onTogglePlay={handleTogglePlay}
+            onNext={handleQueueNext}
+            onOpenStudio={openStudioScreen}
+            onToggleShuffle={handleToggleQueueShuffle}
+            onOpenRadio={currentRadioAction}
+          />
+        </main>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen bg-studio-bg text-gray-100">
-      <header className="border-b border-studio-border bg-studio-card/90">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
-              <AudioLines className="h-5 w-5" aria-hidden="true" />
+      {isAndroidMobileShell ? (
+        <MobileTopBar title="Player" />
+      ) : (
+        <header className="border-b border-studio-border bg-studio-card/90">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
+                <AudioLines className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className="text-base font-semibold tracking-tight text-gray-100 sm:text-lg">
+                  SlowCore Studio · Arquivo Local
+                </h1>
+                <p className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>100% no seu PC — nenhum arquivo sai do navegador</span>
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-gray-100 sm:text-lg">
-                SlowCore Studio · Arquivo Local
-              </h1>
-              <p className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>100% no seu PC — nenhum arquivo sai do navegador</span>
-              </p>
-            </div>
-          </div>
 
-          <PresetJsonTools
-            bridge={bridge}
-            onCustomPresetsChange={setCustomPresets}
-          />
-        </div>
-      </header>
+            <PresetJsonTools
+              bridge={bridge}
+              onCustomPresetsChange={setCustomPresets}
+            />
+          </div>
+        </header>
+      )}
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
         {loadError && (
@@ -2340,6 +2546,27 @@ export function LocalStudioApp({
           </section>
         )}
 
+        {isAndroidMobileShell && (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-studio-border bg-studio-card px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                Efeito ativo
+              </p>
+              <p className="truncate text-sm font-semibold text-violet-300">
+                {activeEffectLabel}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openEditorScreen}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span>Abrir Estúdio</span>
+            </button>
+          </section>
+        )}
+
         {/* Atalho para a aba Playlists (ou card completo em APKs antigos) */}
         {getAndroidBridge()?.getPlaylistsJson ? (
           <PlaylistsShortcutCard onOpenPlaylists={openPlaylistsScreen} />
@@ -2351,132 +2578,31 @@ export function LocalStudioApp({
           />
         )}
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
-          onChange={handleFileChange}
-          className="hidden"
-          aria-label="Selecionar arquivo de áudio local"
-        />
-        <input
-          ref={addFilesInputRef}
-          type="file"
-          multiple
-          accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
-          onChange={handleAddFilesChange}
-          className="hidden"
-          aria-label="Adicionar músicas à fila"
-        />
+        {fileInputs}
 
-        {/* Modo Automatico vs Manual + Presets */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            <section className="space-y-3 rounded-2xl border border-studio-border bg-studio-card p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                  Modo de processamento
-                </h2>
-
-                <div className="inline-flex max-w-full flex-wrap rounded-xl border border-studio-border bg-studio-bg p-1 text-xs">
-                  <button
-                    type="button"
-                    aria-pressed={mode === 'auto'}
-                    onClick={() => handleModeSwitch('auto')}
-                    className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-                      mode === 'auto'
-                        ? 'bg-violet-600 text-white'
-                        : 'text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    Automático (recomendado)
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={mode === 'manual'}
-                    onClick={() => handleModeSwitch('manual')}
-                    className={`rounded-lg px-3 py-1 font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-                      mode === 'manual'
-                        ? 'bg-cyan-600 text-white'
-                        : 'text-gray-300 hover:text-white'
-                    }`}
-                  >
-                    Manual
-                  </button>
-                </div>
-              </div>
-
-              {mode === 'auto' ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2.5 text-xs text-violet-100">
-                  <Sparkles
-                    className="mt-0.5 h-4 w-4 shrink-0 text-violet-300"
-                    aria-hidden="true"
-                  />
-                  <p>{autoRecommendation.explanation}</p>
-                </div>
-              ) : (
-                <p className="rounded-xl border border-studio-border bg-studio-bg px-3.5 py-2.5 text-xs text-gray-300">
-                  Modo Manual ativo: os sliders abaixo determinam velocidade,
-                  tom, eco e equalização diretamente.
-                </p>
-              )}
-            </section>
-
-            <div className="rounded-2xl border border-studio-border bg-studio-card/70 p-4 space-y-4">
-              <PresetGrid
-                activeSettings={activeSettings}
-                onSelectPreset={handleSelectPreset}
-                onSelectCustom={handleSelectCustom}
-                onSelectAmbience={handleSelectAmbience}
-                isCustomPresetActive={Boolean(activeCustomPreset)}
-                activeCustomPresetName={activeCustomPreset?.name ?? null}
-                customMixBase={customMixBase}
-                columnsClassName="grid-cols-2 sm:grid-cols-3"
-              />
-
-              <CustomPresetsSection
-                showRememberButton={false}
-                customPresets={customPresets}
-                currentSettings={activeSettings}
-                activeCustomPresetId={activeCustomPreset?.id ?? null}
-                editingPreset={editingPreset}
-                onSaveCustomPreset={handleSaveCustomPreset}
-                onApplyCustomPreset={handleApplyCustomPreset}
-                onStartEditCustomPreset={handleStartEditCustomPreset}
-                onCancelEditCustomPreset={() => setEditingPresetId(null)}
-                onDeleteCustomPreset={handleDeleteCustomPreset}
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-5">
-            <ManualControls
-              settings={activeSettings}
-              onChange={handleManualControlChange}
-              onReset={handleResetManual}
-              defaultExpanded={true}
-              expanded={manualExpanded}
-              onExpandedChange={setManualExpanded}
-            />
-          </div>
-        </div>
-        {/* Bolha Flutuante (só no APK Android) — no fim para não interromper o fluxo principal */}
-        <FloatingBubbleCard />
+        {!isAndroidMobileShell && (
+          <>
+            {editorGrid}
+            {/* Bolha Flutuante (fallback só se o topo não estiver ativo) */}
+            <FloatingBubbleCard />
+          </>
+        )}
       </main>
 
-      <footer className="mt-8 border-t border-studio-border bg-studio-card/60">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-gray-400 sm:px-6">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck
-              className="h-3.5 w-3.5 shrink-0 text-emerald-400"
-              aria-hidden="true"
-            />
-            <span>Proteção contra estouro e normalização (-1 dBTP) ativas</span>
-          </span>
-          <span>Processamento offline no navegador · Sem envio para servidores</span>
-        </div>
-      </footer>
+      {!isAndroidMobileShell && (
+        <footer className="mt-8 border-t border-studio-border bg-studio-card/60">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-gray-400 sm:px-6">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck
+                className="h-3.5 w-3.5 shrink-0 text-emerald-400"
+                aria-hidden="true"
+              />
+              <span>Proteção contra estouro e normalização (-1 dBTP) ativas</span>
+            </span>
+            <span>Processamento offline no navegador · Sem envio para servidores</span>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

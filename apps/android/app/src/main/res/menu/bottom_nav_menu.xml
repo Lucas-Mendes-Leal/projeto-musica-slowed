@@ -9,15 +9,11 @@
         android:icon="@drawable/ic_nav_playlists"
         android:title="@string/tab_playlists" />
     <item
-        android:id="@+id/nav_youtube"
-        android:icon="@drawable/ic_nav_youtube"
-        android:title="@string/tab_youtube" />
+        android:id="@+id/nav_studio"
+        android:icon="@drawable/ic_nav_studio"
+        android:title="@string/tab_studio" />
     <item
-        android:id="@+id/nav_ytmusic"
-        android:icon="@drawable/ic_nav_ytmusic"
-        android:title="@string/tab_ytmusic" />
-    <item
-        android:id="@+id/nav_web"
+        android:id="@+id/nav_online"
         android:icon="@drawable/ic_nav_web"
-        android:title="@string/tab_web" />
+        android:title="@string/tab_online" />
 </menu>

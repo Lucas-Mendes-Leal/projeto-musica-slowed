@@ -462,6 +462,7 @@ describe('ponte de várias playlists (Etapa 12.2)', () => {
     expect(parseLocalScreen(undefined)).toBe('studio');
     expect(parseLocalScreen('outra')).toBe('studio');
     expect(parseLocalScreen('playlists')).toBe('playlists');
+    expect(parseLocalScreen('editor')).toBe('editor');
 
     expect(parsePlaylistsJson('')).toEqual([]);
     expect(parsePlaylistsJson('invalido')).toEqual([]);

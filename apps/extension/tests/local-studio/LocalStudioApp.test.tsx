@@ -875,6 +875,75 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
       delete scope.SlowCoreAndroid;
     }
   });
+
+  it('no shell Android separa Player, Estúdio (editor) e Playlists com Bolha no topo sem parar o som (Etapa D1.1)', async () => {
+    const switchTab = vi.fn();
+    const openFloatingBubble = vi.fn(() => true);
+    const closeFloatingBubble = vi.fn(() => true);
+    const scope = globalThis as unknown as {
+      SlowCoreAndroid?: {
+        getLocalScreen?: () => string;
+        getPlaylistsJson?: () => string;
+        getPersonalPlaylistJson?: () => string;
+        getYoutubeDownloadStatusJson?: () => string;
+        startYoutubeAudioDownload?: () => boolean;
+        openFloatingBubble?: () => boolean;
+        closeFloatingBubble?: () => boolean;
+        isFloatingBubbleRunning?: () => boolean;
+        switchTab?: (tab: string) => void;
+      };
+      __SLOWCORE_SET_LOCAL_SCREEN__?: (screen: 'studio' | 'playlists' | 'editor') => void;
+    };
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'studio',
+      getPlaylistsJson: () => '[]',
+      getPersonalPlaylistJson: () => '[]',
+      getYoutubeDownloadStatusJson: () => '',
+      startYoutubeAudioDownload: () => true,
+      openFloatingBubble,
+      closeFloatingBubble,
+      isFloatingBubbleRunning: () => false,
+      switchTab,
+    };
+
+    try {
+      const user = userEvent.setup();
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
+
+      // No Player: topo mobile com Bolha em 1 toque, sem seção de edição nem textos de PC
+      expect(screen.getByRole('heading', { name: 'Player' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ligar Bolha Flutuante' })).toBeInTheDocument();
+      expect(screen.queryByText(/100% no seu PC/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Modo de processamento/i)).not.toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText(/Selecionar arquivo de áudio local/i), {
+        target: {
+          files: [new File(['a'], 'faixa-shell.wav', { type: 'audio/wav' })],
+        },
+      });
+      await screen.findByRole('heading', { name: 'faixa-shell.wav' });
+      await user.click(screen.getByRole('button', { name: /Tocar fila/i }));
+      mockPlayer.pause.mockClear();
+
+      // Abrir Estúdio pelo botão do Player muda para a tela 'editor' sem pausar
+      await user.click(screen.getByRole('button', { name: 'Abrir Estúdio' }));
+      expect(switchTab).toHaveBeenCalledWith('studio');
+      expect(screen.getByRole('heading', { name: 'Estúdio' })).toBeInTheDocument();
+      expect(screen.getByText(/Modo de processamento/i)).toBeInTheDocument();
+      expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+
+      // Alternar para Playlists via callback nativo mostra MobileTopBar no topo
+      act(() => {
+        scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
+      });
+      expect(screen.getByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+      expect(mockPlayer.pause).not.toHaveBeenCalled();
+    } finally {
+      delete scope.SlowCoreAndroid;
+    }
+  });
 });
 
 describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {

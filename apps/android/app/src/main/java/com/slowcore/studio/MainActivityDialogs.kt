@@ -15,18 +15,16 @@ import com.slowcore.studio.playlist.PlaylistCollectionStore
 internal object MainActivityDialogs {
 
     fun showYouTubeShareDialog(activity: MainActivity, target: SharedTarget) {
-        val (tabId, hostMarker, url) = when (target) {
-            is SharedTarget.YouTubeMobile ->
-                Triple(R.id.nav_youtube, MainActivity.YOUTUBE_MOBILE_HOST, target.url)
-            is SharedTarget.YouTubeMusic ->
-                Triple(R.id.nav_ytmusic, MainActivity.YOUTUBE_MUSIC_HOST, target.url)
+        val (source, url) = when (target) {
+            is SharedTarget.YouTubeMobile -> OnlineSource.YOUTUBE to target.url
+            is SharedTarget.YouTubeMusic -> OnlineSource.YT_MUSIC to target.url
             else -> return
         }
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.share_yt_title)
             .setMessage(R.string.share_yt_message)
             .setPositiveButton(R.string.share_yt_action_play) { _, _ ->
-                activity.openWebUrl(tabId, hostMarker, url)
+                activity.openWebUrl(source, url)
             }
             .setNeutralButton(R.string.share_yt_action_download) { _, _ ->
                 activity.showPlaylistsTab()

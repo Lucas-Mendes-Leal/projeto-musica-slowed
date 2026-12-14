@@ -67,6 +67,10 @@ class MainActivity : AppCompatActivity() {
     internal lateinit var localWebView: WebView
     private var youtubeWebView: WebView? = null
     internal lateinit var bottomNav: BottomNavigationView
+    private lateinit var onlineControlsBar: LinearLayout
+    private lateinit var btnOnlineYouTube: Button
+    private lateinit var btnOnlineYtMusic: Button
+    private lateinit var btnOnlineLinks: Button
     private lateinit var webControlsBar: LinearLayout
     private lateinit var webUrlInput: EditText
     private lateinit var webOpenBtn: Button
@@ -75,6 +79,7 @@ class MainActivity : AppCompatActivity() {
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var activeTab: Int = R.id.nav_local
+    internal var activeOnlineSource: OnlineSource = OnlineSource.YOUTUBE
     private var localWebViewLoaded = false
     private var youtubeWebViewPaused = false
     private val injectionGuard = WebInjectionProbeGuard()
@@ -111,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             val state = PersonalPlaylistManager.getState()
             if (state.stage == DownloadStage.DONE && !state.trackId.isNullOrBlank()) {
                 val key = "${state.trackId}:${state.message}"
-                if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && lastNotifiedDoneKey != key) {
+                if (isWebTabActive() && lastNotifiedDoneKey != key) {
                     lastNotifiedDoneKey = key
                     Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
                 }
@@ -258,6 +263,10 @@ class MainActivity : AppCompatActivity() {
         webViewContainer = findViewById(R.id.webViewContainer)
         localWebView = findViewById(R.id.localWebView)
         bottomNav = findViewById(R.id.bottomNav)
+        onlineControlsBar = findViewById(R.id.onlineControlsBar)
+        btnOnlineYouTube = findViewById(R.id.btnOnlineYouTube)
+        btnOnlineYtMusic = findViewById(R.id.btnOnlineYtMusic)
+        btnOnlineLinks = findViewById(R.id.btnOnlineLinks)
         webControlsBar = findViewById(R.id.webControlsBar)
         webUrlInput = findViewById(R.id.webUrlInput)
         webOpenBtn = findViewById(R.id.webOpenBtn)
@@ -279,12 +288,12 @@ class MainActivity : AppCompatActivity() {
         if (!savedWebUrl.isNullOrBlank() && (savedWebUrl.startsWith("https://") || savedWebUrl.startsWith("http://"))) {
             lastWebPlayerUrl = savedWebUrl
         }
+        activeOnlineSource = OnlineSource.fromKey(savedInstanceState?.getString(STATE_ONLINE_SOURCE))
         val validTabs = setOf(
             R.id.nav_local,
             R.id.nav_playlists,
-            R.id.nav_youtube,
-            R.id.nav_ytmusic,
-            R.id.nav_web,
+            R.id.nav_studio,
+            R.id.nav_online,
         )
         val restoredTabId = savedInstanceState?.getInt(STATE_ACTIVE_TAB, 0)?.takeIf { it in validTabs }
         val initialNavId = if (restoredTabId != null) {
@@ -297,8 +306,10 @@ class MainActivity : AppCompatActivity() {
         val savedScreen = savedInstanceState?.getString(STATE_LOCAL_SCREEN)
         currentLocalScreen = when {
             initialNavId == R.id.nav_playlists -> LOCAL_SCREEN_PLAYLISTS
+            initialNavId == R.id.nav_studio -> LOCAL_SCREEN_EDITOR
             initialNavId == R.id.nav_local -> LOCAL_SCREEN_STUDIO
             savedScreen == LOCAL_SCREEN_PLAYLISTS -> LOCAL_SCREEN_PLAYLISTS
+            savedScreen == LOCAL_SCREEN_EDITOR -> LOCAL_SCREEN_EDITOR
             else -> LOCAL_SCREEN_STUDIO
         }
 
@@ -312,6 +323,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt(STATE_ACTIVE_TAB, activeTab)
         outState.putString(STATE_LOCAL_SCREEN, currentLocalScreen)
+        outState.putString(STATE_ONLINE_SOURCE, activeOnlineSource.key)
         outState.putString(STATE_LAST_WEB_URL, lastWebPlayerUrl)
         super.onSaveInstanceState(outState)
     }
@@ -472,17 +484,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isWebTabActive(): Boolean {
-        return WebTabLifecycle.isWebTab(activeTab, R.id.nav_local, R.id.nav_playlists)
+        return WebTabLifecycle.isWebTab(activeTab, R.id.nav_online)
     }
 
     private fun isWebAudioPlaying(): Boolean {
         return MediaPlaybackService.isAppPlaying && lastPlayingSource == SOURCE_WEB
     }
 
-    private fun hostMarkerForTab(tabId: Int): String = when (tabId) {
-        R.id.nav_ytmusic -> YOUTUBE_MUSIC_HOST
-        R.id.nav_web -> WEB_PLAYER_HOST
-        else -> YOUTUBE_MOBILE_HOST
+    private fun hostMarkerForOnlineSource(source: OnlineSource): String = when (source) {
+        OnlineSource.YT_MUSIC -> YOUTUBE_MUSIC_HOST
+        OnlineSource.LINKS -> WEB_PLAYER_HOST
+        OnlineSource.YOUTUBE -> YOUTUBE_MOBILE_HOST
+    }
+
+    private fun defaultUrlForOnlineSource(source: OnlineSource): String = when (source) {
+        OnlineSource.YT_MUSIC -> YOUTUBE_MUSIC_URL
+        OnlineSource.LINKS -> lastWebPlayerUrl
+        OnlineSource.YOUTUBE -> YOUTUBE_MOBILE_URL
     }
 
     private fun ensureYouTubeWebView(): WebView {
@@ -628,7 +646,7 @@ class MainActivity : AppCompatActivity() {
                 val lastUrl = view?.url
                 releaseYouTubeWebView()
                 if (activeWeb && !lastUrl.isNullOrBlank()) {
-                    openWebUrl(activeTab, hostMarkerForTab(activeTab), lastUrl)
+                    openWebUrl(activeOnlineSource, lastUrl)
                 }
                 return true
             }
@@ -650,6 +668,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupWebControls() {
+        btnOnlineYouTube.setOnClickListener {
+            selectOnlineSource(OnlineSource.YOUTUBE)
+        }
+        btnOnlineYtMusic.setOnClickListener {
+            selectOnlineSource(OnlineSource.YT_MUSIC)
+        }
+        btnOnlineLinks.setOnClickListener {
+            selectOnlineSource(OnlineSource.LINKS)
+        }
         webOpenBtn.setOnClickListener {
             openTypedWebUrl()
         }
@@ -662,10 +689,32 @@ class MainActivity : AppCompatActivity() {
             }
         }
         btnShortcutSoundCloud.setOnClickListener {
-            openWebUrl(R.id.nav_web, WEB_PLAYER_HOST, SOUNDCLOUD_URL)
+            openWebUrl(OnlineSource.LINKS, SOUNDCLOUD_URL)
         }
         btnShortcutBandcamp.setOnClickListener {
-            openWebUrl(R.id.nav_web, WEB_PLAYER_HOST, BANDCAMP_URL)
+            openWebUrl(OnlineSource.LINKS, BANDCAMP_URL)
+        }
+    }
+
+    private fun syncOnlineControlsUi() {
+        val isOnlineTab = activeTab == R.id.nav_online
+        onlineControlsBar.visibility = if (isOnlineTab) View.VISIBLE else View.GONE
+        webControlsBar.visibility =
+            if (isOnlineTab && activeOnlineSource == OnlineSource.LINKS) View.VISIBLE else View.GONE
+        val chips = listOf(
+            btnOnlineYouTube to OnlineSource.YOUTUBE,
+            btnOnlineYtMusic to OnlineSource.YT_MUSIC,
+            btnOnlineLinks to OnlineSource.LINKS,
+        )
+        val activeColor = ContextCompat.getColor(this, R.color.studio_text)
+        val mutedColor = ContextCompat.getColor(this, R.color.studio_muted)
+        for ((button, source) in chips) {
+            val active = source == activeOnlineSource
+            button.setBackgroundResource(
+                if (active) R.drawable.bg_online_chip_active else R.drawable.bg_web_chip,
+            )
+            button.setTextColor(if (active) activeColor else mutedColor)
+            button.setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
     }
 
@@ -675,13 +724,13 @@ class MainActivity : AppCompatActivity() {
 
         when (val target = SharedUrlParser.parseUserInput(rawText)) {
             is SharedTarget.YouTubeMobile -> {
-                openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+                openWebUrl(OnlineSource.YOUTUBE, target.url)
             }
             is SharedTarget.YouTubeMusic -> {
-                openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+                openWebUrl(OnlineSource.YT_MUSIC, target.url)
             }
             is SharedTarget.WebPlayer -> {
-                openWebUrl(R.id.nav_web, WEB_PLAYER_HOST, target.url)
+                openWebUrl(OnlineSource.LINKS, target.url)
             }
             is SharedTarget.DrmRestricted -> {
                 showDrmShareNotice(target.serviceName)
@@ -720,7 +769,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (activeTab == R.id.nav_web && url.startsWith("http")) {
+        if (activeTab == R.id.nav_online && activeOnlineSource == OnlineSource.LINKS && url.startsWith("http")) {
             lastWebPlayerUrl = url
             if (!webUrlInput.hasFocus() && webUrlInput.text?.toString() != url) {
                 webUrlInput.setText(url)
@@ -744,27 +793,55 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun openWebUrl(tabId: Int, hostMarker: String, url: String) {
-        activeTab = tabId
+    internal fun openWebUrl(source: OnlineSource, url: String) {
+        val hostMarker = hostMarkerForOnlineSource(source)
+        activeTab = R.id.nav_online
+        activeOnlineSource = source
         loadedYoutubeHost = hostMarker
-        if (tabId == R.id.nav_web) {
+        if (source == OnlineSource.LINKS) {
             lastWebPlayerUrl = url
             webUrlInput.setText(url)
         }
-        webControlsBar.visibility = if (tabId == R.id.nav_web) View.VISIBLE else View.GONE
+        syncOnlineControlsUi()
         localWebView.visibility = View.GONE
         val webView = ensureYouTubeWebView()
         webView.visibility = View.VISIBLE
         syncYouTubeWebViewSuspension()
-        if (bottomNav.selectedItemId != tabId) {
+        if (bottomNav.selectedItemId != R.id.nav_online) {
             suppressNavSelection = true
             try {
-                bottomNav.selectedItemId = tabId
+                bottomNav.selectedItemId = R.id.nav_online
             } finally {
                 suppressNavSelection = false
             }
         }
         webView.loadUrl(url)
+    }
+
+    internal fun selectOnlineSource(source: OnlineSource) {
+        activeTab = R.id.nav_online
+        activeOnlineSource = source
+        if (bottomNav.selectedItemId != R.id.nav_online) {
+            suppressNavSelection = true
+            try {
+                bottomNav.selectedItemId = R.id.nav_online
+            } finally {
+                suppressNavSelection = false
+            }
+        }
+        syncOnlineControlsUi()
+        localWebView.visibility = View.GONE
+        val webView = ensureYouTubeWebView()
+        webView.visibility = View.VISIBLE
+        syncYouTubeWebViewSuspension()
+        val hostMarker = hostMarkerForOnlineSource(source)
+        if (loadedYoutubeHost != hostMarker) {
+            loadedYoutubeHost = hostMarker
+            if (source == OnlineSource.LINKS && webUrlInput.text.isNullOrBlank()) {
+                webUrlInput.setText(lastWebPlayerUrl)
+            }
+            webView.loadUrl(defaultUrlForOnlineSource(source))
+        }
     }
 
     private fun handleIncomingIntent(incomingIntent: Intent?) {
@@ -796,14 +873,14 @@ class MainActivity : AppCompatActivity() {
                 if (YouTubeUrlValidator.validate(target.url) is YouTubeValidationResult.Valid) {
                     showYouTubeShareDialog(target)
                 } else {
-                    openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
+                    openWebUrl(OnlineSource.YOUTUBE, target.url)
                 }
             }
             is SharedTarget.YouTubeMusic -> {
                 if (YouTubeUrlValidator.validate(target.url) is YouTubeValidationResult.Valid) {
                     showYouTubeShareDialog(target)
                 } else {
-                    openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+                    openWebUrl(OnlineSource.YT_MUSIC, target.url)
                 }
             }
             is SharedTarget.WebPlayer -> {
@@ -812,7 +889,7 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.share_opening_web),
                     Toast.LENGTH_SHORT,
                 ).show()
-                openWebUrl(R.id.nav_web, WEB_PLAYER_HOST, target.url)
+                openWebUrl(OnlineSource.LINKS, target.url)
             }
             is SharedTarget.DrmRestricted -> {
                 showDrmShareNotice(target.serviceName)
@@ -863,8 +940,8 @@ class MainActivity : AppCompatActivity() {
         }.toString()
         pendingWebHandoff = PendingWebHandoff(json, targetUrl, SystemClock.elapsedRealtime())
         when (target) {
-            is SharedTarget.YouTubeMobile -> openWebUrl(R.id.nav_youtube, YOUTUBE_MOBILE_HOST, target.url)
-            is SharedTarget.YouTubeMusic -> openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, target.url)
+            is SharedTarget.YouTubeMobile -> openWebUrl(OnlineSource.YOUTUBE, target.url)
+            is SharedTarget.YouTubeMusic -> openWebUrl(OnlineSource.YT_MUSIC, target.url)
             else -> return
         }
         val message = if (query.isNullOrBlank()) {
@@ -904,7 +981,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             pendingWebHandoff = null
         }
-        openWebUrl(R.id.nav_ytmusic, YOUTUBE_MUSIC_HOST, handoff.url)
+        openWebUrl(OnlineSource.YT_MUSIC, handoff.url)
         Toast.makeText(this, toastMessageRes, Toast.LENGTH_SHORT).show()
     }
 
@@ -928,6 +1005,19 @@ class MainActivity : AppCompatActivity() {
         } else {
             selectTab(R.id.nav_playlists)
         }
+    }
+
+    internal fun showStudioTab() {
+        if (bottomNav.selectedItemId != R.id.nav_studio) {
+            bottomNav.selectedItemId = R.id.nav_studio
+        } else {
+            selectTab(R.id.nav_studio)
+        }
+    }
+
+    internal fun closeFloatingBubble() {
+        FloatingBubbleService.stop(this)
+        notifyBubbleCardUpdated()
     }
 
     internal fun showAddToPlaylistDialog(track: PersonalPlaylistTrack) =
@@ -1140,7 +1230,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun notifyLocalScreen(screen: String) {
-        val resolved = if (screen == LOCAL_SCREEN_PLAYLISTS) LOCAL_SCREEN_PLAYLISTS else LOCAL_SCREEN_STUDIO
+        val resolved = when (screen) {
+            LOCAL_SCREEN_PLAYLISTS -> LOCAL_SCREEN_PLAYLISTS
+            LOCAL_SCREEN_EDITOR -> LOCAL_SCREEN_EDITOR
+            else -> LOCAL_SCREEN_STUDIO
+        }
         currentLocalScreen = resolved
         if (localWebViewLoaded) {
             localWebView.evaluateJavascript("window.__SLOWCORE_SET_LOCAL_SCREEN__?.('$resolved')", null)
@@ -1149,7 +1243,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun selectTab(itemId: Int) {
         activeTab = itemId
-        webControlsBar.visibility = if (itemId == R.id.nav_web) View.VISIBLE else View.GONE
+        syncOnlineControlsUi()
         when (itemId) {
             R.id.nav_local -> {
                 localWebView.visibility = View.VISIBLE
@@ -1174,38 +1268,17 @@ class MainActivity : AppCompatActivity() {
                     localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
                 }
             }
-            R.id.nav_youtube -> {
-                localWebView.visibility = View.GONE
-                val webView = ensureYouTubeWebView()
-                webView.visibility = View.VISIBLE
+            R.id.nav_studio -> {
+                localWebView.visibility = View.VISIBLE
+                youtubeWebView?.visibility = View.GONE
                 syncYouTubeWebViewSuspension()
-                if (loadedYoutubeHost != YOUTUBE_MOBILE_HOST) {
-                    loadedYoutubeHost = YOUTUBE_MOBILE_HOST
-                    webView.loadUrl(YOUTUBE_MOBILE_URL)
+                notifyLocalScreen(LOCAL_SCREEN_EDITOR)
+                if (localWebViewLoaded) {
+                    localWebView.evaluateJavascript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()", null)
                 }
             }
-            R.id.nav_ytmusic -> {
-                localWebView.visibility = View.GONE
-                val webView = ensureYouTubeWebView()
-                webView.visibility = View.VISIBLE
-                syncYouTubeWebViewSuspension()
-                if (loadedYoutubeHost != YOUTUBE_MUSIC_HOST) {
-                    loadedYoutubeHost = YOUTUBE_MUSIC_HOST
-                    webView.loadUrl(YOUTUBE_MUSIC_URL)
-                }
-            }
-            R.id.nav_web -> {
-                localWebView.visibility = View.GONE
-                val webView = ensureYouTubeWebView()
-                webView.visibility = View.VISIBLE
-                syncYouTubeWebViewSuspension()
-                if (loadedYoutubeHost != WEB_PLAYER_HOST) {
-                    loadedYoutubeHost = WEB_PLAYER_HOST
-                    if (webUrlInput.text.isNullOrBlank()) {
-                        webUrlInput.setText(lastWebPlayerUrl)
-                    }
-                    webView.loadUrl(lastWebPlayerUrl)
-                }
+            R.id.nav_online -> {
+                selectOnlineSource(activeOnlineSource)
             }
         }
     }
@@ -1225,7 +1298,7 @@ class MainActivity : AppCompatActivity() {
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     val webView = youtubeWebView
-                    if (activeTab != R.id.nav_local && activeTab != R.id.nav_playlists && webView?.canGoBack() == true) {
+                    if (isWebTabActive() && webView?.canGoBack() == true) {
                         webView.goBack()
                     } else {
                         isEnabled = false
@@ -1301,10 +1374,12 @@ class MainActivity : AppCompatActivity() {
         internal const val SOURCE_WEB = "web"
         internal const val LOCAL_SCREEN_STUDIO = "studio"
         private const val LOCAL_SCREEN_PLAYLISTS = "playlists"
+        internal const val LOCAL_SCREEN_EDITOR = "editor"
         private const val NOTICE_PREFS = "slowcore_notices"
         private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"
         private const val STATE_ACTIVE_TAB = "slowcore_state_active_tab"
         private const val STATE_LOCAL_SCREEN = "slowcore_state_local_screen"
+        private const val STATE_ONLINE_SOURCE = "slowcore_state_online_source"
         private const val STATE_LAST_WEB_URL = "slowcore_state_last_web_url"
     }
 }

@@ -5,8 +5,8 @@ import {
   type OfficialPresetId,
 } from '@slowcore/audio-presets';
 
-export type AndroidTabName = 'local' | 'playlists' | 'youtube' | 'youtube-music' | 'web';
-export type LocalStudioScreen = 'studio' | 'playlists';
+export type AndroidTabName = 'local' | 'playlists' | 'studio' | 'youtube' | 'youtube-music' | 'web' | 'online';
+export type LocalStudioScreen = 'studio' | 'playlists' | 'editor';
 
 export const FAVORITES_PLAYLIST_ID = 'favorites';
 export const DEFAULT_PLAYLIST_COLOR = '#8B5CF6';
@@ -203,6 +203,8 @@ export interface SlowCoreAndroidBridge {
   saveCustomPresetsJson?(json: string): boolean;
   /** Abre a Bolha Flutuante (pede a permissao de sobreposicao so neste momento). */
   openFloatingBubble?(): boolean;
+  /** Fecha a Bolha Flutuante ativa no serviço nativo. */
+  closeFloatingBubble?(): boolean;
   /** Opcoes avancadas da Bolha (mix global e deteccao via ADB/Shizuku). */
   openFloatingBubbleOptions?(): boolean;
   isFloatingBubbleRunning?(): boolean;
@@ -582,7 +584,9 @@ export function parseYoutubeDownloadStatusJson(
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 export function parseLocalScreen(raw: string | undefined | null): LocalStudioScreen {
-  return raw === 'playlists' ? 'playlists' : 'studio';
+  if (raw === 'playlists') return 'playlists';
+  if (raw === 'editor') return 'editor';
+  return 'studio';
 }
 
 function parsePlaylistEffect(raw: unknown): PlaylistEffectConfig | null {

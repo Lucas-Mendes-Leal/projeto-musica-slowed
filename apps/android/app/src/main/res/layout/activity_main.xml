@@ -8,61 +8,18 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/webControlsBar"
+        android:id="@+id/onlineControlsBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/studio_card"
         android:orientation="vertical"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
         android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/webUrlInput"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/bg_web_input"
-                android:hint="@string/web_url_hint"
-                android:imeOptions="actionGo"
-                android:importantForAutofill="no"
-                android:inputType="textUri"
-                android:minHeight="48dp"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="10dp"
-                android:singleLine="true"
-                android:textColor="@color/studio_text"
-                android:textColorHint="@color/studio_muted"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/webOpenBtn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_web_button"
-                android:minWidth="76dp"
-                android:minHeight="48dp"
-                android:paddingHorizontal="14dp"
-                android:text="@string/web_open_btn"
-                android:textAllCaps="false"
-                android:textColor="@color/studio_text"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@null" />
-        </LinearLayout>
 
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -71,47 +28,153 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/web_shortcuts_label"
-                    android:textColor="@color/studio_muted"
-                    android:textSize="12sp" />
-
                 <Button
-                    android:id="@+id/btnShortcutSoundCloud"
+                    android:id="@+id/btnOnlineYouTube"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_web_chip"
-                    android:minHeight="48dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="@string/web_shortcut_soundcloud"
+                    android:background="@drawable/bg_online_chip_active"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/tab_youtube"
                     android:textAllCaps="false"
                     android:textColor="@color/studio_text"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
                     app:backgroundTint="@null" />
 
                 <Button
-                    android:id="@+id/btnShortcutBandcamp"
+                    android:id="@+id/btnOnlineYtMusic"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_web_chip"
-                    android:minHeight="48dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="@string/web_shortcut_bandcamp"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/tab_ytmusic"
                     android:textAllCaps="false"
-                    android:textColor="@color/studio_text"
-                    android:textSize="12sp"
+                    android:textColor="@color/studio_muted"
+                    android:textSize="13sp"
+                    app:backgroundTint="@null" />
+
+                <Button
+                    android:id="@+id/btnOnlineLinks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_web_chip"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/online_source_links"
+                    android:textAllCaps="false"
+                    android:textColor="@color/studio_muted"
+                    android:textSize="13sp"
                     app:backgroundTint="@null" />
             </LinearLayout>
         </HorizontalScrollView>
 
+        <LinearLayout
+            android:id="@+id/webControlsBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/webUrlInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_web_input"
+                    android:hint="@string/web_url_hint"
+                    android:imeOptions="actionGo"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/studio_text"
+                    android:textColorHint="@color/studio_muted"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/webOpenBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_web_button"
+                    android:minWidth="76dp"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/web_open_btn"
+                    android:textAllCaps="false"
+                    android:textColor="@color/studio_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/web_shortcuts_label"
+                        android:textColor="@color/studio_muted"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnShortcutSoundCloud"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_web_chip"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/web_shortcut_soundcloud"
+                        android:textAllCaps="false"
+                        android:textColor="@color/studio_text"
+                        android:textSize="12sp"
+                        app:backgroundTint="@null" />
+
+                    <Button
+                        android:id="@+id/btnShortcutBandcamp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_web_chip"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/web_shortcut_bandcamp"
+                        android:textAllCaps="false"
+                        android:textColor="@color/studio_text"
+                        android:textSize="12sp"
+                        app:backgroundTint="@null" />
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="8dp"
             android:background="@color/studio_border" />
     </LinearLayout>
 
