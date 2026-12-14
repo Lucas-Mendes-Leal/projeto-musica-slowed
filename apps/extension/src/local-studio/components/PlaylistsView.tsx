@@ -19,7 +19,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   DEFAULT_PLAYLIST_COLOR,
   DEFAULT_YOUTUBE_ACCOUNT_STATUS,
@@ -195,7 +195,7 @@ function PlaylistCover({
   );
 }
 
-export function PlaylistsView({
+function PlaylistsViewComponent({
   busy = false,
   bridge,
   customPresets = [],
@@ -1523,3 +1523,5 @@ export function PlaylistsView({
     </div>
   );
 }
+
+export const PlaylistsView = memo(PlaylistsViewComponent);

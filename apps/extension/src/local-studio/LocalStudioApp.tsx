@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentProps,
+  type DragEvent,
+} from 'react';
 import {
   AUDIO_LIMITS,
   clampAudioSettings,
@@ -124,6 +132,11 @@ import {
   type SleepTimerState,
 } from './sleepTimer';
 import { WaveformView } from './components/WaveformView';
+import {
+  createPlayerProgressStore,
+  usePlayerCurrentTime,
+  type PlayerProgressStore,
+} from './playerProgressStore';
 import {
   EMPTY_QUEUE,
   appendToQueue,
@@ -323,6 +336,26 @@ function trackToLazyQueueItem(
   );
 }
 
+function LiveWaveformView({
+  progressStore,
+  ...props
+}: Omit<ComponentProps<typeof WaveformView>, 'currentTime'> & {
+  readonly progressStore: PlayerProgressStore;
+}) {
+  const currentTime = usePlayerCurrentTime(progressStore);
+  return <WaveformView {...props} currentTime={currentTime} />;
+}
+
+function LiveLyricsPanel({
+  progressStore,
+  ...props
+}: Omit<ComponentProps<typeof LyricsPanel>, 'currentTime'> & {
+  readonly progressStore: PlayerProgressStore;
+}) {
+  const currentTime = usePlayerCurrentTime(progressStore);
+  return <LyricsPanel {...props} currentTime={currentTime} />;
+}
+
 export function LocalStudioApp({
   audioAdapter: providedAdapter,
   bridge: providedBridge,
@@ -430,11 +463,31 @@ export function LocalStudioApp({
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
 
-  const [playerState, setPlayerState] = useState<LocalPlayerState>({
+  type StructuralPlayerState = Omit<LocalPlayerState, 'currentTime'>;
+  const progressStoreRef = useRef<PlayerProgressStore | null>(null);
+  if (!progressStoreRef.current) {
+    progressStoreRef.current = createPlayerProgressStore(0);
+  }
+  const progressStore = progressStoreRef.current;
+
+  const [playerState, setPlayerState] = useState<StructuralPlayerState>({
     isPlaying: false,
-    currentTime: 0,
     duration: 0,
     compareOriginal: false,
+  });
+  const [documentHidden, setDocumentHidden] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+  );
+  const playbackMetaRef = useRef<{
+    hasBuffer: boolean;
+    artist: string | null;
+    artworkUrl: string | null;
+    canNext: boolean;
+  }>({
+    hasBuffer: false,
+    artist: null,
+    artworkUrl: null,
+    canNext: false,
   });
   const [crossfade, setCrossfade] = useState<CrossfadeConfig>(loadCrossfadeConfig);
   const crossfadeRef = useRef(crossfade);
@@ -515,7 +568,32 @@ export function LocalStudioApp({
     player.setCrossfade?.(crossfadeRef.current);
     player.setLoudnessNormalization?.(loudnessNormRef.current);
     const unsubscribe = player.onStateChange((next) => {
-      setPlayerState(next);
+      progressStore.setCurrentTime(next.currentTime);
+      setPlayerState((prev) =>
+        prev.isPlaying === next.isPlaying &&
+        prev.duration === next.duration &&
+        prev.compareOriginal === next.compareOriginal &&
+        prev.playbackRate === next.playbackRate
+          ? prev
+          : {
+              isPlaying: next.isPlaying,
+              duration: next.duration,
+              compareOriginal: next.compareOriginal,
+              playbackRate: next.playbackRate,
+            },
+      );
+      if (playbackMetaRef.current.hasBuffer) {
+        detailsReporterRef.current.report({
+          playing: next.isPlaying,
+          positionSeconds: next.currentTime,
+          durationSeconds: next.duration,
+          speed: next.playbackRate ?? 1,
+          artist: playbackMetaRef.current.artist,
+          artworkUrl: playbackMetaRef.current.artworkUrl,
+          canNext: playbackMetaRef.current.canNext,
+          canPrevious: true,
+        });
+      }
       playHistoryTrackerRef.current.onPlayerState(next);
       preloadTriggerRef.current(next);
       const wasPlaying = wasPlayingRef.current;
@@ -575,11 +653,17 @@ export function LocalStudioApp({
 
   // Etapa 10.8: barrinha de tempo, capa e próxima/anterior na notificação do app
   const canPlayNext = hasNext(queue);
+  playbackMetaRef.current = {
+    hasBuffer: Boolean(audioBuffer),
+    artist: activeTrackAuthor,
+    artworkUrl: activeTrackThumbnail,
+    canNext: canPlayNext,
+  };
   useEffect(() => {
     if (!audioBuffer) return;
     detailsReporterRef.current.report({
       playing: playerState.isPlaying,
-      positionSeconds: playerState.currentTime,
+      positionSeconds: progressStore.getCurrentTime(),
       durationSeconds: playerState.duration,
       speed: playerState.playbackRate ?? 1,
       artist: activeTrackAuthor,
@@ -587,7 +671,21 @@ export function LocalStudioApp({
       canNext: canPlayNext,
       canPrevious: true,
     });
-  }, [playerState, audioBuffer, activeTrackAuthor, activeTrackThumbnail, canPlayNext]);
+  }, [
+    playerState,
+    audioBuffer,
+    fileName,
+    activeTrackAuthor,
+    activeTrackThumbnail,
+    canPlayNext,
+    progressStore,
+  ]);
+
+  useEffect(() => {
+    playerRef.current?.setHighFrequencyProgress?.(
+      !documentHidden && activeScreen === 'studio' && Boolean(audioBuffer),
+    );
+  }, [documentHidden, activeScreen, audioBuffer]);
 
   useEffect(() => {
     const control = {
@@ -1116,7 +1214,10 @@ export function LocalStudioApp({
       flushNow();
     };
     const onVisibilityChange = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      if (typeof document === 'undefined') return;
+      const hidden = document.visibilityState === 'hidden';
+      setDocumentHidden(hidden);
+      if (hidden) {
         flushNow();
       }
     };
@@ -2139,9 +2240,9 @@ export function LocalStudioApp({
               </div>
             </div>
 
-            <WaveformView
+            <LiveWaveformView
+              progressStore={progressStore}
               peaks={waveformPeaks}
-              currentTime={playerState.currentTime}
               duration={playerState.duration}
               estimatedOutputDuration={estimatedOutputDuration}
               onSeek={(secs) => playerRef.current?.seek(secs)}
@@ -2274,12 +2375,12 @@ export function LocalStudioApp({
             />
 
             {lyricsOpen && fileName && (
-              <LyricsPanel
+              <LiveLyricsPanel
+                progressStore={progressStore}
                 trackKey={activeLyricsTrackKey || `local:${fileName}`}
                 rawTitle={stripAudioExtension(fileName)}
                 rawAuthor={activeTrackAuthor}
                 trackDurationSeconds={playerState.duration}
-                currentTime={playerState.currentTime}
                 embeddedLyrics={embeddedLyrics}
                 onSeek={(secs) => playerRef.current?.seek(secs)}
               />

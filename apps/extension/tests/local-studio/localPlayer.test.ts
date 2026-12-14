@@ -434,3 +434,66 @@ describe('Etapa P3.1 · Cache de Reverb e Reuso do Decoder', () => {
     expect(createDecodeContext).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('Etapa P3.2 · Cadencia adaptativa de ticks', () => {
+  it('reduz ticks para 500 ms em background/Playlists e acelera para 120 ms no Estúdio ou perto do crossfade', async () => {
+    vi.useFakeTimers();
+    try {
+      const mock = createMockContext();
+      const player = new LocalAudioPlayer(() => mock.context as never);
+      player.applySettings(getPresetById('normal').settings);
+      player.loadBuffer(createBuffer(200));
+
+      const transitions: Array<{ id: string; crossfaded: boolean }> = [];
+      player.onPreparedTransition((ev) => transitions.push(ev));
+
+      let emissions = 0;
+      player.onStateChange(() => {
+        emissions += 1;
+      });
+
+      player.setHighFrequencyProgress(false);
+      await player.play();
+
+      // Modo economia (500 ms): 2.000 ms geram 4 ticks em vez de 16
+      emissions = 0;
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(emissions).toBe(4);
+
+      // Modo ativo no Estúdio (120 ms): 1.200 ms geram 10 ticks
+      player.setHighFrequencyProgress(true);
+      emissions = 0;
+      await vi.advanceTimersByTimeAsync(1_200);
+      expect(emissions).toBe(10);
+
+      // Volta para 500 ms com crossfade de 4 s armado em t=193 s; ao cruzar 6 s restantes
+      // (durationSeconds + 2 s de antecedência), promove automaticamente para 120 ms
+      player.setCrossfade({ enabled: true, durationSeconds: 4 });
+      player.prepareNext({ id: 'next-cf', buffer: createBuffer(120) });
+      player.setHighFrequencyProgress(false);
+      player.seek(193);
+      await vi.advanceTimersByTimeAsync(0);
+
+      mock.context.currentTime = 1.0;
+      await vi.advanceTimersByTimeAsync(1_000); // t=194 (restam 6.0 s -> entra na janela de 120 ms)
+      expect(transitions).toHaveLength(0);
+
+      emissions = 0;
+      for (let i = 0; i < 10; i++) {
+        mock.context.currentTime += 0.12;
+        await vi.advanceTimersByTimeAsync(120);
+      }
+      expect(emissions).toBe(10);
+
+      for (let i = 0; i < 15; i++) {
+        mock.context.currentTime += 0.12;
+        await vi.advanceTimersByTimeAsync(120);
+      }
+      expect(transitions).toEqual([{ id: 'next-cf', crossfaded: true }]);
+
+      player.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -33,6 +33,9 @@ export const PRELOAD_LEAD_SECONDS = 30;
 export const MAX_PREPARED_DURATION_SECONDS = 600;
 export const CROSSFADE_MIN_SECONDS = 2;
 export const CROSSFADE_MAX_SECONDS = 12;
+export const ACTIVE_TICK_INTERVAL_MS = 120;
+export const BACKGROUND_TICK_INTERVAL_MS = 500;
+const CROSSFADE_TICK_LEAD_SECONDS = 2;
 
 export interface CrossfadeConfig {
   readonly enabled: boolean;
@@ -97,6 +100,8 @@ export interface LocalPlayerController {
   getPreparedNextId?(): string | null;
   setCrossfade?(config: CrossfadeConfig): void;
   onPreparedTransition?(listener: (event: PreparedTransitionEvent) => void): () => void;
+  /** Etapa P3.2: alterna cadencia entre 120 ms (tela visivel) e 500 ms (background/aba Playlists). */
+  setHighFrequencyProgress?(enabled: boolean): void;
   /** Etapa 14.4: abaixa o volume suavemente e pausa ao terminar o timer. */
   sleepStop?(fadeSeconds?: number): boolean;
   cancelSleepFade?(): boolean;
@@ -169,6 +174,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
     readonly timer: ReturnType<typeof setTimeout>;
   } | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private tickIntervalMs = ACTIVE_TICK_INTERVAL_MS;
+  private highFrequencyProgress = true;
 
   private desiredSettings: AudioSettings = getPresetById('slowed-reverb').settings;
   private compareOriginal = false;
@@ -260,6 +267,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
       this.anchorBufferOffset = currentOffset;
       this.anchorContextTime = this.context.currentTime;
       this.applyLoopToSource(this.activeSource, region);
+      this.syncTickTimerCadence();
     }
 
     const section = this.getActiveSection();
@@ -422,9 +430,15 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const dur = next.buffer.duration;
     if (!Number.isFinite(dur) || dur <= 0 || dur > MAX_PREPARED_DURATION_SECONDS) {
       this.preparedNext = null;
+      if (this.isPlaying) {
+        this.syncTickTimerCadence();
+      }
       return false;
     }
     this.preparedNext = next;
+    if (this.isPlaying) {
+      this.syncTickTimerCadence();
+    }
     return true;
   }
 
@@ -435,6 +449,19 @@ export class LocalAudioPlayer implements LocalPlayerController {
   setCrossfade(config: CrossfadeConfig): void {
     if (this.disposed) return;
     this.crossfade = sanitizeCrossfadeConfig(config);
+    if (this.isPlaying) {
+      this.syncTickTimerCadence();
+    }
+  }
+
+  setHighFrequencyProgress(enabled: boolean): void {
+    if (this.disposed) return;
+    const next = Boolean(enabled);
+    if (this.highFrequencyProgress === next) return;
+    this.highFrequencyProgress = next;
+    if (this.isPlaying) {
+      this.syncTickTimerCadence();
+    }
   }
 
   onPreparedTransition(listener: (event: PreparedTransitionEvent) => void): () => void {
@@ -800,16 +827,49 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
   }
 
+  private getDesiredTickIntervalMs(): number {
+    if (this.highFrequencyProgress) {
+      return ACTIVE_TICK_INTERVAL_MS;
+    }
+    if (
+      this.crossfade.enabled &&
+      this.preparedNext &&
+      this.buffer &&
+      !isLoopEngaged(this.loop)
+    ) {
+      const rate = Math.max(0.25, this.activePlaybackRate);
+      const remainingRealSeconds =
+        (this.buffer.duration - this.getCurrentTime()) / rate;
+      if (remainingRealSeconds <= this.crossfade.durationSeconds + CROSSFADE_TICK_LEAD_SECONDS) {
+        return ACTIVE_TICK_INTERVAL_MS;
+      }
+    }
+    return BACKGROUND_TICK_INTERVAL_MS;
+  }
+
+  private syncTickTimerCadence(): void {
+    if (!this.isPlaying || this.disposed) {
+      return;
+    }
+    const desired = this.getDesiredTickIntervalMs();
+    if (desired !== this.tickIntervalMs || this.tickTimer === null) {
+      this.startTickTimer();
+    }
+  }
+
   private startTickTimer(): void {
     if (this.tickTimer !== null) {
       clearInterval(this.tickTimer);
     }
+    const intervalMs = this.getDesiredTickIntervalMs();
+    this.tickIntervalMs = intervalMs;
     this.tickTimer = setInterval(() => {
       if (this.isPlaying) {
         this.checkCrossfadeTrigger();
         this.emitState();
+        this.syncTickTimerCadence();
       }
-    }, 120);
+    }, intervalMs);
   }
 
   private emitPreparedTransition(event: PreparedTransitionEvent): void {

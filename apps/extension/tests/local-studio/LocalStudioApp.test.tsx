@@ -1,3 +1,4 @@
+import { Profiler } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -83,6 +84,7 @@ function createMockPlayer() {
     crossfadeConfig = cfg;
   });
   const setLoudnessNormalization = vi.fn();
+  const setHighFrequencyProgress = vi.fn();
   const sleepStop = vi.fn(() => true);
   const cancelSleepFade = vi.fn(() => true);
 
@@ -112,6 +114,7 @@ function createMockPlayer() {
       transitionListeners.add(listener);
       return () => transitionListeners.delete(listener);
     },
+    setHighFrequencyProgress,
     sleepStop,
     cancelSleepFade,
     dispose,
@@ -147,6 +150,7 @@ function createMockPlayer() {
     getPreparedNextId: () => preparedNext?.id ?? null,
     setCrossfade,
     setLoudnessNormalization,
+    setHighFrequencyProgress,
     sleepStop,
     cancelSleepFade,
     finishTrack,
@@ -2395,6 +2399,153 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       });
       expect(mockPlayer.loadBuffer).toHaveBeenCalledTimes(2);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      delete scope.SlowCoreAndroid;
+    }
+  });
+
+  it('Etapa P3.2: ticks de currentTime atualizam Waveform e Letra sem re-renderizar LocalStudioApp nem PlaylistsView', async () => {
+    const user = userEvent.setup();
+    const scope = globalThis as unknown as { SlowCoreAndroid?: Record<string, unknown> };
+    const recordListeningJson = vi.fn();
+
+    const lyricsText = '[00:02.00]Primeira linha isolada\n[00:10.00]Segunda linha isolada';
+    const payload = new TextEncoder().encode(lyricsText);
+    const frameSize = 1 + 3 + 1 + payload.length;
+    const totalTagSize = 10 + frameSize;
+    const tagBytes = new Uint8Array(10 + totalTagSize);
+    tagBytes.set([0x49, 0x44, 0x33, 0x03, 0x00, 0x00], 0);
+    tagBytes[6] = (totalTagSize >> 21) & 0x7f;
+    tagBytes[7] = (totalTagSize >> 14) & 0x7f;
+    tagBytes[8] = (totalTagSize >> 7) & 0x7f;
+    tagBytes[9] = totalTagSize & 0x7f;
+    tagBytes.set([0x55, 0x53, 0x4c, 0x54], 10);
+    tagBytes[14] = (frameSize >>> 24) & 0xff;
+    tagBytes[15] = (frameSize >>> 16) & 0xff;
+    tagBytes[16] = (frameSize >>> 8) & 0xff;
+    tagBytes[17] = frameSize & 0xff;
+    tagBytes[20] = 0x03;
+    tagBytes.set([0x70, 0x6f, 0x72, 0x00], 21);
+    tagBytes.set(payload, 25);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob([tagBytes], { type: 'audio/mpeg' }),
+      })),
+    );
+
+    let studioRenderReads = 0;
+    scope.SlowCoreAndroid = {
+      getLocalScreen: () => 'playlists',
+      get getPlaylistsJson() {
+        studioRenderReads += 1;
+        return () => '[]';
+      },
+      getPersonalPlaylistJson: () =>
+        JSON.stringify([
+          {
+            id: 'trk-p32-1',
+            title: 'Banda Isolada - Pulso Limpo',
+            author: 'Banda Isolada',
+            durationSeconds: 180,
+            sourceUrl: 'https://www.youtube.com/watch?v=p32',
+            videoId: 'p32',
+            fileName: 'yt_p32.mp3',
+            mimeType: 'audio/mpeg',
+            sizeBytes: 1_500_000,
+            addedAtMs: 1_000,
+            audioUrl: 'https://appassets.androidplatform.net/playlist/yt_p32.mp3',
+            thumbnailUrl: null,
+          },
+        ]),
+      getYoutubeDownloadStatusJson: () => '',
+      getMonthlyHistoryJson: () => JSON.stringify({ version: 1, startedAtMs: 0, buckets: [] }),
+      loadLyricsJson: () =>
+        JSON.stringify({
+          version: 1,
+          trackKey: 'trk-p32-1',
+          title: 'Banda Isolada - Pulso Limpo',
+          artist: 'Banda Isolada',
+          durationSeconds: 180,
+          syncedLyrics: '[00:02.00]Primeira linha isolada\n[00:10.00]Segunda linha isolada',
+          plainLyrics: null,
+          source: 'cache',
+          offsetSeconds: 0,
+          useDurationRatio: false,
+          savedAtMs: 1_000,
+        }),
+      recordListeningJson,
+      switchTab: vi.fn(),
+    };
+
+    try {
+      const { adapter, mockPlayer } = createMockAdapter({ detectedBpm: 120 });
+      const rootRenders = vi.fn();
+
+      render(
+        <Profiler id="studio-root" onRender={rootRenders}>
+          <LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />
+        </Profiler>,
+      );
+
+      await user.click(screen.getByRole('button', { name: /^Todas as músicas/i }));
+      await user.click(screen.getByRole('button', { name: 'Tocar' }));
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Tocador em execução')).toBeInTheDocument();
+      });
+      await act(async () => {
+        await mockPlayer.play();
+      });
+
+      expect(mockPlayer.setHighFrequencyProgress).toHaveBeenLastCalledWith(false);
+
+      // Em Playlists, 20 ticks contínuos não devem causar NENHUM render na árvore raiz,
+      // enquanto o rastreador de escuta continua acumulando os segundos reais.
+      rootRenders.mockClear();
+      act(() => {
+        for (let t = 2; t <= 40; t += 2) {
+          mockPlayer.seek(t);
+        }
+      });
+      expect(rootRenders).not.toHaveBeenCalled();
+      expect(recordListeningJson.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+      // Vai para o Estúdio e abre a Letra: cadência sobe para true
+      await user.click(screen.getByRole('button', { name: /Abrir efeitos para Banda Isolada/i }));
+      await waitFor(() => {
+        expect(mockPlayer.setHighFrequencyProgress).toHaveBeenLastCalledWith(true);
+      });
+      await user.click(screen.getByRole('button', { name: 'Letra' }));
+      await waitFor(() => {
+        expect(screen.getByText('Primeira linha isolada')).toBeInTheDocument();
+      });
+
+      // Ticks de progresso no Estúdio atualizam apenas Waveform e Letra (subárvores isoladas)
+      // sem re-renderizar o componente raiz LocalStudioApp nem painéis irmãos.
+      const readsBeforeTicks = studioRenderReads;
+      act(() => {
+        mockPlayer.seek(3);
+      });
+      const slider = screen.getByRole('slider', { name: 'Posição da música' });
+      expect(slider).toHaveAttribute('aria-valuenow', '3');
+      expect(screen.getByText('Primeira linha isolada').closest('button')).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+
+      act(() => {
+        mockPlayer.seek(12);
+      });
+      expect(slider).toHaveAttribute('aria-valuenow', '12');
+      expect(screen.getByText('Segunda linha isolada').closest('button')).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      expect(studioRenderReads).toBe(readsBeforeTicks);
     } finally {
       vi.unstubAllGlobals();
       delete scope.SlowCoreAndroid;
