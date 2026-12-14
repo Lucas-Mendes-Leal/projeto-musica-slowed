@@ -9,6 +9,7 @@ import {
   LayoutGrid,
   List,
   ListMusic,
+  MoreHorizontal,
   Music,
   Pencil,
   Play,
@@ -16,9 +17,10 @@ import {
   Radio,
   Search,
   Shuffle,
-  SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { lazy, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -146,6 +148,26 @@ function readStoredViewMode(): PlaylistsViewMode {
   }
 }
 
+function formatPlaylistTotalDuration(tracks: readonly PersonalPlaylistTrack[]): string {
+  let totalSeconds = 0;
+  for (const track of tracks) {
+    if (Number.isFinite(track.durationSeconds) && track.durationSeconds > 0) {
+      totalSeconds += track.durationSeconds;
+    }
+  }
+  if (totalSeconds <= 0) return '';
+  if (totalSeconds < 3600) {
+    return `${Math.max(1, Math.round(totalSeconds / 60))} min`;
+  }
+  let hours = Math.floor(totalSeconds / 3600);
+  let mins = Math.round((totalSeconds % 3600) / 60);
+  if (mins === 60) {
+    hours += 1;
+    mins = 0;
+  }
+  return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
+}
+
 function PlaylistsViewComponent({
   busy = false,
   hideHeader = false,
@@ -228,6 +250,8 @@ function PlaylistsViewComponent({
 
   const [confirmDeleteTrackId, setConfirmDeleteTrackId] = useState<string | null>(null);
   const [detailSearchQuery, setDetailSearchQuery] = useState('');
+  const [detailSearchOpen, setDetailSearchOpen] = useState(false);
+  const [detailMenuOpen, setDetailMenuOpen] = useState(false);
   const [organizing, setOrganizing] = useState(false);
   const [trackPickerOpen, setTrackPickerOpen] = useState(false);
   const [effectPanelOpen, setEffectPanelOpen] = useState(false);
@@ -358,15 +382,16 @@ function PlaylistsViewComponent({
   );
 
   useEffect(() => {
-    if (!plusMenuOpen) return undefined;
+    if (!plusMenuOpen && !detailMenuOpen) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPlusMenuOpen(false);
+        setDetailMenuOpen(false);
       }
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [plusMenuOpen]);
+  }, [plusMenuOpen, detailMenuOpen]);
 
   function handleSelectTab(nextTab: LibrarySectionTab) {
     setActiveTab(nextTab);
@@ -388,6 +413,8 @@ function PlaylistsViewComponent({
   function openCollection(next: OpenedCollection | null) {
     setOpened(next);
     setPlusMenuOpen(false);
+    setDetailMenuOpen(false);
+    setDetailSearchOpen(false);
     setConfirmDeleteTrackId(null);
     setDetailSearchQuery('');
     setOrganizing(false);
@@ -1074,191 +1101,314 @@ function PlaylistsViewComponent({
             )}
           </>
         ) : (
-          <section className="space-y-4 rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => openCollection(null)}
-                  aria-label="Voltar para todas as playlists"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <div className="min-w-0">
-                  <h2 className="truncate text-base font-semibold text-gray-100">
-                    {opened.kind === 'all'
-                      ? 'Todas as músicas'
-                      : activeOpenedPlaylist?.name ?? 'Playlist'}
-                  </h2>
-                  <p className="text-xs text-gray-400">
-                    {fullDetailTracks.length}{' '}
-                    {fullDetailTracks.length === 1 ? 'música' : 'músicas'}
-                  </p>
-                </div>
-              </div>
+          (() => {
+            const detailTitle =
+              opened.kind === 'all'
+                ? 'Todas as músicas'
+                : activeOpenedPlaylist?.name ?? 'Playlist';
+            const detailColor =
+              opened.kind === 'all'
+                ? DEFAULT_PLAYLIST_COLOR
+                : activeOpenedPlaylist?.color ?? DEFAULT_PLAYLIST_COLOR;
+            const totalDurationLabel = formatPlaylistTotalDuration(fullDetailTracks);
+            const countLabel = `${fullDetailTracks.length} ${
+              fullDetailTracks.length === 1 ? 'música' : 'músicas'
+            }`;
+            const effectBadgeLabel = activeOpenedPlaylist
+              ? formatPlaylistEffectBadge(activeOpenedPlaylist.effect, customPresets) ??
+                'Usar efeito do Estúdio'
+              : null;
+            const hasDetailMenuActions = Boolean(
+              activeOpenedPlaylist || androidBridge.pickDeviceAudioFiles,
+            );
 
-              <div className="flex flex-wrap items-center gap-2">
-                {androidBridge.pickDeviceAudioFiles && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      androidBridge.pickDeviceAudioFiles?.(activeOpenedPlaylist?.id ?? '')
-                    }
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                  >
-                    <Smartphone className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
-                    <span>Adicionar do celular</span>
-                  </button>
-                )}
-                {activeOpenedPlaylist && (
-                  <>
+            return (
+              <section className="space-y-4 rounded-2xl border border-studio-border bg-studio-card pb-4 sm:pb-5">
+                <div
+                  className="rounded-t-2xl"
+                  style={{
+                    background: `linear-gradient(180deg, ${detailColor}40 0%, rgba(22, 26, 36, 0) 100%)`,
+                  }}
+                >
+                  <div className="relative flex items-center justify-between px-4 pt-3.5 sm:px-5">
                     <button
                       type="button"
-                      onClick={() => setTrackPickerOpen((prev) => !prev)}
-                      aria-expanded={trackPickerOpen}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                      onClick={() => openCollection(null)}
+                      aria-label="Voltar para todas as playlists"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-studio-border/80 bg-studio-bg/80 text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                     >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Adicionar músicas</span>
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    {fullDetailTracks.length > 1 && (
+
+                    <div className="flex items-center gap-2">
+                      {organizing && activeOpenedPlaylist && (
+                        <button
+                          type="button"
+                          onClick={() => setOrganizing(false)}
+                          className="min-h-[44px] rounded-full bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                        >
+                          Concluir
+                        </button>
+                      )}
+                      {hasDetailMenuActions && (
+                        <button
+                          type="button"
+                          aria-label="Mais ações da playlist"
+                          aria-expanded={detailMenuOpen}
+                          aria-haspopup="menu"
+                          onClick={() => setDetailMenuOpen((prev) => !prev)}
+                          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                            detailMenuOpen
+                              ? 'border-violet-400 bg-violet-600 text-white'
+                              : 'border-studio-border/80 bg-studio-bg/80 text-gray-100 hover:border-violet-500/60 hover:text-white'
+                          }`}
+                        >
+                          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+
+                    {detailMenuOpen && hasDetailMenuActions && (
+                      <div
+                        role="menu"
+                        aria-label="Ações da playlist"
+                        className="absolute right-4 top-16 z-30 w-56 space-y-1 rounded-2xl border border-studio-border bg-studio-card p-1.5 shadow-2xl sm:right-5"
+                      >
+                        {activeOpenedPlaylist && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setDetailMenuOpen(false);
+                              setTrackPickerOpen((prev) => !prev);
+                            }}
+                            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                          >
+                            <Plus className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                            <span>Adicionar músicas</span>
+                          </button>
+                        )}
+                        {androidBridge.pickDeviceAudioFiles && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setDetailMenuOpen(false);
+                              androidBridge.pickDeviceAudioFiles?.(
+                                activeOpenedPlaylist?.id ?? '',
+                              );
+                            }}
+                            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                          >
+                            <Smartphone
+                              className="h-4 w-4 text-violet-300"
+                              aria-hidden="true"
+                            />
+                            <span>Adicionar do celular</span>
+                          </button>
+                        )}
+                        {activeOpenedPlaylist && fullDetailTracks.length > 1 && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={normalizedDetailQuery.length > 0}
+                            onClick={() => {
+                              setDetailMenuOpen(false);
+                              setOrganizing((prev) => !prev);
+                            }}
+                            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-40"
+                          >
+                            <ListMusic className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+                            <span>{organizing ? 'Concluir organização' : 'Organizar'}</span>
+                          </button>
+                        )}
+                        {activeOpenedPlaylist && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setDetailMenuOpen(false);
+                              openEditEditor(activeOpenedPlaylist);
+                            }}
+                            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                          >
+                            <Pencil className="h-4 w-4 text-gray-300" aria-hidden="true" />
+                            <span>Editar</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col items-center px-4 pb-3 pt-2 text-center sm:px-5">
+                    <div className="w-36 rounded-2xl shadow-2xl shadow-black/50 sm:w-40">
+                      <PlaylistCover
+                        tracks={fullDetailTracks}
+                        coverTrackId={activeOpenedPlaylist?.coverTrackId}
+                        tracksById={tracksById}
+                        color={detailColor}
+                        isAll={opened.kind === 'all'}
+                        isFavorites={Boolean(activeOpenedPlaylist?.isFavorites)}
+                        size="lg"
+                      />
+                    </div>
+                    <h2 className="mt-3.5 max-w-full truncate text-lg font-bold tracking-tight text-white">
+                      {detailTitle}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-gray-400">
+                      {totalDurationLabel
+                        ? `${countLabel} · ${totalDurationLabel}`
+                        : countLabel}
+                    </p>
+                    {activeOpenedPlaylist && effectBadgeLabel && (
                       <button
                         type="button"
-                        disabled={normalizedDetailQuery.length > 0}
-                        onClick={() => setOrganizing((prev) => !prev)}
-                        aria-pressed={organizing}
-                        className={`inline-flex min-h-[44px] items-center rounded-xl border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-40 ${
-                          organizing
-                            ? 'border-violet-400 bg-violet-500/20 text-violet-100'
-                            : 'border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60'
+                        aria-expanded={effectPanelOpen}
+                        aria-label={effectPanelOpen ? 'Fechar efeito' : 'Alterar efeito'}
+                        onClick={() => setEffectPanelOpen((prev) => !prev)}
+                        className={`mt-2.5 inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                          effectPanelOpen
+                            ? 'border-violet-400 bg-violet-600/25 text-white'
+                            : 'border-violet-500/35 bg-violet-500/15 text-violet-200 hover:border-violet-400/60 hover:text-white'
                         }`}
                       >
-                        {organizing ? 'Concluir' : 'Organizar'}
+                        <Sparkles
+                          className="h-3.5 w-3.5 shrink-0 text-violet-300"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{effectBadgeLabel}</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => openEditEditor(activeOpenedPlaylist)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Editar</span>
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  disabled={busy || activeDetailTracks.length === 0}
-                  onClick={() =>
-                    onPlayTracks(activeDetailTracks, 0, {
-                      shuffle: true,
-                      effect: activeOpenedPlaylist?.effect ?? null,
-                    })
-                  }
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-violet-500/50 bg-violet-500/15 px-3.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
-                >
-                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Aleatório</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || activeDetailTracks.length === 0}
-                  onClick={() =>
-                    onPlayTracks(activeDetailTracks, 0, {
-                      shuffle: false,
-                      effect: activeOpenedPlaylist?.effect ?? null,
-                    })
-                  }
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
-                >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Tocar</span>
-                </button>
-              </div>
-            </div>
-
-            {activeOpenedPlaylist && (
-              <div className="space-y-3 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-gray-400">
-                      Efeito da playlist
-                    </p>
-                    <p className="truncate text-xs font-semibold text-violet-200">
-                      {formatPlaylistEffectBadge(activeOpenedPlaylist.effect, customPresets) ??
-                        'Usar efeito atual do estúdio'}
-                    </p>
                   </div>
-                  <button
-                    type="button"
-                    aria-expanded={effectPanelOpen}
-                    onClick={() => setEffectPanelOpen((prev) => !prev)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-card px-3 text-xs font-medium text-gray-200 hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{effectPanelOpen ? 'Fechar efeito' : 'Alterar efeito'}</span>
-                  </button>
                 </div>
 
-                {effectPanelOpen && (
-                  <PlaylistEffectPicker
-                    value={activeOpenedPlaylist.effect}
-                    customPresets={customPresets}
-                    onChange={(nextEffect) =>
-                      handleUpdatePlaylistEffect(activeOpenedPlaylist, nextEffect)
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-5">
+                  <button
+                    type="button"
+                    aria-expanded={detailSearchOpen}
+                    aria-label={
+                      detailSearchOpen
+                        ? 'Fechar busca na playlist'
+                        : 'Abrir busca na playlist'
                     }
-                  />
+                    onClick={() => {
+                      if (detailSearchOpen) {
+                        setDetailSearchOpen(false);
+                        setDetailSearchQuery('');
+                      } else {
+                        setDetailSearchOpen(true);
+                      }
+                    }}
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                      detailSearchOpen
+                        ? 'border-violet-400 bg-violet-600/20 text-violet-100'
+                        : 'border-studio-border bg-studio-bg text-gray-200 hover:border-violet-500/60 hover:text-white'
+                    }`}
+                  >
+                    {detailSearchOpen ? (
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={busy || activeDetailTracks.length === 0}
+                      onClick={() =>
+                        onPlayTracks(activeDetailTracks, 0, {
+                          shuffle: true,
+                          effect: activeOpenedPlaylist?.effect ?? null,
+                        })
+                      }
+                      aria-label="Aleatório"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-studio-border bg-studio-bg text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
+                    >
+                      <Shuffle className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || activeDetailTracks.length === 0}
+                      onClick={() =>
+                        onPlayTracks(activeDetailTracks, 0, {
+                          shuffle: false,
+                          effect: activeOpenedPlaylist?.effect ?? null,
+                        })
+                      }
+                      aria-label="Tocar"
+                      className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-lg shadow-violet-950/60 transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-45"
+                    >
+                      <Play className="h-5 w-5 fill-current pl-0.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {effectPanelOpen && activeOpenedPlaylist && (
+                  <div className="px-4 sm:px-5">
+                    <PlaylistEffectPicker
+                      value={activeOpenedPlaylist.effect}
+                      customPresets={customPresets}
+                      onChange={(nextEffect) =>
+                        handleUpdatePlaylistEffect(activeOpenedPlaylist, nextEffect)
+                      }
+                    />
+                  </div>
                 )}
-              </div>
-            )}
 
-            {trackPickerOpen && activeOpenedPlaylist && (
-              <LazyPanelBoundary label="seletor de músicas">
-                <LazyPlaylistTrackPickerModal
-                  playlistName={activeOpenedPlaylist.name}
-                  allTracks={tracks}
-                  existingTrackIds={activeOpenedPlaylist.trackIds}
-                  onConfirm={(selectedIds) =>
-                    handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
-                  }
-                  onClose={() => setTrackPickerOpen(false)}
-                />
-              </LazyPanelBoundary>
-            )}
+                {trackPickerOpen && activeOpenedPlaylist && (
+                  <div className="px-4 sm:px-5">
+                    <LazyPanelBoundary label="seletor de músicas">
+                      <LazyPlaylistTrackPickerModal
+                        playlistName={activeOpenedPlaylist.name}
+                        allTracks={tracks}
+                        existingTrackIds={activeOpenedPlaylist.trackIds}
+                        onConfirm={(selectedIds) =>
+                          handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
+                        }
+                        onClose={() => setTrackPickerOpen(false)}
+                      />
+                    </LazyPanelBoundary>
+                  </div>
+                )}
 
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={detailSearchQuery}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setDetailSearchQuery(val);
-                  if (val.trim()) setOrganizing(false);
-                }}
-                aria-label="Buscar nesta playlist"
-                placeholder="Buscar música ou canal nesta playlist..."
-                className="min-h-[44px] w-full rounded-xl border border-studio-border bg-studio-bg pl-10 pr-3 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
-              />
-            </div>
+                {(detailSearchOpen || detailSearchQuery.length > 0) && (
+                  <div className="px-4 sm:px-5">
+                    <div className="relative">
+                      <Search
+                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={detailSearchQuery}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDetailSearchQuery(val);
+                          if (val.trim()) setOrganizing(false);
+                        }}
+                        aria-label="Buscar nesta playlist"
+                        placeholder="Buscar música ou artista nesta playlist..."
+                        className="min-h-[44px] w-full rounded-xl border border-studio-border bg-studio-bg pl-10 pr-3 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                    </div>
+                  </div>
+                )}
 
-            {activeDetailTracks.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-studio-border py-8 text-center">
-                <Music className="h-6 w-6 text-gray-500" aria-hidden="true" />
-                <p className="text-xs text-gray-400">
-                  {fullDetailTracks.length === 0
-                    ? opened.kind === 'all'
-                      ? 'Nenhuma música salva no aparelho ainda.'
-                      : 'Esta playlist ainda não tem músicas.'
-                    : `Nenhuma música encontrada para "${detailSearchQuery.trim()}".`}
-                </p>
-              </div>
-            ) : (
-              <ol className="space-y-2" aria-label="Faixas da playlist">
+                <div className="px-4 sm:px-5">
+                  {activeDetailTracks.length === 0 ? (
+                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-studio-border py-8 text-center">
+                      <Music className="h-6 w-6 text-gray-500" aria-hidden="true" />
+                      <p className="text-xs text-gray-400">
+                        {fullDetailTracks.length === 0
+                          ? opened.kind === 'all'
+                            ? 'Nenhuma música salva no aparelho ainda.'
+                            : 'Esta playlist ainda não tem músicas.'
+                          : `Nenhuma música encontrada para "${detailSearchQuery.trim()}".`}
+                      </p>
+                    </div>
+                  ) : (
+                    <ol className="space-y-2" aria-label="Faixas da playlist">
                 {activeDetailTracks.map((track, index) => {
                   const isFav = favoritesIdSet.has(track.id);
                   const sizeText = formatTrackSizeMb(track.sizeBytes);
@@ -1460,9 +1610,12 @@ function PlaylistsViewComponent({
                     </li>
                   );
                 })}
-              </ol>
-            )}
-          </section>
+                </ol>
+                  )}
+                </div>
+              </section>
+            );
+          })()
         )}
 
         <PlaylistMiniPlayer

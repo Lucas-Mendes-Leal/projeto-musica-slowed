@@ -377,7 +377,8 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
       effect: { presetId: 'slowed-reverb', ambiences: ['rain'] },
     });
 
-    // Busca sem acentos dentro da playlist por música e canal
+    // Busca sem acentos dentro da playlist por música e canal (recolhida por padrão)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir busca na playlist' }));
     const insideSearch = screen.getByLabelText('Buscar nesta playlist');
     fireEvent.change(insideSearch, { target: { value: 'ficticio' } });
     const list = screen.getByLabelText('Faixas da playlist');
@@ -398,7 +399,8 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
     );
 
     // Adicionar várias músicas de uma vez com busca sem acento
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar músicas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações da playlist' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Adicionar músicas' }));
     const picker = await screen.findByLabelText('Adicionar músicas em Estudo Calmo');
     fireEvent.change(within(picker).getByLabelText('Buscar músicas para adicionar'), {
       target: { value: 'unica' },
@@ -415,7 +417,8 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
     );
 
     // Reordenar faixas dentro da playlist
-    fireEvent.click(screen.getByRole('button', { name: 'Organizar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações da playlist' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Organizar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Descer Melodia Sintética' }));
     expect(bridge.setPlaylistTracks).toHaveBeenLastCalledWith(
       'pl-estudo',
@@ -588,7 +591,8 @@ describe('PlaylistsView · Arquivos do celular (Etapa 12.6)', () => {
     expect(screen.getByText(/Demo Gravada Local/)).toBeInTheDocument();
     expect(screen.getByText('Arquivo do celular')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar do celular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações da playlist' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Adicionar do celular' }));
     expect(pickDeviceAudioFiles).toHaveBeenLastCalledWith('pl-estudo');
   });
 });
@@ -1259,5 +1263,75 @@ describe('PlaylistsView · Topo limpo, chips, menu + e Lista/Capas (Etapa D3.1)'
     } finally {
       window.localStorage.removeItem('slowcore.playlists.viewMode');
     }
+  });
+});
+
+describe('PlaylistsView · Topo da playlist Opção A (Etapa D4.1)', () => {
+  it('exibe capa grande, duração total, pílula de efeito, menu ⋯ e busca recolhível', () => {
+    const { bridge } = createMockPlaylistBridge();
+    bridge.pickDeviceAudioFiles = vi.fn(() => true);
+
+    render(
+      <PlaylistsView
+        hideHeader
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
+
+    // Capa grande + duração total (190s + 210s = 400s -> 7 min) + pílula do efeito
+    expect(document.querySelector('.aspect-square.w-full')).not.toBeNull();
+    expect(screen.getByText('2 músicas · 7 min')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Alterar efeito' }),
+    ).toHaveTextContent('Slowed + Reverb + Chuva');
+    expect(screen.getByRole('button', { name: 'Aleatório' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeInTheDocument();
+
+    // Ações secundárias ficam no menu ⋯ e não soltas na barra
+    expect(screen.queryByRole('button', { name: 'Adicionar músicas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Organizar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Buscar nesta playlist')).not.toBeInTheDocument();
+
+    const menuBtn = screen.getByRole('button', { name: 'Mais ações da playlist' });
+    fireEvent.click(menuBtn);
+    const menu = screen.getByRole('menu', { name: 'Ações da playlist' });
+    expect(within(menu).getByRole('menuitem', { name: 'Adicionar músicas' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Adicionar do celular' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Organizar' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Editar' })).toBeInTheDocument();
+
+    // Fecha com Escape
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu', { name: 'Ações da playlist' })).not.toBeInTheDocument();
+
+    // Ativar Organizar mostra pílula Concluir no topo e fecha ao tocar nela
+    fireEvent.click(menuBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Organizar' }));
+    const doneBtn = screen.getByRole('button', { name: 'Concluir' });
+    expect(screen.getByRole('button', { name: 'Descer Melodia Sintética' })).toBeInTheDocument();
+    fireEvent.click(doneBtn);
+    expect(screen.queryByRole('button', { name: 'Descer Melodia Sintética' })).not.toBeInTheDocument();
+
+    // Busca recolhível filtra faixas e fechar limpa o filtro
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir busca na playlist' }));
+    fireEvent.change(screen.getByLabelText('Buscar nesta playlist'), {
+      target: { value: 'batida' },
+    });
+    expect(screen.queryByText(/Melodia Sintética/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar busca na playlist' }));
+    expect(screen.queryByLabelText('Buscar nesta playlist')).not.toBeInTheDocument();
+    expect(screen.getByText(/Melodia Sintética/)).toBeInTheDocument();
   });
 });
