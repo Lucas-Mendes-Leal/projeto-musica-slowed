@@ -284,10 +284,23 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 
 ---
 
+## Fechamento da Pendência C — Portabilidade e Backup Local Completo (`C1`–`C4`)
+
+> Executada em 4 micro-etapas incrementais com **675 testes automatizados verdes** (`492` JS/TS + `183` Kotlin), validação real no `moto g05` (`ZF5252RSXK`, Android 15) e bateria anti-regressão `P5`/`P6`.
+
+| Micro-etapa | Escopo entregue | Commit / Evidência | Status |
+|---|---|---|---|
+| **C1 — Motor `LocalBackupArchive.kt` & helpers dos stores** | Exportação/inspeção (`schemaVersion = 1`, teto `8 MB`, zero cookies/áudios) + restauração `MERGE` (idempotente com remapeamento de IDs via `videoId`/`contentHash`) e `REPLACE`; helpers seguros em `LyricsStore`, `PlaylistCollectionStore`, `PlayHistoryStore`, `SavedRadioStore` | `9a93447` (`LocalBackupArchiveTest.kt`) | Concluída |
+| **C2 — Ponte nativa, SAF e compartilhamento travados em `SOURCE_LOCAL`** | `saveBackupJsonText`, `prepareShareJsonFile`/`shareJsonText`, `readBoundedUtf8` em `LocalWavSaver`; seletor SAF `OpenDocument` em `MainActivity`; 6 métodos em `SlowCoreJsBridge` bloqueados em `SOURCE_WEB` | `d240ab5` (`LocalWavSaverTest.kt`, `LocalBackupArchiveTest.kt`) | Concluída |
+| **C3 — Painel *lazy* `BackupPanel.tsx` & sincronização** | `BackupPanel` (`10,15 kB` em chunk *lazy* separado), *parsers* defensivos em `androidBridge.ts`, botão **Backup** em `PlaylistsView.tsx` e recarga imediata de presets/`-14 LUFS`/*crossfade* em `LocalStudioApp.tsx` | `8f4cb6f` (`BackupPanel.test.tsx`, `androidBridge.test.ts`) | Concluída |
+| **C4 — Validação real no `moto g05` & anti-regressão** | `verify_pendencia_c.ps1`: painel *lazy* (`mounted=True`, `alerts=0`), exportação real em `Downloads` (`slowcore-backup-2026-12-14.json`, `18.779` chars, `validSchema=True`, `hasSecrets=False`), rejeição de JSON corrompido + `MERGE` idempotente, bloqueio de todos os 6 métodos em `m.youtube.com` (`SOURCE_WEB`), e `verify_p5_stability.ps1` + `verify_p6_full_matrix.ps1` aprovados (`fatals=0`, `StrictMode=0`) | Validado no aparelho + registrado aqui | Concluída |
+
+---
+
 ## Próximos passos opcionais
-- **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado` como `Latest` no repositório privado).
+- **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado`).
 - **Pendência B — Revisão de qualidade funcional e polimento UX:** **concluída** (`B1`–`B4`, `611aff4`–`c1cbc53` + validação real no `moto g05`, publicada na Release `v0.19.0-qualidade-ux`).
-- **Pendência C — Portabilidade e Backup Local Completo (`C1`–`C4`, em andamento):** exportação, prévia e restauração (`Mesclar` idempotente ou `Substituir`) em arquivo `.json` local com playlists, presets personalizados, histórico/retrospectiva, letras offline, rádios guardadas e preferências do Estúdio (sem credenciais ou áudios).
+- **Pendência C — Portabilidade e Backup Local Completo:** **concluída** (`C1`–`C4`, `9a93447`–`8f4cb6f` + validação real no `moto g05`).
 - **Pendência D — Envio de playlists e músicas entre Desktop e APK (planejada):**
   1. **Pacote de arquivo `.zip` (músicas + `slowcore-backup.json`):** exportar/importar uma playlist inteira ou a biblioteca entre PC e celular sem nuvem e sem duplicar faixas já presentes (via *hash* SHA-256).
   2. **Sincronização direta pelo Wi-Fi local (Estúdio Desktop V3 `FastAPI` ↔ APK):** transferência direta na rede de casa com QR Code / PIN temporário (incluindo faixas já processadas/reimaginadas na GPU RTX 3060).
