@@ -2,6 +2,10 @@ import type {
   AndroidBridgeGlobalScope,
   SlowCoreAndroidBridge,
 } from '../android/androidBridge.js';
+import {
+  KNOWN_AUDIO_EXTENSION_REGEX,
+  normalizeComparisonText,
+} from '../shared/textFormat.js';
 
 export const LYRICS_STORAGE_VERSION = 1;
 export const DEFAULT_LRCLIB_BASE_URL = 'https://lrclib.net';
@@ -86,7 +90,6 @@ export interface LyricsProvider {
   }): Promise<LyricsSearchResult>;
 }
 
-const AUDIO_EXT_REGEX = /\.(mp3|wav|flac|ogg|oga|m4a|aac|opus|webm)$/i;
 const BRACKET_NOISE_REGEX =
   /[\(\[\{]\s*(?:official(?:\s+(?:music\s+)?(?:video|audio|lyric\s*video|visualizer))?|clipe\s+oficial|v[ií]deo\s+oficial|[aá]udio\s+oficial|lyric\s*video|visualizer|hd|4k|8k|hq|remaster(?:ed|izada?)?|slowed(?:\s*(?:\+|and|&|e)?\s*reverb)?|reverb|sped\s*up|nightcore|8d(?:\s+audio)?|bass\s*boost(?:ed)?|live|ao\s+vivo|legendado|tradu[cç][aã]o|explicit|clean(?:\s+version)?)\s*[\)\]\}]/gi;
 const BRACKET_FEAT_REGEX =
@@ -100,16 +103,6 @@ const LRC_OFFSET_TAG_REGEX = /^\[offset:\s*([+-]?\d+)\s*\]$/i;
 const LRC_INLINE_WORD_TIME_REGEX = /<\d{1,3}:\d{1,2}(?:[.,]\d{1,3})?>/g;
 const VTT_SRT_TIMING_REGEX =
   /^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3}).*$/;
-
-function normalizeComparisonText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 export function cleanLyricsArtistName(rawArtist: string | null | undefined): string {
   if (!rawArtist) return '';
@@ -125,7 +118,7 @@ export function cleanLyricsTrackTitle(rawTitle: string | null | undefined): {
   readonly inferredArtist: string | null;
 } {
   if (!rawTitle) return { title: '', inferredArtist: null };
-  let clean = rawTitle.trim().replace(AUDIO_EXT_REGEX, '').trim();
+  let clean = rawTitle.trim().replace(KNOWN_AUDIO_EXTENSION_REGEX, '').trim();
   clean = clean.replace(/_/g, ' ');
   for (let pass = 0; pass < 3; pass += 1) {
     clean = clean.replace(BRACKET_NOISE_REGEX, ' ').trim();

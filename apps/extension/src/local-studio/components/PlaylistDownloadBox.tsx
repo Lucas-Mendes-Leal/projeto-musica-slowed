@@ -6,13 +6,18 @@ import type {
   YouTubeAccountStatus,
   YoutubeDownloadStatus,
 } from '../../android/androidBridge';
+import {
+  formatMinutesSeconds,
+  normalizeSearchText,
+  resolveTrackThumbnailUrl,
+} from '../../shared/textFormat';
 
 export function formatTrackDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--';
-  const total = Math.round(seconds);
-  const mins = Math.floor(total / 60);
-  const secs = total % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return formatMinutesSeconds(seconds, {
+    round: true,
+    treatZeroAsInvalid: true,
+    invalidLabel: '--:--',
+  });
 }
 
 export function formatTrackSizeMb(sizeBytes: number): string {
@@ -27,18 +32,12 @@ export function formatTrackFormatLabel(fileName: string): string {
 }
 
 export function resolveTrackCoverUrl(track: PersonalPlaylistTrack): string {
-  if (track.thumbnailUrl) return track.thumbnailUrl;
-  if (track.videoId) return `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`;
-  return '';
+  return resolveTrackThumbnailUrl(track.thumbnailUrl, track.videoId);
 }
 
 /** Normaliza texto para busca sem diferenciar maiúsculas nem acentos. */
 export function normalizePlaylistSearch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
+  return normalizeSearchText(value);
 }
 
 export function TrackThumbnail({

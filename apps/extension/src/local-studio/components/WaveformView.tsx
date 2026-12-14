@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
+import { formatMinutesSeconds } from '../../shared/textFormat';
 
 interface WaveformViewProps {
   readonly peaks: readonly number[];
@@ -11,13 +12,7 @@ interface WaveformViewProps {
 }
 
 export function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) {
-    return '00:00';
-  }
-  const rounded = Math.floor(seconds);
-  const mins = Math.floor(rounded / 60);
-  const secs = rounded % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return formatMinutesSeconds(seconds);
 }
 
 export function WaveformView({
