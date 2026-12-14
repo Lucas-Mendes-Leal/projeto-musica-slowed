@@ -271,6 +271,20 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 
 ---
 
+## Fechamento da Pendência B — Revisão de Qualidade Funcional e Polimento UX (`B1`–`B4`)
+
+> Executada em 4 micro-etapas incrementais com testes unitários, validação real no aparelho (`moto g05`, `ZF5252RSXK`, Android 15) e bateria anti-regressão `P5`/`P6`.
+
+| Micro-etapa | Escopo entregue | Commit / Evidência | Status |
+|---|---|---|---|
+| **B1 — Precisão da busca de letras (PT-BR e remixes)** | Limpeza ampliada de títulos BR/remixes/canais em `lyrics.ts`; `hasSpeedVariantTag` + `extractPrimaryArtistName` + `ignoreDurationPenalty`; cascata de busca em `LyricsPanel.tsx` preservando pista do artista e `useDurationRatio` automático | `611aff4` (`lyrics.test.ts` + `LyricsPanel.test.tsx`) | Concluída |
+| **B2 — Auto-BPM multi-banda e *headroom* `-14 LUFS`** | Análise dual-banda (`<= 180 Hz` + `180–3600 Hz`) com desambiguação simétrica `0.5×`/`2×` em `bpmEstimator.ts`; teto de *headroom* `-1 dBFS` via `measureLoudnessAndPeak` (`rainTextures.ts` → `trackAnalysisCache.ts` → `localPlayer.ts` → `LocalStudioApp.tsx`) | `41cfa2a` (`bpmEstimator.test.ts`, `rainTextures.test.ts`, `localPlayer.test.ts`) | Concluída |
+| **B3 — Polimento UX Mobile** | `windowSoftInputMode="adjustResize\|stateHidden"` + `focusin` `scrollIntoView` (ignorando sliders); barra Web em `HorizontalScrollView` + largura adaptativa da Bolha (`BubbleSnap.panelWidthDp` até `336 dp`); *sliders* táteis `22 × 22 px` (`@media (pointer: coarse)`) | `c1cbc53` (`BubbleEffectStateTest.kt` + `LocalStudioApp.test.tsx`) | Concluída |
+| **B4 — Validação real no `moto g05` & anti-regressão** | **663 testes verdes** (`487` JS/TS + `176` Kotlin); `verify_pendencia_b.ps1` (`normPressed=True`, `bpmValue=111`, `coarse=True`, `sliderHeight=8`, `lyricsPanelMounted=True`, `imeOpened=True visible=True`, `font_scale 1.35` com `scrollWidth=411 / innerWidth=411`, `hScroll=True`, restaurado para `1.0`); `verify_p5_stability.ps1` e `verify_p6_full_matrix.ps1` aprovados (`fatals=0`, `StrictMode=0`, `alerts=0`) | Validado no aparelho + registrado aqui | Concluída |
+
+---
+
 ## Próximos passos opcionais
 - **Pendência A — Release e Tag no GitHub:** **concluída** (`v0.5.0-android`–`v0.11.0-bolha-ambientes` + `v0.18.0-android-otimizado` como `Latest` no repositório privado).
-- Ficam disponíveis para quando o usuário desejar: **Pendência B** (revisão de qualidade funcional/UX) e **Pendência C** (portabilidade e backup local completo).
+- **Pendência B — Revisão de qualidade funcional e polimento UX:** **concluída** (`B1`–`B4`, `611aff4`–`c1cbc53` + validação real no `moto g05`).
+- Fica disponível para quando o usuário desejar: **Pendência C** (portabilidade e backup local completo de playlists, histórico, letras offline e presets salvos).
