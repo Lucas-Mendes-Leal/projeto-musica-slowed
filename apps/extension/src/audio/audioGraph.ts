@@ -155,10 +155,29 @@ export function computeGraphParameters(
   };
 }
 
+export const LIVE_PARAM_SMOOTH_TIME_CONSTANT = 0.015;
+
 function setAudioParam(param: AudioParam, value: number, currentTime: number): void {
   param.value = value;
   if (typeof param.setValueAtTime === 'function') {
     param.setValueAtTime(value, currentTime);
+  }
+}
+
+/** Suaviza trocas de parâmetros ao vivo (~15 ms) para evitar degraus e estalos audíveis. */
+function smoothAudioParam(
+  param: AudioParam,
+  value: number,
+  currentTime: number,
+  timeConstant = LIVE_PARAM_SMOOTH_TIME_CONSTANT,
+): void {
+  if (typeof param.cancelScheduledValues === 'function') {
+    param.cancelScheduledValues(currentTime);
+  }
+  if (typeof param.setTargetAtTime === 'function') {
+    param.setTargetAtTime(value, currentTime, timeConstant);
+  } else {
+    setAudioParam(param, value, currentTime);
   }
 }
 
@@ -210,6 +229,7 @@ export class AudioGraphController {
   private sourceVolume = 1;
   private currentParameters: AudioGraphParameters;
   private lastSaturationAmount = -1;
+  private initialized = false;
   private disposed = false;
 
   constructor(
@@ -321,6 +341,16 @@ export class AudioGraphController {
 
     this.currentParameters = computeGraphParameters(initialSettings);
     this.applySettings(initialSettings);
+    this.initialized = true;
+  }
+
+  private isOfflineContext(): boolean {
+    if (typeof OfflineAudioContext !== 'undefined' && this.context instanceof OfflineAudioContext) {
+      return true;
+    }
+    return (
+      typeof (this.context as { startRendering?: unknown }).startRendering === 'function'
+    );
   }
 
   applySettings(rawSettings: Partial<AudioSettings>): AudioGraphParameters {
@@ -333,16 +363,17 @@ export class AudioGraphController {
 
     const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
     const { settings } = params;
+    const applyParam = this.initialized && !this.isOfflineContext() ? smoothAudioParam : setAudioParam;
 
-    setAudioParam(this.bypassGainNode.gain, params.bypassGain, now);
-    setAudioParam(this.activeGainNode.gain, params.activeGain, now);
+    applyParam(this.bypassGainNode.gain, params.bypassGain, now);
+    applyParam(this.activeGainNode.gain, params.activeGain, now);
 
-    setAudioParam(this.highPassFilter.frequency, settings.highPassHz, now);
-    setAudioParam(this.lowShelfFilter.gain, settings.bassBoostDb, now);
-    setAudioParam(this.midPeakingFilter.gain, settings.midGainDb, now);
-    setAudioParam(this.highShelfFilter.gain, settings.trebleGainDb, now);
-    setAudioParam(this.lowPassFilter.frequency, settings.lowPassHz, now);
-    setAudioParam(this.lowPassFilter.Q, params.lowPassQ, now);
+    applyParam(this.highPassFilter.frequency, settings.highPassHz, now);
+    applyParam(this.lowShelfFilter.gain, settings.bassBoostDb, now);
+    applyParam(this.midPeakingFilter.gain, settings.midGainDb, now);
+    applyParam(this.highShelfFilter.gain, settings.trebleGainDb, now);
+    applyParam(this.lowPassFilter.frequency, settings.lowPassHz, now);
+    applyParam(this.lowPassFilter.Q, params.lowPassQ, now);
 
     const effectiveSaturation = params.saturationActive ? settings.saturation : 0;
     if (effectiveSaturation !== this.lastSaturationAmount) {
@@ -350,8 +381,8 @@ export class AudioGraphController {
       this.waveShaperNode.curve = createSaturationCurve(effectiveSaturation);
     }
 
-    setAudioParam(this.dryGainNode.gain, params.dryGain, now);
-    setAudioParam(this.wetGainNode.gain, params.wetGain, now);
+    applyParam(this.dryGainNode.gain, params.dryGain, now);
+    applyParam(this.wetGainNode.gain, params.wetGain, now);
 
     if (params.reverbActive && settings.reverbRoom !== 'none') {
       const irBuffer = this.getOrCreateImpulseBuffer(settings.reverbRoom);
@@ -360,8 +391,8 @@ export class AudioGraphController {
       }
     }
 
-    setAudioParam(this.lfoOscillator.frequency, settings.pan8dRateHz, now);
-    setAudioParam(this.lfoDepthGain.gain, params.pan8dDepth, now);
+    applyParam(this.lfoOscillator.frequency, settings.pan8dRateHz, now);
+    applyParam(this.lfoDepthGain.gain, params.pan8dDepth, now);
 
     const needsTape = params.wowFlutter > 0 || params.tapeHissGain > 0;
     if (!this.texture && needsTape) {

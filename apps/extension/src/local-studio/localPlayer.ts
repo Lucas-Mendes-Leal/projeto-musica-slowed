@@ -34,7 +34,19 @@ export const CROSSFADE_MIN_SECONDS = 2;
 export const CROSSFADE_MAX_SECONDS = 12;
 export const ACTIVE_TICK_INTERVAL_MS = 120;
 export const BACKGROUND_TICK_INTERVAL_MS = 500;
+export const PLAY_MICRO_FADE_SECONDS = 0.012;
+export const STOP_MICRO_FADE_SECONDS = 0.015;
 const CROSSFADE_TICK_LEAD_SECONDS = 2;
+const RETIRE_CLEANUP_DELAY_MS = 35;
+const MAX_RETIRING_DECKS = 4;
+
+interface RetiringDeck {
+  readonly source: AudioBufferSourceNode;
+  readonly inputGain: GainNode | null;
+  readonly graphController: AudioGraphController | null;
+  readonly deckGain: GainNode;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
 
 export interface CrossfadeConfig {
   readonly enabled: boolean;
@@ -176,6 +188,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     readonly gain: GainNode;
     readonly timer: ReturnType<typeof setTimeout>;
   } | null = null;
+  private readonly retiringDecks = new Set<RetiringDeck>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private tickIntervalMs = ACTIVE_TICK_INTERVAL_MS;
   private highFrequencyProgress = true;
@@ -325,7 +338,7 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
     this.anchorBufferOffset = this.getCurrentTime();
     this.isPlaying = false;
-    this.cleanupActivePlayback();
+    this.cleanupActivePlayback(true);
     this.resetSleepGain();
     this.emitState();
   }
@@ -499,7 +512,8 @@ export class LocalAudioPlayer implements LocalPlayerController {
     this.clearSleepFadeTimer();
     this.preparedNext = null;
     this.cleanupFadingOut();
-    this.cleanupActivePlayback();
+    this.flushRetiringDecks();
+    this.cleanupActivePlayback(false);
     if (this.masterLimiter) {
       try {
         this.masterLimiter.disconnect();
@@ -626,8 +640,11 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const gainValue = this.computeActiveInputGain(this.currentLoudnessLufs);
     const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
     this.inputGain.gain.cancelScheduledValues?.(now);
-    this.inputGain.gain.setTargetAtTime?.(gainValue, now, 0.03);
-    this.inputGain.gain.value = gainValue;
+    if (typeof this.inputGain.gain.setTargetAtTime === 'function') {
+      this.inputGain.gain.setTargetAtTime(gainValue, now, 0.03);
+    } else {
+      this.inputGain.gain.value = gainValue;
+    }
   }
 
   private startDeck(
@@ -658,6 +675,10 @@ export class LocalAudioPlayer implements LocalPlayerController {
       deckGain.gain.value = 0;
       deckGain.gain.setValueAtTime?.(0, now);
       deckGain.gain.linearRampToValueAtTime?.(1, now + fadeInSeconds);
+    } else if (initialGain > 0 && typeof deckGain.gain.linearRampToValueAtTime === 'function') {
+      deckGain.gain.value = 0;
+      deckGain.gain.setValueAtTime?.(0, now);
+      deckGain.gain.linearRampToValueAtTime(initialGain, now + PLAY_MICRO_FADE_SECONDS);
     } else {
       deckGain.gain.value = initialGain;
       deckGain.gain.setValueAtTime?.(initialGain, now);
@@ -813,14 +834,95 @@ export class LocalAudioPlayer implements LocalPlayerController {
     }
   }
 
-  private cleanupActivePlayback(): void {
+  private disposeRetiringDeck(deck: RetiringDeck): void {
+    this.retiringDecks.delete(deck);
+    clearTimeout(deck.timer);
+    deck.source.onended = null;
+    try {
+      deck.source.stop();
+    } catch {
+      // Ja encerrado
+    }
+    try {
+      deck.source.disconnect();
+    } catch {
+      // Ja desconectado
+    }
+    deck.graphController?.dispose();
+    if (deck.inputGain) {
+      try {
+        deck.inputGain.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+    }
+    try {
+      deck.deckGain.disconnect();
+    } catch {
+      // Ja desconectado
+    }
+  }
+
+  private flushRetiringDecks(): void {
+    for (const deck of [...this.retiringDecks]) {
+      this.disposeRetiringDeck(deck);
+    }
+  }
+
+  private cleanupActivePlayback(softFade = false): void {
     if (this.tickTimer !== null) {
       clearInterval(this.tickTimer);
       this.tickTimer = null;
     }
 
     const source = this.activeSource;
+    const inputGain = this.inputGain;
+    const graphController = this.graphController;
+    const deckGain = this.deckGain;
     this.activeSource = null;
+    this.inputGain = null;
+    this.graphController = null;
+    this.deckGain = null;
+
+    if (
+      softFade &&
+      source &&
+      deckGain &&
+      this.context &&
+      this.context.state === 'running' &&
+      typeof deckGain.gain.linearRampToValueAtTime === 'function'
+    ) {
+      if (this.retiringDecks.size >= MAX_RETIRING_DECKS) {
+        const oldest = this.retiringDecks.values().next().value;
+        if (oldest) {
+          this.disposeRetiringDeck(oldest);
+        }
+      }
+      source.onended = null;
+      graphController?.setSourcePlaying(false);
+      const now = Number.isFinite(this.context.currentTime) ? this.context.currentTime : 0;
+      const currentGain = Number.isFinite(deckGain.gain.value) ? deckGain.gain.value : 1;
+      deckGain.gain.cancelScheduledValues?.(now);
+      deckGain.gain.setValueAtTime?.(currentGain, now);
+      deckGain.gain.linearRampToValueAtTime(0, now + STOP_MICRO_FADE_SECONDS);
+      try {
+        source.stop(now + STOP_MICRO_FADE_SECONDS);
+      } catch {
+        // Ja encerrado
+      }
+      const deck: RetiringDeck = {
+        source,
+        inputGain,
+        graphController,
+        deckGain,
+        timer: setTimeout(() => {
+          this.disposeRetiringDeck(deck);
+        }, RETIRE_CLEANUP_DELAY_MS),
+      };
+      this.retiringDecks.add(deck);
+      return;
+    }
+
     if (source) {
       source.onended = null;
       try {
@@ -835,27 +937,24 @@ export class LocalAudioPlayer implements LocalPlayerController {
       }
     }
 
-    if (this.graphController) {
-      this.graphController.dispose();
-      this.graphController = null;
+    if (graphController) {
+      graphController.dispose();
     }
 
-    if (this.inputGain) {
+    if (inputGain) {
       try {
-        this.inputGain.disconnect();
+        inputGain.disconnect();
       } catch {
         // Ja desconectado
       }
-      this.inputGain = null;
     }
 
-    if (this.deckGain) {
+    if (deckGain) {
       try {
-        this.deckGain.disconnect();
+        deckGain.disconnect();
       } catch {
         // Ja desconectado
       }
-      this.deckGain = null;
     }
   }
 

@@ -3,6 +3,8 @@ import { getPresetById } from '@slowcore/audio-presets';
 import { clearImpulseResponseCache } from '../../src/audio/impulseResponse.js';
 import {
   LocalAudioPlayer,
+  PLAY_MICRO_FADE_SECONDS,
+  STOP_MICRO_FADE_SECONDS,
   createBrowserLocalStudioAdapter,
   type BrowserDecodeContextLike,
 } from '../../src/local-studio/localPlayer.js';
@@ -530,5 +532,157 @@ describe('Etapa P5.1 · AudioFocus duck suave', () => {
 
     player.dispose();
     expect(player.setDuck(0.5)).toBe(false);
+  });
+});
+
+describe('Etapa P5.2 · Transicoes sem estalos (LUFS, play, pause e seek)', () => {
+  it('suaviza LUFS e A/B via setTargetAtTime sem degrau e aplica micro-fades em play/pause/seek', async () => {
+    vi.useFakeTimers();
+    try {
+      const sources: MockSource[] = [];
+      const createdGains: Array<{
+        connect: ReturnType<typeof vi.fn>;
+        disconnect: ReturnType<typeof vi.fn>;
+        gain: {
+          value: number;
+          setValueAtTime: ReturnType<typeof vi.fn>;
+          setTargetAtTime: ReturnType<typeof vi.fn>;
+          linearRampToValueAtTime: ReturnType<typeof vi.fn>;
+          cancelScheduledValues: ReturnType<typeof vi.fn>;
+        };
+      }> = [];
+
+      const specParam = (initial = 0) => {
+        const p = {
+          value: initial,
+          setValueAtTime: vi.fn((val: number) => {
+            p.value = val;
+          }),
+          // Fiel a Web Audio real: setTargetAtTime/linearRamp agenda sem sobrescrever .value sincrono
+          setTargetAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+          cancelScheduledValues: vi.fn(),
+        };
+        return p;
+      };
+      const node = <T extends Record<string, unknown>>(extra?: T) => ({
+        connect: vi.fn((target: unknown) => target),
+        disconnect: vi.fn(),
+        ...(extra ?? ({} as T)),
+      });
+
+      const ctx = {
+        sampleRate: 44100,
+        currentTime: 10,
+        state: 'running' as AudioContextState,
+        destination: node(),
+        resume: vi.fn(async () => undefined),
+        close: vi.fn(async () => undefined),
+        createBufferSource: vi.fn(() => {
+          const src: MockSource = {
+            buffer: null,
+            loop: false,
+            loopStart: 0,
+            loopEnd: 0,
+            onended: null,
+            playbackRate: { value: 1 },
+            detune: { value: 0 },
+            start: vi.fn(),
+            stop: vi.fn(),
+            connect: vi.fn((t: unknown) => t),
+            disconnect: vi.fn(),
+          };
+          sources.push(src);
+          return src;
+        }),
+        createGain: vi.fn(() => {
+          const g = node({ gain: specParam(1) });
+          createdGains.push(g);
+          return g;
+        }),
+        createBiquadFilter: vi.fn(() =>
+          node({ type: 'lowpass', frequency: specParam(350), Q: specParam(1), gain: specParam(0) }),
+        ),
+        createConvolver: vi.fn(() => node({ buffer: null })),
+        createWaveShaper: vi.fn(() => node({ curve: null, oversample: 'none' })),
+        createStereoPanner: vi.fn(() => node({ pan: specParam(0) })),
+        createOscillator: vi.fn(() =>
+          node({ type: 'sine', frequency: specParam(440), start: vi.fn(), stop: vi.fn() }),
+        ),
+        createDynamicsCompressor: vi.fn(() =>
+          node({
+            threshold: specParam(-24),
+            knee: specParam(30),
+            ratio: specParam(12),
+            attack: specParam(0.003),
+            release: specParam(0.25),
+          }),
+        ),
+        createBuffer: vi.fn((ch: number, len: number, sr: number) => ({
+          numberOfChannels: ch,
+          length: len,
+          sampleRate: sr,
+          duration: len / sr,
+          getChannelData: () => new Float32Array(len),
+        })),
+      };
+
+      const player = new LocalAudioPlayer(() => ctx as never);
+      player.applySettings(getPresetById('normal').settings);
+      player.loadBuffer(createBuffer(180), -26);
+      await player.play();
+
+      const inputGain = createdGains[0]!;
+      const deckGain = createdGains[1]!;
+      const expectedGain = Math.pow(10, 6 / 20);
+
+      // Play inicia com micro-fade-in (0 -> 1 em PLAY_MICRO_FADE_SECONDS)
+      expect(deckGain.gain.setValueAtTime).toHaveBeenCalledWith(0, 10);
+      expect(deckGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+        1,
+        10 + PLAY_MICRO_FADE_SECONDS,
+      );
+
+      // Alternar -14 LUFS e Comparar A/B agenda rampa sem degrau brusco em .value
+      expect(inputGain.gain.value).toBeCloseTo(expectedGain, 4);
+      player.setLoudnessNormalization(false);
+      expect(inputGain.gain.setTargetAtTime).toHaveBeenCalledWith(1, 10, 0.03);
+      expect(inputGain.gain.value).toBeCloseTo(expectedGain, 4);
+
+      player.setLoudnessNormalization(true);
+      player.setCompareOriginal(true);
+      expect(inputGain.gain.setTargetAtTime).toHaveBeenLastCalledWith(1, 10, 0.03);
+
+      // Seek enquanto toca faz micro-fade-out no deck anterior + stop agendado e abre novo deck
+      deckGain.gain.linearRampToValueAtTime.mockClear();
+      player.seek(30);
+      expect(deckGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+        0,
+        10 + STOP_MICRO_FADE_SECONDS,
+      );
+      expect(sources[0]!.stop).toHaveBeenCalledWith(10 + STOP_MICRO_FADE_SECONDS);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sources).toHaveLength(2);
+
+      // Após 35 ms o deck retirado é desconectado com segurança
+      vi.advanceTimersByTime(40);
+      expect(sources[0]!.disconnect).toHaveBeenCalled();
+
+      // Pause atualiza estado imediatamente e faz micro-fade-out limpo em dispose
+      const secondDeckGain = createdGains.find(
+        (g, idx) => idx > 1 && g.gain.linearRampToValueAtTime.mock.calls.length > 0,
+      )!;
+      player.pause();
+      expect(player.getState().isPlaying).toBe(false);
+      expect(secondDeckGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+        0,
+        10 + STOP_MICRO_FADE_SECONDS,
+      );
+
+      player.dispose();
+      expect(sources[1]!.disconnect).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

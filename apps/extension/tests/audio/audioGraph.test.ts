@@ -4,6 +4,7 @@ import {
   AudioGraphController,
   EQ_FREQUENCIES,
   LIMITER_CONFIG,
+  LIVE_PARAM_SMOOTH_TIME_CONSTANT,
   PAN_8D_DEPTH,
   computeGraphParameters,
   computeLowPassQ,
@@ -530,5 +531,135 @@ describe('texturas Fita Cassete, Chuva e Tempestade (Etapa 6.4)', () => {
       setRainTextureUrlResolver(null);
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Etapa P5.2 · Transicoes suaves ao vivo sem quebrar OfflineAudioContext', () => {
+  function createSpecAudioContext(options: { readonly offline?: boolean } = {}) {
+    const gains: Array<{
+      gain: {
+        value: number;
+        setValueAtTime: ReturnType<typeof vi.fn>;
+        setTargetAtTime: ReturnType<typeof vi.fn>;
+        cancelScheduledValues: ReturnType<typeof vi.fn>;
+      };
+    }> = [];
+    const specParam = (initial = 0) => {
+      const p = {
+        value: initial,
+        setValueAtTime: vi.fn((val: number) => {
+          p.value = val;
+        }),
+        // Na Web Audio API real, setTargetAtTime agenda rampa e NAO altera .value sincronamente
+        setTargetAtTime: vi.fn(),
+        cancelScheduledValues: vi.fn(),
+      };
+      return p;
+    };
+    const node = <T extends Record<string, unknown>>(extra?: T) => ({
+      connect: vi.fn((t: unknown) => t),
+      disconnect: vi.fn(),
+      ...(extra ?? ({} as T)),
+    });
+    const ctx = {
+      sampleRate: 44100,
+      currentTime: 2.5,
+      destination: node(),
+      createGain: vi.fn(() => {
+        const g = node({ gain: specParam(1) });
+        gains.push(g);
+        return g;
+      }),
+      createBiquadFilter: vi.fn(() =>
+        node({ type: 'lowpass', frequency: specParam(350), Q: specParam(1), gain: specParam(0) }),
+      ),
+      createConvolver: vi.fn(() => node({ buffer: null })),
+      createWaveShaper: vi.fn(() => node({ curve: null, oversample: 'none' })),
+      createStereoPanner: vi.fn(() => node({ pan: specParam(0) })),
+      createOscillator: vi.fn(() =>
+        node({ type: 'sine', frequency: specParam(440), start: vi.fn(), stop: vi.fn() }),
+      ),
+      createDynamicsCompressor: vi.fn(() =>
+        node({
+          threshold: specParam(-24),
+          knee: specParam(30),
+          ratio: specParam(12),
+          attack: specParam(0.003),
+          release: specParam(0.25),
+        }),
+      ),
+      createBuffer: vi.fn((ch: number, len: number, sr: number) => {
+        const channels = Array.from({ length: ch }, () => new Float32Array(len));
+        return {
+          numberOfChannels: ch,
+          length: len,
+          sampleRate: sr,
+          duration: len / sr,
+          getChannelData: (idx: number) => channels[idx]!,
+        };
+      }),
+      ...(options.offline ? { startRendering: vi.fn() } : {}),
+    };
+    return {
+      context: ctx as unknown as BaseAudioContext,
+      source: node() as unknown as AudioNode,
+      destination: ctx.destination as unknown as AudioNode,
+      gains,
+    };
+  }
+
+  it('usa setValueAtTime no boot, suaviza trocas ao vivo sem degrau e mantem instantaneo no OfflineAudioContext', () => {
+    const live = createSpecAudioContext({ offline: false });
+    const liveCtrl = new AudioGraphController(
+      live.context,
+      live.source,
+      live.destination,
+      getPresetById('slowed-reverb').settings,
+    );
+
+    // bypassGain (0) e activeGain (1)
+    const bypassGain = live.gains[0]!;
+    const activeGain = live.gains[1]!;
+    expect(bypassGain.gain.setTargetAtTime).not.toHaveBeenCalled();
+    expect(activeGain.gain.setTargetAtTime).not.toHaveBeenCalled();
+    expect(bypassGain.gain.value).toBe(0);
+    expect(activeGain.gain.value).toBe(1);
+
+    // Ao alternar para A/B (bypass), agenda rampa suave sem snap instantaneo em .value
+    bypassGain.gain.setValueAtTime.mockClear();
+    activeGain.gain.setValueAtTime.mockClear();
+    liveCtrl.applySettings(getPresetById('normal').settings);
+
+    expect(bypassGain.gain.cancelScheduledValues).toHaveBeenCalledWith(2.5);
+    expect(bypassGain.gain.setTargetAtTime).toHaveBeenCalledWith(
+      1,
+      2.5,
+      LIVE_PARAM_SMOOTH_TIME_CONSTANT,
+    );
+    expect(activeGain.gain.setTargetAtTime).toHaveBeenCalledWith(
+      0,
+      2.5,
+      LIVE_PARAM_SMOOTH_TIME_CONSTANT,
+    );
+    expect(bypassGain.gain.setValueAtTime).not.toHaveBeenCalled();
+    expect(activeGain.gain.setValueAtTime).not.toHaveBeenCalled();
+    expect(bypassGain.gain.value).toBe(0);
+
+    liveCtrl.dispose();
+
+    // Em contexto offline, mesmo após init continua usando setValueAtTime exato
+    const offline = createSpecAudioContext({ offline: true });
+    const offCtrl = new AudioGraphController(
+      offline.context,
+      offline.source,
+      offline.destination,
+      getPresetById('slowed-reverb').settings,
+    );
+    const offBypass = offline.gains[0]!;
+    offBypass.gain.setValueAtTime.mockClear();
+    offCtrl.applySettings(getPresetById('normal').settings);
+    expect(offBypass.gain.setTargetAtTime).not.toHaveBeenCalled();
+    expect(offBypass.gain.setValueAtTime).toHaveBeenCalledWith(1, 2.5);
+    offCtrl.dispose();
   });
 });
