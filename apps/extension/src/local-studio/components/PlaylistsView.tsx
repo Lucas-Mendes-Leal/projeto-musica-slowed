@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronUp,
   Heart,
+  LayoutGrid,
+  List,
   ListMusic,
   Music,
   Pencil,
@@ -75,7 +77,6 @@ import {
   PlaylistMiniPlayer,
   type MiniPlayerTrackInfo,
 } from './PlaylistMiniPlayer';
-import { SleepTimerControl } from './SleepTimerControl';
 import type { SleepTimerState } from '../sleepTimer';
 import type { PlayerProgressStore } from '../playerProgressStore';
 
@@ -98,6 +99,7 @@ export interface PlayPlaylistTracksOptions {
 
 export interface PlaylistsViewProps {
   readonly busy?: boolean;
+  readonly hideHeader?: boolean;
   readonly bridge?: SlowCoreAndroidBridge | null;
   readonly customPresets?: readonly CustomPreset[];
   readonly nowPlaying: MiniPlayerTrackInfo | null;
@@ -131,9 +133,22 @@ export interface PlaylistsViewProps {
 }
 
 type OpenedCollection = { readonly kind: 'all' } | { readonly kind: 'playlist'; readonly id: string };
+type LibrarySectionTab = 'playlists' | 'discover' | 'download';
+type PlaylistsViewMode = 'list' | 'grid';
+
+const VIEW_MODE_STORAGE_KEY = 'slowcore.playlists.viewMode';
+
+function readStoredViewMode(): PlaylistsViewMode {
+  try {
+    return window.localStorage.getItem(VIEW_MODE_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+  } catch {
+    return 'list';
+  }
+}
 
 function PlaylistsViewComponent({
   busy = false,
+  hideHeader = false,
   bridge,
   customPresets = [],
   nowPlaying,
@@ -154,11 +169,7 @@ function PlaylistsViewComponent({
   onOpenCurrentRadio,
   onOpenRelease,
   onOpenSavedRadioTrack,
-  sleepTimer,
   studioPreferences,
-  onStartSleepMinutes,
-  onStartSleepEndOfTrack,
-  onCancelSleepTimer,
   onBackupRestored,
 }: PlaylistsViewProps) {
   const androidBridge = bridge === undefined ? getAndroidBridge() : bridge;
@@ -204,6 +215,9 @@ function PlaylistsViewComponent({
       : EMPTY_MONTHLY_HISTORY_SNAPSHOT,
   );
 
+  const [activeTab, setActiveTab] = useState<LibrarySectionTab>('playlists');
+  const [viewMode, setViewMode] = useState<PlaylistsViewMode>(readStoredViewMode);
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [opened, setOpened] = useState<OpenedCollection | null>(null);
   const [editorMode, setEditorMode] = useState<{
@@ -343,8 +357,37 @@ function PlaylistsViewComponent({
     [favoritesPlaylist.trackIds],
   );
 
+  useEffect(() => {
+    if (!plusMenuOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPlusMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [plusMenuOpen]);
+
+  function handleSelectTab(nextTab: LibrarySectionTab) {
+    setActiveTab(nextTab);
+    setPlusMenuOpen(false);
+  }
+
+  function handleToggleViewMode() {
+    setViewMode((prev) => {
+      const next: PlaylistsViewMode = prev === 'list' ? 'grid' : 'list';
+      try {
+        window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }
+
   function openCollection(next: OpenedCollection | null) {
     setOpened(next);
+    setPlusMenuOpen(false);
     setConfirmDeleteTrackId(null);
     setDetailSearchQuery('');
     setOrganizing(false);
@@ -396,16 +439,24 @@ function PlaylistsViewComponent({
   const listenAgainSupported = typeof androidBridge?.getListenAgainJson === 'function';
   const savedRadiosSupported = typeof androidBridge?.getSavedRadiosJson === 'function';
   const recapSupported = typeof androidBridge?.getMonthlyHistoryJson === 'function';
-  const showDiscoverSection =
-    normalizedQuery.length === 0 &&
-    ((listenAgainSupported &&
+  const discoverAvailable =
+    (listenAgainSupported &&
       (listenAgain.tracks.length > 0 || listenAgain.totalHistoryCount > 0)) ||
-      (releasesSupported && (tracks.length > 0 || releases.items.length > 0)) ||
-      (savedRadiosSupported && savedRadios.length > 0) ||
-      (recapSupported &&
-        (monthlyHistory.buckets.length > 0 ||
-          monthlyHistory.startedAtMs > 0 ||
-          tracks.length > 0)));
+    (releasesSupported && (tracks.length > 0 || releases.items.length > 0)) ||
+    (savedRadiosSupported && savedRadios.length > 0) ||
+    (recapSupported &&
+      (monthlyHistory.buckets.length > 0 ||
+        monthlyHistory.startedAtMs > 0 ||
+        tracks.length > 0));
+  const downloadAvailable = typeof androidBridge?.startYoutubeAudioDownload === 'function';
+  const effectiveTab: LibrarySectionTab =
+    activeTab === 'discover' && !discoverAvailable
+      ? 'playlists'
+      : activeTab === 'download' && !downloadAvailable
+        ? 'playlists'
+        : activeTab;
+  const downloadCompletedBadge =
+    !status.busy && status.stage === 'DONE' && Boolean(status.trackId);
 
   function handleConfirmDeletePlaylist(editing: UserPlaylistCollection) {
     if (editing.isFavorites) return;
@@ -518,62 +569,21 @@ function PlaylistsViewComponent({
 
   return (
     <div className="min-h-screen bg-studio-bg text-gray-100">
-      <header className="border-b border-studio-border bg-studio-card/90">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
-              <ListMusic className="h-5 w-5" aria-hidden="true" />
+      {!hideHeader && (
+        <header className="border-b border-studio-border bg-studio-card/90">
+          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3.5 sm:px-6">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/40">
+              <ListMusic className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-gray-100 sm:text-lg">
-                Playlists Offline
-              </h1>
-              <p className="text-xs text-gray-400">
-                Suas músicas salvas no aparelho e coleções personalizadas.
-              </p>
-            </div>
+            <h1 className="text-base font-semibold tracking-tight text-gray-100 sm:text-lg">
+              Playlists
+            </h1>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {!opened && androidBridge.exportBackupToDownloads && (
-              <button
-                type="button"
-                aria-expanded={backupOpen}
-                onClick={() => setBackupOpen((prev) => !prev)}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
-                  backupOpen
-                    ? 'border-violet-400 bg-violet-600/20 text-violet-100'
-                    : 'border-studio-border bg-studio-bg text-gray-100 hover:border-violet-500/60 hover:text-white'
-                }`}
-              >
-                <Archive className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                <span>Backup</span>
-              </button>
-            )}
-            {!opened && androidBridge.pickDeviceAudioFiles && (
-              <button
-                type="button"
-                onClick={() => androidBridge.pickDeviceAudioFiles?.('')}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-studio-border bg-studio-bg px-3.5 text-sm font-medium text-gray-100 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-              >
-                <Smartphone className="h-4 w-4 text-violet-300" aria-hidden="true" />
-                <span>Adicionar do celular</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={openCreateEditor}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Nova playlist</span>
-            </button>
-          </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main
-        className={`mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 ${
+        className={`mx-auto max-w-5xl space-y-4 px-4 py-4 sm:px-6 ${
           nowPlaying ? 'pb-28' : ''
         }`}
       >
@@ -591,6 +601,131 @@ function PlaylistsViewComponent({
 
         {opened === null ? (
           <>
+            <div className="relative flex items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Seções da biblioteca"
+                className="flex min-w-0 flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  aria-pressed={effectiveTab === 'playlists'}
+                  onClick={() => handleSelectTab('playlists')}
+                  className={`min-h-[44px] rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                    effectiveTab === 'playlists'
+                      ? 'bg-violet-600 text-white'
+                      : 'border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 hover:text-white'
+                  }`}
+                >
+                  Playlists
+                </button>
+                {discoverAvailable && (
+                  <button
+                    type="button"
+                    aria-pressed={effectiveTab === 'discover'}
+                    onClick={() => handleSelectTab('discover')}
+                    className={`min-h-[44px] rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                      effectiveTab === 'discover'
+                        ? 'bg-violet-600 text-white'
+                        : 'border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 hover:text-white'
+                    }`}
+                  >
+                    Descobrir
+                  </button>
+                )}
+                {downloadAvailable && (
+                  <button
+                    type="button"
+                    aria-pressed={effectiveTab === 'download'}
+                    onClick={() => handleSelectTab('download')}
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                      effectiveTab === 'download'
+                        ? 'bg-violet-600 text-white'
+                        : 'border border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 hover:text-white'
+                    }`}
+                  >
+                    <span>Baixar</span>
+                    {status.busy && (
+                      <span className="rounded-full bg-black/30 px-1.5 py-0.5 text-xs font-semibold">
+                        {status.progressPercent > 0 ? `${status.progressPercent}%` : '…'}
+                      </span>
+                    )}
+                    {downloadCompletedBadge && (
+                      <span
+                        aria-hidden="true"
+                        title="Download concluído"
+                        className="h-2 w-2 rounded-full bg-emerald-400"
+                      />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                aria-label="Mais ações de playlists"
+                aria-expanded={plusMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setPlusMenuOpen((prev) => !prev)}
+                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+                  plusMenuOpen
+                    ? 'border-violet-400 bg-violet-600 text-white'
+                    : 'border-studio-border bg-studio-card text-gray-100 hover:border-violet-500/60 hover:text-white'
+                }`}
+              >
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              {plusMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Ações de playlists"
+                  className="absolute right-0 top-14 z-30 w-56 space-y-1 rounded-2xl border border-studio-border bg-studio-card p-1.5 shadow-2xl"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setPlusMenuOpen(false);
+                      openCreateEditor();
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                  >
+                    <Plus className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                    <span>Nova playlist</span>
+                  </button>
+                  {androidBridge.pickDeviceAudioFiles && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setPlusMenuOpen(false);
+                        androidBridge.pickDeviceAudioFiles?.('');
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                      <Smartphone className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                      <span>Adicionar do celular</span>
+                    </button>
+                  )}
+                  {androidBridge.exportBackupToDownloads && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setPlusMenuOpen(false);
+                        setBackupOpen((prev) => !prev);
+                      }}
+                      className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium text-gray-100 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                      <Archive className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                      <span>{backupOpen ? 'Fechar backup' : 'Backup'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             {backupOpen && (
               <LazyPanelBoundary label="backup">
                 <LazyBackupPanel
@@ -605,7 +740,7 @@ function PlaylistsViewComponent({
               </LazyPanelBoundary>
             )}
 
-            {showDiscoverSection && (
+            {effectiveTab === 'discover' && discoverAvailable ? (
               <DiscoverSection
                 snapshot={listenAgain}
                 releases={releases}
@@ -625,186 +760,218 @@ function PlaylistsViewComponent({
                 onOpenSavedRadioTrack={onOpenSavedRadioTrack}
                 onRemoveSavedRadio={handleRemoveSavedRadio}
               />
-            )}
-
-            <section className="rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
-              <PlaylistDownloadBox
-                bridge={androidBridge}
-                status={status}
-                accountStatus={accountStatus}
-                onRefresh={refreshFromBridge}
-              />
-            </section>
-
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Buscar músicas ou playlists"
-                placeholder="Buscar músicas, canais ou playlists..."
-                className="min-h-[44px] w-full rounded-xl border border-studio-border bg-studio-card pl-10 pr-3 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
-              />
-            </div>
-
-            <section aria-label="Coleções de playlists" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Todas as músicas */}
-              <article className="flex items-center justify-between gap-3 rounded-2xl border border-studio-border bg-studio-card p-3.5">
-                <button
-                  type="button"
-                  onClick={() => openCollection({ kind: 'all' })}
-                  className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                >
-                  <PlaylistCover
-                    tracks={tracks}
-                    tracksById={tracksById}
-                    color={DEFAULT_PLAYLIST_COLOR}
-                    isAll
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-semibold text-gray-100">
-                      Todas as músicas
-                    </h2>
-                    <p className="text-xs text-gray-400">
-                      {tracks.length} {tracks.length === 1 ? 'música' : 'músicas'} no aparelho
-                    </p>
+            ) : effectiveTab === 'download' && downloadAvailable ? (
+              <section className="rounded-2xl border border-studio-border bg-studio-card p-4 sm:p-5">
+                <PlaylistDownloadBox
+                  bridge={androidBridge}
+                  status={status}
+                  accountStatus={accountStatus}
+                  onRefresh={refreshFromBridge}
+                />
+              </section>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      aria-label="Buscar músicas ou playlists"
+                      placeholder="Buscar músicas, canais ou playlists..."
+                      className="min-h-[44px] w-full rounded-xl border border-studio-border bg-studio-card pl-10 pr-3 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                    />
                   </div>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy || tracks.length === 0}
-                  onClick={() => onPlayTracks(tracks, 0)}
-                  aria-label="Tocar Todas as músicas"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
-                >
-                  <Play className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </article>
-
-              {/* Favoritas (fixa, não pode apagar) */}
-              {(() => {
-                const favTracks = resolvePlaylistTracks(favoritesPlaylist);
-                const favEffect = formatPlaylistEffectBadge(favoritesPlaylist.effect, customPresets);
-                return (
-                  <article className="flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3.5">
-                    <button
-                      type="button"
-                      onClick={() => openCollection({ kind: 'playlist', id: favoritesPlaylist.id })}
-                      className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                    >
-                      <PlaylistCover
-                        tracks={favTracks}
-                        coverTrackId={favoritesPlaylist.coverTrackId}
-                        tracksById={tracksById}
-                        color={favoritesPlaylist.color}
-                        isFavorites
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-sm font-semibold text-gray-100">
-                          {favoritesPlaylist.name}
-                        </h2>
-                        <p className="text-xs text-gray-400">
-                          {favTracks.length} {favTracks.length === 1 ? 'música' : 'músicas'}
-                        </p>
-                        {favEffect && (
-                          <span className="mt-1 inline-block rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
-                            {favEffect}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEditEditor(favoritesPlaylist)}
-                        aria-label={`Editar ${favoritesPlaylist.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-300 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || favTracks.length === 0}
-                        onClick={() =>
-                          onPlayTracks(favTracks, 0, { effect: favoritesPlaylist.effect })
-                        }
-                        aria-label={`Tocar ${favoritesPlaylist.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
-                      >
-                        <Play className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })()}
-
-              {/* Playlists criadas pelo usuário */}
-              {filteredCustomPlaylists.map((playlist) => {
-                const plTracks = resolvePlaylistTracks(playlist);
-                const effectBadge = formatPlaylistEffectBadge(playlist.effect, customPresets);
-                return (
-                  <article
-                    key={playlist.id}
-                    className="flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3.5"
-                    style={{ borderColor: `${playlist.color}55` }}
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'grid'}
+                    aria-label={viewMode === 'list' ? 'Ver como capas' : 'Ver como lista'}
+                    onClick={handleToggleViewMode}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-studio-border bg-studio-card px-3 text-xs font-semibold text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   >
-                    <button
-                      type="button"
-                      onClick={() => openCollection({ kind: 'playlist', id: playlist.id })}
-                      className="flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                    >
-                      <PlaylistCover
-                        tracks={plTracks}
-                        coverTrackId={playlist.coverTrackId}
-                        tracksById={tracksById}
-                        color={playlist.color}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h2 className="truncate text-sm font-semibold text-gray-100">
-                          {playlist.name}
-                        </h2>
-                        <p className="text-xs text-gray-400">
-                          {plTracks.length} {plTracks.length === 1 ? 'música' : 'músicas'}
-                        </p>
-                        {effectBadge && (
-                          <span className="mt-1 inline-block rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
-                            {effectBadge}
-                          </span>
-                        )}
-                      </div>
-                    </button>
+                    {viewMode === 'list' ? (
+                      <>
+                        <LayoutGrid className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                        <span>Capas</span>
+                      </>
+                    ) : (
+                      <>
+                        <List className="h-4 w-4 text-violet-300" aria-hidden="true" />
+                        <span>Lista</span>
+                      </>
+                    )}
+                  </button>
+                </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEditEditor(playlist)}
-                        aria-label={`Editar ${playlist.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-300 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy || plTracks.length === 0}
-                        onClick={() => onPlayTracks(plTracks, 0, { effect: playlist.effect })}
-                        aria-label={`Tocar ${playlist.name}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
-                      >
-                        <Play className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
+                <section
+                  aria-label="Coleções de playlists"
+                  data-view-mode={viewMode}
+                  className={
+                    viewMode === 'grid'
+                      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3'
+                      : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2'
+                  }
+                >
+                  {(() => {
+                    const renderCollectionCard = ({
+                      key,
+                      title,
+                      subtitle,
+                      collectionTracks,
+                      coverTrackId,
+                      color,
+                      isAll = false,
+                      isFavorites = false,
+                      effectBadge = null,
+                      borderColor,
+                      onOpen,
+                      onEdit,
+                      onPlay,
+                    }: {
+                      key: string;
+                      title: string;
+                      subtitle: string;
+                      collectionTracks: readonly PersonalPlaylistTrack[];
+                      coverTrackId?: string;
+                      color: string;
+                      isAll?: boolean;
+                      isFavorites?: boolean;
+                      effectBadge?: string | null;
+                      borderColor?: string;
+                      onOpen: () => void;
+                      onEdit?: () => void;
+                      onPlay: () => void;
+                    }) => {
+                      const isGrid = viewMode === 'grid';
+                      return (
+                        <article
+                          key={key}
+                          className={
+                            isGrid
+                              ? 'flex flex-col justify-between gap-2.5 rounded-2xl border border-studio-border bg-studio-card p-3'
+                              : 'flex items-center justify-between gap-2 rounded-2xl border border-studio-border bg-studio-card p-3.5'
+                          }
+                          style={borderColor ? { borderColor } : undefined}
+                        >
+                          <button
+                            type="button"
+                            onClick={onOpen}
+                            className={
+                              isGrid
+                                ? 'flex flex-col items-start gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400'
+                                : 'flex min-h-[56px] min-w-0 flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400'
+                            }
+                          >
+                            <PlaylistCover
+                              tracks={collectionTracks}
+                              coverTrackId={coverTrackId}
+                              tracksById={tracksById}
+                              color={color}
+                              isAll={isAll}
+                              isFavorites={isFavorites}
+                            />
+                            <div className={isGrid ? 'w-full min-w-0' : 'min-w-0 flex-1'}>
+                              <h2 className="truncate text-sm font-semibold text-gray-100">
+                                {title}
+                              </h2>
+                              <p className="text-xs text-gray-400">{subtitle}</p>
+                              {effectBadge && (
+                                <span className="mt-1 inline-block rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
+                                  {effectBadge}
+                                </span>
+                              )}
+                            </div>
+                          </button>
 
-            {normalizedQuery.length > 0 && (
+                          <div
+                            className={
+                              isGrid
+                                ? 'flex items-center justify-end gap-1.5'
+                                : 'flex shrink-0 items-center gap-1.5'
+                            }
+                          >
+                            {onEdit && (
+                              <button
+                                type="button"
+                                onClick={onEdit}
+                                aria-label={`Editar ${title}`}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-studio-border bg-studio-bg text-gray-300 hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                              >
+                                <Pencil className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busy || collectionTracks.length === 0}
+                              onClick={onPlay}
+                              aria-label={`Tocar ${title}`}
+                              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-35"
+                            >
+                              <Play className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    };
+
+                    const favTracks = resolvePlaylistTracks(favoritesPlaylist);
+                    return (
+                      <>
+                        {renderCollectionCard({
+                          key: 'all-tracks',
+                          title: 'Todas as músicas',
+                          subtitle: `${tracks.length} ${tracks.length === 1 ? 'música' : 'músicas'} no aparelho`,
+                          collectionTracks: tracks,
+                          color: DEFAULT_PLAYLIST_COLOR,
+                          isAll: true,
+                          onOpen: () => openCollection({ kind: 'all' }),
+                          onPlay: () => onPlayTracks(tracks, 0),
+                        })}
+                        {renderCollectionCard({
+                          key: favoritesPlaylist.id,
+                          title: favoritesPlaylist.name,
+                          subtitle: `${favTracks.length} ${favTracks.length === 1 ? 'música' : 'músicas'}`,
+                          collectionTracks: favTracks,
+                          coverTrackId: favoritesPlaylist.coverTrackId,
+                          color: favoritesPlaylist.color,
+                          isFavorites: true,
+                          effectBadge: formatPlaylistEffectBadge(
+                            favoritesPlaylist.effect,
+                            customPresets,
+                          ),
+                          onOpen: () =>
+                            openCollection({ kind: 'playlist', id: favoritesPlaylist.id }),
+                          onEdit: () => openEditEditor(favoritesPlaylist),
+                          onPlay: () =>
+                            onPlayTracks(favTracks, 0, { effect: favoritesPlaylist.effect }),
+                        })}
+                        {filteredCustomPlaylists.map((playlist) => {
+                          const plTracks = resolvePlaylistTracks(playlist);
+                          return renderCollectionCard({
+                            key: playlist.id,
+                            title: playlist.name,
+                            subtitle: `${plTracks.length} ${plTracks.length === 1 ? 'música' : 'músicas'}`,
+                            collectionTracks: plTracks,
+                            coverTrackId: playlist.coverTrackId,
+                            color: playlist.color,
+                            borderColor: `${playlist.color}55`,
+                            effectBadge: formatPlaylistEffectBadge(playlist.effect, customPresets),
+                            onOpen: () => openCollection({ kind: 'playlist', id: playlist.id }),
+                            onEdit: () => openEditEditor(playlist),
+                            onPlay: () =>
+                              onPlayTracks(plTracks, 0, { effect: playlist.effect }),
+                          });
+                        })}
+                      </>
+                    );
+                  })()}
+                </section>
+
+                {normalizedQuery.length > 0 && (
               <section
                 aria-label="Resultados nas músicas"
                 className="space-y-2.5 rounded-2xl border border-studio-border bg-studio-card p-4"
@@ -890,6 +1057,8 @@ function PlaylistsViewComponent({
                   </ol>
                 )}
               </section>
+            )}
+              </>
             )}
           </>
         ) : (
@@ -1282,18 +1451,6 @@ function PlaylistsViewComponent({
               </ol>
             )}
           </section>
-        )}
-
-        {sleepTimer && onStartSleepMinutes && onStartSleepEndOfTrack && onCancelSleepTimer && (
-          <div className="pt-1">
-            <SleepTimerControl
-              compact
-              state={sleepTimer}
-              onStartMinutes={onStartSleepMinutes}
-              onStartEndOfTrack={onStartSleepEndOfTrack}
-              onCancel={onCancelSleepTimer}
-            />
-          </div>
         )}
 
         <PlaylistMiniPlayer

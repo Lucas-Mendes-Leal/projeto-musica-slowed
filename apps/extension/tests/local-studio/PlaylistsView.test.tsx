@@ -188,7 +188,8 @@ describe('PlaylistsView (Etapa 12.3)', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Nova playlist' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de playlists' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Nova playlist' }));
     fireEvent.change(screen.getByLabelText('Nome da playlist'), {
       target: { value: 'Foco Noturno' },
     });
@@ -490,6 +491,7 @@ describe('PlaylistsView · Atalho pós-download (Etapa 12.5)', () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar' }));
     const shortcutBtn = screen.getByRole('button', { name: 'Adicionar a uma playlist' });
     fireEvent.click(shortcutBtn);
     expect(openAddToPlaylistDialog).toHaveBeenCalledWith('yt-a1');
@@ -578,7 +580,8 @@ describe('PlaylistsView · Arquivos do celular (Etapa 12.6)', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar do celular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações de playlists' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Adicionar do celular' }));
     expect(pickDeviceAudioFiles).toHaveBeenLastCalledWith('');
 
     fireEvent.click(screen.getByRole('button', { name: /^Estudo Calmo/i }));
@@ -712,6 +715,7 @@ describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     const discover = screen.getByLabelText('Descobrir — Ouvir de novo');
     expect(within(discover).getByText(/Atualizado offline/i)).toBeInTheDocument();
     expect(within(discover).getByText(/histórico guardado só neste aparelho/i)).toBeInTheDocument();
@@ -732,7 +736,9 @@ describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
       expect.objectContaining({ id: 'yt-b2', title: 'Batida Noturna' }),
     );
 
-    // Oculta durante busca e dentro de playlist aberta
+    // Alternar para Playlists oculta Descobrir e buscar lá continua funcionando
+    fireEvent.click(screen.getByRole('button', { name: 'Playlists' }));
+    expect(screen.queryByLabelText('Descobrir — Ouvir de novo')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
       target: { value: 'Melodia' },
     });
@@ -741,6 +747,7 @@ describe('PlaylistsView · Descobrir e Ouvir de novo (Etapa 13.2)', () => {
     fireEvent.change(screen.getByLabelText('Buscar músicas ou playlists'), {
       target: { value: '' },
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     const discoverAgain = screen.getByLabelText('Descobrir — Ouvir de novo');
 
     // Confirmação antes de limpar histórico
@@ -814,6 +821,7 @@ describe('PlaylistsView · Lançamentos por RSS (Etapa 13.3)', () => {
 
     expect(bridge.refreshChannelReleases).toHaveBeenCalledWith(false);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     fireEvent.click(screen.getByRole('button', { name: /Lançamentos/i }));
     const releasesSection = screen.getByLabelText('Descobrir — Lançamentos');
     expect(within(releasesSection).getByText(/Atualizado offline/i)).toBeInTheDocument();
@@ -890,6 +898,7 @@ describe('PlaylistsView · Rádios guardadas offline (Etapa 13.4 — Plano B)', 
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
     const radiosSection = screen.getByLabelText('Descobrir — Rádios guardadas');
     expect(within(radiosSection).getByText('Rádio · Tema Sintético')).toBeInTheDocument();
     expect(within(radiosSection).getByText('Já baixada')).toBeInTheDocument();
@@ -1021,6 +1030,7 @@ describe('PlaylistsView · Retrospectiva do mês (Etapa 14.6)', () => {
         />,
       );
 
+      fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
       fireEvent.click(screen.getByRole('button', { name: 'Retrospectiva' }));
 
       const recap = await screen.findByLabelText('Retrospectiva do mês');
@@ -1059,6 +1069,184 @@ describe('PlaylistsView · Retrospectiva do mês (Etapa 14.6)', () => {
     } finally {
       getCtxSpy.mockRestore();
       toDataUrlSpy.mockRestore();
+    }
+  });
+});
+
+describe('PlaylistsView · Topo limpo, chips, menu + e Lista/Capas (Etapa D3.1)', () => {
+  it('exibe playlists na tela inicial sem Descobrir/Baixar embutidos e alterna chips com progresso', () => {
+    const { bridge } = createMockPlaylistBridge();
+    bridge.getListenAgainJson = vi.fn(() =>
+      JSON.stringify({
+        updatedAtMs: 1_760_000_000_000,
+        staleDays: 14,
+        totalHistoryCount: 1,
+        tracks: [],
+      }),
+    );
+    bridge.getYoutubeDownloadStatusJson = vi.fn(() =>
+      JSON.stringify({
+        stage: 'DOWNLOADING',
+        progressPercent: 42,
+        etaSeconds: 5,
+        message: 'Baixando faixa...',
+        sourceUrl: 'https://youtu.be/demo',
+        trackId: null,
+        errorMessage: null,
+        busy: true,
+      }),
+    );
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+    expect(screen.queryByText(/Playlists Offline/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Todas as músicas')).toBeInTheDocument();
+    expect(screen.getByText('Estudo Calmo')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Descobrir —/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Link do vídeo do YouTube')).not.toBeInTheDocument();
+
+    const downloadChip = screen.getByRole('button', { name: /Baixar/i });
+    expect(within(downloadChip).getByText('42%')).toBeInTheDocument();
+
+    fireEvent.click(downloadChip);
+    expect(screen.getByLabelText('Link do vídeo do YouTube')).toBeInTheDocument();
+    expect(screen.queryByText('Todas as músicas')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descobrir' }));
+    expect(screen.getByLabelText('Descobrir — Ouvir de novo')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Playlists' }));
+    expect(screen.getByText('Todas as músicas')).toBeInTheDocument();
+  });
+
+  it('abre menu +, fecha com Escape e aciona Nova playlist, Celular e Backup', async () => {
+    const { bridge } = createMockPlaylistBridge();
+    bridge.pickDeviceAudioFiles = vi.fn(() => true);
+    bridge.exportBackupToDownloads = vi.fn(() => JSON.stringify({ ok: true }));
+
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    const plusBtn = screen.getByRole('button', { name: 'Mais ações de playlists' });
+    fireEvent.click(plusBtn);
+    expect(screen.getByRole('menu', { name: 'Ações de playlists' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu', { name: 'Ações de playlists' })).not.toBeInTheDocument();
+
+    fireEvent.click(plusBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Adicionar do celular' }));
+    expect(bridge.pickDeviceAudioFiles).toHaveBeenCalledWith('');
+    expect(screen.queryByRole('menu', { name: 'Ações de playlists' })).not.toBeInTheDocument();
+
+    fireEvent.click(plusBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Backup' }));
+    expect(
+      await screen.findByRole('region', { name: 'Backup e restauração' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(plusBtn);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Nova playlist' }));
+    expect(screen.getByLabelText('Nome da playlist')).toBeInTheDocument();
+  });
+
+  it('alterna entre Lista e Capas, persiste no localStorage e remove Timer duplicado', () => {
+    window.localStorage.removeItem('slowcore.playlists.viewMode');
+    const { bridge } = createMockPlaylistBridge();
+    const onPlayTracks = vi.fn();
+
+    try {
+      const { unmount } = render(
+        <PlaylistsView
+          hideHeader
+          bridge={bridge}
+          nowPlaying={null}
+          isPlaying={false}
+          hasNext={false}
+          activeEffectLabel="Slowed + Reverb · 0.85x"
+          sleepTimer={{
+            mode: 'off',
+            active: false,
+            remainingMs: 0,
+            totalDurationMs: 0,
+            fadeStarted: false,
+            updatedAtMs: 0,
+          }}
+          onStartSleepMinutes={vi.fn()}
+          onStartSleepEndOfTrack={vi.fn()}
+          onCancelSleepTimer={vi.fn()}
+          onPlayTracks={onPlayTracks}
+          onAddTrackToQueue={vi.fn()}
+          onTogglePlay={vi.fn()}
+          onNext={vi.fn()}
+          onOpenStudio={vi.fn()}
+        />,
+      );
+
+      // hideHeader oculta o <header> interno e o Timer duplicado não é renderizado
+      expect(screen.queryByRole('heading', { name: 'Playlists' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Timer/i })).not.toBeInTheDocument();
+
+      const gridSection = screen.getByLabelText('Coleções de playlists');
+      expect(gridSection).toHaveAttribute('data-view-mode', 'list');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ver como capas' }));
+      expect(gridSection).toHaveAttribute('data-view-mode', 'grid');
+      expect(window.localStorage.getItem('slowcore.playlists.viewMode')).toBe('grid');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tocar Estudo Calmo' }));
+      expect(onPlayTracks).toHaveBeenCalledTimes(1);
+
+      // Novo render restaura modo 'grid' salvo no localStorage
+      unmount();
+      render(
+        <PlaylistsView
+          hideHeader
+          bridge={bridge}
+          nowPlaying={null}
+          isPlaying={false}
+          hasNext={false}
+          activeEffectLabel="Slowed + Reverb · 0.85x"
+          onPlayTracks={onPlayTracks}
+          onAddTrackToQueue={vi.fn()}
+          onTogglePlay={vi.fn()}
+          onNext={vi.fn()}
+          onOpenStudio={vi.fn()}
+        />,
+      );
+      expect(screen.getByLabelText('Coleções de playlists')).toHaveAttribute(
+        'data-view-mode',
+        'grid',
+      );
+      expect(screen.getByRole('button', { name: 'Ver como lista' })).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem('slowcore.playlists.viewMode');
     }
   });
 });

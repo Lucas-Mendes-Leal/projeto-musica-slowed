@@ -859,7 +859,8 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
         scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
       });
 
-      expect(screen.getByRole('heading', { name: 'Playlists Offline' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Playlists Offline' })).not.toBeInTheDocument();
       expect(mockPlayer.pause).not.toHaveBeenCalled();
 
       const mini = screen.getByLabelText('Tocador em execução');
@@ -958,6 +959,7 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
         scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
       });
       expect(screen.getByRole('heading', { name: 'Playlists' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Playlists Offline' })).not.toBeInTheDocument();
       expect(mockPlayer.pause).not.toHaveBeenCalled();
     } finally {
       delete scope.SlowCoreAndroid;
@@ -1389,6 +1391,7 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
         scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
       });
 
+      await user.click(screen.getByRole('button', { name: 'Descobrir' }));
       await user.click(screen.getByRole('button', { name: 'Abrir lançamento Estreia Sintética' }));
 
       expect(openReleaseVideo).toHaveBeenCalledWith(
@@ -1457,6 +1460,7 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
         scope.__SLOWCORE_SET_LOCAL_SCREEN__?.('playlists');
       });
 
+      await user.click(screen.getByRole('button', { name: 'Descobrir' }));
       await user.click(screen.getByRole('button', { name: 'Abrir da rádio Eco Sintético' }));
 
       expect(openSavedRadioTrack).toHaveBeenCalledWith(

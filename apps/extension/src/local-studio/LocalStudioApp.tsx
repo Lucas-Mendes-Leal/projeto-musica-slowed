@@ -1977,6 +1977,7 @@ export function LocalStudioApp({
     const playlistsView = (
       <PlaylistsView
         busy={decoding}
+        hideHeader={isAndroidMobileShell}
         customPresets={customPresets}
         nowPlaying={miniPlayerTrack}
         isPlaying={playerState.isPlaying}
@@ -2013,11 +2014,7 @@ export function LocalStudioApp({
             ? handleOpenSavedRadioTrack
             : undefined
         }
-        sleepTimer={sleepTimer}
         studioPreferences={{ loudnessNormEnabled, crossfade }}
-        onStartSleepMinutes={handleStartSleepMinutes}
-        onStartSleepEndOfTrack={handleStartSleepEndOfTrack}
-        onCancelSleepTimer={handleCancelSleepTimer}
         onBackupRestored={handleBackupRestored}
       />
     );
