@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 
 class LyricsOnlineFetcherTest {
 
@@ -76,5 +77,23 @@ class LyricsOnlineFetcherTest {
             },
         )
         assertEquals(listOf(700L), sleeps)
+    }
+
+    @Test
+    fun readsResponsesLargerThan512KbWithoutTruncatingJson() {
+        assertTrue(LyricsOnlineFetcher.MAX_RESPONSE_BYTES >= 2 * 1024 * 1024)
+        val syntheticVerse = "[00:10.00]Verso sintético repetido para teste de carga em buffer.\n".repeat(450)
+        val escapedVerse = JSONObject.quote(syntheticVerse)
+        val entries = (1..25).joinToString(",") { idx ->
+            """{"id":$idx,"trackName":"Melodia Sintética $idx","artistName":"Banda Demo","duration":200,"syncedLyrics":$escapedVerse,"plainLyrics":null}"""
+        }
+        val payload = "[$entries]"
+        val payloadBytes = payload.toByteArray(Charsets.UTF_8)
+        assertTrue("Payload deve exceder 512 KB (atual=${payloadBytes.size})", payloadBytes.size > 512 * 1024)
+
+        val readBack = LyricsOnlineFetcher.readBoundedUtf8(ByteArrayInputStream(payloadBytes))
+        val normalized = JSONObject(LyricsOnlineFetcher.normalizeProviderResponse(readBack, "lrclib"))
+        assertTrue(normalized.getBoolean("ok"))
+        assertEquals(15, normalized.getJSONArray("candidates").length())
     }
 }

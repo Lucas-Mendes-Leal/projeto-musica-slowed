@@ -4,6 +4,7 @@ import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -20,7 +21,7 @@ object LyricsOnlineFetcher {
     const val MIN_REQUEST_INTERVAL_MS = 1_000L
     private const val CONNECT_TIMEOUT_MS = 6_000
     private const val READ_TIMEOUT_MS = 8_000
-    private const val MAX_RESPONSE_BYTES = 512 * 1024
+    internal const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
     private const val MAX_CANDIDATES = 15
 
     private val lock = Any()
@@ -127,6 +128,22 @@ object LyricsOnlineFetcher {
         }
     }
 
+    internal fun readBoundedUtf8(
+        input: InputStream,
+        maxBytes: Int = MAX_RESPONSE_BYTES,
+    ): String {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (total < maxBytes) {
+            val read = input.read(buf, 0, minOf(buf.size, maxBytes - total))
+            if (read <= 0) break
+            out.write(buf, 0, read)
+            total += read
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
     fun search(
         baseUrl: String,
         trackName: String,
@@ -158,16 +175,7 @@ object LyricsOnlineFetcher {
                 return errorJson("Serviço de letras indisponível no momento (HTTP $code).")
             }
             val body = conn.inputStream.use { input ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(8192)
-                var total = 0
-                while (total < MAX_RESPONSE_BYTES) {
-                    val read = input.read(buf, 0, minOf(buf.size, MAX_RESPONSE_BYTES - total))
-                    if (read <= 0) break
-                    out.write(buf, 0, read)
-                    total += read
-                }
-                out.toString(Charsets.UTF_8.name())
+                readBoundedUtf8(input, MAX_RESPONSE_BYTES)
             }
             normalizeProviderResponse(body, sourceLabel)
         } catch (_: Exception) {
