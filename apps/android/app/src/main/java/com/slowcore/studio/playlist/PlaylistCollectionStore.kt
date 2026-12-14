@@ -297,7 +297,7 @@ class PlaylistCollectionStore(
     /** Recebe um array JSON de IDs de faixas e atualiza a ordem da playlist. */
     @Synchronized
     fun setTracksFromJson(playlistId: String, trackIdsJson: String): UserPlaylist? {
-        val array = parseJsonArray(trackIdsJson) ?: return null
+        val array = SafeJsonFile.parseJsonArrayOrNull(trackIdsJson) ?: return null
         val ids = buildList {
             for (i in 0 until array.length()) {
                 val trackId = array.optString(i, "").trim()
@@ -320,25 +320,13 @@ class PlaylistCollectionStore(
         return listOf(resolvedFav) + others
     }
 
-    private fun parseJsonArray(raw: String): JSONArray? {
-        if (raw.isBlank()) return null
-        return try {
-            JSONArray(raw)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     private fun readPlaylistsInternal(): List<UserPlaylist> {
-        val jsonArray = when (val res = safeFile.readWithBackup(::parseJsonArray)) {
-            is SafeJsonFile.ReadResult.Ok -> res.value
-            SafeJsonFile.ReadResult.Missing, SafeJsonFile.ReadResult.Corrupted -> return emptyList()
+        val parsed = safeFile.readOrDefault(emptyList()) { raw ->
+            SafeJsonFile.parseJsonArrayItems(raw, ::parsePlaylist)
         }
         val items = mutableListOf<UserPlaylist>()
         val seenIds = mutableSetOf<String>()
-        for (i in 0 until jsonArray.length()) {
-            val obj = jsonArray.optJSONObject(i) ?: continue
-            val playlist = parsePlaylist(obj) ?: continue
+        for (playlist in parsed) {
             if (seenIds.add(playlist.id)) {
                 items.add(playlist)
             }
@@ -348,11 +336,7 @@ class PlaylistCollectionStore(
 
     private fun writePlaylistsInternal(playlists: List<UserPlaylist>) {
         rootDir.mkdirs()
-        val array = JSONArray()
-        for (playlist in playlists) {
-            array.put(playlistToJson(playlist))
-        }
-        safeFile.writeAtomically(array.toString(), isValidExisting = { parseJsonArray(it) != null })
+        safeFile.writeJsonArrayAtomically(playlists.map(::playlistToJson))
     }
 
     private fun parsePlaylist(obj: JSONObject): UserPlaylist? {

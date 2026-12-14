@@ -373,20 +373,11 @@ class ChannelReleasesStore(
     }
 
     private fun readSnapshotLocked(): ChannelReleasesSnapshot =
-        when (val result = safeFile.readWithBackup(::parseSnapshotJson)) {
-            is SafeJsonFile.ReadResult.Missing -> {
-                lastRecoveredFromBackup = false
-                ChannelReleasesSnapshot.EMPTY
-            }
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastRecoveredFromBackup = result.recoveredFromBackup
-                result.value
-            }
-            is SafeJsonFile.ReadResult.Corrupted -> {
-                lastRecoveredFromBackup = false
-                ChannelReleasesSnapshot.EMPTY
-            }
-        }
+        safeFile.readOrDefault(
+            defaultValue = ChannelReleasesSnapshot.EMPTY,
+            onRecovered = { lastRecoveredFromBackup = it },
+            parse = ::parseSnapshotJson,
+        )
 
     private fun writeSnapshotLocked(snapshot: ChannelReleasesSnapshot) {
         val itemsJson = JSONArray().apply {
@@ -414,27 +405,21 @@ class ChannelReleasesStore(
         const val MAX_BACKFILL_PER_REFRESH = 1
 
         fun parseSnapshotJson(raw: String): ChannelReleasesSnapshot? {
-            val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return null
-            return try {
-                val obj = JSONObject(trimmed)
-                val updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L)
-                val lastAttemptAtMs = obj.optLong("lastAttemptAtMs", updatedAtMs).coerceAtLeast(0L)
-                val channelCount = obj.optInt("channelCount", 0).coerceAtLeast(0)
-                val arr = obj.optJSONArray("items") ?: JSONArray()
-                val items = mutableListOf<ChannelReleaseItem>()
-                for (i in 0 until arr.length()) {
-                    ChannelReleaseItem.fromJson(arr.optJSONObject(i))?.let(items::add)
-                }
-                ChannelReleasesSnapshot(
-                    updatedAtMs = updatedAtMs,
-                    lastAttemptAtMs = lastAttemptAtMs,
-                    channelCount = channelCount,
-                    items = items,
-                )
-            } catch (_: Throwable) {
-                null
+            val obj = SafeJsonFile.parseJsonObjectOrNull(raw) ?: return null
+            val updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L)
+            val lastAttemptAtMs = obj.optLong("lastAttemptAtMs", updatedAtMs).coerceAtLeast(0L)
+            val channelCount = obj.optInt("channelCount", 0).coerceAtLeast(0)
+            val arr = obj.optJSONArray("items") ?: JSONArray()
+            val items = mutableListOf<ChannelReleaseItem>()
+            for (i in 0 until arr.length()) {
+                ChannelReleaseItem.fromJson(arr.optJSONObject(i))?.let(items::add)
             }
+            return ChannelReleasesSnapshot(
+                updatedAtMs = updatedAtMs,
+                lastAttemptAtMs = lastAttemptAtMs,
+                channelCount = channelCount,
+                items = items,
+            )
         }
     }
 }

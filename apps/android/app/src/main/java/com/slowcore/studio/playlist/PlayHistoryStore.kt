@@ -406,45 +406,27 @@ class PlayHistoryStore(
     }
 
     private fun readEntriesLocked(): List<PlayHistoryEntry> =
-        when (val result = safeFile.readWithBackup(::parseJsonArray)) {
-            is SafeJsonFile.ReadResult.Missing -> {
-                lastRecoveredFromBackup = false
-                emptyList()
-            }
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastRecoveredFromBackup = result.recoveredFromBackup
-                result.value
-            }
-            is SafeJsonFile.ReadResult.Corrupted -> {
-                lastRecoveredFromBackup = false
-                emptyList()
-            }
-        }
+        safeFile.readOrDefault(
+            defaultValue = emptyList(),
+            onRecovered = { lastRecoveredFromBackup = it },
+            parse = ::parseJsonArray,
+        )
 
     private fun writeEntriesLocked(entries: List<PlayHistoryEntry>) {
         val sorted = entries.sortedByDescending { it.lastPlayedAtMs }
-        val json = JSONArray().apply { sorted.forEach { put(it.toJson()) } }.toString(2)
-        safeFile.writeAtomically(
-            jsonText = json,
+        safeFile.writeJsonArrayAtomically(
+            items = sorted.map { it.toJson() },
+            indentSpaces = 2,
             isValidExisting = { raw -> parseJsonArray(raw) != null },
         )
     }
 
     private fun readMonthlyLocked(): MonthlyHistorySnapshot =
-        when (val result = monthlySafeFile.readWithBackup(::parseMonthlyJson)) {
-            is SafeJsonFile.ReadResult.Missing -> {
-                lastMonthlyRecoveredFromBackup = false
-                MonthlyHistorySnapshot()
-            }
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastMonthlyRecoveredFromBackup = result.recoveredFromBackup
-                result.value
-            }
-            is SafeJsonFile.ReadResult.Corrupted -> {
-                lastMonthlyRecoveredFromBackup = false
-                MonthlyHistorySnapshot()
-            }
-        }
+        monthlySafeFile.readOrDefault(
+            defaultValue = MonthlyHistorySnapshot(),
+            onRecovered = { lastMonthlyRecoveredFromBackup = it },
+            parse = ::parseMonthlyJson,
+        )
 
     private fun writeMonthlyLocked(snapshot: MonthlyHistorySnapshot) {
         val sorted =
@@ -470,36 +452,18 @@ class PlayHistoryStore(
         const val MAX_RETENTION_MONTHS = 18
 
         fun parseMonthlyJson(raw: String): MonthlyHistorySnapshot? {
-            val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return null
-            return try {
-                val obj = JSONObject(trimmed)
-                val version = obj.optInt("version", 1).coerceAtLeast(1)
-                val startedAtMs = obj.optLong("startedAtMs", 0L).coerceAtLeast(0L)
-                val arr = obj.optJSONArray("buckets") ?: JSONArray()
-                val out = mutableListOf<ListeningBucket>()
-                for (i in 0 until arr.length()) {
-                    ListeningBucket.fromJson(arr.optJSONObject(i))?.let(out::add)
-                }
-                MonthlyHistorySnapshot(version = version, startedAtMs = startedAtMs, buckets = out)
-            } catch (_: Throwable) {
-                null
+            val obj = SafeJsonFile.parseJsonObjectOrNull(raw) ?: return null
+            val version = obj.optInt("version", 1).coerceAtLeast(1)
+            val startedAtMs = obj.optLong("startedAtMs", 0L).coerceAtLeast(0L)
+            val arr = obj.optJSONArray("buckets") ?: JSONArray()
+            val out = mutableListOf<ListeningBucket>()
+            for (i in 0 until arr.length()) {
+                ListeningBucket.fromJson(arr.optJSONObject(i))?.let(out::add)
             }
+            return MonthlyHistorySnapshot(version = version, startedAtMs = startedAtMs, buckets = out)
         }
 
-        fun parseJsonArray(raw: String): List<PlayHistoryEntry>? {
-            val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return null
-            return try {
-                val arr = JSONArray(trimmed)
-                val out = mutableListOf<PlayHistoryEntry>()
-                for (i in 0 until arr.length()) {
-                    PlayHistoryEntry.fromJson(arr.optJSONObject(i))?.let(out::add)
-                }
-                out
-            } catch (_: Throwable) {
-                null
-            }
-        }
+        fun parseJsonArray(raw: String): List<PlayHistoryEntry>? =
+            SafeJsonFile.parseJsonArrayItems(raw, PlayHistoryEntry::fromJson)
     }
 }

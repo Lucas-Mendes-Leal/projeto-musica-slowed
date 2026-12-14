@@ -189,27 +189,16 @@ class SavedRadioStore(
     }
 
     private fun readRadiosLocked(): List<SavedRadioQueue> =
-        when (val result = safeFile.readWithBackup(::parseJsonArray)) {
-            is SafeJsonFile.ReadResult.Missing -> {
-                lastRecoveredFromBackup = false
-                emptyList()
-            }
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastRecoveredFromBackup = result.recoveredFromBackup
-                result.value
-            }
-            is SafeJsonFile.ReadResult.Corrupted -> {
-                lastRecoveredFromBackup = false
-                emptyList()
-            }
-        }
+        safeFile.readOrDefault(
+            defaultValue = emptyList(),
+            onRecovered = { lastRecoveredFromBackup = it },
+            parse = ::parseJsonArray,
+        )
 
     private fun writeRadiosLocked(radios: List<SavedRadioQueue>) {
-        val json = JSONArray().apply {
-            radios.forEach { put(it.toJson()) }
-        }.toString(2)
-        safeFile.writeAtomically(
-            jsonText = json,
+        safeFile.writeJsonArrayAtomically(
+            items = radios.map { it.toJson() },
+            indentSpaces = 2,
             isValidExisting = { raw -> parseJsonArray(raw) != null },
         )
     }
@@ -220,19 +209,7 @@ class SavedRadioStore(
         const val MAX_TRACKS_PER_RADIO = 50
         const val MAX_NAME_LENGTH = 80
 
-        fun parseJsonArray(raw: String): List<SavedRadioQueue>? {
-            val trimmed = raw.trim()
-            if (trimmed.isEmpty()) return null
-            return try {
-                val arr = JSONArray(trimmed)
-                val out = mutableListOf<SavedRadioQueue>()
-                for (i in 0 until arr.length()) {
-                    SavedRadioQueue.fromJson(arr.optJSONObject(i))?.let(out::add)
-                }
-                out
-            } catch (_: Throwable) {
-                null
-            }
-        }
+        fun parseJsonArray(raw: String): List<SavedRadioQueue>? =
+            SafeJsonFile.parseJsonArrayItems(raw, SavedRadioQueue::fromJson)
     }
 }

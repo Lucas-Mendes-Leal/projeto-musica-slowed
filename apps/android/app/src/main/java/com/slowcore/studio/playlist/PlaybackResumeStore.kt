@@ -1,6 +1,5 @@
 package com.slowcore.studio.playlist
 
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -25,18 +24,10 @@ class PlaybackResumeStore(private val rootDir: File) {
         private set
 
     @Synchronized
-    fun loadRawJson(): String {
-        return when (val res = safeFile.readWithBackup(::parseValidJson)) {
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastRecoveredFromBackup = res.recoveredFromBackup
-                res.value.toString()
-            }
-            SafeJsonFile.ReadResult.Missing, SafeJsonFile.ReadResult.Corrupted -> {
-                lastRecoveredFromBackup = false
-                ""
-            }
-        }
-    }
+    fun loadRawJson(): String = safeFile.readOrDefault(
+        defaultValue = "",
+        onRecovered = { lastRecoveredFromBackup = it },
+    ) { raw -> parseValidJson(raw)?.toString() }
 
     @Synchronized
     fun saveRawJson(rawJson: String): Boolean {
@@ -54,18 +45,11 @@ class PlaybackResumeStore(private val rootDir: File) {
     @Synchronized
     fun clear(): Boolean {
         lastRecoveredFromBackup = false
-        var ok = true
-        for (target in listOf(safeFile.file, safeFile.backupFile, safeFile.corruptArchiveFile)) {
-            if (target.exists() && !target.delete()) {
-                ok = false
-            }
-        }
-        return ok
+        return safeFile.deleteAll()
     }
 
     private fun parseValidJson(raw: String): JSONObject? {
-        if (raw.isBlank() || raw.length > MAX_JSON_CHARS) return null
-        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val obj = SafeJsonFile.parseJsonObjectOrNull(raw, MAX_JSON_CHARS) ?: return null
         if (obj.optInt("version", 0) != SCHEMA_VERSION) return null
 
         val queueArray = obj.optJSONArray("queueTrackIds") ?: return null

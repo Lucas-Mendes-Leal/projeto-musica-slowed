@@ -151,25 +151,12 @@ class PersonalPlaylistStore(private val rootDir: File) {
         }
     }
 
-    private fun parseJsonArray(raw: String): JSONArray? {
-        if (raw.isBlank()) return null
-        return try {
-            JSONArray(raw)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
     private fun readTracksInternal(): List<PersonalPlaylistTrack> {
-        val jsonArray = when (val res = safeFile.readWithBackup(::parseJsonArray)) {
-            is SafeJsonFile.ReadResult.Ok -> res.value
-            SafeJsonFile.ReadResult.Missing, SafeJsonFile.ReadResult.Corrupted -> return emptyList()
+        val parsedTracks = safeFile.readOrDefault(emptyList()) { raw ->
+            SafeJsonFile.parseJsonArrayItems(raw, ::parseTrack)
         }
-
         val tracks = mutableListOf<PersonalPlaylistTrack>()
-        for (i in 0 until jsonArray.length()) {
-            val obj = jsonArray.optJSONObject(i) ?: continue
-            val track = parseTrack(obj) ?: continue
+        for (track in parsedTracks) {
             val audioFile = resolveTrackFile(track.fileName) ?: continue
             tracks.add(track.copy(sizeBytes = audioFile.length()))
         }
@@ -178,11 +165,7 @@ class PersonalPlaylistStore(private val rootDir: File) {
 
     private fun writeTracksInternal(tracks: List<PersonalPlaylistTrack>) {
         rootDir.mkdirs()
-        val array = JSONArray()
-        for (track in tracks) {
-            array.put(trackToJson(track))
-        }
-        safeFile.writeAtomically(array.toString(), isValidExisting = { parseJsonArray(it) != null })
+        safeFile.writeJsonArrayAtomically(tracks.map(::trackToJson))
     }
 
     private fun resolveTrackFile(fileName: String): File? {

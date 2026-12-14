@@ -33,16 +33,10 @@ class LyricsStore(rootDir: File) {
     fun loadRawJson(trackKey: String): String {
         val file = resolveLyricsFile(trackKey) ?: return ""
         val safe = SafeJsonFile(file)
-        return when (val res = safe.readWithBackup(::parseValidJson)) {
-            is SafeJsonFile.ReadResult.Ok -> {
-                lastRecoveredFromBackup = res.recoveredFromBackup
-                res.value.toString()
-            }
-            SafeJsonFile.ReadResult.Missing, SafeJsonFile.ReadResult.Corrupted -> {
-                lastRecoveredFromBackup = false
-                ""
-            }
-        }
+        return safe.readOrDefault(
+            defaultValue = "",
+            onRecovered = { lastRecoveredFromBackup = it },
+        ) { raw -> parseValidJson(raw)?.toString() }
     }
 
     @Synchronized
@@ -89,15 +83,8 @@ class LyricsStore(rootDir: File) {
     @Synchronized
     fun delete(trackKey: String): Boolean {
         val file = resolveLyricsFile(trackKey) ?: return false
-        val safe = SafeJsonFile(file)
         lastRecoveredFromBackup = false
-        var ok = true
-        for (target in listOf(safe.file, safe.backupFile, safe.corruptArchiveFile)) {
-            if (target.exists() && !target.delete()) {
-                ok = false
-            }
-        }
-        return ok
+        return SafeJsonFile(file).deleteAll()
     }
 
     private fun resolveLyricsFile(trackKey: String): File? {
@@ -111,8 +98,7 @@ class LyricsStore(rootDir: File) {
     }
 
     private fun parseValidJson(raw: String): JSONObject? {
-        if (raw.isBlank() || raw.length > MAX_JSON_CHARS) return null
-        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        val obj = SafeJsonFile.parseJsonObjectOrNull(raw, MAX_JSON_CHARS) ?: return null
         if (obj.optInt("version", 0) != SCHEMA_VERSION) return null
         val synced = obj.optString("syncedLyrics", "").trim()
         val plain = obj.optString("plainLyrics", "").trim()

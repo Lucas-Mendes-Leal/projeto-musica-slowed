@@ -1,5 +1,7 @@
 package com.slowcore.studio.playlist
 
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.AtomicMoveNotSupportedException
@@ -69,6 +71,80 @@ class SafeJsonFile(val file: File) {
         }
 
         writeTextAtomically(jsonText, file)
+    }
+
+    fun <T> readOrDefault(
+        defaultValue: T,
+        onRecovered: ((Boolean) -> Unit)? = null,
+        parse: (String) -> T?,
+    ): T = when (val result = readWithBackup(parse)) {
+        is ReadResult.Ok -> {
+            onRecovered?.invoke(result.recoveredFromBackup)
+            result.value
+        }
+        ReadResult.Missing, ReadResult.Corrupted -> {
+            onRecovered?.invoke(false)
+            defaultValue
+        }
+    }
+
+    fun writeJsonArrayAtomically(
+        items: Iterable<JSONObject>,
+        indentSpaces: Int? = null,
+        isValidExisting: (String) -> Boolean = { parseJsonArrayOrNull(it) != null },
+    ) {
+        val array = JSONArray()
+        for (item in items) {
+            array.put(item)
+        }
+        val payload = if (indentSpaces != null && indentSpaces >= 0) {
+            array.toString(indentSpaces)
+        } else {
+            array.toString()
+        }
+        writeAtomically(jsonText = payload, isValidExisting = isValidExisting)
+    }
+
+    fun deleteAll(): Boolean {
+        var ok = true
+        for (target in listOf(file, backupFile, corruptArchiveFile)) {
+            if (target.exists() && !target.delete()) {
+                ok = false
+            }
+        }
+        return ok
+    }
+
+    companion object {
+        fun parseJsonArrayOrNull(raw: String): JSONArray? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return null
+            return try {
+                JSONArray(trimmed)
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
+        fun parseJsonObjectOrNull(raw: String, maxChars: Int = Int.MAX_VALUE): JSONObject? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty() || raw.length > maxChars) return null
+            return try {
+                JSONObject(trimmed)
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
+        fun <T> parseJsonArrayItems(raw: String, fromJson: (JSONObject) -> T?): List<T>? {
+            val arr = parseJsonArrayOrNull(raw) ?: return null
+            val out = mutableListOf<T>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                fromJson(obj)?.let(out::add)
+            }
+            return out
+        }
     }
 
     private fun writeTextAtomically(content: String, destination: File) {
