@@ -49,13 +49,13 @@ Nenhuma refatoração ou otimização é feita “no escuro”:
   - `P4.3` (`e046d1f`): criação de [`textFormat.ts`](../apps/extension/src/shared/textFormat.ts) (livre de React/DOM para preservar os 6 chunks *lazy* de P3.3) compartilhado por [`WaveformView.tsx`](../apps/extension/src/local-studio/components/WaveformView.tsx), [`PlaylistDownloadBox.tsx`](../apps/extension/src/local-studio/components/PlaylistDownloadBox.tsx) e [`lyrics.ts`](../apps/extension/src/local-studio/lyrics.ts), extração de [`localStudioHelpers.ts`](../apps/extension/src/local-studio/localStudioHelpers.ts) a partir de [`LocalStudioApp.tsx`](../apps/extension/src/local-studio/LocalStudioApp.tsx) e de [`PlaylistCover.tsx`](../apps/extension/src/local-studio/components/PlaylistCover.tsx) + [`PlaylistFormModal.tsx`](../apps/extension/src/local-studio/components/PlaylistFormModal.tsx) a partir de [`PlaylistsView.tsx`](../apps/extension/src/local-studio/components/PlaylistsView.tsx) + novos testes [`textFormat.test.ts`](../apps/extension/tests/shared/textFormat.test.ts) e [`localStudioHelpers.test.ts`](../apps/extension/tests/local-studio/localStudioHelpers.test.ts);
   - `P4.4`: bateria anti-regressão completa (`P1` + `P2` + `P3`) no `moto g05` confirmando `fatals=0`, zero regressão de CPU/RAM e todos os fluxos críticos íntegros. *(Nota: [`floatingOverlay.ts`](../apps/extension/src/content/floatingOverlay.ts) já teve estilos isolados em [`floatingOverlayStyles.ts`](../apps/extension/src/content/floatingOverlayStyles.ts) em entregas anteriores e permaneceu estável sem alteração nesta rodada).*
 
-### Etapa P5 · Caça a Pontos Fracos, Falhas Silenciosas e Estabilidade
+### Etapa P5 · Caça a Pontos Fracos, Falhas Silenciosas e Estabilidade *(concluída em 2026-12-14)*
 - **Objetivo:** corrigir lacunas reais de app Android de áudio e resistência a cenários adversos.
-- **Alvos da pesquisa própria:**
-  - Interrupções reais de áudio: **`ACTION_AUDIO_BECOMING_NOISY`** (fone Bluetooth/cabo desconectado), **`AudioFocus`** (ligação/áudio de outro app) e controles físicos de fone com tela apagada;
-  - Qualidade elétrica da transição: prevenção de *clicks/pops* em trocas de preset ao vivo, toggle de `-14 LUFS`, *loop A–B*, *seek* e *crossfade*;
-  - Segurança e isolamento da ponte (`saveWavFile` e `saveJsonFile` atualmente sem trava `SOURCE_LOCAL`, `StrictMode` em debug, vazamentos de *listeners*/`BroadcastReceiver`s);
-  - Testes de estresse: cliques rápidos, morte do processo (*process death*) pelo Android, queda de rede durante `yt-dlp`/LRCLIB/RSS, falta de espaço e recuperação de `.bak`.
+- **Micro-etapas executadas (`P5.1`–`P5.4`):**
+  - `P5.1` (`ce19c81`): política pura [`AudioFocusPolicy.kt`](../apps/android/app/src/main/java/com/slowcore/studio/AudioFocusPolicy.kt) (+ [`AudioFocusPolicyTest.kt`](../apps/android/app/src/test/java/com/slowcore/studio/AudioFocusPolicyTest.kt)), receptor `ACTION_AUDIO_BECOMING_NOISY`, gerenciamento de `AudioFocus` em [`MediaPlaybackService.kt`](../apps/android/app/src/main/java/com/slowcore/studio/MediaPlaybackService.kt) restrito a `SOURCE_LOCAL` (protegendo o YouTube/WebView de auto-conflito), comando `setDuck` ligado a `duckGain` suave em [`localPlayer.ts`](../apps/extension/src/local-studio/localPlayer.ts) e remoção de `sleepHandler`/`mainHandler` no `onDestroy()`;
+  - `P5.2` (`d109161`): suavização de ganhos/filtros ao vivo (`smoothAudioParam`, `15 ms`) em [`audioGraph.ts`](../apps/extension/src/audio/audioGraph.ts) mantendo `OfflineAudioContext` instantâneo para exportação WAV, remoção do degrau instantâneo no `syncInputGain()` (`-14 LUFS` e A/B), e micro-fades em `play()` (`12 ms`) / `pause()` e `seek()` (`15 ms`) com coleta segura de `retiringDecks` + testes fiéis à Web Audio API;
+  - `P5.3` (`27460a1`): trava `SOURCE_LOCAL` em `saveWavFile` / `saveJsonFile` + guardas `runOnUiIfAlive` em [`SlowCoreJsBridge.kt`](../apps/android/app/src/main/java/com/slowcore/studio/SlowCoreJsBridge.kt), validação `RIFF....WAVE` (`128 MB`) e JSON (`2 MB`) em [`LocalWavSaver.kt`](../apps/android/app/src/main/java/com/slowcore/studio/LocalWavSaver.kt), [`StorageHygiene.kt`](../apps/android/app/src/main/java/com/slowcore/studio/storage/StorageHygiene.kt) (limpeza de `tmp_*` órfãs e checagem de espaço livre de `50 MB`/`20 MB`), restauração de aba/URL pós-*process death* + `StrictMode` (`penaltyLog` só em debug) em [`MainActivity.kt`](../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt);
+  - `P5.4`: bateria real de estabilidade P5 + anti-regressão P2/P3 no `moto g05` com `StrictMode=0` e `fatals=0`.
 
 ### Etapa P6 · Bateria Final Completa, Comparativo Antes × Depois e Fechamento
 - **Objetivo:** provar com números que o APK ficou mais rápido, leve e estável mantendo 100% das funções intactas.
@@ -209,4 +209,27 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 | **Estresse P2 (`verify_p2_peak_stress.ps1`) — Ciclo de abas & pressão Android** | `CHECK1`: `webviews=1` (`128,4 MB`); `CHECK2`: 10 trocas rápidas de abas com **`offlineStillPlaying=True`**; `CHECK3`: injeção YouTube + **`overlayMounted=True`** (`155,7 MB`); `CHECK4`: `RUNNING_LOW` manteve **`offlineSurvived=True`**, descartou `youtubeWebView` oculto (`webviews: 2 → 1`) e recriou limpo (`webviews=2`); **`FINAL_FATAL_COUNT=0`** | Aprovado |
 | **Estresse P3 (`verify_p3_peak_stress.ps1`) — Chunks *lazy* & rajada** | `CHECK1`: `recapLoaded=True`, `lyricsLoaded=True`, `0` alertas; `CHECK2`: `studioCpuPct=12,0%`, `playlistsCpuPct=13,0%`, `stillPlayingInPlaylists=True`; `CHECK3`: 6 `next()` + 6 `seek()` rápidos com Reverb (`switched=True`, `alerts=0`, `playingAfterBurst=True`, `playingAfterSeeks=True`, RAM `126,0 → 129,3 MB`); `CHECK4`: `fatals=0`, `chunkImportErrors=0` | Aprovado |
 
-- **Commits da Etapa P4:** `d6a43d9` (`P4.1`), `6fb5029` (`P4.2`), `e046d1f` (`P4.3`).
+- **Commits da Etapa P4:** `d6a43d9` (`P4.1`), `6fb5029` (`P4.2`), `e046d1f` (`P4.3`), `ce997fa` (`P4.4`).
+
+---
+
+## Resultados da Etapa P5 (Estabilidade, Segurança e Estresse Real no `moto g05`)
+
+### 1. Lacunas fechadas e métricas de build/testes (`P5.1`–`P5.4`)
+- **Isolamento da ponte JS ↔ Kotlin:** `saveWavFile` e `saveJsonFile` passaram a bloquear `SOURCE_WEB`, reduzindo os métodos gravadores expostos a páginas externas e protegendo downloads/exportações apenas para o `localWebView`.
+- **Auditoria do `cache/` (`58 MB`) no aparelho:** confirmado no `moto g05` que `58 MB` é cache normal do Chromium `WebView`, `684 KB` é `cache/shares` (limitado a 5 PNGs) e `27 KB` é `Crash Reports`; sem vazamento em disco.
+- **APKs compilados em `P5.4`:** Universal padrão `152,17 MB` (`159.558.065 B`); `arm64-v8a` enxuto **`59,59 MB`** (`62.486.624 B`).
+- **Suíte automatizada verde:** **`476`** testes JS/TS (`69` em `@slowcore/audio-presets`, `398` em `@slowcore/extension`, `9` em `@slowcore/studio-frontend`) + **`175`** testes unitários Kotlin (`42` suítes, `0` falhas, `0` ignorados).
+
+### 2. Bateria real de estabilidade e anti-regressão no `moto g05` (`ZF5252RSXK`, Android 15)
+
+| Verificação executada no aparelho | Resultado observado após `P5` | Status |
+|---|---|---|
+| **`verify_p5_stability.ps1` — Foco de áudio, receptor e `setDuck`** | `hasAudioFocus=True` (`gain: GAIN` sob `MediaPlaybackService` em `dumpsys audio`), `hasNoisyReceiver=True` (`AUDIO_BECOMING_NOISY` registrado em `dumpsys activity broadcasts`), `duckDown=True`, `playingWhileDucked=True`, `duckUp=True` | Aprovado |
+| **`verify_p5_stability.ps1` — Estresse anti-estalo ao vivo (`P5.2`)** | Alternância rápida A/B, troca `nightcore ↔ slowed-reverb`, 4 `seekTo` + `pause/play` com **`playing=True`** e **`alerts=0`** | Aprovado |
+| **`verify_p5_stability.ps1` — Validação de payload & trava `SOURCE_WEB` (`P5.3`)** | No `localWebView`: `badWavRejected=True`, `fakePngAsWavRejected=True`, `blankJsonRejected=True`. Na aba `m.youtube.com`: `injected=True`, **`wavBlocked=True`**, **`jsonBlocked=True`** | Aprovado |
+| **`verify_p5_stability.ps1` — *Process death* & `StrictMode` (`P5.3`)** | Após `am force-stop` e reabertura: `pidAlive=True`, `webviews=1`, `domAlive=True`; `logcat -d`: **`fatals=0`**, **`strictModeAppViolations=0`** (e `0` linhas de `StrictMode` no log) | Aprovado |
+| **Estresse P2 (`verify_p2_peak_stress.ps1`)** | `CHECK1`: `webviews=1` (`164,5 MB`); `CHECK2`: 10 trocas rápidas de abas com **`offlineStillPlaying=True`**; `CHECK3`: `webviews=2` (`234,2 MB`), `injected=True`, `overlayMounted=True`; `CHECK4`: `RUNNING_LOW` manteve `offlineSurvived=True`, descartou `youtubeWebView` (`2 → 1`, `214,4 → 199,4 MB`) e recriou limpo (`2`); `FINAL_FATAL_COUNT=0` | Aprovado |
+| **Estresse P3 (`verify_p3_peak_stress.ps1`)** | `CHECK1`: `recapLoaded=True`, `lyricsLoaded=True`, `0` alertas; `CHECK2`: `studioCpuPct=25,0%`, `playlistsCpuPct=13,0%`, `stillPlayingInPlaylists=True`; `CHECK3`: 6 `next()` + 6 `seek()` rápidos com Reverb (`switched=True`, `alerts=0`, `playingAfterBurst=True`, `playingAfterSeeks=True`, RAM `194,9 → 192,2 MB`); `CHECK4`: `fatals=0`, `chunkImportErrors=0` | Aprovado |
+
+- **Commits da Etapa P5:** `ce19c81` (`P5.1`), `d109161` (`P5.2`), `27460a1` (`P5.3`).
