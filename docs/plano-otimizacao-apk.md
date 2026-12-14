@@ -57,9 +57,11 @@ Nenhuma refatoração ou otimização é feita “no escuro”:
   - `P5.3` (`27460a1`): trava `SOURCE_LOCAL` em `saveWavFile` / `saveJsonFile` + guardas `runOnUiIfAlive` em [`SlowCoreJsBridge.kt`](../apps/android/app/src/main/java/com/slowcore/studio/SlowCoreJsBridge.kt), validação `RIFF....WAVE` (`128 MB`) e JSON (`2 MB`) em [`LocalWavSaver.kt`](../apps/android/app/src/main/java/com/slowcore/studio/LocalWavSaver.kt), [`StorageHygiene.kt`](../apps/android/app/src/main/java/com/slowcore/studio/storage/StorageHygiene.kt) (limpeza de `tmp_*` órfãs e checagem de espaço livre de `50 MB`/`20 MB`), restauração de aba/URL pós-*process death* + `StrictMode` (`penaltyLog` só em debug) em [`MainActivity.kt`](../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt);
   - `P5.4`: bateria real de estabilidade P5 + anti-regressão P2/P3 no `moto g05` com `StrictMode=0` e `fatals=0`.
 
-### Etapa P6 · Bateria Final Completa, Comparativo Antes × Depois e Fechamento
+### Etapa P6 · Bateria Final Completa, Comparativo Antes × Depois e Fechamento *(concluída em 2026-12-14)*
 - **Objetivo:** provar com números que o APK ficou mais rápido, leve e estável mantendo 100% das funções intactas.
-- **Alvos da pesquisa própria:** bateria de regressão completa no **moto g05** percorrendo toda a Matriz de Regressão da P1, tabela comparativa **Antes (P1) × Depois (P6)**, atualização de docs/ADR e preparação para retomar as pendências.
+- **Micro-etapas executadas (`P6.1`–`P6.2`):**
+  - `P6.1`: bateria final completa no `moto g05` cobrindo `npm run check` (`476` testes), `package:mobile`, `build:android-assets`, Gradle `:app:testDebugUnitTest --rerun-tasks` (`42` suítes / `175` testes), medição oficial `measure_p1_baseline.ps1`, matriz complementar `verify_p6_full_matrix.ps1` (2 ambientes, Repetir, Timer para dormir, retomada pausada pós-`force-stop`, YT Music + SoundCloud) e revalidação de `verify_p2_peak_stress.ps1`, `verify_p3_peak_stress.ps1` e `verify_p5_stability.ps1`;
+  - `P6.2`: registro permanente na [ADR 012](decisoes/012-otimizacao-refatoracao-e-estabilidade-apk.md) e fechamento do comparativo oficial **Antes (P1) × Depois (P6)** abaixo, liberando a retomada pela **Pendência A**.
 
 ---
 
@@ -232,4 +234,42 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 | **Estresse P2 (`verify_p2_peak_stress.ps1`)** | `CHECK1`: `webviews=1` (`164,5 MB`); `CHECK2`: 10 trocas rápidas de abas com **`offlineStillPlaying=True`**; `CHECK3`: `webviews=2` (`234,2 MB`), `injected=True`, `overlayMounted=True`; `CHECK4`: `RUNNING_LOW` manteve `offlineSurvived=True`, descartou `youtubeWebView` (`2 → 1`, `214,4 → 199,4 MB`) e recriou limpo (`2`); `FINAL_FATAL_COUNT=0` | Aprovado |
 | **Estresse P3 (`verify_p3_peak_stress.ps1`)** | `CHECK1`: `recapLoaded=True`, `lyricsLoaded=True`, `0` alertas; `CHECK2`: `studioCpuPct=25,0%`, `playlistsCpuPct=13,0%`, `stillPlayingInPlaylists=True`; `CHECK3`: 6 `next()` + 6 `seek()` rápidos com Reverb (`switched=True`, `alerts=0`, `playingAfterBurst=True`, `playingAfterSeeks=True`, RAM `194,9 → 192,2 MB`); `CHECK4`: `fatals=0`, `chunkImportErrors=0` | Aprovado |
 
-- **Commits da Etapa P5:** `ce19c81` (`P5.1`), `d109161` (`P5.2`), `27460a1` (`P5.3`).
+- **Commits da Etapa P5:** `ce19c81` (`P5.1`), `d109161` (`P5.2`), `27460a1` (`P5.3`), `e154f9e` (`P5.4`).
+
+---
+
+## Resultados Finais — Comparativo Oficial `Antes (P1) × Depois (P6)` (`moto g05`, Android 15)
+
+> Consolidado após todos os ajustes de `P2`–`P5`, medido em aparelho real (`ZF5252RSXK`) na micro-etapa **P6.1** e documentado na [ADR 012](decisoes/012-otimizacao-refatoracao-e-estabilidade-apk.md).
+
+### 1. Comparativo direto `Antes (P1) × Depois (P6)`
+
+| Métrica / Aspecto | Antes (`P1`, `v0.18.0`) | Depois (`P6`, `moto g05`) | Saldo / Leitura |
+|---|---:|---:|---|
+| **`WebView`s criadas na abertura (`S1`)** | **`2`** | **`1`** | `youtubeWebView` só nasce ao abrir aba web |
+| **CPU tocando offline — Estúdio (`S2`)** | **`54,0%`** | **`25,0%`** | **`-53,7%`** com isolamento de ticks + `AudioGraph` cacheado |
+| **CPU tocando offline — aba Playlists** | `—` *(ref. `54,0%`)* | **`13,0%–14,0%`** | **`-74%` a `-76%`** vs `P1` (`500 ms` + `0` re-renders) |
+| **CPU em repouso pós-YouTube (`S4`)** | **`25,0%`** | **`3,0%`** | **`-88,0%`** com suspensão + `onPause()` do WebView oculto |
+| **RAM com YouTube aberto (`S3`)** | **`246,0 MB`** | **`226,1–227,8 MB`** | **`-18,2` a `-19,9 MB`**; sob `RUNNING_LOW` descarta `youtubeWebView` (`2 → 1`) sem pausar áudio offline |
+| **Bundle entrada `local-studio/index-*.js`** | `482,44 kB` *(monolítico)* | **`294,82 kB`** + `react-vendor` (`141,67 kB`) + **6 chunks *lazy*** | Parse inicial dividido (`LyricsPanel`, `lyrics`, `MonthlyRecapCard`, `monthlyRecap`, `PlaylistTrackPickerModal`, `offlineRenderer`) |
+| **APK (`arm64-v8a` local via `-PabiFilter`)** | `152,13 MB` *(universal único)* | **`59,59 MB`** *(CI universal `152,17 MB` mantido)* | **`-60,8%`** para instalação local em aparelhos 64-bit |
+| **Monólitos refatorados (`P4`)** | `8.155` linhas nos 5 arquivos | **`6.845` linhas** (**`-1.310`**, `-16%`) | Divididos em módulos coesos + `SafeJsonFile` unificado nos 7 repositórios JSON |
+| **Áudio Android (`BECOMING_NOISY` / `AudioFocus`)** | Ausentes | **Ativos + *duck* suave (`25%`)** | Pausa ao desconectar fone, pausa/retoma em foco transitório sem auto-conflito com `SOURCE_WEB` |
+| **Transições ao vivo (`-14 LUFS`, A/B, *seek*)** | Degrau instantâneo / corte seco | **Rampas `15–30 ms` + micro-fades `12–15 ms`** | Exportação WAV offline em `OfflineAudioContext` mantida exata |
+| **Segurança da ponte (`@JavascriptInterface`)** | `saveWavFile`/`saveJsonFile` expostos a `SOURCE_WEB` | **Travados em `SOURCE_LOCAL`** + validação `RIFF....WAVE` / JSON | Confirmado bloqueado (`True`) dentro da página `m.youtube.com` |
+| **Suíte automatizada & saúde em execução** | `fatals=0` (`chromiumErr=1`) | **`651` testes verdes** (`476` JS/TS + `175` Kotlin) · **`fatals=0` · `StrictMode=0` · `chunkImportErrors=0`** | Zero regressões funcionais e zero violações no `logcat` |
+
+### 2. Fechamento da Matriz de Regressão do APK (`P6.1`)
+
+| Bloco da Matriz P1 | Evidência verificada pós-P5 | Status |
+|---|---|---|
+| **Abertura e navegação** (Playlists/Estúdio inteligente, 5 abas sem pausar áudio offline, `onSaveInstanceState`) | `verify_p2_peak_stress` (10 trocas rápidas mantendo offline tocando), `measure_p1_baseline` (`webviews=1` no boot), revisão `MainActivity.kt` | Aprovado |
+| **Motor offline e fila** (presets + **2 ambientes**, A/B, `-14 LUFS`, `prepareNext`, *crossfade*, Repetir, **retomada pausada pós-`force-stop`**, `.wav`) | `verify_p6_full_matrix` (`MATRIX1` + `MATRIX3`), `verify_p3_peak_stress` (6 `next()` + 6 `seek()`), `verify_p5_stability` (`CHECK2`), `localPlayer.test.ts` + `audioGraph.test.ts` | Aprovado |
+| **Playlists, descoberta, Letra e Retrospectiva** (criar/editar/excluir, chunks *lazy*, `.canvas`, proteção `SOURCE_LOCAL`) | `PlaylistsView.test.tsx`, `verify_p3_peak_stress` (`CHECK1`: `recapLoaded=True`, `lyricsLoaded=True`, `0` alertas), `StorageHygieneTest.kt` | Aprovado |
+| **Timer, notificação e Bolha** (Timer para dormir, `MediaPlaybackService`, `BECOMING_NOISY`, `AudioFocus` + `setDuck`) | `verify_p6_full_matrix` (`MATRIX2`), `verify_p5_stability` (`CHECK1`), `AudioFocusPolicyTest.kt`, `SleepTimerStateTest.kt` | Aprovado |
+| **Web e isolamento** (`m.youtube.com`, `music.youtube.com`, aba Web `soundcloud.com`, bloqueio `saveWavFile`/`saveJsonFile` em `SOURCE_WEB`) | `verify_p6_full_matrix` (`MATRIX4`), `verify_p5_stability` (`CHECK4`), `LocalWavSaverTest.kt` | Aprovado |
+
+---
+
+## Próximo passo escolhido pelo usuário
+- **Pendência A — Release e Tag no GitHub:** publicar a nova *tag* e *release* no repositório após a conclusão de **P1–P6** (depois seguir com as Pendências **B** e **C** se desejar).
