@@ -29,9 +29,9 @@ Nenhuma refatoração ou otimização é feita “no escuro”:
 ### Etapa P1 · Linha de Base, Inventário Completo e Medição Real no `moto g05` *(concluída em 2026-12-13)*
 - Auditoria estática do APK e da ponte JS ↔ Kotlin + medições reais em aparelho antes de qualquer alteração.
 
-### Etapa P2 · Abertura do App, Ciclo de Vida das Abas e WebViews (YouTube / YT Music / Web)
+### Etapa P2 · Abertura do App, Ciclo de Vida das Abas e WebViews (YouTube / YT Music / Web) *(concluída em 2026-12-13)*
 - **Objetivo:** eliminar trabalho desperdiçado na inicialização e reduzir consumo de RAM/CPU do navegador interno sem perder nenhuma função no YouTube, YT Music, SoundCloud ou Bandcamp.
-- **Alvos da pesquisa própria:** criação tardia do `youtubeWebView`, suspensão/limpeza quando oculto sem som web tocando, redução de chamadas `evaluateJavascript` em abas inativas, otimização de `slowcore-inject.js` (`143,2 kB`) e remoção de I/O síncrono na *thread* principal (`onCreate` e ponte).
+- **Micro-etapas executadas (`P2.1`–`P2.4`):** criação tardia (`lazy`) do `youtubeWebView`, políticas puras testadas (`WebTabLifecycle.kt`), suspensão com `onPause()` ao voltar para Playlists sem áudio web ativo, liberação automática sob `onTrimMemory`, recuperação de `onRenderProcessGone` nos dois `WebView`s, sondagem leve de `42 B` anti-corrida antes de injetar `143,2 kB` e adiamento de `refreshChannelReleasesIfDue` para depois do primeiro quadro.
 
 ### Etapa P3 · Motor de Áudio, Memória (RAM), Tamanho do APK e Fluidez do Estúdio Offline
 - **Objetivo:** deixar o tocador offline mais leve, reduzir tempo de troca manual de faixa e enxugar bundle e APK.
@@ -114,3 +114,30 @@ Toda alteração só é aceita se **todos** os itens abaixo continuarem passando
 - **Playlists, downloads e descoberta:** criar/editar/excluir playlists, aleatório, seletor nativo sem permissão de armazenamento, download `yt-dlp` com progresso e cancelamento, **Ouvir de novo**, **Lançamentos** RSS, **Rádios guardadas**, **Letra** em camadas (`.lrc` + LRCLIB + cache offline + `+0,5 s`), **Retrospectiva do mês** (`<canvas>` + Galeria + `FileProvider`).
 - **Timer, notificação e Bolha:** timer por minutos e *Fim desta música* com tela apagada, controles na notificação (Play/Pause/Próxima/Anterior/Repetir/seekbar), Bolha com 2 ambientes/chuva ao lado de outros apps, Modo SlowCore na Bolha, Modo Estúdio e bloqueio seguro em DRM.
 - **Web e isolamento:** YouTube (`m.youtube.com`), YT Music (`music.youtube.com` + Guardar rádio), SoundCloud minimizado em tela apagada, Bandcamp seguro (só velocidade/tom) e isolamento estrito entre `SOURCE_WEB` e `SOURCE_LOCAL`.
+
+---
+
+## Resultados da Etapa P2 (Comparativo `P1 × P2` · `moto g05`)
+
+### 1. Comparativo real antes vs. depois (`measure_p1_baseline.ps1`)
+
+| Métrica | P1 ("ANTES") | P2 ("DEPOIS") | Diferença / Leitura |
+|---|---:|---:|---|
+| **WebViews criadas na abertura (`S1`)** | **`2`** | **`1`** | `youtubeWebView` só nasce ao abrir aba web |
+| **CPU em repouso após voltar do YouTube (`S4`)** | **`25,0%`** | **`3,0%`** | **`-88%` de CPU desperdiçada** em segundo plano |
+| **Abertura fria (`am start -W`, 3x)** | `2.979 / 2.047 / 2.103 ms` (média `2.376`) | `4.365* / 2.202 / 2.185 ms` (`*`1ª pós-instalação JIT; aquecida `~2.194 ms`) | Mostra que o peso principal do arranque vem do `localWebView` (`482 KB` JS) → alvo da **Etapa P3** |
+| **Abertura até DOM útil (3x)** | `4.377 / 3.368 / 3.290 ms` (média `3.678`) | `6.783* / 3.966 / 3.707 ms` | Mesmo ponto: dividir o bundle JS em **P3** |
+| **RAM `S1` (Playlists limpo)** | `166,1 MB` | `174,4 MB` (`160,7 MB` no 2º ensaio) | Variação normal de heap Chromium; criação tardia evita inicialização antecipada do host web |
+| **RAM `S4` (pós-YouTube sem pressão)** | `196,9 MB` (`webviews=2`) | `202,5 MB` (`webviews=2`, **suspenso**) | Mantém histórico da aba sem gastar CPU (`3,0%`); sob pressão de RAM descarta sozinho (abaixo) |
+| **Troca manual (`Próxima` sem pré-carga)** | `9.249 ms` | `5.391 ms` | Redução observada, ainda na thread JS → alvo direto de **P3** |
+
+### 2. Testes de pico real e estresse (`verify_p2_peak_stress.ps1`)
+- **Início *lazy* (`CHECK1`):** `webviews=1` (`160,7 MB`), sem instanciar navegador web.
+- **Estresse de 10 trocas rápidas de abas com áudio offline (`CHECK2`):** `youtube → playlists → ytmusic → local → web ...` a cada `400 ms` mantendo áudio offline tocando (`offlineStillPlaying=True`, `0` falhas).
+- **Injeção anti-corrida no YouTube (`CHECK3`):** `webviews=2` (`231,0 MB`), sondagem de 42 B confirmada (`__SLOWCORE_ANDROID_INJECTED__ = true`) e botão flutuante montado (`overlayMounted=True`).
+- **Pressão real de memória Android (`CHECK4` · `am send-trim-memory ... RUNNING_LOW`):**
+  - Áudio offline **continuou tocando sem interrupção** (`offlineSurvived=True`);
+  - `youtubeWebView` oculto foi descartado automaticamente (`webviews: 2 → 1`, RAM: **`212,7 → 193,6 MB`**, `-19,1 MB`);
+  - Ao reabrir a aba YouTube, o `youtubeWebView` foi recriado limpo (`webviews=2`).
+- **Logcat em toda a bateria P2:** `FINAL_FATAL_COUNT=0`.
+- **Commits da Etapa P2:** `a399017` (código + `WebTabLifecycleTest`).
