@@ -9,7 +9,7 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { getAndroidBridge } from '../../android/androidBridge.js';
 import {
   DEFAULT_LRCLIB_BASE_URL,
@@ -17,45 +17,36 @@ import {
   LYRICS_OFFSET_MIN_SECONDS,
   LYRICS_OFFSET_STEP_SECONDS,
   LYRICS_STORAGE_VERSION,
-  chooseBestLyricsCandidates,
-  cleanLyricsArtistName,
-  cleanLyricsTrackTitle,
   convertVttOrSrtToLrc,
-  createAndroidBridgeLyricsProvider,
-  createLrclibProvider,
-  createRateLimitedLyricsProvider,
-  deleteLyricsCacheFallback,
-  extractPrimaryArtistName,
-  findActiveLyricsLineIndex,
-  hasSpeedVariantTag,
-  loadLyricsCacheFallback,
-  loadLyricsSettingsFallback,
   mapLyricsLineToTrackTime,
-  mapLyricsTime,
   parseLrc,
-  parseLyricsSettingsJson,
-  parseStoredLyricsJson,
   sanitizeLyricsProviderBaseUrl,
-  saveLyricsCacheFallback,
   saveLyricsSettingsFallback,
-  type EmbeddedLyricsData,
-  type LyricsCandidate,
-  type LyricsProvider,
   type LyricsSettings,
   type LyricsSourceKind,
-  type StoredLyricsRecord,
 } from '../lyrics';
+import {
+  findActiveLineForTrackTime,
+  loadLyricsSettings,
+  useTrackLyrics,
+  type TrackLyricsController,
+  type TrackLyricsParams,
+} from '../useTrackLyrics';
 
-interface LyricsPanelProps {
-  readonly trackKey: string;
-  readonly rawTitle: string;
-  readonly rawAuthor?: string | null;
-  readonly trackDurationSeconds: number;
+interface LyricsPanelCommonProps {
   readonly currentTime: number;
-  readonly embeddedLyrics: EmbeddedLyricsData | null;
-  readonly providerOverride?: LyricsProvider;
   readonly onSeek: (seconds: number) => void;
 }
+
+/**
+ * Com `controller`, usa a letra já carregada por `useTrackLyrics` (Etapa 16.1: a mesma
+ * letra serve à linha atual do Player). Sem ele, o painel carrega a letra sozinho.
+ */
+export type LyricsPanelProps = LyricsPanelCommonProps &
+  (
+    | { readonly controller: TrackLyricsController }
+    | (Omit<TrackLyricsParams, 'enabled'> & { readonly controller?: undefined })
+  );
 
 function sourceLabel(source: LyricsSourceKind): string {
   switch (source) {
@@ -77,237 +68,77 @@ function sourceLabel(source: LyricsSourceKind): string {
   }
 }
 
-export function LyricsPanel({
-  trackKey,
-  rawTitle,
-  rawAuthor,
-  trackDurationSeconds,
-  currentTime,
-  embeddedLyrics,
-  providerOverride,
-  onSeek,
-}: LyricsPanelProps) {
-  const cleaned = useMemo(() => cleanLyricsTrackTitle(rawTitle), [rawTitle]);
-  const isSpeedVariant = useMemo(() => hasSpeedVariantTag(rawTitle), [rawTitle]);
-  const cleanedArtist = useMemo(
-    () => cleaned.inferredArtist || cleanLyricsArtistName(rawAuthor) || '',
-    [rawAuthor, cleaned.inferredArtist],
-  );
+export function LyricsPanel(props: LyricsPanelProps) {
+  if (props.controller) {
+    return (
+      <LyricsPanelView
+        controller={props.controller}
+        currentTime={props.currentTime}
+        onSeek={props.onSeek}
+      />
+    );
+  }
+  return <StandaloneLyricsPanel {...props} />;
+}
 
-  const [record, setRecord] = useState<StoredLyricsRecord | null>(null);
-  const [candidates, setCandidates] = useState<readonly LyricsCandidate[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+function StandaloneLyricsPanel({
+  currentTime,
+  onSeek,
+  controller: _unused,
+  ...params
+}: LyricsPanelCommonProps & Omit<TrackLyricsParams, 'enabled'> & { readonly controller?: undefined }) {
+  const controller = useTrackLyrics(params);
+  return <LyricsPanelView controller={controller} currentTime={currentTime} onSeek={onSeek} />;
+}
+
+function LyricsPanelView({
+  controller,
+  currentTime,
+  onSeek,
+}: LyricsPanelCommonProps & { readonly controller: TrackLyricsController }) {
+  const {
+    trackKey,
+    trackDurationSeconds,
+    queryTitle,
+    queryArtist,
+    record,
+    parsedLyrics,
+    candidates,
+    searching,
+    searchError,
+    persistRecord,
+  } = controller;
+
   const [showAlternatives, setShowAlternatives] = useState(false);
   const [showManualEditor, setShowManualEditor] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [manualText, setManualText] = useState('');
-  const [searchTitleInput, setSearchTitleInput] = useState(cleaned.title || rawTitle);
-  const [searchArtistInput, setSearchArtistInput] = useState(cleanedArtist);
-  const [settings, setSettings] = useState<LyricsSettings>(() => {
-    const android = getAndroidBridge();
-    if (android?.getLyricsSettingsJson) {
-      return parseLyricsSettingsJson(android.getLyricsSettingsJson());
-    }
-    return loadLyricsSettingsFallback();
-  });
+  const [searchTitleInput, setSearchTitleInput] = useState(queryTitle);
+  const [searchArtistInput, setSearchArtistInput] = useState(queryArtist);
+  const [settings, setSettings] = useState<LyricsSettings>(loadLyricsSettings);
   const [providerUrlInput, setProviderUrlInput] = useState(settings.providerBaseUrl);
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
-  const searchTokenRef = useRef(0);
-
-  function loadStoredForTrack(key: string): StoredLyricsRecord | null {
-    const android = getAndroidBridge();
-    if (android?.loadLyricsJson) {
-      return parseStoredLyricsJson(android.loadLyricsJson(key));
-    }
-    return loadLyricsCacheFallback(key);
-  }
-
-  function persistRecord(next: StoredLyricsRecord): void {
-    const android = getAndroidBridge();
-    if (android?.saveLyricsJson) {
-      android.saveLyricsJson(next.trackKey, JSON.stringify(next));
-    } else {
-      saveLyricsCacheFallback(next);
-    }
-    setRecord(next);
-  }
-
-  function deleteRecordForTrack(key: string): void {
-    const android = getAndroidBridge();
-    if (android?.deleteLyrics) {
-      android.deleteLyrics(key);
-    } else {
-      deleteLyricsCacheFallback(key);
-    }
-    setRecord(null);
-  }
-
-  function resolveActiveProvider(baseUrl: string): LyricsProvider {
-    if (providerOverride) return providerOverride;
-    const android = getAndroidBridge();
-    if (android?.requestLyricsSearch) {
-      return createRateLimitedLyricsProvider(createAndroidBridgeLyricsProvider(android));
-    }
-    return createRateLimitedLyricsProvider(createLrclibProvider({ baseUrl }));
-  }
-
-  function candidateToRecord(cand: LyricsCandidate): StoredLyricsRecord {
-    const shouldUseRatio =
-      isSpeedVariant &&
-      trackDurationSeconds > 1 &&
-      cand.durationSeconds > 1 &&
-      Math.abs(cand.durationSeconds - trackDurationSeconds) / cand.durationSeconds >= 0.08;
-    return {
-      version: LYRICS_STORAGE_VERSION,
-      trackKey,
-      title: cand.trackName,
-      artist: cand.artistName,
-      durationSeconds: cand.durationSeconds,
-      syncedLyrics: cand.syncedLyrics,
-      plainLyrics: cand.plainLyrics,
-      source: cand.source,
-      offsetSeconds: 0,
-      useDurationRatio: shouldUseRatio,
-      savedAtMs: Date.now(),
-    };
-  }
-
-  async function runOnlineSearch(
-    titleQuery: string,
-    artistQuery: string,
-    autoSelectFirst: boolean,
-  ): Promise<void> {
-    const token = ++searchTokenRef.current;
-    setSearching(true);
-    setSearchError(null);
-    const provider = resolveActiveProvider(settings.providerBaseUrl);
-    const rankingTarget = {
-      trackName: titleQuery,
-      artistName: artistQuery,
-      durationSeconds: trackDurationSeconds,
-      ignoreDurationPenalty: isSpeedVariant,
-    };
-
-    let res = await provider.search({
-      trackName: titleQuery,
-      artistName: artistQuery,
-    });
-    if (token !== searchTokenRef.current) return;
-
-    let ranked = res.ok ? chooseBestLyricsCandidates(res.candidates, rankingTarget) : [];
-
-    const trimmedArtist = artistQuery.trim();
-    if (res.ok && ranked.length === 0 && trimmedArtist.length > 0) {
-      const primaryArtist = extractPrimaryArtistName(trimmedArtist);
-      if (primaryArtist && primaryArtist.toLowerCase() !== trimmedArtist.toLowerCase()) {
-        res = await provider.search({
-          trackName: titleQuery,
-          artistName: primaryArtist,
-        });
-        if (token !== searchTokenRef.current) return;
-        if (res.ok) {
-          ranked = chooseBestLyricsCandidates(res.candidates, rankingTarget);
-        }
-      }
-    }
-
-    if (res.ok && ranked.length === 0 && trimmedArtist.length > 0) {
-      res = await provider.search({
-        trackName: titleQuery,
-        artistName: '',
-      });
-      if (token !== searchTokenRef.current) return;
-      if (res.ok) {
-        ranked = chooseBestLyricsCandidates(res.candidates, rankingTarget);
-      }
-    }
-
-    setSearching(false);
-
-    if (!res.ok) {
-      setSearchError(res.error ?? 'Não foi possível buscar a letra agora.');
-      setCandidates([]);
-      return;
-    }
-
-    setCandidates(ranked);
-
-    if (ranked.length === 0) {
-      setSearchError('Nenhuma letra encontrada para este título.');
-      return;
-    }
-    if (autoSelectFirst) {
-      persistRecord(candidateToRecord(ranked[0]!));
-    }
-  }
 
   useEffect(() => {
-    searchTokenRef.current += 1;
-    setCandidates([]);
-    setSearchError(null);
     setShowAlternatives(false);
     setShowManualEditor(false);
-    setSearchTitleInput(cleaned.title || rawTitle);
-    setSearchArtistInput(cleanedArtist);
-
-    // Camada 1: cache salvo no aparelho
-    const cached = loadStoredForTrack(trackKey);
-    if (cached) {
-      setRecord(cached);
-      return;
-    }
-
-    // Camada 1b: letra embutida nas tags do arquivo (USLT/SYLT/©lyr/LYRICS)
-    if (embeddedLyrics && (embeddedLyrics.syncedLyrics || embeddedLyrics.plainLyrics)) {
-      const fromTag: StoredLyricsRecord = {
-        version: LYRICS_STORAGE_VERSION,
-        trackKey,
-        title: cleaned.title || rawTitle,
-        artist: cleanedArtist,
-        durationSeconds: Math.round(trackDurationSeconds),
-        syncedLyrics: embeddedLyrics.syncedLyrics,
-        plainLyrics: embeddedLyrics.plainLyrics,
-        source: 'embedded',
-        offsetSeconds: 0,
-        useDurationRatio: false,
-        savedAtMs: Date.now(),
-      };
-      persistRecord(fromTag);
-      return;
-    }
-
-    setRecord(null);
-    const queryTitle = cleaned.title || rawTitle;
-    if (queryTitle.trim()) {
-      void runOnlineSearch(queryTitle, cleanedArtist, true);
-    }
-    // Executa quando muda a faixa aberta; alterações manuais salvam no cache
+    setSearchTitleInput(queryTitle);
+    setSearchArtistInput(queryArtist);
+    // Só ao trocar de faixa
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackKey, embeddedLyrics]);
+  }, [trackKey]);
 
-  const parsedLyrics = useMemo(() => {
-    const raw = record?.syncedLyrics || record?.plainLyrics || '';
-    return parseLrc(raw);
-  }, [record]);
+  function runOnlineSearch(titleQuery: string, artistQuery: string, autoSelectFirst: boolean) {
+    return controller.search(titleQuery, artistQuery, autoSelectFirst);
+  }
 
-  const mappedTimeSeconds = useMemo(
-    () =>
-      mapLyricsTime(currentTime, {
-        offsetSeconds: record?.offsetSeconds ?? 0,
-        offsetTagSeconds: parsedLyrics.offsetTagSeconds,
-        trackDurationSeconds,
-        lyricsDurationSeconds: record?.durationSeconds ?? 0,
-        useDurationRatio: record?.useDurationRatio ?? false,
-      }),
-    [currentTime, record, parsedLyrics.offsetTagSeconds, trackDurationSeconds],
+  const activeLineIndex = findActiveLineForTrackTime(
+    record,
+    parsedLyrics,
+    currentTime,
+    trackDurationSeconds,
   );
-
-  const activeLineIndex = useMemo(() => {
-    if (!parsedLyrics.synced) return -1;
-    return findActiveLyricsLineIndex(parsedLyrics.lines, mappedTimeSeconds);
-  }, [parsedLyrics.synced, parsedLyrics.lines, mappedTimeSeconds]);
 
   function handleOffsetDelta(delta: number): void {
     if (!record) return;
@@ -340,8 +171,8 @@ export function LyricsPanel({
     persistRecord({
       version: LYRICS_STORAGE_VERSION,
       trackKey,
-      title: cleaned.title || rawTitle,
-      artist: cleanedArtist,
+      title: queryTitle,
+      artist: queryArtist,
       durationSeconds: Math.round(trackDurationSeconds),
       syncedLyrics: parsed.synced ? trimmed : null,
       plainLyrics: parsed.synced ? parsed.plainText || trimmed : trimmed,
@@ -368,8 +199,8 @@ export function LyricsPanel({
     persistRecord({
       version: LYRICS_STORAGE_VERSION,
       trackKey,
-      title: cleaned.title || rawTitle,
-      artist: cleanedArtist,
+      title: queryTitle,
+      artist: queryArtist,
       durationSeconds: Math.round(trackDurationSeconds),
       syncedLyrics: parsed.synced ? normalizedText : null,
       plainLyrics: parsed.synced ? parsed.plainText || normalizedText : normalizedText,
@@ -432,7 +263,7 @@ export function LyricsPanel({
                 const next = !prev;
                 if (next && candidates.length === 0 && !searching) {
                   void runOnlineSearch(
-                    searchTitleInput.trim() || cleaned.title || rawTitle,
+                    searchTitleInput.trim() || queryTitle,
                     searchArtistInput.trim(),
                     false,
                   );
@@ -479,7 +310,7 @@ export function LyricsPanel({
           {record && (
             <button
               type="button"
-              onClick={() => deleteRecordForTrack(trackKey)}
+              onClick={() => controller.deleteRecord()}
               aria-label="Apagar letra"
               className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
             >
@@ -583,7 +414,7 @@ export function LyricsPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      persistRecord(candidateToRecord(cand));
+                      persistRecord(controller.candidateToRecord(cand));
                       setShowAlternatives(false);
                     }}
                     className="flex w-full items-center justify-between gap-2 rounded-lg border border-studio-border bg-studio-bg px-3 py-2 text-left text-xs hover:border-violet-400"

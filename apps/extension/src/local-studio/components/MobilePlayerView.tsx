@@ -44,6 +44,11 @@ export interface MobilePlayerViewProps {
   readonly queueCount: number;
   readonly waveformNode: ReactNode;
   readonly lyricsNode: ReactNode;
+  /**
+   * Etapa 16.1: linha atual da letra acima da barra Letra / Fila / Mais.
+   * Recebe a função que abre a aba Letra; devolve `null` quando não há letra sincronizada.
+   */
+  readonly renderLyricsNowLine?: (openLyrics: () => void) => ReactNode;
   readonly queueNode: ReactNode;
   readonly onTogglePlay: () => void;
   readonly onPrevious: () => void;
@@ -86,6 +91,7 @@ export function MobilePlayerView({
   queueCount,
   waveformNode,
   lyricsNode,
+  renderLyricsNowLine,
   queueNode,
   onTogglePlay,
   onPrevious,
@@ -272,6 +278,9 @@ export function MobilePlayerView({
             <Repeat1 className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+
+        {/* Linha da letra que está tocando agora (Etapa 16.1) */}
+        {renderLyricsNowLine?.(() => setActiveSheet('lyrics'))}
 
         {/* Barra de 3 ações: Letra · Fila · Mais */}
         <div className="grid grid-cols-3 gap-2 border-t border-studio-border/80 pt-3">

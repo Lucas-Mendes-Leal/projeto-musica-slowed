@@ -128,6 +128,8 @@ import {
 } from './trackAnalysisCache';
 import { FloatingBubbleCard } from './components/FloatingBubbleCard';
 import { MobilePlayerView } from './components/MobilePlayerView';
+import { LyricsNowLine } from './components/LyricsNowLine';
+import { useTrackLyrics } from './useTrackLyrics';
 import { MobileStudioView } from './components/MobileStudioView';
 import { MobileTopBar } from './components/MobileTopBar';
 import { PersonalPlaylistCard } from './components/PersonalPlaylistCard';
@@ -205,16 +207,18 @@ function LiveWaveformView({
   return <WaveformView {...props} currentTime={currentTime} />;
 }
 
+type WithoutCurrentTime<T> = T extends unknown ? Omit<T, 'currentTime'> : never;
+
 function LiveLyricsPanel({
   progressStore,
   ...props
-}: Omit<ComponentProps<typeof LazyLyricsPanel>, 'currentTime'> & {
+}: WithoutCurrentTime<ComponentProps<typeof LazyLyricsPanel>> & {
   readonly progressStore: PlayerProgressStore;
 }) {
   const currentTime = usePlayerCurrentTime(progressStore);
   return (
     <LazyPanelBoundary label="letra">
-      <LazyLyricsPanel {...props} currentTime={currentTime} />
+      <LazyLyricsPanel {...(props as ComponentProps<typeof LazyLyricsPanel>)} currentTime={currentTime} />
     </LazyPanelBoundary>
   );
 }
@@ -1979,6 +1983,17 @@ export function LocalStudioApp({
 
   const isAndroidMobileShell = typeof getAndroidBridge()?.openFloatingBubble === 'function';
 
+  // Etapa 16.1: no celular a letra é carregada uma vez e serve à aba Letra e à
+  // linha atual do Player. Espera a duração para calcular a proporção da letra.
+  const mobileLyrics = useTrackLyrics({
+    trackKey: fileName ? activeLyricsTrackKey || `local:${fileName}` : '',
+    rawTitle: fileName ? stripAudioExtension(fileName) : '',
+    rawAuthor: activeTrackAuthor,
+    trackDurationSeconds: playerState.duration,
+    embeddedLyrics,
+    enabled: isAndroidMobileShell && Boolean(fileName) && playerState.duration > 0,
+  });
+
   const activeMixLabel =
     activeSettings.presetId === 'normal' &&
     activeSettings.enabled &&
@@ -2310,15 +2325,20 @@ export function LocalStudioApp({
             fileName ? (
               <LiveLyricsPanel
                 progressStore={progressStore}
-                trackKey={activeLyricsTrackKey || `local:${fileName}`}
-                rawTitle={stripAudioExtension(fileName)}
-                rawAuthor={activeTrackAuthor}
-                trackDurationSeconds={playerState.duration}
-                embeddedLyrics={embeddedLyrics}
+                controller={mobileLyrics}
                 onSeek={(secs) => playerRef.current?.seek(secs)}
               />
             ) : null
           }
+          renderLyricsNowLine={(openLyrics) => (
+            <LyricsNowLine
+              record={mobileLyrics.record}
+              parsedLyrics={mobileLyrics.parsedLyrics}
+              trackDurationSeconds={mobileLyrics.trackDurationSeconds}
+              progressStore={progressStore}
+              onOpen={openLyrics}
+            />
+          )}
           queueNode={
             queue.items.length > 0 ? (
               <PlaylistQueuePanel
