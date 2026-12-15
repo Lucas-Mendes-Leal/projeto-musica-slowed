@@ -61,7 +61,7 @@ export function PlaylistFormModal({
   return (
     <section
       aria-labelledby="playlist-editor-title"
-      className="space-y-4 rounded-2xl border border-violet-500/50 bg-studio-card p-4 sm:p-5"
+      className="space-y-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id="playlist-editor-title" className="text-sm font-semibold text-gray-100 sm:text-base">

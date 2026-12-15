@@ -46,7 +46,7 @@
 
 **Micro-etapas planejadas:**
 - ✅ `D6.1` — Auditoria e reescrita enxuta de **todos os textos do APK** (WebView React + strings Kotlin `apps/android/app/src/main/res/values/strings.xml`). **Feita em 2026-12-14** (tabela aprovada pelo usuário; conferida no `moto g05`). Ficou de fora só o erro técnico da Bolha ("indisponível: <exceção>"), que não chega à tela.
-- `D6.2` — Polimento da aba `Online → Links`, modais, estados vazios e consistência geral.
+- ✅ `D6.2` — Polimento da aba `Online → Links`, modais, estados vazios e consistência geral. **Feita em 2026-12-15** (opções aprovadas: barra B, padrão de telas vazias e janelas B; conferida no `moto g05`). A barra Online virou uma linha só (YouTube, YT Music, SoundCloud, Bandcamp, Colar link) que se esconde numa faixa fina e lembra a escolha; telas vazias seguem `EmptyState`; nova playlist, escolher músicas e backup sobem de baixo (`BottomSheet`); janelas nativas usam `ThemeOverlay.SlowCore.Dialog` sem o véu roxo do Material 3.
 - `D6.3` — Testes completos (unitários + estabilidade P5/P6 no celular) + atualização do [`design.md`](design.md) com o padrão final.
 
 **Pontos já observados nas capturas da D5.3 (candidatos para D6.1):**

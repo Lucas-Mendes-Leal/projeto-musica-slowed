@@ -23,6 +23,7 @@ import type {
 } from '../../android/androidBridge';
 import { LazyPanelBoundary } from './LazyPanelBoundary';
 import { TrackThumbnail, formatTrackDuration } from './PlaylistDownloadBox';
+import { EmptyState } from './EmptyState';
 
 const LazyMonthlyRecapCard = lazy(() =>
   import('./MonthlyRecapCard').then((m) => ({ default: m.MonthlyRecapCard })),
@@ -330,10 +331,10 @@ export function DiscoverSection({
       ) : effectiveTab === 'listen-again' ? (
         <>
           {snapshot.tracks.length === 0 ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
-              <History className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-              <span>Nenhuma música parada por enquanto.</span>
-            </div>
+            <EmptyState
+              icon={History}
+              message="Nenhuma música parada por enquanto. Aqui aparecem as que você não ouve faz tempo."
+            />
           ) : (
             <ul className="space-y-2" aria-label="Músicas para ouvir de novo">
               {visibleItems.map((item, idx) => {
@@ -407,14 +408,14 @@ export function DiscoverSection({
       ) : effectiveTab === 'releases' ? (
         <>
           {releaseItems.length === 0 ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
-              <Disc3 className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-              <span>
-                {releases && releases.updatedAtMs > 0
+            <EmptyState
+              icon={Disc3}
+              message={
+                releases && releases.updatedAtMs > 0
                   ? 'Nenhum lançamento novo no momento.'
-                  : 'Toque em Atualizar para buscar novidades dos seus canais.'}
-              </span>
-            </div>
+                  : 'Toque em Atualizar para buscar novidades dos seus canais.'
+              }
+            />
           ) : (
             <ul className="space-y-2" aria-label="Lançamentos dos canais">
               {visibleReleases.map((item) => {
@@ -482,12 +483,10 @@ export function DiscoverSection({
           )}
         </>
       ) : savedRadios.length === 0 ? (
-        <div className="flex items-center gap-2.5 rounded-xl border border-studio-border/80 bg-studio-bg/60 p-3 text-xs text-gray-400">
-          <ListMusic className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
-          <span>
-            Nenhuma rádio salva ainda. Guarde uma fila pela Bolha no YT Music.
-          </span>
-        </div>
+        <EmptyState
+          icon={ListMusic}
+          message="Nenhuma rádio salva ainda. Guarde uma fila pela Bolha no YT Music."
+        />
       ) : (
         <div className="space-y-3" aria-label="Lista de rádios guardadas">
           {savedRadios.map((radio) => {

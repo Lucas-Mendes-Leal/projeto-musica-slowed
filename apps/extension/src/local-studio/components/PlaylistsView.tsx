@@ -72,6 +72,7 @@ import {
   formatPlaylistEffectBadge,
 } from './PlaylistEffectPicker';
 import { PlaylistFormModal } from './PlaylistFormModal';
+import { BottomSheet } from './BottomSheet';
 import { LazyPanelBoundary } from './LazyPanelBoundary';
 import {
   PlaylistMiniPlayer,
@@ -79,6 +80,7 @@ import {
 } from './PlaylistMiniPlayer';
 import type { SleepTimerState } from '../sleepTimer';
 import type { PlayerProgressStore } from '../playerProgressStore';
+import { EmptyState } from './EmptyState';
 
 const LazyPlaylistTrackPickerModal = lazy(() =>
   import('./PlaylistTrackPickerModal').then((m) => ({
@@ -400,6 +402,13 @@ function PlaylistsViewComponent({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [plusMenuOpen, detailMenuOpen, actionSheetTrackId]);
 
+  const closeEditor = useCallback(
+    () => setEditorMode((prev) => ({ ...prev, open: false, editing: null })),
+    [],
+  );
+  const closeBackup = useCallback(() => setBackupOpen(false), []);
+  const closeTrackPicker = useCallback(() => setTrackPickerOpen(false), []);
+
   function handleSelectTab(nextTab: LibrarySectionTab) {
     setActiveTab(nextTab);
     setPlusMenuOpen(false);
@@ -629,15 +638,20 @@ function PlaylistsViewComponent({
         }`}
       >
         {editorMode.open && (
-          <PlaylistFormModal
-            key={editorMode.nonce}
-            editing={editorMode.editing}
-            tracksWithCover={tracksWithCover}
-            customPresets={customPresets}
-            onSave={handleSavePlaylistPayload}
-            onDelete={handleConfirmDeletePlaylist}
-            onClose={() => setEditorMode((prev) => ({ ...prev, open: false, editing: null }))}
-          />
+          <BottomSheet
+            label={editorMode.editing ? `Editar ${editorMode.editing.name}` : 'Nova playlist'}
+            onClose={closeEditor}
+          >
+            <PlaylistFormModal
+              key={editorMode.nonce}
+              editing={editorMode.editing}
+              tracksWithCover={tracksWithCover}
+              customPresets={customPresets}
+              onSave={handleSavePlaylistPayload}
+              onDelete={handleConfirmDeletePlaylist}
+              onClose={closeEditor}
+            />
+          </BottomSheet>
         )}
 
         {opened === null ? (
@@ -768,17 +782,19 @@ function PlaylistsViewComponent({
             </div>
 
             {backupOpen && (
-              <LazyPanelBoundary label="backup">
-                <LazyBackupPanel
-                  bridge={androidBridge}
-                  studioPreferences={studioPreferences}
-                  onRestored={(result) => {
-                    refreshFromBridge();
-                    onBackupRestored?.(result);
-                  }}
-                  onClose={() => setBackupOpen(false)}
-                />
-              </LazyPanelBoundary>
+              <BottomSheet label="Backup e restauração" onClose={closeBackup}>
+                <LazyPanelBoundary label="backup">
+                  <LazyBackupPanel
+                    bridge={androidBridge}
+                    studioPreferences={studioPreferences}
+                    onRestored={(result) => {
+                      refreshFromBridge();
+                      onBackupRestored?.(result);
+                    }}
+                    onClose={closeBackup}
+                  />
+                </LazyPanelBoundary>
+              </BottomSheet>
             )}
 
             {effectiveTab === 'discover' && discoverAvailable ? (
@@ -1379,7 +1395,7 @@ function PlaylistsViewComponent({
                 )}
 
                 {trackPickerOpen && activeOpenedPlaylist && (
-                  <div className="px-4 sm:px-5">
+                  <BottomSheet label="Escolher músicas" onClose={closeTrackPicker}>
                     <LazyPanelBoundary label="seletor de músicas">
                       <LazyPlaylistTrackPickerModal
                         playlistName={activeOpenedPlaylist.name}
@@ -1388,10 +1404,10 @@ function PlaylistsViewComponent({
                         onConfirm={(selectedIds) =>
                           handleAddTracksToPlaylist(activeOpenedPlaylist, selectedIds)
                         }
-                        onClose={() => setTrackPickerOpen(false)}
+                        onClose={closeTrackPicker}
                       />
                     </LazyPanelBoundary>
-                  </div>
+                  </BottomSheet>
                 )}
 
                 {(detailSearchOpen || detailSearchQuery.length > 0) && (
@@ -1419,16 +1435,74 @@ function PlaylistsViewComponent({
 
                 <div className="px-4 sm:px-5">
                   {activeDetailTracks.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-studio-border py-8 text-center">
-                      <Music className="h-6 w-6 text-gray-500" aria-hidden="true" />
-                      <p className="text-xs text-gray-400">
-                        {fullDetailTracks.length === 0
-                          ? opened.kind === 'all'
-                            ? 'Nenhuma música salva no aparelho ainda.'
-                            : 'Esta playlist ainda não tem músicas.'
-                          : `Nenhuma música encontrada para "${detailSearchQuery.trim()}".`}
-                      </p>
-                    </div>
+                    fullDetailTracks.length > 0 ? (
+                      <EmptyState
+                        icon={Search}
+                        message={`Nenhuma música encontrada para "${detailSearchQuery.trim()}".`}
+                      />
+                    ) : opened.kind === 'all' ? (
+                      <EmptyState
+                        variant="screen"
+                        icon={Music}
+                        title="Nenhuma música no celular ainda"
+                        message="Baixe pelo link do YouTube ou adicione arquivos do celular."
+                        actions={[
+                          ...(downloadAvailable
+                            ? [
+                                {
+                                  label: 'Baixar por link',
+                                  icon: ArrowDownToLine,
+                                  primary: true,
+                                  onClick: () => {
+                                    openCollection(null);
+                                    handleSelectTab('download');
+                                  },
+                                },
+                              ]
+                            : []),
+                          ...(androidBridge?.pickDeviceAudioFiles
+                            ? [
+                                {
+                                  label: 'Adicionar do celular',
+                                  icon: Smartphone,
+                                  onClick: () => androidBridge.pickDeviceAudioFiles?.(''),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    ) : (
+                      <EmptyState
+                        variant="screen"
+                        icon={ListMusic}
+                        title="Esta playlist está vazia"
+                        message="Escolha músicas que já estão no celular."
+                        actions={[
+                          ...(activeOpenedPlaylist
+                            ? [
+                                {
+                                  label: 'Adicionar músicas',
+                                  icon: Plus,
+                                  primary: true,
+                                  onClick: () => setTrackPickerOpen(true),
+                                },
+                              ]
+                            : []),
+                          ...(androidBridge?.pickDeviceAudioFiles
+                            ? [
+                                {
+                                  label: 'Do celular',
+                                  icon: Smartphone,
+                                  onClick: () =>
+                                    androidBridge.pickDeviceAudioFiles?.(
+                                      activeOpenedPlaylist?.id ?? '',
+                                    ),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    )
                   ) : (
                     <ol className="divide-y divide-studio-border/40" aria-label="Faixas da playlist">
                 {activeDetailTracks.map((track, index) => {

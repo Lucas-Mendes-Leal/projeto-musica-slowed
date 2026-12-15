@@ -184,7 +184,7 @@ export function BackupPanel({
   return (
     <section
       aria-label="Backup e restauração"
-      className="space-y-4 rounded-2xl border border-violet-500/40 bg-studio-card p-4 sm:p-5"
+      className="space-y-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">

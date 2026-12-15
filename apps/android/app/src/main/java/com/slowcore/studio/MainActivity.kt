@@ -31,6 +31,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -70,12 +71,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var onlineControlsBar: LinearLayout
     private lateinit var btnOnlineYouTube: Button
     private lateinit var btnOnlineYtMusic: Button
-    private lateinit var btnOnlineLinks: Button
+    private lateinit var btnOnlineSoundCloud: Button
+    private lateinit var btnOnlineBandcamp: Button
+    private lateinit var btnOnlineLink: Button
+    private lateinit var btnOnlineCollapse: ImageButton
+    private lateinit var onlineChipsRow: LinearLayout
+    private lateinit var onlineCollapsedStrip: View
+    private lateinit var onlineCollapsedLabel: TextView
     private lateinit var webControlsBar: LinearLayout
     private lateinit var webUrlInput: EditText
     private lateinit var webOpenBtn: Button
-    private lateinit var btnShortcutSoundCloud: Button
-    private lateinit var btnShortcutBandcamp: Button
+    private var linkFieldOpen = false
+    private var onlineBarCollapsed = false
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var activeTab: Int = R.id.nav_local
@@ -266,12 +273,18 @@ class MainActivity : AppCompatActivity() {
         onlineControlsBar = findViewById(R.id.onlineControlsBar)
         btnOnlineYouTube = findViewById(R.id.btnOnlineYouTube)
         btnOnlineYtMusic = findViewById(R.id.btnOnlineYtMusic)
-        btnOnlineLinks = findViewById(R.id.btnOnlineLinks)
+        btnOnlineSoundCloud = findViewById(R.id.btnOnlineSoundCloud)
+        btnOnlineBandcamp = findViewById(R.id.btnOnlineBandcamp)
+        btnOnlineLink = findViewById(R.id.btnOnlineLink)
+        btnOnlineCollapse = findViewById(R.id.btnOnlineCollapse)
+        onlineChipsRow = findViewById(R.id.onlineChipsRow)
+        onlineCollapsedStrip = findViewById(R.id.onlineCollapsedStrip)
+        onlineCollapsedLabel = findViewById(R.id.onlineCollapsedLabel)
         webControlsBar = findViewById(R.id.webControlsBar)
         webUrlInput = findViewById(R.id.webUrlInput)
         webOpenBtn = findViewById(R.id.webOpenBtn)
-        btnShortcutSoundCloud = findViewById(R.id.btnShortcutSoundCloud)
-        btnShortcutBandcamp = findViewById(R.id.btnShortcutBandcamp)
+        onlineBarCollapsed = getSharedPreferences(NOTICE_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_ONLINE_BAR_COLLAPSED, false)
 
         MediaControlBridge.register(mediaCommandListener)
         PersonalPlaylistManager.addListener(playlistUpdateListener)
@@ -674,9 +687,22 @@ class MainActivity : AppCompatActivity() {
         btnOnlineYtMusic.setOnClickListener {
             selectOnlineSource(OnlineSource.YT_MUSIC)
         }
-        btnOnlineLinks.setOnClickListener {
-            selectOnlineSource(OnlineSource.LINKS)
+        btnOnlineSoundCloud.setOnClickListener { openLinkSite(OnlineBarChip.SOUNDCLOUD, SOUNDCLOUD_URL) }
+        btnOnlineBandcamp.setOnClickListener { openLinkSite(OnlineBarChip.BANDCAMP, BANDCAMP_URL) }
+        btnOnlineLink.setOnClickListener {
+            linkFieldOpen = !linkFieldOpen
+            syncOnlineControlsUi()
+            if (linkFieldOpen) {
+                webUrlInput.requestFocus()
+                webUrlInput.selectAll()
+                getSystemService(InputMethodManager::class.java)
+                    ?.showSoftInput(webUrlInput, InputMethodManager.SHOW_IMPLICIT)
+            } else {
+                hideKeyboardAndClearFocus()
+            }
         }
+        btnOnlineCollapse.setOnClickListener { setOnlineBarCollapsed(true) }
+        onlineCollapsedStrip.setOnClickListener { setOnlineBarCollapsed(false) }
         webOpenBtn.setOnClickListener {
             openTypedWebUrl()
         }
@@ -688,28 +714,51 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
-        btnShortcutSoundCloud.setOnClickListener {
-            openWebUrl(OnlineSource.LINKS, SOUNDCLOUD_URL)
+    }
+
+    /** SoundCloud/Bandcamp: volta para a página em que estava; se era outro site, abre o início. */
+    private fun openLinkSite(chip: OnlineBarChip, homeUrl: String) {
+        linkFieldOpen = false
+        if (OnlineBarChip.activeFor(OnlineSource.LINKS, lastWebPlayerUrl) == chip) {
+            selectOnlineSource(OnlineSource.LINKS)
+        } else {
+            openWebUrl(OnlineSource.LINKS, homeUrl)
         }
-        btnShortcutBandcamp.setOnClickListener {
-            openWebUrl(OnlineSource.LINKS, BANDCAMP_URL)
+    }
+
+    private fun setOnlineBarCollapsed(collapsed: Boolean) {
+        onlineBarCollapsed = collapsed
+        if (collapsed) {
+            linkFieldOpen = false
+            hideKeyboardAndClearFocus()
         }
+        getSharedPreferences(NOTICE_PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_ONLINE_BAR_COLLAPSED, collapsed).apply()
+        syncOnlineControlsUi()
     }
 
     private fun syncOnlineControlsUi() {
         val isOnlineTab = activeTab == R.id.nav_online
         onlineControlsBar.visibility = if (isOnlineTab) View.VISIBLE else View.GONE
+        onlineChipsRow.visibility = if (onlineBarCollapsed) View.GONE else View.VISIBLE
         webControlsBar.visibility =
-            if (isOnlineTab && activeOnlineSource == OnlineSource.LINKS) View.VISIBLE else View.GONE
+            if (isOnlineTab && !onlineBarCollapsed && linkFieldOpen) View.VISIBLE else View.GONE
+        onlineCollapsedStrip.visibility = if (onlineBarCollapsed) View.VISIBLE else View.GONE
+        val siteLabel = OnlineBarChip.collapsedLabel(activeOnlineSource, lastWebPlayerUrl)
+        onlineCollapsedLabel.text = siteLabel
+        onlineCollapsedStrip.contentDescription = getString(R.string.online_bar_show, siteLabel)
+        val activeChip = OnlineBarChip.activeFor(activeOnlineSource, lastWebPlayerUrl)
         val chips = listOf(
-            btnOnlineYouTube to OnlineSource.YOUTUBE,
-            btnOnlineYtMusic to OnlineSource.YT_MUSIC,
-            btnOnlineLinks to OnlineSource.LINKS,
+            btnOnlineYouTube to OnlineBarChip.YOUTUBE,
+            btnOnlineYtMusic to OnlineBarChip.YT_MUSIC,
+            btnOnlineSoundCloud to OnlineBarChip.SOUNDCLOUD,
+            btnOnlineBandcamp to OnlineBarChip.BANDCAMP,
+            btnOnlineLink to OnlineBarChip.LINK,
         )
         val activeColor = ContextCompat.getColor(this, R.color.studio_text)
         val mutedColor = ContextCompat.getColor(this, R.color.studio_muted)
-        for ((button, source) in chips) {
-            val active = source == activeOnlineSource
+        for ((button, chip) in chips) {
+            val active = chip == activeChip || (chip == OnlineBarChip.LINK && linkFieldOpen)
             button.setBackgroundResource(
                 if (active) R.drawable.bg_online_chip_active else R.drawable.bg_web_chip,
             )
@@ -721,6 +770,9 @@ class MainActivity : AppCompatActivity() {
     private fun openTypedWebUrl() {
         val rawText = webUrlInput.text?.toString()
         hideKeyboardAndClearFocus()
+        if (SharedUrlParser.parseUserInput(rawText) !is SharedTarget.Invalid) {
+            linkFieldOpen = false
+        }
 
         when (val target = SharedUrlParser.parseUserInput(rawText)) {
             is SharedTarget.YouTubeMobile -> {
@@ -770,10 +822,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (activeTab == R.id.nav_online && activeOnlineSource == OnlineSource.LINKS && url.startsWith("http")) {
+            val changed = lastWebPlayerUrl != url
             lastWebPlayerUrl = url
             if (!webUrlInput.hasFocus() && webUrlInput.text?.toString() != url) {
                 webUrlInput.setText(url)
             }
+            if (changed) syncOnlineControlsUi()
         }
     }
 
@@ -1376,6 +1430,7 @@ class MainActivity : AppCompatActivity() {
         private const val LOCAL_SCREEN_PLAYLISTS = "playlists"
         internal const val LOCAL_SCREEN_EDITOR = "editor"
         private const val NOTICE_PREFS = "slowcore_notices"
+        private const val KEY_ONLINE_BAR_COLLAPSED = "online_bar_collapsed"
         private const val KEY_YOUTUBE_LEAVE_SHOWN = "youtube_leave_shown"
         private const val STATE_ACTIVE_TAB = "slowcore_state_active_tab"
         private const val STATE_LOCAL_SCREEN = "slowcore_state_local_screen"

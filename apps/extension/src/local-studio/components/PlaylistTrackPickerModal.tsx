@@ -1,7 +1,8 @@
-import { Check, Plus, Search, X } from 'lucide-react';
+import { Check, CheckCircle2, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { PersonalPlaylistTrack } from '../../android/androidBridge';
 import { TrackThumbnail, normalizePlaylistSearch } from './PlaylistDownloadBox';
+import { EmptyState } from './EmptyState';
 
 export interface PlaylistTrackPickerModalProps {
   readonly playlistName: string;
@@ -71,7 +72,7 @@ export function PlaylistTrackPickerModal({
   return (
     <section
       aria-label={`Adicionar músicas em ${playlistName}`}
-      className="space-y-3 rounded-2xl border border-violet-500/50 bg-studio-bg/90 p-3.5 sm:p-4"
+      className="space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
@@ -93,9 +94,10 @@ export function PlaylistTrackPickerModal({
       </div>
 
       {availableTracks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-studio-border py-5 text-center text-xs text-gray-400">
-          Todas as músicas do aparelho já estão nesta playlist.
-        </p>
+        <EmptyState
+          icon={CheckCircle2}
+          message="Todas as músicas do aparelho já estão nesta playlist."
+        />
       ) : (
         <>
           <div className="relative">

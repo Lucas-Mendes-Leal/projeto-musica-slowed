@@ -7,10 +7,11 @@
     <string name="tab_online">Online</string>
     <string name="tab_youtube">YouTube</string>
     <string name="tab_ytmusic">YT Music</string>
-    <string name="online_source_links">Links</string>
+    <string name="online_paste_link">Colar link</string>
+    <string name="online_bar_hide">Esconder barra de sites</string>
+    <string name="online_bar_show">Mostrar barra de sites (%1$s)</string>
     <string name="web_url_hint">Cole um link (SoundCloud, Bandcamp...)</string>
     <string name="web_open_btn">Abrir</string>
-    <string name="web_shortcuts_label">Atalhos:</string>
     <string name="web_shortcut_soundcloud">SoundCloud</string>
     <string name="web_shortcut_bandcamp">Bandcamp</string>
     <string name="notif_channel_name">Reprodução em segundo plano</string>

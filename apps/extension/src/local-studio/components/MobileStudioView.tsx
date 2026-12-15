@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   Download,
   ListMusic,
+  Music,
   SlidersHorizontal,
   Sparkles,
   Upload,
   Volume2,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { EmptyState } from './EmptyState';
 
 type StudioTab = 'presets' | 'adjust' | 'export';
 
@@ -83,35 +85,15 @@ export function MobileStudioView({
       }`}
     >
       {!hasTrack && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-studio-border bg-studio-card px-4 py-3">
-          <div className="min-w-0">
-            <h2 className="text-xs font-semibold text-gray-100">
-              Sem música tocando
-            </h2>
-            <p className="text-[11px] text-gray-400">
-              Escolha um som para testar os efeitos ao vivo.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenPlaylists}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-studio-border bg-studio-bg px-3 text-xs font-semibold text-gray-200 transition hover:border-violet-500/60"
-            >
-              <ListMusic className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
-              <span>Playlists</span>
-            </button>
-            <button
-              type="button"
-              disabled={decoding}
-              onClick={onPickFile}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-xs font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Celular</span>
-            </button>
-          </div>
-        </section>
+        <EmptyState
+          icon={Music}
+          title="Sem música tocando"
+          message="Escolha uma música para ouvir os efeitos ao vivo."
+          actions={[
+            { label: 'Playlists', icon: ListMusic, onClick: onOpenPlaylists },
+            { label: 'Celular', icon: Upload, onClick: onPickFile, primary: true, disabled: decoding },
+          ]}
+        />
       )}
 
       {/* Barra de 3 sub-abas do Estúdio */}

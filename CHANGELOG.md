@@ -8,6 +8,9 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ### Alterado
 - **Textos mais simples no app (D6.1):** saem termos técnicos e nomes antigos. Exemplos: "Low-Pass" vira "Abafar agudos", "Reverb" vira "Tipo de eco", "Comparar A/B" vira "Ouvindo: original / com efeito", "JSON" vira "arquivo", "motor/extrator" vira "baixador", "Minha Playlist" vira "Baixar música". O título "SlowCore · Outros apps" da Bolha não aparece mais cortado. Os textos do Estúdio mudam também na extensão do PC.
+- **Aba Online mais limpa (D6.2):** os sites ficam numa linha só (YouTube, YT Music, SoundCloud, Bandcamp e Colar link). O campo de endereço só aparece ao tocar em "Colar link". A setinha esconde a barra numa faixa fina com o nome do site, e um toque traz de volta; o app lembra a escolha.
+- **Telas vazias com saída (D6.2):** playlist vazia, nenhuma música no celular, Player e Estúdio sem música, Descobrir e seletor seguem o mesmo padrão: ícone, título, uma frase e o botão que resolve.
+- **Janelas que sobem de baixo (D6.2):** nova playlist, editar playlist, escolher músicas e backup abrem de baixo, perto do dedo, e fecham ao tocar fora. As janelas do Android (link recebido, adicionar a playlist, permissão da Bolha) usam as cores escuras do app.
 
 ### Corrigido
 - **Ambiente sem velocidade na Bolha da música do app:** com a Bolha aberta e o app minimizado, dá para ouvir só 1 ambiente, 2 ambientes sem velocidade, só a velocidade ou velocidade com 1 ou 2 ambientes. Normal com ambiente fica só com o ambiente, e escolher uma velocidade mantém os ambientes. Vale também para o SoundCloud.

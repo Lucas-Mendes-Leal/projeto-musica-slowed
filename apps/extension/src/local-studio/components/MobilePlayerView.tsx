@@ -21,6 +21,7 @@ import { LoopControls } from '../../popup/components/LoopControls';
 import type { LoopPoint, LoopState } from '../../shared/loopRange';
 import type { SleepTimerState } from '../sleepTimer';
 import { SleepTimerControl } from './SleepTimerControl';
+import { EmptyState } from './EmptyState';
 
 type PlayerSheetTab = 'lyrics' | 'queue' | 'more' | null;
 
@@ -134,37 +135,21 @@ export function MobilePlayerView({
 
   if (!hasTrack) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-5 py-12 text-center">
-        <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-900/70 via-violet-600/40 to-cyan-500/30 text-violet-200 ring-1 ring-violet-400/30 shadow-xl">
-          <Music className="h-9 w-9" aria-hidden="true" />
-        </div>
-        <h2 className="text-base font-bold text-gray-100">
-          Nenhuma música tocando
-        </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-gray-400">
-          Abra uma playlist ou escolha um áudio do celular.
-        </p>
-
-        <div className="mt-6 flex w-full flex-col gap-2.5 sm:flex-row">
-          <button
-            type="button"
-            onClick={onOpenPlaylists}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-violet-600 px-4 text-sm font-semibold text-white shadow-lg transition hover:bg-violet-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-          >
-            <ListMusic className="h-4 w-4" aria-hidden="true" />
-            <span>Abrir Playlists</span>
-          </button>
-          <button
-            type="button"
-            disabled={decoding}
-            onClick={onPickFile}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl border border-studio-border bg-studio-card px-4 text-sm font-semibold text-gray-100 transition hover:border-violet-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50"
-          >
-            <Upload className="h-4 w-4 text-violet-300" aria-hidden="true" />
-            <span>{decoding ? 'Abrindo...' : 'Escolher do celular'}</span>
-          </button>
-        </div>
-      </div>
+      <EmptyState
+        variant="screen"
+        icon={Music}
+        title="Nenhuma música tocando"
+        message="Abra uma playlist ou escolha um áudio do celular."
+        actions={[
+          { label: 'Abrir Playlists', icon: ListMusic, onClick: onOpenPlaylists, primary: true },
+          {
+            label: decoding ? 'Abrindo...' : 'Escolher do celular',
+            icon: Upload,
+            onClick: onPickFile,
+            disabled: decoding,
+          },
+        ]}
+      />
     );
   }
 
@@ -385,9 +370,7 @@ export function MobilePlayerView({
               </button>
             </div>
             {queueNode ?? (
-              <p className="py-3 text-center text-xs text-gray-400">
-                Só esta música carregada no momento.
-              </p>
+              <EmptyState icon={ListMusic} message="Só esta música está na fila agora." />
             )}
           </section>
         )}
