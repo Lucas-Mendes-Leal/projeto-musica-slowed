@@ -270,8 +270,8 @@ export function MobileStudioView({
                 <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {compareOriginal
-                    ? 'Comparar A/B: ORIGINAL'
-                    : 'Comparar A/B: COM EFEITO'}
+                    ? 'Ouvindo: original'
+                    : 'Ouvindo: com efeito'}
                 </span>
               </button>
 
@@ -315,7 +315,7 @@ export function MobileStudioView({
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>
-                {exporting ? 'Renderizando WAV...' : 'Baixar versão pronta (.WAV)'}
+                {exporting ? 'Preparando o arquivo...' : 'Baixar versão pronta (.WAV)'}
               </span>
             </button>
 
@@ -333,10 +333,10 @@ export function MobileStudioView({
           <section className="space-y-2.5 rounded-2xl border border-studio-border bg-studio-card p-4">
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-                Presets em JSON
+                Seus presets em arquivo
               </h2>
               <p className="mt-1 text-xs text-gray-400">
-                Importar ou salvar sua lista de presets.
+                Guarde seus presets num arquivo ou abra um que já tem.
               </p>
             </div>
             {jsonToolsNode}

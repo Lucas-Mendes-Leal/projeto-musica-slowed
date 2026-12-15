@@ -117,7 +117,7 @@ export function WaveformView({
           </span>
         )}
         <span>
-          Duração final estimada:{' '}
+          Com o efeito:{' '}
           <strong className="font-mono text-violet-200">
             {formatTime(estimatedOutputDuration)}
           </strong>

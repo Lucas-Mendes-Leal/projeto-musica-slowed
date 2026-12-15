@@ -201,7 +201,7 @@ export function formatPlatformDisplayName(platform: SupportedPlatform | null): s
     case 'youtube-music':
       return 'YouTube Music';
     case 'youtube-mobile':
-      return 'YouTube Mobile';
+      return 'YouTube';
     case 'youtube':
       return 'YouTube';
     case 'soundcloud':

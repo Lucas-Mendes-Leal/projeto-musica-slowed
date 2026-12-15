@@ -84,7 +84,7 @@ export function ManualControls({
             aria-hidden="true"
           />
           <span className="text-xs font-semibold text-gray-100">
-            Ajuste fino (Manual)
+            Ajuste fino
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ export function ManualControls({
                 onChange={(e) => onChange({ preservePitch: !e.target.checked })}
                 className="h-3.5 w-3.5 rounded border-gray-600 bg-studio-bg text-violet-500 focus:ring-violet-500"
               />
-              <span>Tom acompanha velocidade (Efeito fita)</span>
+              <span>Tom acompanha a velocidade</span>
             </label>
             <p className="mt-1 pl-5 text-[11px] text-gray-400">
               Desacelerar deixa a voz mais grave; acelerar deixa mais fina.
@@ -154,7 +154,7 @@ export function ManualControls({
                 htmlFor="manual-reverb-room"
                 className="mb-1 block font-medium text-gray-200"
               >
-                Ambiente do eco (Reverb)
+                Tipo de eco
               </label>
               <select
                 id="manual-reverb-room"
@@ -200,7 +200,7 @@ export function ManualControls({
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label htmlFor="manual-bass" className="font-medium text-gray-200">
-                  Graves (Bass Boost)
+                  Graves
                 </label>
                 <span className="font-mono text-[11px] text-violet-200">
                   {formatDb(settings.bassBoostDb)}
@@ -268,7 +268,7 @@ export function ManualControls({
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label htmlFor="manual-lowpass" className="font-medium text-gray-200">
-                  Filtro anti-chiado / Abafamento (Low-Pass)
+                  Abafar agudos
                 </label>
                 <span className="font-mono text-[11px] text-cyan-200">
                   {formatFrequency(settings.lowPassHz)}
@@ -311,7 +311,7 @@ export function ManualControls({
               <div>
                 <div className="mb-1 flex items-center justify-between">
                   <label htmlFor="manual-saturation" className="font-medium text-gray-200">
-                    Calor / Vinil
+                    Calor de vinil
                   </label>
                   <span className="font-mono text-[11px] text-amber-200">
                     {saturationPercent}%

@@ -41,7 +41,7 @@ export function PresetJsonTools({
       if (response.state.customPresets.length === 0) {
         setFeedback({
           kind: 'error',
-          text: 'Você ainda não salvou nenhum preset personalizado no Popup.',
+          text: 'Você ainda não salvou nenhum preset personalizado.',
         });
         return;
       }
@@ -115,7 +115,7 @@ export function PresetJsonTools({
           className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-violet-500/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         >
           <Download className="h-3.5 w-3.5 text-violet-300" aria-hidden="true" />
-          <span>Exportar JSON</span>
+          <span>Salvar arquivo</span>
         </button>
 
         <button
@@ -124,7 +124,7 @@ export function PresetJsonTools({
           className="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-bg px-3 py-1.5 text-xs font-medium text-gray-200 transition hover:border-cyan-400/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <Upload className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-          <span>Importar JSON</span>
+          <span>Abrir arquivo</span>
         </button>
 
         <input
@@ -133,7 +133,7 @@ export function PresetJsonTools({
           accept=".json,application/json"
           onChange={(e) => void handleImportChange(e)}
           className="hidden"
-          aria-label="Importar arquivo JSON de presets"
+          aria-label="Abrir arquivo de presets"
         />
       </div>
 

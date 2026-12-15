@@ -214,7 +214,7 @@ export function MobilePlayerView({
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
-              {compareOriginal ? 'Som original (A/B)' : activeEffectLabel}
+              {compareOriginal ? 'Ouvindo sem efeito' : activeEffectLabel}
             </span>
             <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
           </button>

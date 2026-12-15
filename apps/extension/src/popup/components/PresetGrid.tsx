@@ -73,25 +73,25 @@ function formatPresetSummary(preset: AudioPresetDefinition): string {
     case '8d-audio':
       return '1.00x · Movimento 8D';
     case 'daycore':
-      return '0.81x · Seco/Grave';
+      return '0.81x · Grave e seco';
     case 'sped-up':
       return '1.15x · Limpo';
     case 'lofi':
       return '0.95x · Vinil quente';
     case 'muffled':
-      return 'Abafado 950 Hz';
+      return 'Som abafado';
     case 'underwater':
       return 'Fundo + Eco';
     case 'vintage-radio':
-      return 'AM 380–3k Hz';
+      return 'Rádio AM';
     case 'bass-boost':
-      return '1.00x · +7 dB';
+      return 'Graves fortes';
     case 'empty-mall':
       return 'Catedral · Vaporwave';
     case 'concert-hall':
       return 'Salão · Arena';
     case 'phonk-drive':
-      return '+6.5 dB · Saturado';
+      return 'Graves e distorção';
     case 'cassette':
       return 'Fita K7 · Chiado';
     case 'rain':
@@ -144,7 +144,7 @@ export function PresetGrid({
           id="presets-heading"
           className="text-[11px] font-semibold uppercase tracking-wider text-gray-400"
         >
-          Presets rápidos (1 clique)
+          Presets rápidos
         </h2>
         {activeSettings.enabled && activeSettings.presetId === 'custom' && (
           <span className="max-w-[170px] truncate rounded-full border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-[10px] font-medium text-fuchsia-200">

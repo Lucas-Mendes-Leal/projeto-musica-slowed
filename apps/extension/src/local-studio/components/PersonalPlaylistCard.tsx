@@ -135,7 +135,7 @@ export function PersonalPlaylistCard({
         status={status}
         accountStatus={accountStatus}
         headingId="personal-playlist-title"
-        title="Minha Playlist · YouTube Offline"
+        title="Músicas baixadas"
         onRefresh={refreshFromBridge}
       />
 
@@ -180,7 +180,7 @@ export function PersonalPlaylistCard({
             Compartilhar → SlowCore Studio no app do YouTube.
           </p>
         ) : (
-          <ol className="space-y-1.5" aria-label="Músicas salvas na Minha Playlist">
+          <ol className="space-y-1.5" aria-label="Músicas baixadas">
             {tracks.map((track, index) => {
               const sizeText = formatTrackSizeMb(track.sizeBytes);
               const channelLabel = track.author ? `Canal: ${track.author}` : 'YouTube';

@@ -176,7 +176,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     const adBanner = shadow.querySelector('.sc-ad-banner') as HTMLDivElement;
     expect(adBanner.hidden).toBe(false);
     expect(shadow.querySelector('.sc-subtitle')?.textContent).toBe(
-      'YouTube Mobile · Faixa Teste Mobile',
+      'YouTube · Faixa Teste Mobile',
     );
 
     // Todos os 19 presets presentes e Slowed + Reverb marcado como Ativo
@@ -437,7 +437,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
     const shadowWithout = controller.getShadowRoot()!;
     expect(
       Array.from(shadowWithout.querySelectorAll('.sc-btn')).some((btn) =>
-        btn.textContent?.includes('Baixar áudio p/ Minha Playlist'),
+        btn.textContent?.includes('Baixar música'),
       ),
     ).toBe(false);
     controller.dispose();
@@ -462,7 +462,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
 
     const shadowWith = controller.getShadowRoot()!;
     const dlBtn = Array.from(shadowWith.querySelectorAll('.sc-btn')).find((btn) =>
-      btn.textContent?.includes('Baixar áudio p/ Minha Playlist'),
+      btn.textContent?.includes('Baixar música'),
     ) as HTMLButtonElement;
     expect(dlBtn).toBeDefined();
     expect(dlBtn.disabled).toBe(false);
@@ -502,7 +502,7 @@ describe('FloatingOverlayController (Shadow DOM)', () => {
 
     controller.setDownloadState({ status: 'idle' });
     expect(dlBtn.disabled).toBe(false);
-    expect(dlBtn.textContent).toBe('Baixar áudio p/ Minha Playlist');
+    expect(dlBtn.textContent).toBe('Baixar música');
   });
 });
 

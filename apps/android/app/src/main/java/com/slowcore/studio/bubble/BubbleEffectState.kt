@@ -181,14 +181,8 @@ class BubbleEffectState(
 
     /** Aviso honesto: o que o preset escolhido faz no SlowCore mas não em outros apps. */
     fun ignoredFeaturesNotice(): String? {
-        val ignored = plan().ignoredFeatures
-        if (!enabled || ignored.isEmpty()) return null
-        val list = if (ignored.size == 1) {
-            ignored.single()
-        } else {
-            ignored.dropLast(1).joinToString(", ") + " e " + ignored.last()
-        }
-        return "No SlowCore este efeito também usa $list. Sobre outros apps: só Reverb e EQ."
+        if (!enabled || plan().ignoredFeatures.isEmpty()) return null
+        return "Nos outros apps, a Bolha só aplica eco e graves."
     }
 
     fun toSnapshot(): Snapshot = Snapshot(
@@ -258,8 +252,8 @@ object BubbleDetectionText {
     data class Line(val text: String, val tone: Tone)
 
     fun describe(target: AudioSessionInfo?, appLabel: String?): Line = when {
-        target == null -> Line("Dê play (ou troque de faixa) no app de música", Tone.WAITING)
-        target.source == SessionSource.GLOBAL_MIX -> Line("Mix global do aparelho", Tone.OK)
+        target == null -> Line("Dê play no app de música", Tone.WAITING)
+        target.source == SessionSource.GLOBAL_MIX -> Line("Aplicando em todo o celular", Tone.OK)
         target.source == SessionSource.ADVANCED ->
             Line("Detectado: ${appLabel ?: "player"} (avançado)", Tone.OK)
         else -> Line("Detectado: ${appLabel ?: "player"}", Tone.OK)

@@ -164,25 +164,25 @@ function formatPresetSummary(preset: AudioPresetDefinition): string {
     case '8d-audio':
       return '1.00x · Movimento 8D';
     case 'daycore':
-      return '0.81x · Seco/Grave';
+      return '0.81x · Grave e seco';
     case 'sped-up':
       return '1.15x · Limpo';
     case 'lofi':
       return '0.95x · Vinil quente';
     case 'muffled':
-      return 'Abafado 950 Hz';
+      return 'Som abafado';
     case 'underwater':
       return 'Fundo + Eco';
     case 'vintage-radio':
-      return 'AM 380–3k Hz';
+      return 'Rádio AM';
     case 'bass-boost':
-      return '1.00x · +7 dB';
+      return 'Graves fortes';
     case 'empty-mall':
       return 'Catedral · Vaporwave';
     case 'concert-hall':
       return 'Salão · Arena';
     case 'phonk-drive':
-      return '+6.5 dB · Saturado';
+      return 'Graves e distorção';
     case 'cassette':
       return 'Fita K7 · Chiado';
     case 'rain':
@@ -792,7 +792,7 @@ export class FloatingOverlayController {
       case 'idle':
       default:
         btn.textContent =
-          this.downloadState.label ?? 'Baixar áudio p/ Minha Playlist';
+          this.downloadState.label ?? 'Baixar música';
         btn.disabled = !canDownload;
         break;
     }
@@ -1411,7 +1411,7 @@ export class FloatingOverlayController {
 
     this.subtitleEl = this.doc.createElement('p');
     this.subtitleEl.className = 'sc-subtitle';
-    this.subtitleEl.textContent = 'YouTube Mobile';
+    this.subtitleEl.textContent = 'YouTube';
 
     brandText.appendChild(titleEl);
     brandText.appendChild(this.subtitleEl);
@@ -1531,7 +1531,7 @@ export class FloatingOverlayController {
       dlBtn.type = 'button';
       dlBtn.className = 'sc-btn';
       dlBtn.style.gridColumn = '1 / -1';
-      dlBtn.textContent = 'Baixar áudio p/ Minha Playlist';
+      dlBtn.textContent = 'Baixar música';
       dlBtn.addEventListener('click', () => {
         const href = this.win.location?.href ?? '';
         this.callbacks.onDownloadToPlaylist?.(
@@ -1576,7 +1576,7 @@ export class FloatingOverlayController {
           saveRadioBtn.textContent = `✓ Rádio guardada (${result.count})`;
         } else {
           saveRadioBtn.textContent =
-            result?.message ?? 'Abra a fila no YT Music p/ guardar';
+            result?.message ?? 'Abra a fila “A seguir” para guardar';
         }
         this.saveRadioResetTimer = setTimeout(() => {
           this.saveRadioResetTimer = null;
@@ -1739,7 +1739,7 @@ export class FloatingOverlayController {
     this.manualToggleBtn.setAttribute('aria-controls', 'sc-mobile-manual-panel');
 
     const manualTitle = this.doc.createElement('span');
-    manualTitle.textContent = 'Ajuste fino (Manual)';
+    manualTitle.textContent = 'Ajuste fino';
 
     this.manualMetaEl = this.doc.createElement('span');
     this.manualMetaEl.className = 'sc-manual-meta';
@@ -1782,7 +1782,7 @@ export class FloatingOverlayController {
       this.callbacks.onManualChange({ preservePitch: !this.tapePitchCheckbox.checked });
     });
     const tapeSpan = this.doc.createElement('span');
-    tapeSpan.textContent = 'Tom acompanha velocidade (Efeito fita)';
+    tapeSpan.textContent = 'Tom acompanha a velocidade';
     tapeRow.appendChild(this.tapePitchCheckbox);
     tapeRow.appendChild(tapeSpan);
     this.manualPanelEl.appendChild(tapeRow);
@@ -1833,7 +1833,7 @@ export class FloatingOverlayController {
 
     const bassControl = this.createRangeField(
       'sc-m-bass',
-      'Graves (Bass Boost)',
+      'Graves',
       AUDIO_LIMITS.bassBoostDb.min,
       AUDIO_LIMITS.bassBoostDb.max,
       0.5,
@@ -1874,7 +1874,7 @@ export class FloatingOverlayController {
 
     const lowPassControl = this.createRangeField(
       'sc-m-lowpass',
-      'Anti-chiado / Abafamento (Low-Pass)',
+      'Abafar agudos',
       AUDIO_LIMITS.lowPassHz.min,
       AUDIO_LIMITS.lowPassHz.max,
       50,
@@ -1900,7 +1900,7 @@ export class FloatingOverlayController {
 
     const satControl = this.createRangeField(
       'sc-m-saturation',
-      'Calor / Vinil',
+      'Calor de vinil',
       0,
       100,
       1,
@@ -1960,7 +1960,7 @@ export class FloatingOverlayController {
       });
 
       const compatSpan = this.doc.createElement('span');
-      compatSpan.textContent = 'Modo compatibilidade WebView (só Velocidade/Tom)';
+      compatSpan.textContent = 'Modo simples (só velocidade e tom)';
       compatRow.appendChild(compatCheckbox);
       compatRow.appendChild(compatSpan);
 

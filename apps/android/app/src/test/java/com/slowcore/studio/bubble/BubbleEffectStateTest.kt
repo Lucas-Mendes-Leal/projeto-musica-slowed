@@ -170,12 +170,12 @@ class BubbleEffectStateTest {
     fun speedPresetsShowHonestNotice() {
         val state = BubbleEffectState(catalog)
         assertEquals(
-            "No SlowCore este efeito também usa velocidade. Sobre outros apps: só Reverb e EQ.",
+            "Nos outros apps, a Bolha só aplica eco e graves.",
             state.ignoredFeaturesNotice(),
         )
         state.selectPreset("lofi")
         assertEquals(
-            "No SlowCore este efeito também usa velocidade e saturação. Sobre outros apps: só Reverb e EQ.",
+            "Nos outros apps, a Bolha só aplica eco e graves.",
             state.ignoredFeaturesNotice(),
         )
         state.selectPreset("normal")
@@ -211,7 +211,7 @@ class BubbleEffectStateTest {
             BubbleDetectionText.describe(AudioSessionInfo(5, "pkg", SessionSource.BROADCAST), "YouTube Music").text,
         )
         assertEquals(
-            "Mix global do aparelho",
+            "Aplicando em todo o celular",
             BubbleDetectionText.describe(AudioSessionInfo(0, null, SessionSource.GLOBAL_MIX), null).text,
         )
         assertEquals(

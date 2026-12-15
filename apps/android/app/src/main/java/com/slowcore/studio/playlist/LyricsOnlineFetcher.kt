@@ -172,7 +172,7 @@ object LyricsOnlineFetcher {
         return try {
             val code = conn.responseCode
             if (code !in 200..299) {
-                return errorJson("Serviço de letras indisponível no momento (HTTP $code).")
+                return errorJson("O serviço de letras não respondeu. Tente mais tarde.")
             }
             val body = conn.inputStream.use { input ->
                 readBoundedUtf8(input, MAX_RESPONSE_BYTES)

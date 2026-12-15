@@ -468,7 +468,7 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
       const label =
         matchesCurrent && status.stage === 'DONE'
           ? '✓ Baixado com sucesso'
-          : '✓ Já na Minha Playlist';
+          : '✓ Já baixada';
       overlay.setDownloadState({ status: 'done', label });
       return;
     }

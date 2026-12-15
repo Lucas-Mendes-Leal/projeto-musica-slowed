@@ -2574,8 +2574,8 @@ export function LocalStudioApp({
                   <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {playerState.compareOriginal
-                      ? 'Comparar A/B: ORIGINAL'
-                      : 'Comparar A/B: COM EFEITO'}
+                      ? 'Ouvindo: original'
+                      : 'Ouvindo: com efeito'}
                   </span>
                 </button>
 
@@ -2584,7 +2584,7 @@ export function LocalStudioApp({
                   onClick={() => setLoudnessNormEnabled((prev) => !prev)}
                   aria-pressed={loudnessNormEnabled}
                   aria-label="Mesmo volume em todas"
-                  title="Mantém todas as músicas próximas de −14 LUFS com aumento máximo de +6 dB e limiter no final"
+                  title="Deixa todas as músicas no mesmo volume, sem estourar."
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                     loudnessNormEnabled
                       ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-100'
@@ -2637,7 +2637,7 @@ export function LocalStudioApp({
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>
                   {exporting
-                    ? 'Renderizando áudio em WAV 16-bit...'
+                    ? 'Preparando o arquivo...'
                     : 'Baixar versão pronta (.WAV)'}
                 </span>
               </button>

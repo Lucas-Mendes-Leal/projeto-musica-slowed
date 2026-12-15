@@ -163,7 +163,7 @@ export function PlaylistDownloadBox({
               className={`h-3.5 w-3.5 ${status.stage === 'UPDATING_ENGINE' ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>Atualizar motor</span>
+            <span>Atualizar baixador</span>
           </button>
         )}
       </div>

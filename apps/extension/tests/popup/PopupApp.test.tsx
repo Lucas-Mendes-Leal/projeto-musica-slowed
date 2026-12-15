@@ -474,13 +474,13 @@ describe('Popup App', () => {
     expect(sentMessages.some((m) => m.type === 'DELETE_CUSTOM_PRESET')).toBe(true);
   });
 
-  it('abre Ajuste fino (Manual), atualiza velocidade/ambiente/graves e envia preset custom', async () => {
+  it('abre Ajuste fino, atualiza velocidade/ambiente/graves e envia preset custom', async () => {
     const user = userEvent.setup();
     const { bridge, sentMessages } = createMockBridge();
     render(<App bridge={bridge} />);
 
     const toggleAccordion = await screen.findByRole('button', {
-      name: /Ajuste fino \(Manual\)/i,
+      name: /Ajuste fino/i,
     });
     await user.click(toggleAccordion);
 
@@ -488,14 +488,14 @@ describe('Popup App', () => {
     fireEvent.change(speedInput, { target: { value: '0.68' } });
     expect(screen.getByText('0.68x')).toBeInTheDocument();
 
-    const roomSelect = screen.getByLabelText(/Ambiente do eco/i);
+    const roomSelect = screen.getByLabelText(/Tipo de eco/i);
     await user.selectOptions(roomSelect, 'cathedral');
 
-    const bassInput = screen.getByLabelText(/Graves \(Bass Boost\)/i);
+    const bassInput = screen.getByLabelText(/^Graves$/);
     fireEvent.change(bassInput, { target: { value: '5.5' } });
     expect(screen.getByText('+5.5 dB')).toBeInTheDocument();
 
-    const lowPassInput = screen.getByLabelText(/Filtro anti-chiado \/ Abafamento/i);
+    const lowPassInput = screen.getByLabelText(/Abafar agudos/i);
     fireEvent.change(lowPassInput, { target: { value: '550' } });
     expect(screen.getByText('550 Hz')).toBeInTheDocument();
 
@@ -503,7 +503,7 @@ describe('Popup App', () => {
     fireEvent.change(highPassInput, { target: { value: '350' } });
     expect(screen.getByText('350 Hz')).toBeInTheDocument();
 
-    const saturationInput = screen.getByLabelText(/Calor \/ Vinil/i);
+    const saturationInput = screen.getByLabelText(/Calor de vinil/i);
     fireEvent.change(saturationInput, { target: { value: '45' } });
     expect(screen.getByText('45%')).toBeInTheDocument();
 

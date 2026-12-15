@@ -45,7 +45,7 @@
 **Objetivo:** o app parecer feito para uso diário — textos curtos e autoexplicativos, sem jargão, com detalhes só sob demanda (ícone `?`).
 
 **Micro-etapas planejadas:**
-- `D6.1` — Auditoria e reescrita enxuta de **todos os textos do APK** (WebView React + strings Kotlin `apps/android/app/src/main/res/values/strings.xml`).
+- ✅ `D6.1` — Auditoria e reescrita enxuta de **todos os textos do APK** (WebView React + strings Kotlin `apps/android/app/src/main/res/values/strings.xml`). **Feita em 2026-12-14** (tabela aprovada pelo usuário; conferida no `moto g05`). Ficou de fora só o erro técnico da Bolha ("indisponível: <exceção>"), que não chega à tela.
 - `D6.2` — Polimento da aba `Online → Links`, modais, estados vazios e consistência geral.
 - `D6.3` — Testes completos (unitários + estabilidade P5/P6 no celular) + atualização do [`design.md`](design.md) com o padrão final.
 

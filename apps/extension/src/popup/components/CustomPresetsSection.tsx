@@ -225,7 +225,7 @@ export function CustomPresetsSection({
             </label>
             {editingPreset && (
               <p className="mt-0.5 text-[11px] text-violet-200/80">
-                Ajuste os controles em Ajuste fino (Manual) e clique em Salvar alterações.
+                Ajuste os controles em Ajuste fino e depois use Salvar alterações.
               </p>
             )}
           </div>

@@ -30,26 +30,26 @@
     <string name="share_drm_action_local">Ir para Player</string>
     <string name="share_drm_action_close">Entendi</string>
     <string name="share_yt_title">Link do YouTube recebido</string>
-    <string name="share_yt_message">Quer ouvir agora no player do SlowCore ou baixar o áudio para sua Minha Playlist offline?</string>
+    <string name="share_yt_message">Quer ouvir agora no SlowCore ou baixar a música para o celular?</string>
     <string name="share_yt_action_play">Abrir no player</string>
-    <string name="share_yt_action_download">Baixar p/ Minha Playlist</string>
+    <string name="share_yt_action_download">Baixar música</string>
     <string name="share_yt_action_cancel">Cancelar</string>
-    <string name="playlist_download_started">Baixando áudio para Minha Playlist...</string>
-    <string name="playlist_download_busy">Já existe um download em andamento na Minha Playlist.</string>
+    <string name="playlist_download_started">Baixando música...</string>
+    <string name="playlist_download_busy">Já tem um download em andamento.</string>
     <string name="playlist_export_ok">Áudio salvo em Downloads: %1$s</string>
     <string name="playlist_export_fail">Não foi possível salvar o áudio em Downloads.</string>
     <!-- Bolha Flutuante (Etapa 5B.2, docs/design.md 6.3 e 6.4) -->
     <string name="bubble_logo">SC</string>
     <string name="bubble_on_short">ON</string>
     <string name="bubble_off_short">OFF</string>
-    <string name="bubble_title">SlowCore · Outros apps</string>
+    <string name="bubble_title">Outros apps</string>
     <string name="bubble_state_on">Ativo</string>
     <string name="bubble_state_off">Desligado</string>
     <string name="bubble_echo_label">Eco</string>
     <string name="bubble_bass_label">Graves</string>
     <string name="bubble_tab_effects">Efeitos</string>
     <string name="bubble_tab_more">Mais</string>
-    <string name="bubble_handoff_label">Velocidade real no SlowCore</string>
+    <string name="bubble_handoff_label">Ouvir no SlowCore com velocidade</string>
     <string name="bubble_handoff_a11y">Ouvir em %1$s completo no SlowCore</string>
     <string name="handoff_opening_query">Abrindo “%1$s” em %2$s no SlowCore. Toque no resultado certo.</string>
     <string name="handoff_opening_home">%1$s pronto no SlowCore: escolha a música. Dica: nas Opções avançadas da Bolha, deixe ela ver o nome da música.</string>
@@ -57,7 +57,7 @@
     <string name="bubble_advanced_media_on">Nome da música: liberado ✔ (a Bolha abre a mesma música no SlowCore)</string>
     <string name="bubble_advanced_media_off">Nome da música (opcional): deixe a Bolha ver qual música está tocando para abrir a mesma faixa no SlowCore com Slowed/Nightcore. O SlowCore não lê nem guarda suas notificações.</string>
     <string name="bubble_advanced_media_button">Permitir ver a música</string>
-    <string name="studio_label">Tom ao vivo (beta)</string>
+    <string name="studio_label">Tom ao vivo</string>
     <string name="studio_status_off">Toque num tom para aplicar neste app.</string>
     <string name="studio_status_asking">Confirme o aviso do Android para ligar…</string>
     <string name="studio_status_starting">Ligando o Modo Estúdio…</string>
@@ -66,7 +66,7 @@
     <string name="studio_status_copy_blocked">Este app bloqueia captura de áudio.</string>
     <string name="studio_status_blocked_app">%1$s bloqueia captura de áudio.</string>
     <string name="studio_status_no_session">Dê play no app de música para detectar.</string>
-    <string name="studio_status_no_session_advanced">Ative a detecção avançada nas opções da Bolha.</string>
+    <string name="studio_status_no_session_advanced">Ative a detecção extra nas opções da Bolha.</string>
     <string name="studio_status_capture_ended">A captura foi encerrada. Toque num tom para ligar de novo.</string>
     <string name="studio_status_error">Não deu para ligar o Modo Estúdio neste aparelho.</string>
     <string name="studio_status_unsupported">O Modo Estúdio precisa do Android 10 ou mais novo.</string>
@@ -88,7 +88,7 @@
     <string name="studio_notif_stop">Desligar</string>
     <string name="bubble_minimize">Minimizar</string>
     <string name="bubble_close">Fechar Bolha</string>
-    <string name="bubble_effect_refused">O aparelho recusou efeitos neste app. Tente o mix global nas opções da Bolha.</string>
+    <string name="bubble_effect_refused">Este app não aceitou o efeito. Tente “Aplicar em todo o celular” nas opções da Bolha.</string>
     <string name="bubble_a11y_collapsed">Bolha SlowCore, efeito %1$s. Toque para abrir os controles.</string>
     <string name="bubble_a11y_on">ligado</string>
     <string name="bubble_a11y_off">desligado</string>
@@ -107,7 +107,7 @@
     <string name="bubble_notif_text_off">Efeito desligado</string>
     <string name="bubble_notif_close">Fechar bolha</string>
     <string name="bubble_setup_title">Mostrar Bolha Flutuante</string>
-    <string name="bubble_setup_message">Exibir sobre outros apps permite abrir a bolinha de Reverb e Graves por cima do YouTube ou Spotify sem sair da música.
+    <string name="bubble_setup_message">A Bolha fica por cima dos outros apps para você trocar o efeito sem sair da música.
 
 Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibição sobre outros apps\" e volte para cá.</string>
     <string name="bubble_setup_allow">Permitir</string>
@@ -116,13 +116,13 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="bubble_permission_denied">Sem a permissão de exibir sobre outros apps a Bolha não pode aparecer.</string>
     <string name="bubble_started">Bolha ligada: toque nela por cima do app de música.</string>
     <string name="bubble_advanced_title">Opções avançadas da Bolha</string>
-    <string name="bubble_advanced_global_mix">Usar mix global quando nenhum app for detectado</string>
-    <string name="bubble_advanced_dump_on">Detecção avançada: liberada ✔</string>
-    <string name="bubble_advanced_dump_off">Detecção avançada (opcional): para apps que não avisam o equalizador, conecte o celular no PC e rode o comando abaixo (ADB ou Shizuku). Não é obrigatório.</string>
+    <string name="bubble_advanced_global_mix">Aplicar em todo o celular se o app não for reconhecido</string>
+    <string name="bubble_advanced_dump_on">Detecção extra: liberada ✔</string>
+    <string name="bubble_advanced_dump_off">Detecção extra (opcional): ajuda com apps que a Bolha não reconhece. Precisa ligar o celular no PC uma vez e rodar o comando abaixo.</string>
     <string name="bubble_advanced_copy">Copiar comando</string>
     <string name="bubble_advanced_copied">Comando copiado.</string>
     <string name="bubble_advanced_done">Pronto</string>
-    <string name="share_drm_action_bubble">Ligar Bolha (EQ)</string>
+    <string name="share_drm_action_bubble">Ligar Bolha</string>
     <string name="youtube_leave_notice">O YouTube para ao sair do app. Para ouvir minimizado, use o SoundCloud.</string>
     <string name="bubble_app_title_default">SlowCore</string>
     <string name="bubble_app_collapse_symbol">—</string>

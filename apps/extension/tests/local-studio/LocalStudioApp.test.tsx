@@ -274,16 +274,16 @@ describe('LocalStudioApp', () => {
     expect(screen.getByText(/Modo Manual ativo/i)).toBeInTheDocument();
 
     const compareBtn = screen.getByRole('button', {
-      name: /Comparar A\/B: COM EFEITO/i,
+      name: /Ouvindo: com efeito/i,
     });
     await user.click(compareBtn);
     expect(mockPlayer.setCompareOriginal).toHaveBeenCalledWith(true);
     expect(
-      screen.getByRole('button', { name: /Comparar A\/B: ORIGINAL/i }),
+      screen.getByRole('button', { name: /Ouvindo: original/i }),
     ).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: /Comparar A\/B: ORIGINAL/i }),
+      screen.getByRole('button', { name: /Ouvindo: original/i }),
     );
     expect(mockPlayer.setCompareOriginal).toHaveBeenCalledWith(false);
   });
@@ -342,7 +342,7 @@ describe('LocalStudioApp', () => {
     render(<LocalStudioApp audioAdapter={adapter} bridge={createMockBridge()} />);
 
     const toggleManualBtn = screen.getByRole('button', {
-      name: /Ajuste fino \(Manual\)/i,
+      name: /Ajuste fino/i,
     });
     expect(toggleManualBtn).toHaveAttribute('aria-expanded', 'true');
     expect(toggleManualBtn).toHaveAttribute('aria-controls', 'manual-controls-panel');
@@ -990,7 +990,7 @@ describe('LocalStudioApp · atalho e tela Playlists sem parar música (Etapa 12.
 
       // Sub-aba Exportar tem A/B, Mesmo volume e WAV
       await user.click(screen.getByRole('tab', { name: 'Exportar' }));
-      expect(screen.getByRole('button', { name: /Comparar A\/B/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Ouvindo:/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Mesmo volume em todas' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Baixar versão pronta/i })).toBeInTheDocument();
       expect(mockPlayer.pause).not.toHaveBeenCalled();

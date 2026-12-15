@@ -714,7 +714,7 @@ object PersonalPlaylistManager {
                 stage = DownloadStage.INITIALIZING,
                 progressPercent = 0,
                 sourceUrl = validation.canonicalUrl,
-                message = "Preparando motor de áudio no aparelho...",
+                message = "Preparando...",
                 busy = true,
             ),
         )
@@ -759,7 +759,7 @@ object PersonalPlaylistManager {
             DownloadProgressState(
                 stage = DownloadStage.UPDATING_ENGINE,
                 progressPercent = 0,
-                message = "Atualizando extrator do YouTube...",
+                message = "Atualizando o baixador...",
                 busy = true,
             ),
         )
@@ -772,9 +772,9 @@ object PersonalPlaylistManager {
                     YoutubeDL.UpdateChannel._STABLE,
                 )
                 val message = if (status == YoutubeDL.UpdateStatus.DONE) {
-                    "Extrator atualizado com sucesso. Tente baixar novamente."
+                    "Baixador atualizado. Tente baixar de novo."
                 } else {
-                    "O extrator já está na versão mais recente."
+                    "O baixador já está na versão mais nova."
                 }
                 updateState(
                     DownloadProgressState(
@@ -788,8 +788,8 @@ object PersonalPlaylistManager {
                 updateState(
                     DownloadProgressState(
                         stage = DownloadStage.ERROR,
-                        message = "Não foi possível atualizar o extrator agora.",
-                        errorMessage = error.message ?: "Erro de rede ao atualizar o extrator.",
+                        message = "Não deu para atualizar o baixador agora.",
+                        errorMessage = error.message ?: "Sem internet para atualizar o baixador.",
                         busy = false,
                     ),
                 )
@@ -841,9 +841,9 @@ object PersonalPlaylistManager {
                     progressPercent = 0,
                     sourceUrl = canonicalUrl,
                     message = if (activeCookiesFile != null) {
-                        "Buscando áudio (Opus · tentando conta Premium 256 kbps)..."
+                        "Buscando o áudio na melhor qualidade..."
                     } else {
-                        "Buscando melhor áudio do YouTube (Opus)..."
+                        "Buscando o áudio na melhor qualidade..."
                     },
                     busy = true,
                 ),
@@ -868,7 +868,7 @@ object PersonalPlaylistManager {
                         stage = DownloadStage.EXTRACTING,
                         progressPercent = 0,
                         sourceUrl = canonicalUrl,
-                        message = "Tentando sem sessão da conta (Opus ~160 kbps)...",
+                        message = "Tentando sem a conta...",
                         busy = true,
                     ),
                 )
@@ -987,7 +987,7 @@ object PersonalPlaylistManager {
                     progressPercent = 100,
                     sourceUrl = canonicalUrl,
                     trackId = track.id,
-                    message = "Adicionado à Minha Playlist: ${track.title}",
+                    message = "Música baixada: ${track.title}",
                     busy = false,
                 ),
             )
@@ -1000,9 +1000,9 @@ object PersonalPlaylistManager {
                     detail.contains("403", ignoreCase = true) ||
                     detail.contains("nsig", ignoreCase = true)
                 ) {
-                    "O YouTube recusou esta faixa agora. Tente tocar em \"Atualizar motor\" e baixar novamente."
+                    "O YouTube recusou esta faixa agora. Tente tocar em \"Atualizar baixador\" e baixar novamente."
                 } else {
-                    "Não foi possível baixar o áudio deste link. Verifique a conexão ou tente \"Atualizar motor\"."
+                    "Não foi possível baixar o áudio deste link. Verifique a conexão ou tente \"Atualizar baixador\"."
                 }
                 updateState(
                     DownloadProgressState(

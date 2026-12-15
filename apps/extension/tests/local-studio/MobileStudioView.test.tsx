@@ -64,7 +64,7 @@ describe('MobileStudioView', () => {
     expect(screen.getByRole('tab', { name: 'Exportar' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('json-slot')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Comparar A\/B: COM EFEITO/i }));
+    await user.click(screen.getByRole('button', { name: /Ouvindo: com efeito/i }));
     await user.click(screen.getByRole('button', { name: 'Mesmo volume em todas' }));
     await user.click(screen.getByRole('button', { name: /Baixar versão pronta/i }));
     expect(props.onToggleCompare).toHaveBeenCalledTimes(1);
@@ -84,7 +84,7 @@ describe('MobileStudioView', () => {
     expect(props.onPickFile).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('tab', { name: 'Exportar' }));
-    expect(screen.getByRole('button', { name: /Comparar A\/B/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Ouvindo:/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Baixar versão pronta/i })).toBeDisabled();
   });
 });

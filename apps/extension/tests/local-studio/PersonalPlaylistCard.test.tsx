@@ -193,7 +193,7 @@ describe('PersonalPlaylistCard', () => {
     expect(bridge.removePersonalPlaylistTrack).toHaveBeenCalledWith('yt-abc1234');
     expect(screen.getByText('Salvas no aparelho (1 faixa)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar motor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar baixador' }));
     expect(bridge.updateYoutubeDownloaderEngine).toHaveBeenCalledTimes(1);
   });
 
