@@ -6,6 +6,7 @@ import android.widget.Toast
 import com.slowcore.studio.bubble.BubblePrefs
 import com.slowcore.studio.bubble.FloatingBubbleService
 import com.slowcore.studio.bubble.WebHandoffPlanner
+import com.slowcore.studio.playlist.PcLyricsBridge
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.storage.LocalBackupArchive
 import org.json.JSONObject
@@ -662,6 +663,55 @@ internal class SlowCoreJsBridge(
      * até ~30 s quando cai na legenda automática; o resultado volta pelo mesmo
      * `__SLOWCORE_LYRICS_SEARCH_RESULT__` da busca simples.
      */
+    /** Etapa 15.4.2: PC pareado para gerar letra com IA (`{paired, host}`). */
+    @JavascriptInterface
+    fun getPcBridgeStatusJson(): String {
+        if (source != MainActivity.SOURCE_LOCAL) return "{}"
+        return PcLyricsBridge.statusJson(activity)
+    }
+
+    @JavascriptInterface
+    fun forgetPcBridge(): Boolean {
+        if (source != MainActivity.SOURCE_LOCAL) return false
+        PcLyricsBridge.forget(activity)
+        return true
+    }
+
+    /** Pareia com a ponte do PC; resposta em `__SLOWCORE_PC_BRIDGE_RESULT__(id, json)`. */
+    @JavascriptInterface
+    fun pairPcBridge(requestId: String, manualAddress: String, code: String): Boolean {
+        if (source != MainActivity.SOURCE_LOCAL) return false
+        val cleanReqId = requestId.trim()
+        if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
+        PcLyricsBridge.pairAsync(activity, manualAddress.take(64), code.take(12)) { json ->
+            deliverToLocal("__SLOWCORE_PC_BRIDGE_RESULT__", cleanReqId, json)
+        }
+        return true
+    }
+
+    /** Envia a música ao PC; resposta em `__SLOWCORE_AI_LYRICS_RESULT__(id, json)`. */
+    @JavascriptInterface
+    fun requestAiLyrics(requestId: String, trackKey: String, plainLyrics: String, language: String): Boolean {
+        if (source != MainActivity.SOURCE_LOCAL) return false
+        val cleanReqId = requestId.trim()
+        if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
+        PcLyricsBridge.generateAsync(
+            activity,
+            trackKey.trim().take(120),
+            plainLyrics.take(20_000).ifBlank { null },
+            language.trim().take(8).ifBlank { null },
+        ) { json -> deliverToLocal("__SLOWCORE_AI_LYRICS_RESULT__", cleanReqId, json) }
+        return true
+    }
+
+    private fun deliverToLocal(callbackName: String, requestId: String, json: String) {
+        runOnUiIfAlive {
+            val escapedId = JSONObject.quote(requestId)
+            val escapedJson = JSONObject.quote(json)
+            activity.localWebView.evaluateJavascript("window.$callbackName?.($escapedId, $escapedJson)", null)
+        }
+    }
+
     @JavascriptInterface
     /**
      * Etapa 15.6: abre a busca do Letras.mus.br numa tela de navegador, na frente do usuário.

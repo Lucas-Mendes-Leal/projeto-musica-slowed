@@ -281,6 +281,11 @@ export interface SlowCoreAndroidBridge {
     artistName: StringOrEmpty,
     durationSeconds: number,
   ): boolean;
+  /** Etapa 15.4.2: gerar ou sincronizar letra com a IA do Estúdio no PC (ponte na rede de casa). */
+  getPcBridgeStatusJson?(): string;
+  forgetPcBridge?(): boolean;
+  pairPcBridge?(requestId: string, manualAddress: string, code: string): boolean;
+  requestAiLyrics?(requestId: string, trackKey: string, plainLyrics: string, language: string): boolean;
   /** Etapa 15.6: abre a busca do Letras.mus.br na frente do usuário ("Usar esta letra"). */
   openLetrasLyricsPicker?(requestId: string, trackName: StringOrEmpty, artistName: StringOrEmpty): boolean;
   /** Fase 14 (Etapa 14.6): retrospectiva do mês 100% offline e exportação/compartilhamento PNG. */
@@ -309,6 +314,8 @@ export interface AndroidBridgeGlobalScope {
   __SLOWCORE_SLEEP_TIMER_UPDATED__?: () => void;
   __SLOWCORE_LYRICS_SEARCH_RESULT__?: (requestId: string, resultJson: string) => void;
   __SLOWCORE_LETRAS_PICKED__?: (requestId: string, payloadJson: string | null) => void;
+  __SLOWCORE_PC_BRIDGE_RESULT__?: (requestId: string, resultJson: string) => void;
+  __SLOWCORE_AI_LYRICS_RESULT__?: (requestId: string, resultJson: string) => void;
   __SLOWCORE_BACKUP_PREVIEW__?: (previewJson: string | null) => void;
 }
 

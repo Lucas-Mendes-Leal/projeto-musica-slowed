@@ -26,7 +26,9 @@ export type LyricsSourceKind =
   | 'youtube-music'
   | 'youtube-auto-captions'
   | 'kugou'
-  | 'letras';
+  | 'letras'
+  | 'ai-aligned'
+  | 'ai-transcribed';
 
 export interface LyricsLine {
   readonly timeSeconds: number;
@@ -1396,4 +1398,121 @@ export function parseLetrasPickedJson(payloadJson: string | null): LetrasPickedL
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Etapa 15.4.2: letra gerada pela IA do Estúdio no PC (ponte na rede de casa).
+
+interface PcBridge {
+  getPcBridgeStatusJson?(): string;
+  pairPcBridge?(requestId: string, manualAddress: string, code: string): boolean;
+  requestAiLyrics?(requestId: string, trackKey: string, plainLyrics: string, language: string): boolean;
+}
+
+type BridgeCallbackName = '__SLOWCORE_PC_BRIDGE_RESULT__' | '__SLOWCORE_AI_LYRICS_RESULT__';
+
+export interface PcBridgeStatus {
+  readonly available: boolean;
+  readonly paired: boolean;
+  readonly host: string;
+}
+
+export interface PcPairResult {
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly host?: string;
+}
+
+export interface AiLyricsResult {
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly needsPairing?: boolean;
+  readonly mode?: 'aligned' | 'transcribed';
+  readonly syncedLyrics?: string;
+  readonly warnings?: readonly string[];
+}
+
+export function getPcBridgeStatus(bridge: PcBridge | null | undefined): PcBridgeStatus {
+  if (typeof bridge?.requestAiLyrics !== 'function') return { available: false, paired: false, host: '' };
+  try {
+    const obj = JSON.parse(bridge.getPcBridgeStatusJson?.() || '{}') as Record<string, unknown>;
+    return {
+      available: true,
+      paired: obj.paired === true,
+      host: typeof obj.host === 'string' ? obj.host : '',
+    };
+  } catch {
+    return { available: true, paired: false, host: '' };
+  }
+}
+
+function callWithBridgeCallback(
+  callbackName: BridgeCallbackName,
+  start: (requestId: string) => boolean,
+): Promise<Record<string, unknown>> {
+  const scope = globalThis as unknown as Record<string, unknown>;
+  const requestId = `pc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return new Promise((resolve) => {
+    const prev = scope[callbackName] as ((id: string, json: string) => void) | undefined;
+    const handler = (id: string, json: string): void => {
+      if (id !== requestId) {
+        prev?.(id, json);
+        return;
+      }
+      if (scope[callbackName] === handler) {
+        if (prev) scope[callbackName] = prev;
+        else delete scope[callbackName];
+      }
+      try {
+        resolve(JSON.parse(json) as Record<string, unknown>);
+      } catch {
+        resolve({ ok: false, error: 'Resposta estranha do celular.' });
+      }
+    };
+    scope[callbackName] = handler;
+    if (!start(requestId)) handler(requestId, JSON.stringify({ ok: false, error: 'Recurso indisponível.' }));
+  });
+}
+
+export async function pairWithPc(
+  bridge: PcBridge,
+  manualAddress: string,
+  code: string,
+): Promise<PcPairResult> {
+  const obj = await callWithBridgeCallback('__SLOWCORE_PC_BRIDGE_RESULT__', (id) =>
+    bridge.pairPcBridge?.(id, manualAddress.trim(), code.replace(/\D/g, '')) === true,
+  );
+  return {
+    ok: obj.ok === true,
+    error: typeof obj.error === 'string' ? obj.error : undefined,
+    host: typeof obj.host === 'string' ? obj.host : undefined,
+  };
+}
+
+export async function requestAiLyricsFromPc(
+  bridge: PcBridge,
+  trackKey: string,
+  plainLyrics: string | null,
+): Promise<AiLyricsResult> {
+  const obj = await callWithBridgeCallback('__SLOWCORE_AI_LYRICS_RESULT__', (id) =>
+    bridge.requestAiLyrics?.(id, trackKey, plainLyrics ?? '', '') === true,
+  );
+  if (obj.ok !== true) {
+    return {
+      ok: false,
+      error: typeof obj.error === 'string' ? obj.error : 'O PC não conseguiu gerar a letra.',
+      needsPairing: obj.needsPairing === true,
+    };
+  }
+  const result = (obj.result ?? {}) as Record<string, unknown>;
+  const synced = typeof result.syncedLyrics === 'string' ? result.syncedLyrics.trim() : '';
+  if (!synced) return { ok: false, error: 'A IA não encontrou voz cantada nesta música.' };
+  return {
+    ok: true,
+    mode: result.mode === 'aligned' ? 'aligned' : 'transcribed',
+    syncedLyrics: synced,
+    warnings: Array.isArray(result.warnings)
+      ? result.warnings.filter((w): w is string => typeof w === 'string')
+      : [],
+  };
 }

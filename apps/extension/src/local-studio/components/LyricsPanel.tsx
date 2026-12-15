@@ -18,6 +18,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { PcAiLyricsRow } from './PcAiLyricsRow';
 import { getAndroidBridge } from '../../android/androidBridge.js';
 import {
   DEFAULT_LRCLIB_BASE_URL,
@@ -94,6 +95,10 @@ function sourceLabel(source: LyricsSourceKind): string {
       return 'KuGou (com tempo)';
     case 'letras':
       return 'Letras.mus.br (letra sem tempo)';
+    case 'ai-aligned':
+      return 'Sincronizada por IA no PC (pode ter erros)';
+    case 'ai-transcribed':
+      return 'Gerada por IA no PC (pode ter erros)';
     case 'cache':
     default:
       return 'Salva no aparelho';
@@ -307,6 +312,28 @@ function LyricsPanelView({
     setShowAlternatives(false);
   }
 
+  // Etapa 15.4.2: letra que voltou da IA do Estúdio no PC.
+  function handleAiLyrics(syncedLyrics: string, mode: 'aligned' | 'transcribed'): void {
+    const parsed = parseLrc(syncedLyrics);
+    persistRecord({
+      version: LYRICS_STORAGE_VERSION,
+      trackKey,
+      title: queryTitle,
+      artist: queryArtist,
+      durationSeconds: Math.round(trackDurationSeconds),
+      syncedLyrics,
+      plainLyrics: parsed.plainText || syncedLyrics,
+      source: mode === 'aligned' ? 'ai-aligned' : 'ai-transcribed',
+      offsetSeconds: 0,
+      useDurationRatio: false,
+      savedAtMs: Date.now(),
+    });
+    setShowAlternatives(false);
+  }
+
+  const plainLyricsToAlign =
+    record && !hasSyncedLines ? record.plainLyrics?.trim() || null : null;
+
   async function handleImportFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -502,6 +529,16 @@ function LyricsPanelView({
         </div>
       )}
 
+      {!showAlternatives && plainLyricsToAlign && (
+        <div className="rounded-xl border border-studio-border bg-studio-card p-3">
+          <PcAiLyricsRow
+            trackKey={trackKey}
+            plainLyricsToAlign={plainLyricsToAlign}
+            onLyrics={handleAiLyrics}
+          />
+        </div>
+      )}
+
       {showAlternatives && (
         <div className="space-y-2.5 rounded-xl border border-studio-border bg-studio-card p-3">
           <form onSubmit={handleCustomSearchSubmit} className="flex flex-wrap gap-2">
@@ -576,6 +613,13 @@ function LyricsPanelView({
               <span>Procurar no Letras</span>
             </button>
           </div>
+
+          <PcAiLyricsRow
+            withDivider
+            trackKey={trackKey}
+            plainLyricsToAlign={plainLyricsToAlign}
+            onLyrics={handleAiLyrics}
+          />
         </div>
       )}
 

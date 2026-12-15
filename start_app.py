@@ -136,6 +136,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Reutiliza instância já ativa na porta preferida e apenas abre o navegador.",
     )
     parser.add_argument(
+        "--ponte-celular",
+        action="store_true",
+        help="Liga também a ponte do celular (gerar letra com IA no PC pela rede de casa).",
+    )
+    parser.add_argument(
         "--check-only",
         action="store_true",
         help="Verifica ambiente, portas e build sem iniciar os servidores.",
@@ -227,6 +232,17 @@ def main(argv: list[str] | None = None) -> int:
         text=True,
     )
     processes.append(backend_proc)
+
+    if args.ponte_celular:
+        print("[Ponte] Ligando a ponte do celular (letra com IA)...")
+        processes.append(
+            subprocess.Popen(
+                [str(venv_python), "-m", "app.lan_bridge"],
+                cwd=backend_dir,
+                env=backend_env,
+                text=True,
+            )
+        )
 
     try:
         health_url = f"http://127.0.0.1:{backend_port}/api/health"

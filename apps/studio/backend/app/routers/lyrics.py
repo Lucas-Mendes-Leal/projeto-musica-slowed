@@ -40,6 +40,24 @@ def transcribe_uploaded_audio(
     language: Annotated[str | None, Form()] = None,
 ) -> LyricsTranscriptionResponse:
     """Recebe o áudio e devolve a letra em LRC: sincroniza `plainLyrics` ou transcreve."""
+    return run_transcription_upload(
+        file,
+        plain_lyrics=plain_lyrics,
+        language=language,
+        uploads_dir=Path(request.app.state.uploads_dir),
+        ffmpeg_path=request.app.state.ffmpeg_path,
+    )
+
+
+def run_transcription_upload(
+    file: UploadFile,
+    *,
+    plain_lyrics: str | None,
+    language: str | None,
+    uploads_dir: Path,
+    ffmpeg_path: str | None,
+) -> LyricsTranscriptionResponse:
+    """Guarda o áudio num arquivo temporário, gera a letra e apaga o arquivo (Estúdio e ponte)."""
     if not is_transcriber_available():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -57,7 +75,7 @@ def transcribe_uploaded_audio(
             detail=f'Formato "{ext or "desconhecido"}" não suportado.',
         )
 
-    work_dir: Path = Path(request.app.state.uploads_dir) / "lyrics-tmp"
+    work_dir = uploads_dir / "lyrics-tmp"
     work_dir.mkdir(parents=True, exist_ok=True)
     stored_path = work_dir / f"{uuid4().hex}{ext}"
     try:
@@ -77,7 +95,7 @@ def transcribe_uploaded_audio(
             stored_path,
             plain_lyrics=plain_lyrics,
             language=language,
-            ffmpeg_bin=request.app.state.ffmpeg_path,
+            ffmpeg_bin=ffmpeg_path,
         )
     except HTTPException:
         raise
