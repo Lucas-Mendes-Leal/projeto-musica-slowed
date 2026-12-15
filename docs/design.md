@@ -138,6 +138,8 @@ Especificação visual para as etapas **5A** e **5B** definidas em [`docs/plano-
 - **Cantos arredondados padrão:** `12dp` em chips/botões e `16dp` em cartões flutuantes.
 
 ### 6.1 Navegação Principal (4 Abas), Aba `Web / Links` e *Compartilhar → SlowCore* (Etapas 5A.1–5A.2)
+> **Histórico.** As abas e a barra de links atuais estão na [seção 9](#9-padrão-final-do-app-no-celular-redesign-d1d6).
+
 O `BottomNavigationView` passa a acomodar **4 abas** confortáveis (`labelVisibilityMode="labeled"`): **`Arquivo Local`**, **`YouTube`**, **`YT Music`** e **`Web / Links`**.
 
 ```text
@@ -249,6 +251,8 @@ Início [ 0:10 ]      Fim [ 0:30 ]
 
 ## 8. Aba Playlists e atalho pós-download (Fase 12)
 
+> A barra de 5 abas abaixo foi trocada pelas 4 abas do redesign. Ver a [seção 9](#9-padrão-final-do-app-no-celular-redesign-d1d6).
+
 - **Barra inferior com 5 abas (`Arquivo Local`, `Playlists`, `YouTube`, `YT Music`, `Web / Links`):** `Arquivo Local` e `Playlists` compartilham a mesma tela do estúdio no `localWebView`, trocando apenas a visualização (`studio` ↔ `playlists`) para nunca parar a música nem reiniciar o motor Web Audio. No `Arquivo Local`, fica um cartão compacto de atalho (**Suas Playlists Offline · Abrir Playlists**).
 - **Tela inicial de Playlists:** caixa de download por link (com atualização do motor e status YouTube Premium 256 kbps), campo de busca sem diferenciar acentos/maiúsculas por faixa ou canal e grade em 2 colunas:
   - **Todas as músicas** (todas as faixas guardadas no aparelho) e **Favoritas** (fixa, rosa `#EC4899`, não pode ser apagada).
@@ -257,3 +261,55 @@ Início [ 0:10 ]      Fim [ 0:30 ]
 - **Mini tocador fixo no rodapé:** mostra capa, faixa tocando, efeito ativo, botão de aleatório (quando a fila tem mais de uma faixa), pausar/tocar e próxima; tocar na faixa retorna direto aos efeitos do estúdio.
 - **Atalho pós-download ("Adicionar a uma playlist"):** ao terminar o download na aba **Playlists** ou na gaveta do YouTube/YT Music, aparece o botão **Adicionar a uma playlist**, abrindo uma janela nativa do app Android com caixas de seleção das playlists existentes e opção de criar uma nova playlist na hora — sem expor leitura ou gravação de playlists para páginas externas.
 - **Importar arquivos do celular ("Adicionar do celular"):** botão na tela inicial de **Playlists** e dentro de cada playlist aberta que chama o seletor nativo de áudio do Android (`ACTION_OPEN_DOCUMENT`, sem pedir permissão de armazenamento nem varrer pastas), copia os arquivos escolhidos, extrai título, artista, duração e capa embutida via `MediaMetadataRetriever` e evita duplicatas comparando o hash do conteúdo.
+
+---
+
+## 9. Padrão final do app no celular (redesign D1–D6)
+
+Fechado na D6.3 (2026-12-15). O histórico das etapas está em [`plano-redesign-mobile.md`](plano-redesign-mobile.md). Qualquer tela nova segue este padrão.
+
+### 9.1 Abas de baixo
+**Player · Playlists · Estúdio · Online.** As três primeiras usam a mesma página do app, então trocar de aba nunca pausa a música. Player é para ouvir (barra `Letra / Fila / Mais`), Estúdio é para mexer no som (`Presets / Ajuste / Exportar`), e Online abre os sites.
+
+### 9.2 Barra da aba Online
+```text
+Aberta:
+[YouTube✓] [YT Music] [SoundCloud] [Bandcamp] [Colar link]  [˄]
+Colar link tocado (o campo só aparece aqui):
+[ https://...                                  ] [ Abrir ]
+Escondida (faixa fina de 30dp, um toque traz de volta):
+                 YouTube ˅
+```
+- Uma linha só, que desliza para o lado. Não quebra linha nem com a fonte do sistema em 1,35.
+- O botão marcado é o site aberto agora (`OnlineBarChip.activeFor`): domínio exato ou subdomínio, então `fakesoundcloud.com` não conta.
+- Esconder fecha também o campo de endereço. O app lembra a escolha (`online_bar_collapsed`) mesmo depois de ser fechado.
+- SoundCloud e Bandcamp voltam para a última página do mesmo site, ou abrem a página inicial.
+
+### 9.3 Telas vazias (`EmptyState.tsx`)
+Toda tela ou lista vazia diz o que falta e oferece o botão que resolve. Nunca deixar só uma frase.
+- **`variant="screen"`** (tela inteira): ícone em caixa violeta `16×16`, título, uma frase e botões grandes (`min-h 48px`, o principal em violeta).
+- **`variant="list"`** (dentro de uma seção): caixa de borda tracejada, frase curta e botões menores (`min-h 40px`), ou nenhum botão.
+- Exemplos: "Esta playlist está vazia" → **Adicionar músicas** / **Do celular**; "Nenhuma música no celular ainda" → **Baixar por link** / **Adicionar do celular**; Player sem música → **Abrir Playlists** / **Escolher do celular**.
+- Não repetir um botão que já está no cabeçalho da seção (ex.: "Atualizar lançamentos").
+
+### 9.4 Janelas que sobem de baixo (`BottomSheet.tsx`)
+- Formulários e listas de escolha abrem de baixo, perto do dedo: nova/editar playlist, escolher músicas, backup e ações da música.
+- Fundo escurecido (`bg-black/60`), cantos de cima `rounded-t-3xl`, alça cinza no topo, altura máxima de `88vh` com rolagem só dentro da janela.
+- Fecha ao tocar fora, no `Esc` ou no `✕`. Tocar dentro não fecha. Tem `role="dialog"`, `aria-modal` e um nome.
+- O conteúdo não leva borda nem cartão próprio: a janela já é o cartão.
+
+### 9.5 Janelas do Android
+`MaterialAlertDialogBuilder` com `ThemeOverlay.SlowCore.Dialog`: fundo `studio_card`, cantos de `20dp`, texto `studio_text` / `studio_muted`, botões em `studio_violet_light`. O véu de elevação do Material 3 fica desligado (`elevationOverlayEnabled=false`), porque deixava o fundo arroxeado.
+
+### 9.6 Bolhas e gaveta
+Padrão "Abas" da D5: cabeçalho `SlowCore` com o estado em texto (`Ativo` / `Desligado`) e abas **Efeitos / Mais** nas bolhas nativas, ou **Efeitos / Ações** na gaveta do YouTube. Detalhes nas seções 6.3 e 6.4.
+
+### 9.7 Textos (D6.1)
+- Português do dia a dia, curto, sem termo técnico na tela: "Abafar agudos" em vez de Low-Pass, "Tipo de eco" em vez de Reverb, "arquivo" em vez de JSON, "Ouvindo: original / com efeito" em vez de A/B.
+- Palavras de toque, não de mouse ("toque", nunca "clique").
+- Detalhe técnico só sob demanda (ícone `?`) e nunca cortado: se não couber, a frase fica mais curta.
+
+### 9.8 Checagem de cada tela nova
+- Alvos de toque de 48dp no nativo e 44px na web. Sem rolagem para o lado em 360dp, também com a fonte em 1,35.
+- Estado sempre em texto, não só em cor.
+- Conferir no celular: trocar as 4 abas com música tocando, abrir e fechar a Bolha, fechar o app à força e reabrir, `logcat` sem `FATAL EXCEPTION`, `ANR` ou `StrictMode`.

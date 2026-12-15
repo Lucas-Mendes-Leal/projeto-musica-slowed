@@ -1,7 +1,7 @@
 # Plano de Redesign Mobile do APK (`D1`–`D6`) — status e próximos passos
 
 > Documento de passagem de contexto entre agentes (Antigravity ↔ Claude Code ↔ Copilot CLI).
-> Atualizado em **2026-12-14**. Último commit da trilha: `11cf2c0` (D5.2), já em `origin/main`.
+> Atualizado em **2026-12-15**. Trilha D1–D6 concluída; último commit `69fe6dd` (D6.2) + fechamento D6.3, já em `origin/main`.
 > Ler junto com [`AGENTS.md`](../AGENTS.md), [`design.md`](design.md), [`plano-otimizacao-apk.md`](plano-otimizacao-apk.md) e [`processo.md`](processo.md).
 
 ---
@@ -31,7 +31,7 @@
 | **D3** — Aba Playlists (biblioteca) | Topo com chips `Playlists / Descobrir / Baixar`, menu `+`, alternância `Lista / Capas`, capas quadradas com degradê, textos de Download/Descobrir sem jargão | `193e659`, `1ee92aa` | ✅ Concluída e validada |
 | **D4** — Dentro da playlist | Cabeçalho *hero* com capa grande + degradê, `Aleatório` / `Tocar`, menu `⋯` no topo, busca recolhível, linhas limpas e folha de ações por faixa (`Favoritar`, `Rádio`, `Fila`, `Salvar em Downloads`, `Tirar/Excluir`) | `f355de3`, `a98c30f` | ✅ Concluída e validada |
 | **D5** — Padrão único das bolhas/overlays | Usuário escolheu **Opção A · Abas**. D5.1: bolhas nativas (`Outros apps` e `No App`) com cabeçalho unificado e abas `Efeitos / Mais`. D5.2: gaveta Web do YouTube/YT Music com cabeçalho `SlowCore`, pílula `Ativo/Desligado` e abas `Efeitos / Ações` (ponto de status de download na aba `Ações`); texto do card da Bolha enxugado. D5.3: validação real no celular | `6c0f8d9`, `11cf2c0` | ✅ Concluída e validada (D5.3 sem commit: só testes) |
-| **D6** — Linguagem humana e polimento final | Ver seção 4 | — | ⏳ **Próxima** (ainda não iniciada; precisa de plano + protótipo antes) |
+| **D6** — Linguagem humana e polimento final | Ver seção 4 | `6468f64`, `69fe6dd` + D6.3 | ✅ Concluída e validada (2026-12-15) |
 
 ### Resultado da validação D5.3 (2026-12-14, `moto g05`)
 - Gradle `:app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; APK instalado.
@@ -47,7 +47,17 @@
 **Micro-etapas planejadas:**
 - ✅ `D6.1` — Auditoria e reescrita enxuta de **todos os textos do APK** (WebView React + strings Kotlin `apps/android/app/src/main/res/values/strings.xml`). **Feita em 2026-12-14** (tabela aprovada pelo usuário; conferida no `moto g05`). Ficou de fora só o erro técnico da Bolha ("indisponível: <exceção>"), que não chega à tela.
 - ✅ `D6.2` — Polimento da aba `Online → Links`, modais, estados vazios e consistência geral. **Feita em 2026-12-15** (opções aprovadas: barra B, padrão de telas vazias e janelas B; conferida no `moto g05`). A barra Online virou uma linha só (YouTube, YT Music, SoundCloud, Bandcamp, Colar link) que se esconde numa faixa fina e lembra a escolha; telas vazias seguem `EmptyState`; nova playlist, escolher músicas e backup sobem de baixo (`BottomSheet`); janelas nativas usam `ThemeOverlay.SlowCore.Dialog` sem o véu roxo do Material 3.
-- `D6.3` — Testes completos (unitários + estabilidade P5/P6 no celular) + atualização do [`design.md`](design.md) com o padrão final.
+- ✅ `D6.3` — Testes completos (unitários + estabilidade P5/P6 no celular) + atualização do [`design.md`](design.md) com o padrão final. **Feita em 2026-12-15:** regra de mostrar/esconder a barra Online virou função testada (`OnlineBarLayout`); padrão final registrado na [seção 9 do `design.md`](design.md#9-padrão-final-do-app-no-celular-redesign-d1d6).
+
+### Resultado da validação D6.3 (2026-12-15, `moto g05`)
+- `npm run check`: `69` + `444` + `9` testes verdes; `package:mobile` e `build:android-assets` ok; Gradle `:app:testDebugUnitTest :app:assembleDebug` com `189` testes e `0` falhas.
+- Abertura do zero (`am start -W`): `3,7 s`, igual à P6. A música pausada volta ao mini tocador depois de fechar o app à força (leva alguns segundos para carregar).
+- Música tocando sem parar ao trocar Player → Estúdio → Online → Playlists → Online.
+- Barra Online escondida continua escondida depois de fechar o app à força; um toque na faixa traz de volta.
+- Bolha abre e fecha pela ponte; janela nativa de link recebido na cor `studio_card`.
+- Fonte do sistema em `1,35`: barra Online numa linha (desliza), tela vazia e janela de escolher músicas sem rolagem para o lado (`411/411`). Fonte voltou para `1,0`.
+- `logcat`: `FATAL EXCEPTION = 0`, `ANR = 0`, `StrictMode = 0`.
+- Os scripts antigos `verify_p*.ps1` da P6 não estão no repositório; a bateria acima foi refeita por `adb` + CDP.
 
 **Pontos já observados nas capturas da D5.3 (candidatos para D6.1):**
 - Bolha `Outros apps`: título `SlowCore · Outros apps` aparece cortado como `SlowCore · Ou...` (divide a linha com `Ativo` e `—`).

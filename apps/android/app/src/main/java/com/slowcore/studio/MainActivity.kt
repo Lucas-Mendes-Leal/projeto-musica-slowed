@@ -740,10 +740,10 @@ class MainActivity : AppCompatActivity() {
     private fun syncOnlineControlsUi() {
         val isOnlineTab = activeTab == R.id.nav_online
         onlineControlsBar.visibility = if (isOnlineTab) View.VISIBLE else View.GONE
-        onlineChipsRow.visibility = if (onlineBarCollapsed) View.GONE else View.VISIBLE
-        webControlsBar.visibility =
-            if (isOnlineTab && !onlineBarCollapsed && linkFieldOpen) View.VISIBLE else View.GONE
-        onlineCollapsedStrip.visibility = if (onlineBarCollapsed) View.VISIBLE else View.GONE
+        val layout = OnlineBarLayout.of(isOnlineTab, onlineBarCollapsed, linkFieldOpen)
+        onlineChipsRow.visibility = if (layout.chipsVisible) View.VISIBLE else View.GONE
+        webControlsBar.visibility = if (layout.linkFieldVisible) View.VISIBLE else View.GONE
+        onlineCollapsedStrip.visibility = if (layout.collapsedStripVisible) View.VISIBLE else View.GONE
         val siteLabel = OnlineBarChip.collapsedLabel(activeOnlineSource, lastWebPlayerUrl)
         onlineCollapsedLabel.text = siteLabel
         onlineCollapsedStrip.contentDescription = getString(R.string.online_bar_show, siteLabel)

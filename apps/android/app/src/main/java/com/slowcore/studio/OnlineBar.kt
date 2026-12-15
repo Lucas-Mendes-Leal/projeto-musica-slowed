@@ -6,6 +6,21 @@ import java.net.URI
  * Barra de sites da aba Online (D6.2): uma linha só, com os sites como botões e
  * "Colar link" para o resto. Pode ser escondida e vira uma faixa fina com o nome do site.
  */
+/** O que aparece na barra Online: linha de sites, campo de endereço e faixa fina. */
+data class OnlineBarLayout(
+    val chipsVisible: Boolean,
+    val linkFieldVisible: Boolean,
+    val collapsedStripVisible: Boolean,
+) {
+    companion object {
+        fun of(isOnlineTab: Boolean, collapsed: Boolean, linkFieldOpen: Boolean) = OnlineBarLayout(
+            chipsVisible = !collapsed,
+            linkFieldVisible = isOnlineTab && !collapsed && linkFieldOpen,
+            collapsedStripVisible = collapsed,
+        )
+    }
+}
+
 enum class OnlineBarChip(val label: String) {
     YOUTUBE("YouTube"),
     YT_MUSIC("YT Music"),

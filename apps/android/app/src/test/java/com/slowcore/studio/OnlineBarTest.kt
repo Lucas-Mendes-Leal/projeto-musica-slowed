@@ -1,6 +1,8 @@
 package com.slowcore.studio
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OnlineBarTest {
@@ -22,5 +24,26 @@ class OnlineBarTest {
         assertEquals("SoundCloud", OnlineBarChip.collapsedLabel(OnlineSource.LINKS, "https://soundcloud.com/x"))
         assertEquals("exemplo.org", OnlineBarChip.collapsedLabel(OnlineSource.LINKS, "https://www.exemplo.org/player"))
         assertEquals("Link", OnlineBarChip.collapsedLabel(OnlineSource.LINKS, ""))
+    }
+
+    @Test
+    fun hiddenBarShowsOnlyTheThinStrip() {
+        val hidden = OnlineBarLayout.of(isOnlineTab = true, collapsed = true, linkFieldOpen = true)
+        assertFalse(hidden.chipsVisible)
+        assertFalse("o campo de endereço some junto com a barra", hidden.linkFieldVisible)
+        assertTrue(hidden.collapsedStripVisible)
+    }
+
+    @Test
+    fun addressFieldOnlyOpensOnDemand() {
+        val closed = OnlineBarLayout.of(isOnlineTab = true, collapsed = false, linkFieldOpen = false)
+        assertTrue(closed.chipsVisible)
+        assertFalse(closed.linkFieldVisible)
+        assertFalse(closed.collapsedStripVisible)
+        assertTrue(OnlineBarLayout.of(isOnlineTab = true, collapsed = false, linkFieldOpen = true).linkFieldVisible)
+        assertFalse(
+            "fora da aba Online o campo nunca aparece",
+            OnlineBarLayout.of(isOnlineTab = false, collapsed = false, linkFieldOpen = true).linkFieldVisible,
+        )
     }
 }
