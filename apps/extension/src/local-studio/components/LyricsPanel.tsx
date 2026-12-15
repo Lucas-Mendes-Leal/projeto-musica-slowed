@@ -1,6 +1,7 @@
 import {
   FileText,
   FolderOpen,
+  LocateFixed,
   Minus,
   Pencil,
   Plus,
@@ -9,7 +10,14 @@ import {
   Settings2,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { getAndroidBridge } from '../../android/androidBridge.js';
 import {
   DEFAULT_LRCLIB_BASE_URL,
@@ -32,6 +40,20 @@ import {
   type TrackLyricsController,
   type TrackLyricsParams,
 } from '../useTrackLyrics';
+
+/** Tempo máximo de uma rolagem suave feita pelo app (Etapa 16.2). */
+export const LYRICS_AUTO_SCROLL_GUARD_MS = 1200;
+/** Quanto o dedo precisa andar na caixa da letra para contar como rolagem da pessoa. */
+const LYRICS_TOUCH_SCROLL_THRESHOLD_PX = 8;
+
+/** Posição de rolagem que deixa a linha no meio da caixa. */
+export function centeredLyricsScrollTop(
+  lineOffsetTop: number,
+  lineHeight: number,
+  boxHeight: number,
+): number {
+  return Math.max(0, Math.round(lineOffsetTop - (boxHeight - lineHeight) / 2));
+}
 
 interface LyricsPanelCommonProps {
   readonly currentTime: number;
@@ -120,7 +142,55 @@ function LyricsPanelView({
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Etapa 16.2: "Acompanhar" mantém a linha atual no meio da caixa de linhas.
+  const [follow, setFollow] = useState(true);
+  const linesBoxRef = useRef<HTMLDivElement | null>(null);
+  const autoScrollingRef = useRef(false);
+  const autoScrollTimerRef = useRef<number | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const finishAutoScroll = useCallback(() => {
+    autoScrollingRef.current = false;
+    if (autoScrollTimerRef.current !== null) {
+      window.clearTimeout(autoScrollTimerRef.current);
+      autoScrollTimerRef.current = null;
+    }
+  }, []);
+
+  /** Rola só a caixa da letra (nunca a página) até a linha `index`. */
+  const scrollBoxToLine = useCallback(
+    (index: number) => {
+      const box = linesBoxRef.current;
+      if (!box) return;
+      const line =
+        index >= 0 ? box.querySelector<HTMLElement>(`[data-line-index="${index}"]`) : null;
+      const top = line
+        ? centeredLyricsScrollTop(line.offsetTop, line.offsetHeight, box.clientHeight)
+        : 0;
+      if (Math.abs(box.scrollTop - top) < 1) return;
+      // Marca a rolagem como do app, para o evento de scroll não desligar o Acompanhar.
+      autoScrollingRef.current = true;
+      if (autoScrollTimerRef.current !== null) window.clearTimeout(autoScrollTimerRef.current);
+      autoScrollTimerRef.current = window.setTimeout(finishAutoScroll, LYRICS_AUTO_SCROLL_GUARD_MS);
+      if (typeof box.scrollTo === 'function') {
+        box.scrollTo({ top, behavior: 'smooth' });
+      } else {
+        box.scrollTop = top;
+      }
+    },
+    [finishAutoScroll],
+  );
+
+  /** A pessoa rolou a letra: o acompanhamento desliga sozinho. */
+  const stopFollowingByUser = useCallback(() => {
+    finishAutoScroll();
+    setFollow(false);
+  }, [finishAutoScroll]);
+
+  useEffect(() => finishAutoScroll, [finishAutoScroll]);
+
   useEffect(() => {
+    setFollow(true);
     setShowAlternatives(false);
     setShowManualEditor(false);
     setSearchTitleInput(queryTitle);
@@ -139,6 +209,16 @@ function LyricsPanelView({
     currentTime,
     trackDurationSeconds,
   );
+
+  const hasSyncedLines = Boolean(record && parsedLyrics.synced);
+  useEffect(() => {
+    if (follow && hasSyncedLines) scrollBoxToLine(activeLineIndex);
+  }, [follow, hasSyncedLines, activeLineIndex, scrollBoxToLine]);
+
+  function handleFollowClick(): void {
+    setFollow(true);
+    scrollBoxToLine(activeLineIndex);
+  }
 
   function handleOffsetDelta(delta: number): void {
     if (!record) return;
@@ -526,15 +606,63 @@ function LyricsPanelView({
       )}
 
       {record && parsedLyrics.synced && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-[11px] text-gray-400">
+            {follow
+              ? 'A letra segue a música.'
+              : 'Rolagem livre. Toque em Acompanhar para voltar.'}
+          </p>
+          <button
+            type="button"
+            aria-pressed={follow}
+            onClick={handleFollowClick}
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
+              follow
+                ? 'border-violet-400 bg-violet-500/20 text-violet-100'
+                : 'border-studio-border bg-studio-card text-gray-200 hover:border-violet-500/60 hover:text-white'
+            }`}
+          >
+            <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Acompanhar</span>
+          </button>
+        </div>
+      )}
+
+      {record && parsedLyrics.synced && (
         <div
+          ref={linesBoxRef}
           aria-label="Linhas sincronizadas"
-          className="max-h-72 space-y-1 overflow-y-auto pr-1"
+          onWheel={stopFollowingByUser}
+          onTouchStart={(event) => {
+            touchStartYRef.current = event.touches[0]?.clientY ?? null;
+          }}
+          onTouchMove={(event) => {
+            const startY = touchStartYRef.current;
+            const y = event.touches[0]?.clientY;
+            if (
+              startY !== null &&
+              y !== undefined &&
+              Math.abs(y - startY) > LYRICS_TOUCH_SCROLL_THRESHOLD_PX
+            ) {
+              touchStartYRef.current = null;
+              stopFollowingByUser();
+            }
+          }}
+          onTouchEnd={() => {
+            touchStartYRef.current = null;
+          }}
+          onScroll={() => {
+            // Rolagem sem marca do app (barra de rolagem, teclado): foi a pessoa.
+            if (!autoScrollingRef.current) stopFollowingByUser();
+          }}
+          className="relative max-h-72 space-y-1 overflow-y-auto overscroll-contain pr-1"
         >
           {parsedLyrics.lines.map((line, index) => {
             const isActive = index === activeLineIndex;
             return (
               <button
                 key={`${index}-${line.timeSeconds}`}
+                data-line-index={index}
                 type="button"
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() =>

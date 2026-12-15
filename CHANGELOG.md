@@ -6,6 +6,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+### Adicionado
+- **Letra no Player (Fase 16.1):** no celular, a linha da letra que está tocando aparece logo acima da barra Letra / Fila / Mais, com a próxima linha mais apagada embaixo. Tocar nela abre a aba Letra. Respeita o ajuste de atraso e de duração já salvo para a música e some quando a letra não tem tempo marcado. A letra agora é carregada uma vez só ao abrir a música e serve aos dois lugares.
+- **Letra acompanha a música (Fase 16.2):** a aba Letra ganhou o botão **Acompanhar**, ligado ao abrir, que mantém a linha atual no meio da caixa com rolagem suave, sem mexer no resto da tela. Ao rolar a letra com o dedo ou a roda do mouse, ele desliga sozinho para você ler com calma; tocar nele de novo volta para a linha atual.
+
 ### Corrigido
 - **App Android: "Preparando download" demorava muito:** no celular, o baixador passava cerca de 1 min 30 s resolvendo um desafio em JavaScript do YouTube antes de começar a baixar. Agora ele tenta primeiro um modo do YouTube que não exige esse desafio. Num aparelho de entrada, o download completo de um vídeo de teste caiu de mais de 100 s para cerca de 25 s, com o mesmo áudio Opus e a legenda junto. Se esse modo falhar (vídeo com restrição de idade ou de região, por exemplo), o app volta sozinho ao jeito antigo: com a conta do YouTube, se ela estiver ligada, e depois sem ela. O botão também mostra a fase real ("Buscando o áudio no YouTube...", "Tentando outro jeito...") em vez de um "Preparando download..." parado.
 - **Letra vinda da legenda do vídeo com frases repetidas:** legendas estilo karaokê (um pedaço por palavra acesa, com espaços invisíveis) e legendas automáticas "rolantes" (cada pedaço repete a linha anterior) faziam a mesma frase aparecer de 6 a 30 vezes seguidas. A conversão agora junta esses pedaços e mantém os refrões que voltam mais tarde na música. Letras desse tipo que já estavam salvas são consertadas ao abrir, sem precisar baixar de novo.

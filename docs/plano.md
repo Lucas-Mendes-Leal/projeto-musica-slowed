@@ -403,5 +403,5 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 
 **Objetivo:** não precisar rolar a tela para seguir a letra.
 
-- [ ] **Etapa 16.1 — Linha atual no Player:** (`MobilePlayerView.tsx`, `LyricsPanel.tsx`, `LocalStudioApp.tsx`) linha que está tocando (e a próxima, mais apagada) logo acima da barra Letra / Fila / Mais; toque abre a aba Letra. A letra é carregada uma vez e usada nos dois lugares.
-- [ ] **Etapa 16.2 — Aba Letra em tempo real:** botão **"Acompanhar"** (ligado ao abrir) mantém a linha atual no centro; rolar a letra desliga sozinho, e tocar no botão volta para a linha atual. CHANGELOG, versão e teste no celular.
+- [x] **Etapa 16.1 — Linha atual no Player:** (`useTrackLyrics.ts`, `LyricsNowLine.tsx`, `MobilePlayerView.tsx`, `LyricsPanel.tsx`, `LocalStudioApp.tsx`) linha que está tocando (e a próxima, mais apagada) logo acima da barra Letra / Fila / Mais; toque abre a aba Letra. A letra é carregada uma vez (hook `useTrackLyrics`) e usada nos dois lugares; a faixa só re-renderiza quando a linha muda e some sem letra sincronizada.
+- [x] **Etapa 16.2 — Aba Letra em tempo real:** botão **"Acompanhar"** (ligado ao abrir) mantém a linha atual no centro com rolagem suave só dentro da caixa; rolar a letra (dedo, roda ou barra) desliga sozinho, e tocar no botão volta para a linha atual. A rolagem do app é marcada para não desligar o botão. Extensão 0.14.0, APK 0.21.0 (versionCode 25); conferido no moto g05.
