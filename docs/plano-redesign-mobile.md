@@ -1,0 +1,85 @@
+# Plano de Redesign Mobile do APK (`D1`–`D6`) — status e próximos passos
+
+> Documento de passagem de contexto entre agentes (Antigravity ↔ Claude Code ↔ Copilot CLI).
+> Atualizado em **2026-12-14**. Último commit da trilha: `11cf2c0` (D5.2), já em `origin/main`.
+> Ler junto com [`AGENTS.md`](../AGENTS.md), [`design.md`](design.md), [`plano-otimizacao-apk.md`](plano-otimizacao-apk.md) e [`processo.md`](processo.md).
+
+---
+
+## 1. Contexto rápido
+
+- **O que é:** redesign visual e de usabilidade do APK Android (WebView `apps/extension/src/local-studio/` + bolhas nativas Kotlin em `apps/android/`).
+- **Por que existe:** diagnóstico do usuário — o antigo `Arquivo Local` misturava ouvir + editar; a aba Playlists estava “sem sal” e cheia de texto; as 3 bolhas não tinham padrão visual e explicavam demais (“texto de desenvolvedor”).
+- **Paleta (manter, usuário gosta): Dark Studio** — fundo `#0E1016`, card `#161A24`, borda `#262B3A`, violeta `#8B5CF6`, ciano `#06B6D4`, esmeralda `#10B981`, rosa favoritos `#EC4899`.
+- **Aparelho de validação real:** `moto g05` (`ZF5252RSXK`, Android 15) via ADB + CDP do WebView.
+
+## 2. Regras de trabalho desta trilha (combinadas com o usuário)
+
+1. **Antes de implementar cada etapa:** mostrar **plano + protótipo visual** (HTML interativo), com **no mínimo 2 e no máximo 4 opções** — só o número de opções que realmente tiverem diferença relevante. Colocar o link do protótipo **no topo da resposta**.
+2. Usuário escolhe (ou mistura opções) → implementar **uma micro-etapa por vez**.
+3. **Nunca quebrar funcionalidade:** antes de mexer, mapear tudo que usa aquele componente; manter `data-*`, `aria-*` e rótulos usados pelos testes, ou atualizar os testes junto.
+4. Textos em **português simples**, curtos e autoexplicativos; nada de jargão técnico na interface.
+5. Cada micro-etapa só fecha com: `npm run check` verde + `npm run build:android-assets` + (se tocar Kotlin) Gradle `:app:testDebugUnitTest :app:assembleDebug` + validação no celular na micro-etapa de testes.
+6. Conventional Commits (`feat(mobile): ...`, `feat(android): ...`). Nunca commitar `.claude/`, `apps/android/.kotlin/`, `apps/studio/backend/scripts/audio_qa_audit.py`, áudios/vídeos pessoais ou caminhos com nome de usuário.
+
+## 3. Status das etapas
+
+| Etapa | Escopo | Commits | Status |
+|---|---|---|---|
+| **D1** — Navegação e acesso à Bolha | 4 abas nativas (`Player`, `Playlists`, `Estúdio`, `Online`), atalho de 1 toque da Bolha no topo, novo mini-player fixo com barra fina de progresso e ações recolhíveis | `4b095bc`, `a8244f8` | ✅ Concluída e validada no celular |
+| **D2** — Player × Estúdio | Tela Player limpa com barra `Letra / Fila / Mais` (Timer fica dentro de `Mais`); Estúdio em 3 sub-abas `Presets / Ajuste / Exportar`; correção do “Salvar preset”; rolagem automática dos painéis | `63e3dc0`, `a8959f4`, `12e6187` | ✅ Concluída e validada |
+| **D3** — Aba Playlists (biblioteca) | Topo com chips `Playlists / Descobrir / Baixar`, menu `+`, alternância `Lista / Capas`, capas quadradas com degradê, textos de Download/Descobrir sem jargão | `193e659`, `1ee92aa` | ✅ Concluída e validada |
+| **D4** — Dentro da playlist | Cabeçalho *hero* com capa grande + degradê, `Aleatório` / `Tocar`, menu `⋯` no topo, busca recolhível, linhas limpas e folha de ações por faixa (`Favoritar`, `Rádio`, `Fila`, `Salvar em Downloads`, `Tirar/Excluir`) | `f355de3`, `a98c30f` | ✅ Concluída e validada |
+| **D5** — Padrão único das bolhas/overlays | Usuário escolheu **Opção A · Abas**. D5.1: bolhas nativas (`Outros apps` e `No App`) com cabeçalho unificado e abas `Efeitos / Mais`. D5.2: gaveta Web do YouTube/YT Music com cabeçalho `SlowCore`, pílula `Ativo/Desligado` e abas `Efeitos / Ações` (ponto de status de download na aba `Ações`); texto do card da Bolha enxugado. D5.3: validação real no celular | `6c0f8d9`, `11cf2c0` | ✅ Concluída e validada (D5.3 sem commit: só testes) |
+| **D6** — Linguagem humana e polimento final | Ver seção 4 | — | ⏳ **Próxima** (ainda não iniciada; precisa de plano + protótipo antes) |
+
+### Resultado da validação D5.3 (2026-12-14, `moto g05`)
+- Gradle `:app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; APK instalado.
+- `npm run check` (antes do commit D5.2): `69` + `431` + `9` testes verdes.
+- Bolha `Outros apps` e `No App` (com música tocando): abas `Efeitos` e `Mais` funcionando.
+- Gaveta Web no YouTube: `Efeitos` ativa ao abrir, troca para `Ações` ok, sem estouro lateral (também com fonte do sistema em `1.35`).
+- `logcat`: `FATAL EXCEPTION = 0`, `StrictMode = 0`.
+
+## 4. Próxima etapa: D6 — Linguagem humana (“zero texto de desenvolvedor”) e polimento final
+
+**Objetivo:** o app parecer feito para uso diário — textos curtos e autoexplicativos, sem jargão, com detalhes só sob demanda (ícone `?`).
+
+**Micro-etapas planejadas:**
+- `D6.1` — Auditoria e reescrita enxuta de **todos os textos do APK** (WebView React + strings Kotlin `apps/android/app/src/main/res/values/strings.xml`).
+- `D6.2` — Polimento da aba `Online → Links`, modais, estados vazios e consistência geral.
+- `D6.3` — Testes completos (unitários + estabilidade P5/P6 no celular) + atualização do [`design.md`](design.md) com o padrão final.
+
+**Pontos já observados nas capturas da D5.3 (candidatos para D6.1):**
+- Bolha `Outros apps`: título `SlowCore · Outros apps` aparece cortado como `SlowCore · Ou...` (divide a linha com `Ativo` e `—`).
+- Bolha `Outros apps`: aviso laranja `Dê play (ou troque de faixa) no app de mú...` cortado em 1 linha.
+- Estúdio: título `PRESETS RÁPIDOS (1 CLIQUE)` — linguagem de PC (“clique”) num app de toque.
+- Bolha `Outros apps` → aba `Mais`: rótulo `Tom ao vivo (beta)` e texto auxiliar a revisar.
+
+**Lembrete de processo:** antes de codar a D6, apresentar plano + protótipo visual (2 a 4 opções se houver escolha de design real; se for só reescrita de texto, mostrar tabela “antes → depois” para aprovação).
+
+## 5. Como validar (comandos)
+
+Na raiz `C:\projetos\projeto-musica-slowed` (PowerShell 5.1 — usar `;` e `$LASTEXITCODE`, não `&&`):
+
+```powershell
+npm run check; if ($LASTEXITCODE -eq 0) { npm run build:android-assets }
+```
+
+APK (em `apps/android`):
+
+```powershell
+$env:JAVA_HOME = "$env:LOCALAPPDATA\Programs\jdk-17.0.21.1+2"
+& "$env:LOCALAPPDATA\Programs\gradle-8.10.2\bin\gradle.bat" :app:testDebugUnitTest :app:assembleDebug --no-daemon
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s ZF5252RSXK install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+Dicas de teste no celular (aprendidas na D5.3):
+- A ponte JS `window.SlowCoreAndroid` só aceita `openFloatingBubble()` / `closeFloatingBubble()` a partir do WebView local (`appassets.androidplatform.net`); chamar `openFloatingBubble()` com a bolha já aberta **expande** o painel.
+- `uiautomator dump` **não enxerga** as janelas de overlay da bolha; usar `adb shell dumpsys window windows` (janela `APPLICATION_OVERLAY` de ~504 px de largura) para achar o painel e tocar por coordenadas.
+- Nunca usar `appops`/comandos para conceder `SYSTEM_ALERT_WINDOW`; se faltar permissão, pedir ao usuário.
+- Sempre restaurar `adb shell settings put system font_scale 1.0` ao final.
+
+## 6. Depois da trilha D
+
+- **Pendência D — Envio de playlists e músicas entre Desktop e APK** (planejada, detalhes em [`plano-otimizacao-apk.md`](plano-otimizacao-apk.md#próximos-passos-opcionais)): pacote `.zip` com dedupe por SHA-256, sincronização por Wi-Fi local (QR/PIN) com o Estúdio V3 e playlists unificadas no Desktop.
+- Release no GitHub com o APK redesenhado ao fechar a D6 (seguir o padrão das releases `v0.18.0` / `v0.19.0`).
