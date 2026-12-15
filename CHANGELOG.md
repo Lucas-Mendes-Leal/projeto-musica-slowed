@@ -6,6 +6,12 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+_Nada ainda._
+
+---
+
+## [v0.24.0-letras] — Letra em quase toda música: fontes novas, Letras.mus.br e IA do PC (Fases 15 e 16)
+
 ### Adicionado
 - **Letra no Player (Fase 16.1):** no celular, a linha da letra que está tocando aparece logo acima da barra Letra / Fila / Mais, com a próxima linha mais apagada embaixo. Tocar nela abre a aba Letra. Respeita o ajuste de atraso e de duração já salvo para a música e some quando a letra não tem tempo marcado. A letra agora é carregada uma vez só ao abrir a música e serve aos dois lugares.
 - **Letra acompanha a música (Fase 16.2):** a aba Letra ganhou o botão **Acompanhar**, ligado ao abrir, que mantém a linha atual no meio da caixa com rolagem suave, sem mexer no resto da tela. Ao rolar a letra com o dedo ou a roda do mouse, ele desliga sozinho para você ler com calma; tocar nele de novo volta para a linha atual.
@@ -110,7 +116,7 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ---
 
-## [Unreleased · v0.14.x] — Notas anteriores em desenvolvimento
+## [v0.14.3-audio-premium] — Áudio Opus, YouTube Premium 256 kbps e aviso ao sair do app (v0.14.1–v0.14.3)
 
 ### Corrigido
 - **Nomes com acento no Estúdio do PC:** no Windows, título, artista e álbum com acento saíam embaralhados ao ler os dados do arquivo. A saída do FFmpeg agora é lida sempre em UTF-8.
