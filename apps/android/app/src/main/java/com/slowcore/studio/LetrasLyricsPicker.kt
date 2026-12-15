@@ -14,6 +14,8 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -51,19 +53,24 @@ internal object LetrasLyricsPicker {
         return segments.size == 2
     }
 
-    /** Lê o título, o artista e as estrofes (um <p> por estrofe, versos com <br>). */
+    /**
+     * Lê o título, o artista e as estrofes (um <p> por estrofe, versos com <br>).
+     * No PC a letra fica em `.lyric-original`; na página para celular, em `.lyric-content`.
+     */
     const val EXTRACT_JS = """(function(){
-  var box = document.querySelector('.lyric-original');
+  var box = document.querySelector('.lyric-original') || document.querySelector('.lyric-content');
   if (!box) return null;
+  var paragraphs = box.querySelectorAll(':scope > p');
+  if (!paragraphs.length) paragraphs = box.querySelectorAll('p');
   var stanzas = [];
-  box.querySelectorAll('p').forEach(function(p){
+  paragraphs.forEach(function(p){
     var lines = p.innerHTML.split(/<br\s*\/?>/i).map(function(part){
       var tmp = document.createElement('div'); tmp.innerHTML = part; return (tmp.textContent || '').trim();
     }).filter(function(line){ return line.length > 0; });
     if (lines.length) stanzas.push(lines.join('\n'));
   });
   var h1 = document.querySelector('h1');
-  var artist = document.querySelector('.head.--lyric h2, a.title-secondary, .head-subtitle');
+  var artist = document.querySelector('.head.--lyric h2, a.title-secondary, .head-subtitle, .lyric-header h2');
   return JSON.stringify({
     title: h1 ? h1.textContent.trim() : '',
     artist: artist ? artist.textContent.trim() : '',
@@ -188,6 +195,13 @@ internal object LetrasLyricsPicker {
             deliver(null)
             webView.stopLoading()
             webView.destroy()
+        }
+        // Android 15 desenha a tela por baixo das barras do sistema: afasta a barra do topo
+        // (e a página da barra de navegação) para os botões não ficarem escondidos.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
         }
         dialog.setContentView(root)
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
