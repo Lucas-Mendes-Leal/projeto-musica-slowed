@@ -7,6 +7,8 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 ## [Unreleased]
 
 ### Corrigido
+- **App Android: "Preparando download" demorava muito:** no celular, o baixador passava cerca de 1 min 30 s resolvendo um desafio em JavaScript do YouTube antes de começar a baixar. Agora ele tenta primeiro um modo do YouTube que não exige esse desafio. Num aparelho de entrada, o download completo de um vídeo de teste caiu de mais de 100 s para cerca de 25 s, com o mesmo áudio Opus e a legenda junto. Se esse modo falhar (vídeo com restrição de idade ou de região, por exemplo), o app volta sozinho ao jeito antigo: com a conta do YouTube, se ela estiver ligada, e depois sem ela. O botão também mostra a fase real ("Buscando o áudio no YouTube...", "Tentando outro jeito...") em vez de um "Preparando download..." parado.
+- **Letra vinda da legenda do vídeo com frases repetidas:** legendas estilo karaokê (um pedaço por palavra acesa, com espaços invisíveis) e legendas automáticas "rolantes" (cada pedaço repete a linha anterior) faziam a mesma frase aparecer de 6 a 30 vezes seguidas. A conversão agora junta esses pedaços e mantém os refrões que voltam mais tarde na música. Letras desse tipo que já estavam salvas são consertadas ao abrir, sem precisar baixar de novo.
 - **Extensão do PC — "Repetir" sumia no popup:** depois de atualizar ou recarregar a extensão, a aba do YouTube que já estava aberta aparecia como "Aba fora do YouTube" e o bloco Repetir (Repetir música + Trecho) não aparecia até apertar F5. Agora o popup reconecta a página sozinho e o bloco volta a aparecer, logo abaixo dos presets rápidos, numa aba de vídeo do YouTube ou YouTube Music.
 
 ---

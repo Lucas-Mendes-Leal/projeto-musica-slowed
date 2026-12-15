@@ -28,6 +28,7 @@ import type { TabMediaStatus } from '../shared/messages.js';
 import {
   getAndroidBridge,
   parseYoutubeDownloadStatusJson,
+  youtubeDownloadBusyLabel,
   type AndroidBridgeGlobalScope,
 } from './androidBridge.js';
 import { createAndroidPlaybackSync } from './androidPlaybackControl.js';
@@ -448,12 +449,7 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
 
     if (status.busy) {
       if (matchesCurrent) {
-        const label =
-          status.stage === 'CONVERTING'
-            ? 'Convertendo áudio...'
-            : status.progressPercent > 0
-              ? `Baixando áudio (${status.progressPercent}%)...`
-              : 'Preparando download...';
+        const label = youtubeDownloadBusyLabel(status);
         overlay.setDownloadState({ status: 'busy', label });
       } else {
         overlay.setDownloadState({

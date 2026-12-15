@@ -4,6 +4,7 @@ import {
   chooseBestLyricsCandidates,
   cleanLyricsArtistName,
   cleanLyricsTrackTitle,
+  collapseRepeatedSubtitleLrc,
   convertVttOrSrtToLrc,
   createRateLimitedLyricsProvider,
   extractEmbeddedLyricsFromArrayBuffer,
@@ -13,6 +14,7 @@ import {
   mapLyricsLineToTrackTime,
   mapLyricsTime,
   parseLrc,
+  parseStoredLyricsJson,
   sanitizeLyricsProviderBaseUrl,
   type LyricsProvider,
 } from '../../src/local-studio/lyrics';
@@ -350,5 +352,114 @@ describe('lyrics.ts (Etapa 14.5)', () => {
       },
     );
     expect(rankedCollab[0]?.id).toBe('artista-principal');
+  });
+});
+
+function vttTime(ms: number): string {
+  const pad = (n: number, size = 2) => String(n).padStart(size, '0');
+  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(
+    Math.floor(ms / 1000) % 60,
+  )}.${pad(ms % 1000, 3)}`;
+}
+
+describe('legendas do YouTube sem frases repetidas', () => {
+  it('remove o eco da legenda rolante automática', () => {
+    const vtt = [
+      'WEBVTT',
+      'Kind: captions',
+      '',
+      '00:00:01.000 --> 00:00:03.000 align:start position:0%',
+      ' ',
+      'primeira<00:00:01.400><c> linha</c><00:00:01.800><c> falsa</c>',
+      '',
+      '00:00:03.000 --> 00:00:03.010 align:start position:0%',
+      'primeira linha falsa',
+      ' ',
+      '',
+      '00:00:03.010 --> 00:00:05.000 align:start position:0%',
+      'primeira linha falsa',
+      'segunda<00:00:03.500><c> frase</c><00:00:04.000><c> inventada</c>',
+      '',
+      '00:00:05.000 --> 00:00:05.010 align:start position:0%',
+      'segunda frase inventada',
+      ' ',
+      '',
+      '00:00:05.010 --> 00:00:07.000 align:start position:0%',
+      'segunda frase inventada',
+      'terceira<c> parte</c>',
+    ].join('\n');
+
+    expect(convertVttOrSrtToLrc(vtt)).toBe(
+      '[00:01.00]primeira linha falsa\n[00:03.01]segunda frase inventada\n[00:05.01]terceira parte',
+    );
+  });
+
+  it('junta os quadros do karaokê e mantém o refrão que volta depois', () => {
+    const frames = [
+      '<c.colorA>\u200B</c><c.colorB>re</c><c.colorA>frão de teste aqui</c>',
+      '<c.colorB>refrão</c><c.colorA> de teste aqui</c>',
+      '<c.colorB>refrão de tes</c><c.colorA>te aqui</c>',
+      '<c.colorB>refrão de teste aqui</c>',
+    ];
+    const cues = ['WEBVTT', ''];
+    let ms = 10_000;
+    for (const frame of frames) {
+      for (let copy = 0; copy < 2; copy += 1) {
+        cues.push(`${vttTime(ms)} --> ${vttTime(ms + 300)} position:50%`, frame, '');
+      }
+      ms += 300;
+    }
+    cues.push(`${vttTime(12_000)} --> ${vttTime(14_000)}`, 'verso do meio', '');
+    cues.push(`${vttTime(20_000)} --> ${vttTime(21_000)}`, 'refrão de teste aqui', '');
+
+    expect(convertVttOrSrtToLrc(cues.join('\n'))).toBe(
+      '[00:10.00]refrão de teste aqui\n[00:12.00]verso do meio\n[00:20.00]refrão de teste aqui',
+    );
+  });
+
+  it('mantém linha que de fato se repete na legenda rolante', () => {
+    const vtt = [
+      'WEBVTT',
+      '',
+      '00:00:01.000 --> 00:00:02.000',
+      'ei ei',
+      '',
+      '00:00:02.000 --> 00:00:03.000',
+      'ei ei',
+      'ei ei',
+    ].join('\n');
+    expect(convertVttOrSrtToLrc(vtt)).toBe('[00:01.00]ei ei\n[00:02.00]ei ei');
+  });
+
+  it('conserta letra antiga salva com a mesma frase repetida em sequência', () => {
+    const oldLrc = [
+      '[00:11.22]\u200B re frão de teste\u200B',
+      '[00:11.32]\u200B refrão de tes te\u200B',
+      '[00:11.52]\u200B refrão de teste\u200B',
+      '[00:13.80]outro verso falso',
+      '[00:13.99]outro  verso falso',
+      '[00:40.00]refrão de teste',
+    ].join('\n');
+    expect(collapseRepeatedSubtitleLrc(oldLrc)).toBe(
+      '[00:11.22]refrão de teste\n[00:13.80]outro verso falso\n[00:40.00]refrão de teste',
+    );
+    const clean = '[00:01.00]linha um\n[00:05.00]linha dois';
+    expect(collapseRepeatedSubtitleLrc(clean)).toBe(clean);
+
+    const record = parseStoredLyricsJson(
+      JSON.stringify({
+        version: 1,
+        trackKey: 'yt-teste',
+        syncedLyrics: oldLrc,
+        source: 'youtube-subtitles',
+      }),
+    );
+    expect(record?.syncedLyrics).toBe(
+      '[00:11.22]refrão de teste\n[00:13.80]outro verso falso\n[00:40.00]refrão de teste',
+    );
+    const lrclib = parseStoredLyricsJson(
+      JSON.stringify({ version: 1, trackKey: 'x', syncedLyrics: oldLrc, source: 'lrclib' }),
+    );
+    expect(lrclib?.syncedLyrics).toBe(oldLrc);
   });
 });

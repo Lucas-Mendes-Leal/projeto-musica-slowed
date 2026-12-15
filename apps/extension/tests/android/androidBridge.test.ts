@@ -17,6 +17,7 @@ import {
   parseSavedRadiosJson,
   parseYouTubeAccountStatusJson,
   parseYoutubeDownloadStatusJson,
+  youtubeDownloadBusyLabel,
   registerAndroidMediaControl,
   saveJsonWithFallback,
   saveWavWithFallback,
@@ -711,5 +712,30 @@ describe('ponte de várias playlists (Etapa 12.2)', () => {
       ok: false,
       mode: 'replace',
     });
+  });
+});
+
+describe('youtubeDownloadBusyLabel', () => {
+  const base = { ...IDLE_YOUTUBE_DOWNLOAD_STATUS, busy: true };
+
+  it('mostra a fase real enquanto o áudio ainda não começou a chegar', () => {
+    expect(youtubeDownloadBusyLabel({ ...base, stage: 'INITIALIZING', message: 'Preparando...' })).toBe(
+      'Preparando download...',
+    );
+    expect(
+      youtubeDownloadBusyLabel({ ...base, stage: 'EXTRACTING', message: 'Buscando o áudio no YouTube...' }),
+    ).toBe('Buscando o áudio no YouTube...');
+    expect(youtubeDownloadBusyLabel({ ...base, stage: 'EXTRACTING', message: '  ' })).toBe(
+      'Preparando download...',
+    );
+  });
+
+  it('mostra porcentagem e conversão quando o download anda', () => {
+    expect(youtubeDownloadBusyLabel({ ...base, stage: 'DOWNLOADING', progressPercent: 42 })).toBe(
+      'Baixando áudio (42%)...',
+    );
+    expect(youtubeDownloadBusyLabel({ ...base, stage: 'CONVERTING', progressPercent: 95 })).toBe(
+      'Convertendo áudio...',
+    );
   });
 });

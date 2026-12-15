@@ -276,54 +276,201 @@ function formatLrcTimeTag(seconds: number): string {
   return `[${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}]`;
 }
 
-export function convertVttOrSrtToLrc(raw: string): string {
-  if (!raw.trim()) return '';
-  const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const out: string[] = [];
-  let lastText = '';
-  let i = 0;
+/** Pedaços de legenda separados por até isso contam como a mesma frase ainda na tela. */
+const SUBTITLE_CONTINUITY_GAP_MS = 400;
+/** Para letras antigas já salvas: linhas iguais com até isso de distância são karaokê. */
+const SAVED_SUBTITLE_REPEAT_GAP_SECONDS = 1.5;
+const ZERO_WIDTH_REGEX = /[\u200B-\u200D\u2060\uFEFF]/g;
 
+interface SubtitleCue {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly lines: readonly string[];
+}
+
+function vttTimeToMs(
+  hoursRaw: string | undefined,
+  minsRaw: string,
+  secsRaw: string,
+  msRaw: string,
+): number {
+  const ms =
+    msRaw.length === 1
+      ? Number(msRaw) * 100
+      : msRaw.length === 2
+        ? Number(msRaw) * 10
+        : Number(msRaw.slice(0, 3));
+  return (Number(hoursRaw || 0) * 3600 + Number(minsRaw) * 60 + Number(secsRaw)) * 1000 + ms;
+}
+
+function cleanSubtitleLine(raw: string): string {
+  // Tags somem sem virar espaço: o karaokê do YouTube corta palavras no meio com elas.
+  return raw
+    .replace(/<[^>]+>|\{\\[^}]+\}/g, '')
+    .replace(ZERO_WIDTH_REGEX, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Chave de comparação: só letras e números, sem maiúsculas, espaços ou pontuação. */
+export function subtitleComparisonKey(text: string): string {
+  const key = text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return key || text.replace(/\s+/g, '');
+}
+
+function parseSubtitleCues(raw: string): SubtitleCue[] {
+  const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const cues: SubtitleCue[] = [];
+  let i = 0;
   while (i < lines.length) {
     const match = VTT_SRT_TIMING_REGEX.exec(lines[i]!.trim());
     if (!match) {
       i += 1;
       continue;
     }
-    const hours = Number(match[1] || 0);
-    const mins = Number(match[2]);
-    const secs = Number(match[3]);
-    const msRaw = match[4]!;
-    const ms =
-      msRaw.length === 1
-        ? Number(msRaw) * 100
-        : msRaw.length === 2
-          ? Number(msRaw) * 10
-          : Number(msRaw.slice(0, 3));
-    const startSeconds = hours * 3600 + mins * 60 + secs + ms / 1000;
-
+    const startMs = vttTimeToMs(match[1], match[2]!, match[3]!, match[4]!);
+    const endMs = Math.max(startMs, vttTimeToMs(match[5], match[6]!, match[7]!, match[8]!));
     i += 1;
-    const textParts: string[] = [];
-    while (i < lines.length && lines[i]!.trim() !== '') {
-      const cleaned = lines[i]!
-        .replace(/<[^>]+>|\{\\[^}]+\}/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&apos;|&#39;/g, "'")
-        .replace(/&quot;/g, '"')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (cleaned && !/^NOTE\b/i.test(cleaned)) {
-        textParts.push(cleaned);
-      }
+
+    // O texto termina numa linha vazia de verdade. Linhas só com espaço fazem parte do
+    // pedaço (o YouTube usa isso nas legendas automáticas).
+    const payload: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i]! !== '' &&
+      !VTT_SRT_TIMING_REGEX.test(lines[i]!.trim())
+    ) {
+      payload.push(lines[i]!);
       i += 1;
     }
-    const joined = textParts.join(' ').trim();
-    if (joined && joined !== lastText) {
-      out.push(`${formatLrcTimeTag(startSeconds)}${joined}`);
-      lastText = joined;
+    // Número de bloco SRT colado no próximo tempo (separador com espaços).
+    const stoppedAtTimestamp = i < lines.length && lines[i]! !== '';
+    if (stoppedAtTimestamp && payload.length > 0 && /^\d+$/.test(payload[payload.length - 1]!.trim())) {
+      payload.pop();
     }
+
+    const textLines = payload
+      .map(cleanSubtitleLine)
+      .filter((clean) => clean.length > 0 && !/^NOTE\b/i.test(clean));
+    if (textLines.length > 0) {
+      cues.push({ startMs, endMs, lines: textLines });
+    }
+  }
+  return cues;
+}
+
+/** Quantas linhas do começo do pedaço atual repetem o fim do pedaço anterior. */
+function rollingOverlap(previous: readonly string[], current: readonly string[]): number {
+  const max = Math.min(previous.length, current.length);
+  for (let size = max; size >= 1; size -= 1) {
+    let same = true;
+    for (let k = 0; k < size; k += 1) {
+      if (previous[previous.length - size + k] !== current[k]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return size;
+  }
+  return 0;
+}
+
+/**
+ * Converte legenda (VTT/SRT) em LRC sem repetir frases. Espelha o conversor do app
+ * Android (`YouTubeSubtitleParser.kt`): remove o eco da legenda "rolante", junta os quadros
+ * da legenda "karaokê" e ignora pedaços de transição; refrões que voltam depois de um
+ * intervalo continuam aparecendo.
+ */
+export function convertVttOrSrtToLrc(raw: string): string {
+  if (!raw.trim()) return '';
+  const out: string[] = [];
+  let previousKeys: string[] = [];
+  const shownUntilMs = new Map<string, number>();
+  const extendShown = (key: string, endMs: number): void => {
+    const current = shownUntilMs.get(key);
+    if (current === undefined || endMs > current) shownUntilMs.set(key, endMs);
+  };
+
+  for (const cue of parseSubtitleCues(raw)) {
+    const keys = cue.lines.map(subtitleComparisonKey);
+    const overlap = rollingOverlap(previousKeys, keys);
+    previousKeys = keys;
+
+    for (const key of keys.slice(0, overlap)) extendShown(key, cue.endMs);
+    if (overlap > 0) extendShown(keys.join(''), cue.endMs);
+
+    const freshLines = cue.lines.slice(overlap);
+    if (freshLines.length === 0) continue;
+    const text = freshLines.join(' ').trim();
+    const key = subtitleComparisonKey(text);
+
+    const shownUntil = shownUntilMs.get(key);
+    if (
+      overlap === 0 &&
+      shownUntil !== undefined &&
+      cue.startMs <= shownUntil + SUBTITLE_CONTINUITY_GAP_MS
+    ) {
+      extendShown(key, cue.endMs);
+      continue;
+    }
+
+    out.push(`${formatLrcTimeTag(cue.startMs / 1000)}${text}`);
+    shownUntilMs.set(key, cue.endMs);
   }
 
   return out.join('\n');
+}
+
+/**
+ * Conserta letras de legenda já salvas por versões antigas, que repetiam a mesma frase
+ * várias vezes seguidas (quadros do karaokê). Junta linhas seguidas com a mesma frase e
+ * pouca distância no tempo, mantendo a primeira hora e a grafia com menos espaços (as
+ * versões antigas trocavam tags por espaço e partiam palavras).
+ */
+export function collapseRepeatedSubtitleLrc(lrc: string): string {
+  const lines = lrc.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const out: { tag: string; text: string; key: string; lastSeconds: number }[] = [];
+  const passthrough: string[] = [];
+  const timed = /^\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/;
+  let changed = false;
+
+  for (const line of lines) {
+    const match = timed.exec(line.trim());
+    if (!match) {
+      if (line.trim()) passthrough.push(line);
+      continue;
+    }
+    const seconds = parseLrcTimestampSeconds(match[1]!, match[2]!, match[3]);
+    const text = match[4]!.replace(ZERO_WIDTH_REGEX, '').replace(/\s+/g, ' ').trim();
+    if (seconds === null) {
+      passthrough.push(line);
+      continue;
+    }
+    const key = subtitleComparisonKey(text);
+    const last = out[out.length - 1];
+    if (
+      last &&
+      key &&
+      last.key === key &&
+      seconds - last.lastSeconds <= SAVED_SUBTITLE_REPEAT_GAP_SECONDS
+    ) {
+      changed = true;
+      last.lastSeconds = seconds;
+      if (text.split(' ').length < last.text.split(' ').length) last.text = text;
+      continue;
+    }
+    if (text !== match[4]) changed = true;
+    out.push({ tag: line.trim().slice(0, line.trim().indexOf(']') + 1), text, key, lastSeconds: seconds });
+  }
+
+  if (!changed) return lrc;
+  return [...passthrough, ...out.map((entry) => `${entry.tag}${entry.text}`)].join('\n');
 }
 
 export function chooseBestLyricsCandidates(
@@ -823,10 +970,14 @@ export function parseStoredLyricsJson(
     return null;
   }
   if (obj.version !== LYRICS_STORAGE_VERSION) return null;
-  const syncedLyrics =
+  const rawSynced =
     typeof obj.syncedLyrics === 'string' && obj.syncedLyrics.trim()
       ? obj.syncedLyrics
       : null;
+  const syncedLyrics =
+    rawSynced && obj.source === 'youtube-subtitles'
+      ? collapseRepeatedSubtitleLrc(rawSynced)
+      : rawSynced;
   const plainLyrics =
     typeof obj.plainLyrics === 'string' && obj.plainLyrics.trim()
       ? obj.plainLyrics

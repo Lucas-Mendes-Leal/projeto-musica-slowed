@@ -819,65 +819,53 @@ object PersonalPlaylistManager {
                 return
             }
 
-            updateState(
-                DownloadProgressState(
-                    stage = DownloadStage.EXTRACTING,
-                    progressPercent = 0,
-                    sourceUrl = canonicalUrl,
-                    message = "Buscando faixa de áudio do YouTube...",
-                    busy = true,
-                ),
-            )
-
             val outputTemplate = File(tempDir, "audio.%(ext)s").absolutePath
-            val rawCookiesFile = File(tempDir, "cookies.txt")
-            val useCookies = isUseYouTubeAccountEnabled(appContext) &&
-                YouTubeCookieExporter.exportToFile(rawCookiesFile)
-            val activeCookiesFile: File? = if (useCookies) rawCookiesFile else null
-
-            updateState(
-                DownloadProgressState(
-                    stage = DownloadStage.EXTRACTING,
-                    progressPercent = 0,
-                    sourceUrl = canonicalUrl,
-                    message = if (activeCookiesFile != null) {
-                        "Buscando o áudio na melhor qualidade..."
-                    } else {
-                        "Buscando o áudio na melhor qualidade..."
-                    },
-                    busy = true,
-                ),
+            val attempts = YouTubeDownloadPlan.attempts(
+                useAccount = isUseYouTubeAccountEnabled(appContext),
             )
-
-            try {
-                executeDownloadRequest(
-                    canonicalUrl = canonicalUrl,
-                    outputTemplate = outputTemplate,
-                    processId = processId,
-                    cookiesFile = activeCookiesFile,
-                )
-            } catch (firstError: Exception) {
-                if (activeCookiesFile == null || cancelRequested.get()) {
-                    throw firstError
+            var lastError: Exception? = null
+            for ((index, attempt) in attempts.withIndex()) {
+                if (cancelRequested.get()) break
+                val cookiesFile: File? = if (attempt.useCookies) {
+                    val file = File(tempDir, "cookies.txt")
+                    if (YouTubeCookieExporter.exportToFile(file)) file else null
+                } else {
+                    null
                 }
-                // Fallback transparente: se cookies expirarem ou falharem, tenta sem sessão (Opus ~160 kbps)
-                runCatching { activeCookiesFile.delete() }
-                YouTubeDownloadMetadata.cleanTempAudioArtifacts(tempDir)
+                // Sem cookies exportados, a tentativa "com conta" repetiria a "sem conta".
+                if (attempt.useCookies && cookiesFile == null) continue
+
                 updateState(
                     DownloadProgressState(
                         stage = DownloadStage.EXTRACTING,
                         progressPercent = 0,
                         sourceUrl = canonicalUrl,
-                        message = "Tentando sem a conta...",
+                        message = if (index == 0) {
+                            "Buscando o áudio no YouTube..."
+                        } else {
+                            "Tentando outro jeito (pode levar 1 a 2 minutos)..."
+                        },
                         busy = true,
                     ),
                 )
-                executeDownloadRequest(
-                    canonicalUrl = canonicalUrl,
-                    outputTemplate = outputTemplate,
-                    processId = processId,
-                    cookiesFile = null,
-                )
+                try {
+                    executeDownloadRequest(
+                        canonicalUrl = canonicalUrl,
+                        outputTemplate = outputTemplate,
+                        processId = processId,
+                        cookiesFile = cookiesFile,
+                        fastClient = attempt.fastClient,
+                    )
+                    lastError = null
+                    break
+                } catch (error: Exception) {
+                    lastError = error
+                    runCatching { cookiesFile?.delete() }
+                    YouTubeDownloadMetadata.cleanTempAudioArtifacts(tempDir)
+                }
+            }
+            if (lastError != null && !cancelRequested.get()) {
+                throw lastError
             }
 
             if (cancelRequested.get()) {
@@ -1045,8 +1033,12 @@ object PersonalPlaylistManager {
         canonicalUrl: String,
         outputTemplate: String,
         cookiesFile: File?,
+        fastClient: Boolean,
     ): YoutubeDLRequest {
         return YoutubeDLRequest(canonicalUrl).apply {
+            if (fastClient) {
+                addOption("--extractor-args", YouTubeDownloadPlan.FAST_CLIENT_EXTRACTOR_ARGS)
+            }
             addOption("--no-playlist")
             addOption("-f", OPUS_FIRST_FORMAT_SELECTOR)
             addOption("-S", "abr,acodec:opus,asr")
@@ -1071,8 +1063,9 @@ object PersonalPlaylistManager {
         outputTemplate: String,
         processId: String,
         cookiesFile: File?,
+        fastClient: Boolean,
     ) {
-        val request = buildDownloadRequest(canonicalUrl, outputTemplate, cookiesFile)
+        val request = buildDownloadRequest(canonicalUrl, outputTemplate, cookiesFile, fastClient)
         YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
             if (cancelRequested.get()) return@execute
             val isExtracting = line.contains("[ExtractAudio]") || line.contains("[Fixup")

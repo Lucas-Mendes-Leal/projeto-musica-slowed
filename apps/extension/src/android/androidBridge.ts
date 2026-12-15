@@ -581,6 +581,21 @@ export function parseYoutubeDownloadStatusJson(
   }
 }
 
+/**
+ * Texto do botão de download enquanto o app trabalha. Antes do áudio começar a chegar,
+ * mostra a fase real enviada pelo app (ex.: buscando o áudio, tentando outro jeito) em vez
+ * de um "Preparando download..." fixo, que dava a impressão de app travado.
+ */
+export function youtubeDownloadBusyLabel(status: YoutubeDownloadStatus): string {
+  if (status.stage === 'CONVERTING') return 'Convertendo áudio...';
+  if (status.progressPercent > 0) return `Baixando áudio (${status.progressPercent}%)...`;
+  if (status.stage === 'EXTRACTING' || status.stage === 'DOWNLOADING') {
+    const message = status.message.trim();
+    if (message) return message;
+  }
+  return 'Preparando download...';
+}
+
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 export function parseLocalScreen(raw: string | undefined | null): LocalStudioScreen {
