@@ -92,4 +92,4 @@ Dicas de teste no celular (aprendidas na D5.3):
 ## 6. Depois da trilha D
 
 - **Pendência D — Envio de playlists e músicas entre Desktop e APK** (planejada, detalhes em [`plano-otimizacao-apk.md`](plano-otimizacao-apk.md#próximos-passos-opcionais)): pacote `.zip` com dedupe por SHA-256, sincronização por Wi-Fi local (QR/PIN) com o Estúdio V3 e playlists unificadas no Desktop.
-- Release no GitHub com o APK redesenhado ao fechar a D6 (seguir o padrão das releases `v0.18.0` / `v0.19.0`).
+- ✅ Release no GitHub com o APK redesenhado: `v0.20.0-redesign-mobile` (2026-12-15), APK `0.20.0` (`versionCode 24`) `arm64-v8a` e universal + pacotes móveis.

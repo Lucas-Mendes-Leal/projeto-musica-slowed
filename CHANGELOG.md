@@ -6,6 +6,17 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+---
+
+## [v0.20.0-redesign-mobile] — Redesign do app no celular (D1–D6) e Backup local (C1–C4)
+
+### Adicionado
+- **Backup local completo (Pendência C):** botão **Backup** na aba Playlists salva num arquivo as playlists, o histórico, as letras guardadas, as rádios e os presets salvos (sem áudios e sem dados de login). Restaurar junta com o que já existe, sem duplicar, ou troca tudo. O arquivo pode ir para Downloads ou ser compartilhado.
+- **4 abas no celular (D1):** Player, Playlists, Estúdio e Online, com a Bolha a um toque no topo. Mini tocador fixo com barra de progresso fina.
+- **Player e Estúdio separados (D2):** o Player é para ouvir (barra Letra / Fila / Mais); o Estúdio é para mexer no som (Presets / Ajuste / Exportar). "Salvar preset" corrigido.
+- **Aba Playlists nova (D3–D4):** topo com Playlists / Descobrir / Baixar, menu +, modo Capas, capa grande dentro da playlist e menu de ações por música (Favoritar, Rádio, Fila, Salvar em Downloads, Tirar ou Excluir).
+- **Bolhas no mesmo padrão (D5):** bolhas do Android com abas Efeitos / Mais e gaveta do YouTube com abas Efeitos / Ações.
+
 ### Alterado
 - **Textos mais simples no app (D6.1):** saem termos técnicos e nomes antigos. Exemplos: "Low-Pass" vira "Abafar agudos", "Reverb" vira "Tipo de eco", "Comparar A/B" vira "Ouvindo: original / com efeito", "JSON" vira "arquivo", "motor/extrator" vira "baixador", "Minha Playlist" vira "Baixar música". O título "SlowCore · Outros apps" da Bolha não aparece mais cortado. Os textos do Estúdio mudam também na extensão do PC.
 - **Aba Online mais limpa (D6.2):** os sites ficam numa linha só (YouTube, YT Music, SoundCloud, Bandcamp e Colar link). O campo de endereço só aparece ao tocar em "Colar link". A setinha esconde a barra numa faixa fina com o nome do site, e um toque traz de volta; o app lembra a escolha.
