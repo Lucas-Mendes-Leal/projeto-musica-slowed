@@ -133,6 +133,10 @@ function buildActiveTabCaptureMediaStatus(options: {
   };
 }
 
+/** Depois de reinjetar o script na página: quantas vezes perguntar de novo e a pausa entre elas. */
+const STATUS_RETRY_ATTEMPTS = 8;
+const STATUS_RETRY_DELAY_MS = 150;
+
 export function createBackgroundController(deps: BackgroundControllerDeps) {
   function buildIdleTabCaptureInfo(
     tabUrl: string | undefined,
@@ -149,6 +153,31 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
       trackedMediaCount: 0,
       serviceLabel: formatTabCaptureServiceLabel(tabUrl),
     };
+  }
+
+  /**
+   * Pergunta à página o estado do vídeo. Se ninguém responde, a página foi aberta antes de a
+   * extensão ser atualizada ou recarregada (o script antigo fica "órfão") ou o site é opcional
+   * e acabou de ser liberado: injeta o script de novo e pergunta outra vez, sem pedir F5.
+   */
+  async function requestTabStatus(tabId: number): Promise<TabMediaStatus | null> {
+    const status = await deps.sendToTab<TabMediaStatus>(tabId, { type: 'GET_TAB_STATUS' });
+    if (status || !deps.ensureContentScriptInjected) {
+      return status;
+    }
+    const injected = await deps.ensureContentScriptInjected(tabId);
+    if (!injected) {
+      return null;
+    }
+    // o script injetado carrega o resto em segundo plano: espera ele começar a responder
+    for (let attempt = 0; attempt < STATUS_RETRY_ATTEMPTS; attempt += 1) {
+      const retried = await deps.sendToTab<TabMediaStatus>(tabId, { type: 'GET_TAB_STATUS' });
+      if (retried) {
+        return retried;
+      }
+      await new Promise((resolve) => setTimeout(resolve, STATUS_RETRY_DELAY_MS));
+    }
+    return null;
   }
 
   async function inspectSupportedActiveTab(state: ExtensionStorageState): Promise<{
@@ -248,17 +277,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
           };
         }
 
-        let status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
-          type: 'GET_TAB_STATUS',
-        });
-        if (!status && deps.ensureContentScriptInjected) {
-          const injected = await deps.ensureContentScriptInjected(activeTab.id);
-          if (injected) {
-            status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
-              type: 'GET_TAB_STATUS',
-            });
-          }
-        }
+        const status = await requestTabStatus(activeTab.id);
 
         if (!status || !status.supported) {
           return {
@@ -283,9 +302,7 @@ export function createBackgroundController(deps: BackgroundControllerDeps) {
       }
     }
 
-    const status = await deps.sendToTab<TabMediaStatus>(activeTab.id, {
-      type: 'GET_TAB_STATUS',
-    });
+    const status = await requestTabStatus(activeTab.id);
 
     if (!status || !status.supported) {
       return {

@@ -214,6 +214,45 @@ describe('background router', () => {
     expect(openLocalStudio).toHaveBeenCalledTimes(1);
   });
 
+  it('reconecta a aba do YouTube aberta antes de a extensao ser recarregada (Repetir volta a aparecer)', async () => {
+    const repository = new ExtensionStorageRepository(createMemoryStorage());
+    let injected = false;
+    const sendToTabSpy = vi.fn(async (_tabId: number, message: ContentMessage) => {
+      if (!injected || message.type !== 'GET_TAB_STATUS') return null;
+      return {
+        supported: true,
+        platform: 'youtube',
+        videoKey: 'youtube:abc',
+        trackTitle: 'Video',
+        hasVideoElement: true,
+        adPlaying: false,
+        audioContextState: 'running',
+        rememberedForVideo: false,
+        settings: getPresetById('normal').settings,
+      };
+    });
+    const ensureContentScriptInjected = vi.fn(async () => {
+      injected = true;
+      return true;
+    });
+    const controller = createBackgroundController({
+      repository,
+      getActiveTab: async () => ({ id: 7, url: 'https://www.youtube.com/watch?v=abc' }),
+      sendToTab: <T>(tabId: number, message: ContentMessage) =>
+        sendToTabSpy(tabId, message) as Promise<T | null>,
+      ensureContentScriptInjected,
+    });
+
+    const state = (await controller.handleMessage({ type: 'GET_STATE' })) as StateAndTabResponse;
+    expect(ensureContentScriptInjected).toHaveBeenCalledWith(7);
+    expect(state.tabStatus.supported).toBe(true);
+    expect(state.tabStatus.platform).toBe('youtube');
+
+    // com o script vivo, nao injeta de novo
+    await controller.handleMessage({ type: 'GET_STATE' });
+    expect(ensureContentScriptInjected).toHaveBeenCalledTimes(1);
+  });
+
   it('bloqueia sites com DRM, informa site opcional pendente e injeta script apos autorizacao', async () => {
     const repository = new ExtensionStorageRepository(createMemoryStorage());
     let currentUrl = 'https://open.spotify.com/track/xyz';

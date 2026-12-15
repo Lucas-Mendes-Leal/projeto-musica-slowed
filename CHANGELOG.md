@@ -6,6 +6,9 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+### Corrigido
+- **Extensão do PC — "Repetir" sumia no popup:** depois de atualizar ou recarregar a extensão, a aba do YouTube que já estava aberta aparecia como "Aba fora do YouTube" e o bloco Repetir (Repetir música + Trecho) não aparecia até apertar F5. Agora o popup reconecta a página sozinho e o bloco volta a aparecer, logo abaixo dos presets rápidos, numa aba de vídeo do YouTube ou YouTube Music.
+
 ---
 
 ## [v0.20.0-redesign-mobile] — Redesign do app no celular (D1–D6) e Backup local (C1–C4)
