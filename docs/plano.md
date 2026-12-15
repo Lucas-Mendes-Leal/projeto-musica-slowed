@@ -387,3 +387,21 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 - [x] **Fase 12 — Várias playlists em aba própria** (12.1 a 12.6)
 - [ ] **Fase 13 — Recomendações para quem ouve offline** (13.1 a 13.5)
 - [ ] **Fase 14 — Som e praticidade** (14.1 a 14.7; a 14.1 resolve a pendência 10.P2)
+
+---
+
+## Fase 15 — Letra em quase 100% das músicas
+
+**Objetivo:** buscar a letra em várias fontes, em cadeia, até achar, sempre grátis e sem login, mostrando de onde ela veio e o quanto dá para confiar. Fica de fora o Musixmatch, por risco legal (chave não oficial).
+
+- [ ] **Etapa 15.1 — Testar as fontes antes de programar:** medir, numa amostra variada (populares brasileiras, internacionais e obscuras), quantas letras acham: LRCLIB com busca melhorada (duração + título limpo), letra do YouTube Music (InnerTube, muitas vezes com tempo), legenda automática do YouTube e NetEase. O resultado define a ordem da cadeia.
+- [ ] **Etapa 15.2 — Busca em cadeia no app:** (`LyricsOnlineFetcher.kt`, nova cadeia de fontes, `PersonalPlaylistManager.kt`) tenta as fontes aprovadas na ordem e guarda a origem; legenda automática só quando o vídeo não tem a do autor. Testes JUnit.
+- [ ] **Etapa 15.3 — Tela e músicas já baixadas:** (`LyricsPanel.tsx`) mostra a origem ("YouTube Music", "Legenda automática — aproximada"), botão "Tentar outra fonte" e busca sozinha para as músicas da playlist sem letra. CHANGELOG, versão e teste no moto g05.
+- [ ] **Etapa 15.4 — Último recurso: transcrever por IA no PC:** Estúdio do PC separa a voz (Demucs) e transcreve com tempo (faster-whisper) na GPU; o celular envia pela rede de casa com pareamento por código e a letra vem marcada "gerada por IA, pode ter erros".
+
+## Fase 16 — Letra acompanha a música
+
+**Objetivo:** não precisar rolar a tela para seguir a letra.
+
+- [ ] **Etapa 16.1 — Linha atual no Player:** (`MobilePlayerView.tsx`, `LyricsPanel.tsx`, `LocalStudioApp.tsx`) linha que está tocando (e a próxima, mais apagada) logo acima da barra Letra / Fila / Mais; toque abre a aba Letra. A letra é carregada uma vez e usada nos dois lugares.
+- [ ] **Etapa 16.2 — Aba Letra em tempo real:** botão **"Acompanhar"** (ligado ao abrir) mantém a linha atual no centro; rolar a letra desliga sozinho, e tocar no botão volta para a linha atual. CHANGELOG, versão e teste no celular.
