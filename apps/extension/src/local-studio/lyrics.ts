@@ -22,7 +22,9 @@ export type LyricsSourceKind =
   | 'imported-lrc'
   | 'manual'
   | 'lrclib'
-  | 'custom-provider';
+  | 'custom-provider'
+  | 'youtube-music'
+  | 'youtube-auto-captions';
 
 export interface LyricsLine {
   readonly timeSeconds: number;
@@ -87,6 +89,9 @@ export interface LyricsProvider {
   search(query: {
     readonly trackName: string;
     readonly artistName: string;
+    /** Etapa 15.2: chave da faixa (`yt-<videoId>`) libera YouTube Music e legenda automática. */
+    readonly trackKey?: string;
+    readonly durationSeconds?: number;
   }): Promise<LyricsSearchResult>;
 }
 
@@ -496,6 +501,9 @@ export function chooseBestLyricsCandidates(
 
   const scoreCandidate = (cand: LyricsCandidate): number => {
     let score = cand.syncedLyrics ? 100 : 10;
+    // Etapa 15.3: legenda automática tem tempo, mas o texto é aproximado; fica abaixo de
+    // qualquer letra exata (com ou sem tempo) e segue como alternativa.
+    if (cand.source === 'youtube-auto-captions') score -= 95;
     const candTitleNorm = normalizeComparisonText(cand.trackName);
     const candArtistNorm = normalizeComparisonText(cand.artistName);
 
@@ -1184,14 +1192,24 @@ export function parseLyricsSearchResultJson(
   }
 }
 
+const YOUTUBE_TRACK_KEY_REGEX = /^yt-[A-Za-z0-9_-]{11}$/;
+/** Busca em cadeia: LRCLIB + YouTube Music + legenda automática (essa leva uns 15 a 30 s). */
+export const LYRICS_CHAIN_TIMEOUT_MS = 60_000;
+
 export function createAndroidBridgeLyricsProvider(
   bridge: SlowCoreAndroidBridge,
 ): LyricsProvider {
   let reqCounter = 0;
   return {
     name: 'android-bridge',
-    search({ trackName, artistName }) {
+    search({ trackName, artistName, trackKey, durationSeconds }) {
       const requestId = `lyr-${Date.now().toString(36)}-${++reqCounter}`;
+      // Etapa 15.2: faixas do YouTube usam a busca em cadeia, que pode baixar a legenda
+      // automática do vídeo (uns 15 a 30 s no celular).
+      const useChain =
+        typeof bridge.requestLyricsChainSearch === 'function' &&
+        typeof trackKey === 'string' &&
+        YOUTUBE_TRACK_KEY_REGEX.test(trackKey);
       return new Promise<LyricsSearchResult>((resolve) => {
         const scope = globalThis as unknown as AndroidBridgeGlobalScope;
         const prev = scope.__SLOWCORE_LYRICS_SEARCH_RESULT__;
@@ -1202,7 +1220,7 @@ export function createAndroidBridgeLyricsProvider(
             candidates: [],
             error: 'Tempo esgotado ao buscar letra.',
           });
-        }, 12_000);
+        }, useChain ? LYRICS_CHAIN_TIMEOUT_MS : 12_000);
 
         const handler = (id: string, resultJson: string) => {
           if (id === requestId) {
@@ -1225,7 +1243,15 @@ export function createAndroidBridgeLyricsProvider(
         };
 
         scope.__SLOWCORE_LYRICS_SEARCH_RESULT__ = handler;
-        const launched = bridge.requestLyricsSearch?.(requestId, trackName, artistName);
+        const launched = useChain
+          ? bridge.requestLyricsChainSearch?.(
+              requestId,
+              trackKey!,
+              trackName,
+              artistName,
+              Math.max(0, Math.round(durationSeconds ?? 0)),
+            )
+          : bridge.requestLyricsSearch?.(requestId, trackName, artistName);
         if (!launched) {
           clearTimeout(timer);
           cleanup();

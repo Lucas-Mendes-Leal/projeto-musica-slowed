@@ -657,6 +657,41 @@ internal class SlowCoreJsBridge(
         return true
     }
 
+    /**
+     * Etapa 15.2: busca em cadeia (LRCLIB → YouTube Music → legenda automática). Pode levar
+     * até ~30 s quando cai na legenda automática; o resultado volta pelo mesmo
+     * `__SLOWCORE_LYRICS_SEARCH_RESULT__` da busca simples.
+     */
+    @JavascriptInterface
+    fun requestLyricsChainSearch(
+        requestId: String,
+        trackKey: String,
+        trackName: String,
+        artistName: String,
+        durationSeconds: Int,
+    ): Boolean {
+        if (source != MainActivity.SOURCE_LOCAL) return false
+        val cleanReqId = requestId.trim()
+        if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
+        PersonalPlaylistManager.searchLyricsChainAsync(
+            context = activity,
+            trackKey = trackKey.trim().take(120),
+            trackName = trackName,
+            artistName = artistName,
+            durationSeconds = durationSeconds.coerceIn(0, 6 * 3600),
+        ) { resultJson ->
+            runOnUiIfAlive {
+                val escapedId = JSONObject.quote(cleanReqId)
+                val escapedResult = JSONObject.quote(resultJson)
+                activity.localWebView.evaluateJavascript(
+                    "window.__SLOWCORE_LYRICS_SEARCH_RESULT__?.($escapedId, $escapedResult)",
+                    null,
+                )
+            }
+        }
+        return true
+    }
+
     @JavascriptInterface
     fun exportBackupToDownloads(studioPreferencesJson: String): String {
         if (!isLocalWriteAllowed(source)) {

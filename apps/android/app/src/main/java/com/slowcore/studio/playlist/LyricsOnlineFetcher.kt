@@ -156,7 +156,54 @@ object LyricsOnlineFetcher {
             return errorJson("Digite o nome da música para buscar a letra.")
         }
         val safeBase = sanitizeBaseUrl(baseUrl)
-        val urlString = buildSearchUrl(safeBase, cleanTrack, artistName)
+        return request(buildSearchUrl(safeBase, cleanTrack, artistName), safeBase, nowElapsedMs, sleepFn)
+    }
+
+    /**
+     * Etapa 15.2: pedido exato (`/api/get`) com nome, artista e duração. Acerta quando o nome
+     * e o artista vêm limpos (ex.: dos metadados do YouTube Music), mesmo se o título do
+     * vídeo tiver "(Clipe Oficial)" ou o canal não for o nome do artista.
+     */
+    fun getExact(
+        baseUrl: String,
+        trackName: String,
+        artistName: String,
+        durationSeconds: Int,
+        nowElapsedMs: () -> Long = { SystemClock.elapsedRealtime() },
+        sleepFn: (Long) -> Unit = { Thread.sleep(it) },
+    ): String {
+        val cleanTrack = trackName.trim().take(160)
+        val cleanArtist = artistName.trim().take(120)
+        if (cleanTrack.isEmpty() || cleanArtist.isEmpty()) return errorJson("Faltou nome ou artista.")
+        val safeBase = sanitizeBaseUrl(baseUrl)
+        val url = buildString {
+            append(safeBase).append("/api/get?track_name=").append(URLEncoder.encode(cleanTrack, "UTF-8"))
+            append("&artist_name=").append(URLEncoder.encode(cleanArtist, "UTF-8"))
+            if (durationSeconds > 0) append("&duration=").append(durationSeconds)
+        }
+        return request(url, safeBase, nowElapsedMs, sleepFn, singleObject = true)
+    }
+
+    /** Etapa 15.2: busca livre (`/api/search?q=`), que tolera artista e nome misturados. */
+    fun searchFreeText(
+        baseUrl: String,
+        query: String,
+        nowElapsedMs: () -> Long = { SystemClock.elapsedRealtime() },
+        sleepFn: (Long) -> Unit = { Thread.sleep(it) },
+    ): String {
+        val clean = query.trim().take(200)
+        if (clean.isEmpty()) return errorJson("Busca vazia.")
+        val safeBase = sanitizeBaseUrl(baseUrl)
+        return request("$safeBase/api/search?q=${URLEncoder.encode(clean, "UTF-8")}", safeBase, nowElapsedMs, sleepFn)
+    }
+
+    private fun request(
+        urlString: String,
+        safeBase: String,
+        nowElapsedMs: () -> Long,
+        sleepFn: (Long) -> Unit,
+        singleObject: Boolean = false,
+    ): String {
         val sourceLabel = if (safeBase == DEFAULT_BASE_URL) "lrclib" else "custom-provider"
 
         enforceRateLimit(nowElapsedMs, sleepFn)
@@ -171,13 +218,17 @@ object LyricsOnlineFetcher {
         }
         return try {
             val code = conn.responseCode
+            if (singleObject && code == 404) {
+                return normalizeProviderResponse("[]", sourceLabel)
+            }
             if (code !in 200..299) {
                 return errorJson("O serviço de letras não respondeu. Tente mais tarde.")
             }
             val body = conn.inputStream.use { input ->
                 readBoundedUtf8(input, MAX_RESPONSE_BYTES)
             }
-            normalizeProviderResponse(body, sourceLabel)
+            val asArray = if (singleObject) "[$body]" else body
+            normalizeProviderResponse(asArray, sourceLabel)
         } catch (_: Exception) {
             errorJson("Sem resposta do serviço de letras agora. Você pode importar .lrc ou colar manualmente.")
         } finally {

@@ -117,6 +117,8 @@ export function findActiveLineForTrackTime(
   return findActiveLyricsLineIndex(parsed.lines, mapped);
 }
 
+const YOUTUBE_TRACK_KEY_REGEX = /^yt-[A-Za-z0-9_-]{11}$/;
+
 export function useTrackLyrics({
   trackKey,
   rawTitle,
@@ -211,12 +213,29 @@ export function useTrackLyrics({
         ignoreDurationPenalty: latest.isSpeedVariant,
       };
 
-      let res = await provider.search({ trackName: titleQuery, artistName: artistQuery });
+      // Etapa 15.3: faixas do YouTube vão para a busca em cadeia do app (LRCLIB, YouTube Music
+      // e legenda automática), que já tenta outras formas sozinha; repetir custaria ~20 s.
+      const chainTrackKey = YOUTUBE_TRACK_KEY_REGEX.test(latest.trackKey) ? latest.trackKey : undefined;
+      const usesChain =
+        Boolean(chainTrackKey) &&
+        !latest.providerOverride &&
+        typeof getAndroidBridge()?.requestLyricsChainSearch === 'function';
+
+      let res = await provider.search(
+        chainTrackKey
+          ? {
+              trackName: titleQuery,
+              artistName: artistQuery,
+              trackKey: chainTrackKey,
+              durationSeconds: latest.trackDurationSeconds,
+            }
+          : { trackName: titleQuery, artistName: artistQuery },
+      );
       if (token !== searchTokenRef.current) return;
 
       let ranked = res.ok ? chooseBestLyricsCandidates(res.candidates, rankingTarget) : [];
 
-      const trimmedArtist = artistQuery.trim();
+      const trimmedArtist = usesChain ? '' : artistQuery.trim();
       if (res.ok && ranked.length === 0 && trimmedArtist.length > 0) {
         const primaryArtist = extractPrimaryArtistName(trimmedArtist);
         if (primaryArtist && primaryArtist.toLowerCase() !== trimmedArtist.toLowerCase()) {

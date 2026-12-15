@@ -581,6 +581,79 @@ object PersonalPlaylistManager {
         }
     }
 
+    private val autoCaptionMisses = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val AUTO_CAPTION_MISS_TTL_MS = 6 * 60 * 60 * 1000L
+
+    /** Etapa 15.2: busca em cadeia (LRCLIB → YouTube Music → legenda automática). */
+    fun searchLyricsChainAsync(
+        context: Context,
+        trackKey: String,
+        trackName: String,
+        artistName: String,
+        durationSeconds: Int,
+        onResult: (String) -> Unit,
+    ) {
+        val appContext = context.applicationContext
+        lyricsWorker.execute {
+            val json = runCatching {
+                LyricsSourceChain.search(
+                    LyricsSourceChain.Query(trackKey, trackName, artistName, durationSeconds),
+                    lyricsChainSources(appContext),
+                )
+            }.getOrElse { LyricsOnlineFetcher.errorJson("Não deu para buscar a letra agora.") }
+            runCatching { onResult(json) }
+        }
+    }
+
+    private fun lyricsChainSources(appContext: Context): LyricsSourceChain.Sources {
+        val baseUrl = getLyricsProviderBaseUrl(appContext)
+        return LyricsSourceChain.Sources(
+            lrclibSearch = { title, artist -> LyricsOnlineFetcher.search(baseUrl, title, artist) },
+            lrclibExact = { title, artist, duration ->
+                LyricsOnlineFetcher.getExact(baseUrl, title, artist, duration)
+            },
+            lrclibFreeText = { query -> LyricsOnlineFetcher.searchFreeText(baseUrl, query) },
+            youtubeMusic = { videoId -> YouTubeMusicLyricsFetcher.fetch(videoId) },
+            autoCaptionsLrc = { videoId -> fetchAutoCaptionLrc(appContext, videoId) },
+        )
+    }
+
+    /**
+     * Etapa 15.2: baixa só a legenda automática do vídeo (a do idioma original, `*-orig`),
+     * sem o áudio, e converte em LRC. Leva uns 15 s no celular.
+     */
+    private fun fetchAutoCaptionLrc(appContext: Context, videoId: String): String? {
+        // Sem legenda automática há pouco tempo: não roda o baixador de novo a cada play.
+        val missedAt = autoCaptionMisses[videoId]
+        if (missedAt != null && System.currentTimeMillis() - missedAt < AUTO_CAPTION_MISS_TTL_MS) return null
+        val tempDir = File(appContext.cacheDir, "autosub_${videoId}_${System.currentTimeMillis()}")
+        return try {
+            ensureEngineInitialized(appContext)
+            tempDir.mkdirs()
+            val request = YoutubeDLRequest("https://www.youtube.com/watch?v=$videoId").apply {
+                addOption("--no-playlist")
+                addOption("--skip-download")
+                addOption("--write-auto-subs")
+                addOption("--sub-langs", ".*-orig")
+                addOption("--sub-format", "vtt/srt/best")
+                addOption("--extractor-args", YouTubeDownloadPlan.FAST_CLIENT_EXTRACTOR_ARGS)
+                addOption("--no-warnings")
+                addOption("-o", File(tempDir, "sub.%(ext)s").absolutePath)
+            }
+            YoutubeDL.getInstance().execute(request, "sc_sub_${UUID.randomUUID()}", null)
+            val lrc = YouTubeSubtitleParser.pickBestSubtitleFile(tempDir)
+                ?.let { YouTubeSubtitleParser.vttOrSrtToLrc(it.readText(Charsets.UTF_8)) }
+                ?.takeIf { it.isNotBlank() }
+            if (lrc == null) autoCaptionMisses[videoId] = System.currentTimeMillis()
+            lrc
+        } catch (_: Exception) {
+            autoCaptionMisses[videoId] = System.currentTimeMillis()
+            null
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
     private fun createBackupArchive(context: Context): LocalBackupArchive {
         val appContext = context.applicationContext
         return LocalBackupArchive(
@@ -937,20 +1010,17 @@ object PersonalPlaylistManager {
                 hasInternetConnection(appContext) &&
                 lyricsStore.loadRawJson(track.id).isEmpty()
             ) {
-                searchLyricsOnlineAsync(appContext, track.title, track.author) { resultJson ->
-                    val parsed = runCatching { JSONObject(resultJson) }.getOrNull() ?: return@searchLyricsOnlineAsync
-                    if (!parsed.optBoolean("ok", false)) return@searchLyricsOnlineAsync
-                    val cands = parsed.optJSONArray("candidates") ?: return@searchLyricsOnlineAsync
-                    if (cands.length() == 0) return@searchLyricsOnlineAsync
-                    var chosen = cands.optJSONObject(0)
-                    for (idx in 0 until cands.length()) {
-                        val c = cands.optJSONObject(idx) ?: continue
-                        if (!c.isNull("syncedLyrics") && c.optString("syncedLyrics", "").isNotBlank()) {
-                            chosen = c
-                            break
-                        }
-                    }
-                    if (chosen != null && lyricsStore.loadRawJson(track.id).isEmpty()) {
+                searchLyricsChainAsync(
+                    appContext,
+                    trackKey = track.id,
+                    trackName = track.title,
+                    artistName = track.author,
+                    durationSeconds = track.durationSeconds,
+                ) { resultJson ->
+                    val parsed = runCatching { JSONObject(resultJson) }.getOrNull() ?: return@searchLyricsChainAsync
+                    if (!parsed.optBoolean("ok", false)) return@searchLyricsChainAsync
+                    val chosen = parsed.optJSONArray("candidates")?.optJSONObject(0) ?: return@searchLyricsChainAsync
+                    if (lyricsStore.loadRawJson(track.id).isEmpty()) {
                         val record = JSONObject().apply {
                             put("version", LyricsStore.SCHEMA_VERSION)
                             put("trackKey", track.id)

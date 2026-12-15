@@ -6,6 +6,7 @@ import {
   cleanLyricsTrackTitle,
   collapseRepeatedSubtitleLrc,
   convertVttOrSrtToLrc,
+  createAndroidBridgeLyricsProvider,
   createRateLimitedLyricsProvider,
   extractEmbeddedLyricsFromArrayBuffer,
   extractPrimaryArtistName,
@@ -461,5 +462,67 @@ describe('legendas do YouTube sem frases repetidas', () => {
       JSON.stringify({ version: 1, trackKey: 'x', syncedLyrics: oldLrc, source: 'lrclib' }),
     );
     expect(lrclib?.syncedLyrics).toBe(oldLrc);
+  });
+});
+
+describe('busca em cadeia pela ponte do Android (Etapa 15.2)', () => {
+  function fakeBridge() {
+    const scope = globalThis as unknown as {
+      __SLOWCORE_LYRICS_SEARCH_RESULT__?: (id: string, json: string) => void;
+    };
+    const reply = (id: string) =>
+      queueMicrotask(() =>
+        scope.__SLOWCORE_LYRICS_SEARCH_RESULT__?.(
+          id,
+          JSON.stringify({
+            ok: true,
+            candidates: [
+              {
+                id: 'auto-abcDEF12345',
+                trackName: 'Canção Inventada',
+                artistName: 'Banda Falsa',
+                durationSeconds: 200,
+                syncedLyrics: '[00:01.00]linha aproximada',
+                plainLyrics: null,
+                source: 'youtube-auto-captions',
+              },
+            ],
+          }),
+        ),
+      );
+    return {
+      requestLyricsSearch: vi.fn((id: string) => {
+        reply(id);
+        return true;
+      }),
+      requestLyricsChainSearch: vi.fn((id: string) => {
+        reply(id);
+        return true;
+      }),
+    };
+  }
+
+  it('usa a cadeia para faixa do YouTube e a busca simples para arquivo local', async () => {
+    const bridge = fakeBridge();
+    const provider = createAndroidBridgeLyricsProvider(bridge as never);
+
+    const fromYoutube = await provider.search({
+      trackName: 'Canção Inventada',
+      artistName: 'Banda Falsa',
+      trackKey: 'yt-abcDEF12345',
+      durationSeconds: 199.6,
+    });
+    expect(bridge.requestLyricsChainSearch).toHaveBeenCalledWith(
+      expect.any(String),
+      'yt-abcDEF12345',
+      'Canção Inventada',
+      'Banda Falsa',
+      200,
+    );
+    expect(fromYoutube.candidates[0]?.source).toBe('youtube-auto-captions');
+
+    await provider.search({ trackName: 'Outra', artistName: '', trackKey: 'local:arquivo.mp3' });
+    expect(bridge.requestLyricsSearch).toHaveBeenCalledTimes(1);
+    expect(bridge.requestLyricsChainSearch).toHaveBeenCalledTimes(1);
   });
 });

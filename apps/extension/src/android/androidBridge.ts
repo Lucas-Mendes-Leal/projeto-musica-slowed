@@ -274,6 +274,13 @@ export interface SlowCoreAndroidBridge {
   getLyricsSettingsJson?(): string;
   setLyricsSettingsJson?(json: string): boolean;
   requestLyricsSearch?(requestId: string, trackName: StringOrEmpty, artistName: StringOrEmpty): boolean;
+  requestLyricsChainSearch?(
+    requestId: string,
+    trackKey: string,
+    trackName: StringOrEmpty,
+    artistName: StringOrEmpty,
+    durationSeconds: number,
+  ): boolean;
   /** Fase 14 (Etapa 14.6): retrospectiva do mês 100% offline e exportação/compartilhamento PNG. */
   recordListeningJson?(payloadJson: string): boolean;
   getMonthlyHistoryJson?(): string;

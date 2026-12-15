@@ -84,6 +84,10 @@ function sourceLabel(source: LyricsSourceKind): string {
       return 'Provedor próprio';
     case 'lrclib':
       return 'LRCLIB (salva no aparelho)';
+    case 'youtube-music':
+      return 'YouTube Music (letra sem tempo)';
+    case 'youtube-auto-captions':
+      return 'Legenda automática do YouTube (aproximada)';
     case 'cache':
     default:
       return 'Salva no aparelho';
@@ -504,10 +508,15 @@ function LyricsPanelView({
                       <p className="truncate text-[11px] text-gray-400">
                         {cand.artistName || 'Artista desconhecido'}
                         {cand.durationSeconds > 0 ? ` · ${Math.floor(cand.durationSeconds / 60)}:${String(cand.durationSeconds % 60).padStart(2, '0')}` : ''}
+                        {` · ${sourceLabel(cand.source)}`}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-200">
-                      {cand.syncedLyrics ? 'Sincronizada' : 'Texto'}
+                      {cand.source === 'youtube-auto-captions'
+                        ? 'Aproximada'
+                        : cand.syncedLyrics
+                          ? 'Sincronizada'
+                          : 'Texto'}
                     </span>
                   </button>
                 </li>
@@ -596,6 +605,11 @@ function LyricsPanelView({
       {searching && !record && (
         <p className="py-4 text-center text-xs text-gray-400">
           Procurando letra para “{searchTitleInput}”...
+          {trackKey.startsWith('yt-') && (
+            <span className="mt-1 block text-[11px] text-gray-500">
+              Procurando em várias fontes. Pode levar até 30 segundos.
+            </span>
+          )}
         </p>
       )}
 
