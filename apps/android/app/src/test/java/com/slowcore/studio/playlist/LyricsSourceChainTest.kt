@@ -109,6 +109,59 @@ class LyricsSourceChainTest {
     }
 
     @Test
+    fun kuGouComesWithTimeBeforeYouTubeMusicAndSkipsAutoCaptions() {
+        val calls = mutableListOf<String>()
+        val result = LyricsSourceChain.search(
+            query,
+            LyricsSourceChain.Sources(
+                lrclibSearch = { _, _ -> lrclib("20" to false) },
+                lrclibExact = { _, _, _ -> lrclib() },
+                lrclibFreeText = { lrclib() },
+                youtubeMusic = { ytm },
+                autoCaptionsLrc = { calls += "auto"; "[00:01.00]aproximada" },
+                kugouLrc = { title, artist, duration -> calls += "kugou:$artist|$title|$duration"; "[00:10.00]linha com tempo" },
+            ),
+        )
+        assertEquals(listOf("kugou:Banda Falsa|Canção Inventada|200"), calls)
+        assertEquals(listOf("kugou-$videoId", "ytm-$videoId", "20"), ids(result))
+        val first = JSONObject(result).getJSONArray("candidates").getJSONObject(0)
+        assertEquals(LyricsSourceChain.SOURCE_KUGOU, first.getString("source"))
+    }
+
+    @Test
+    fun censoredKuGouGoesBelowExactYouTubeMusicText() {
+        val result = LyricsSourceChain.search(
+            query,
+            LyricsSourceChain.Sources(
+                lrclibSearch = { _, _ -> lrclib() },
+                lrclibExact = { _, _, _ -> lrclib() },
+                lrclibFreeText = { lrclib() },
+                youtubeMusic = { ytm },
+                autoCaptionsLrc = { null },
+                kugouLrc = { _, _, _ -> "[00:10.00]que p***a" },
+            ),
+        )
+        assertEquals(listOf("ytm-$videoId", "kugou-$videoId"), ids(result))
+    }
+
+    @Test
+    fun kuGouIsNotCalledWhenLrclibAlreadyHasTime() {
+        var kugouCalled = false
+        LyricsSourceChain.search(
+            query,
+            LyricsSourceChain.Sources(
+                lrclibSearch = { _, _ -> lrclib("30" to true) },
+                lrclibExact = { _, _, _ -> lrclib() },
+                lrclibFreeText = { lrclib() },
+                youtubeMusic = { ytm },
+                autoCaptionsLrc = { null },
+                kugouLrc = { _, _, _ -> kugouCalled = true; null },
+            ),
+        )
+        assertFalse(kugouCalled)
+    }
+
+    @Test
     fun parsesTrackKeyAndCleansVideoTitle() {
         assertEquals(videoId, LyricsSourceChain.videoIdFromTrackKey("yt-$videoId"))
         assertNull(LyricsSourceChain.videoIdFromTrackKey("local:abc"))

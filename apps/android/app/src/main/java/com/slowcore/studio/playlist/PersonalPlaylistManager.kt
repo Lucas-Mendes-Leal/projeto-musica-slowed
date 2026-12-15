@@ -615,6 +615,7 @@ object PersonalPlaylistManager {
             lrclibFreeText = { query -> LyricsOnlineFetcher.searchFreeText(baseUrl, query) },
             youtubeMusic = { videoId -> YouTubeMusicLyricsFetcher.fetch(videoId) },
             autoCaptionsLrc = { videoId -> fetchAutoCaptionLrc(appContext, videoId) },
+            kugouLrc = { title, artist, duration -> KuGouLyricsFetcher.fetch(title, artist, duration) },
         )
     }
 

@@ -663,6 +663,38 @@ internal class SlowCoreJsBridge(
      * `__SLOWCORE_LYRICS_SEARCH_RESULT__` da busca simples.
      */
     @JavascriptInterface
+    /**
+     * Etapa 15.6: abre a busca do Letras.mus.br numa tela de navegador, na frente do usuário.
+     * O resultado volta por `__SLOWCORE_LETRAS_PICKED__(requestId, json|null)`.
+     */
+    fun openLetrasLyricsPicker(requestId: String, trackName: String, artistName: String): Boolean {
+        if (source != MainActivity.SOURCE_LOCAL) return false
+        val cleanReqId = requestId.trim()
+        if (cleanReqId.isEmpty() || cleanReqId.length > 80) return false
+        activity.runOnUiThread {
+            LetrasLyricsPicker.show(activity, trackName.take(200), artistName.take(200)) { picked ->
+                runOnUiIfAlive {
+                    val payload = picked?.let {
+                        JSONObject()
+                            .put("title", it.title)
+                            .put("artist", it.artist)
+                            .put("text", it.text)
+                            .put("url", it.url)
+                            .toString()
+                    }
+                    val escapedId = JSONObject.quote(cleanReqId)
+                    val escapedPayload = payload?.let { JSONObject.quote(it) } ?: "null"
+                    activity.localWebView.evaluateJavascript(
+                        "window.__SLOWCORE_LETRAS_PICKED__?.($escapedId, $escapedPayload)",
+                        null,
+                    )
+                }
+            }
+        }
+        return true
+    }
+
+    @JavascriptInterface
     fun requestLyricsChainSearch(
         requestId: String,
         trackKey: String,

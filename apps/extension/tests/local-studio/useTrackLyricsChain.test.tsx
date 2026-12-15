@@ -45,6 +45,23 @@ describe('letra em várias fontes (Etapa 15.3)', () => {
     expect(ranked.map((c) => c.source)).toEqual(['youtube-music', 'youtube-auto-captions']);
   });
 
+  it('KuGou com tempo fica acima da letra sem tempo, mas censurado fica abaixo (Etapa 15.5)', () => {
+    const kugou = (id: string, synced: string): LyricsCandidate => ({
+      id,
+      trackName: 'Canção Inventada',
+      artistName: 'Banda Falsa',
+      durationSeconds: 200,
+      syncedLyrics: synced,
+      plainLyrics: null,
+      source: 'kugou',
+    });
+    const target = { trackName: 'Canção Inventada', artistName: 'Banda Falsa', durationSeconds: 200 };
+    const clean = chooseBestLyricsCandidates([...candidates, kugou('k1', '[00:10.00]linha com tempo')], target);
+    expect(clean.map((c) => c.source)).toEqual(['kugou', 'youtube-music', 'youtube-auto-captions']);
+    const censored = chooseBestLyricsCandidates([...candidates, kugou('k2', '[00:10.00]que p***a')], target);
+    expect(censored.map((c) => c.source)[0]).toBe('youtube-music');
+  });
+
   it('faixa do YouTube faz uma busca em cadeia só e salva a letra exata', async () => {
     const saved: string[] = [];
     const requestLyricsChainSearch = vi.fn((id: string, _trackKey: string) => {

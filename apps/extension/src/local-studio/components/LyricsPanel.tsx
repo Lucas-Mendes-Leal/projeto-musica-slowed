@@ -26,8 +26,10 @@ import {
   LYRICS_OFFSET_STEP_SECONDS,
   LYRICS_STORAGE_VERSION,
   convertVttOrSrtToLrc,
+  letrasSearchUrl,
   mapLyricsLineToTrackTime,
   parseLrc,
+  pickLyricsFromLetras,
   sanitizeLyricsProviderBaseUrl,
   saveLyricsSettingsFallback,
   type LyricsSettings,
@@ -88,6 +90,10 @@ function sourceLabel(source: LyricsSourceKind): string {
       return 'YouTube Music (letra sem tempo)';
     case 'youtube-auto-captions':
       return 'Legenda automática do YouTube (aproximada)';
+    case 'kugou':
+      return 'KuGou (com tempo)';
+    case 'letras':
+      return 'Letras.mus.br (letra sem tempo)';
     case 'cache':
     default:
       return 'Salva no aparelho';
@@ -139,6 +145,8 @@ function LyricsPanelView({
   const [showManualEditor, setShowManualEditor] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [manualText, setManualText] = useState('');
+  const [letrasPasteHint, setLetrasPasteHint] = useState(false);
+  const [letrasOpen, setLetrasOpen] = useState(false);
   const [searchTitleInput, setSearchTitleInput] = useState(queryTitle);
   const [searchArtistInput, setSearchArtistInput] = useState(queryArtist);
   const [settings, setSettings] = useState<LyricsSettings>(loadLyricsSettings);
@@ -268,6 +276,37 @@ function LyricsPanelView({
     setShowManualEditor(false);
   }
 
+  // Etapa 15.6: o Letras.mus.br abre na frente do usuário; nada é copiado escondido.
+  async function handleOpenLetras(): Promise<void> {
+    const title = searchTitleInput.trim() || queryTitle;
+    const artist = searchArtistInput.trim() || queryArtist;
+    const pending = pickLyricsFromLetras(getAndroidBridge(), title, artist);
+    if (!pending) {
+      window.open(letrasSearchUrl(title, artist), '_blank', 'noopener,noreferrer');
+      setManualText('');
+      setLetrasPasteHint(true);
+      setShowManualEditor(true);
+      return;
+    }
+    setLetrasOpen(true);
+    const picked = await pending.finally(() => setLetrasOpen(false));
+    if (!picked) return;
+    persistRecord({
+      version: LYRICS_STORAGE_VERSION,
+      trackKey,
+      title: queryTitle,
+      artist: queryArtist,
+      durationSeconds: Math.round(trackDurationSeconds),
+      syncedLyrics: null,
+      plainLyrics: picked.text,
+      source: 'letras',
+      offsetSeconds: 0,
+      useDurationRatio: false,
+      savedAtMs: Date.now(),
+    });
+    setShowAlternatives(false);
+  }
+
   async function handleImportFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -373,6 +412,7 @@ function LyricsPanelView({
             type="button"
             onClick={() => {
               setManualText(record?.syncedLyrics || record?.plainLyrics || '');
+              setLetrasPasteHint(false);
               setShowManualEditor((prev) => !prev);
             }}
             className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-studio-border bg-studio-card px-2.5 text-xs font-medium text-gray-200 hover:border-violet-500/60 hover:text-white"
@@ -523,11 +563,29 @@ function LyricsPanelView({
               ))}
             </ul>
           )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-studio-border pt-2.5">
+            <p className="text-[11px] text-gray-400">Não achou? O Letras.mus.br tem muitas músicas brasileiras.</p>
+            <button
+              type="button"
+              onClick={() => void handleOpenLetras()}
+              disabled={letrasOpen}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-studio-border bg-studio-bg px-2.5 text-xs font-medium text-gray-200 hover:border-violet-500/60 hover:text-white disabled:opacity-50"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Procurar no Letras</span>
+            </button>
+          </div>
         </div>
       )}
 
       {showManualEditor && (
         <form onSubmit={handleManualSave} className="space-y-2 rounded-xl border border-studio-border bg-studio-card p-3">
+          {letrasPasteHint && (
+            <p className="text-[11px] text-gray-300">
+              Abrimos o Letras.mus.br numa aba nova. Copie a letra de lá e cole aqui.
+            </p>
+          )}
           <textarea
             rows={5}
             value={manualText}

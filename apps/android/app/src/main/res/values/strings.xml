@@ -167,4 +167,8 @@ Na próxima tela, toque em \"SlowCore Studio\" na lista, ative \"Permitir exibi�
     <string name="bubble_sleep_cancel">Desligar timer</string>
     <string name="notif_sleep_suffix">Timer: %1$s</string>
     <string name="notif_sleep_end">Timer: fim da música</string>
+    <string name="letras_picker_use">Usar esta letra</string>
+    <string name="letras_picker_close">Fechar</string>
+    <string name="letras_picker_hint">Abra a música certa e toque em Usar esta letra</string>
+    <string name="letras_picker_not_found">Não achei a letra nesta página. Abra a página da música.</string>
 </resources>

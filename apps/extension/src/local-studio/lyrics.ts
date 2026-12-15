@@ -24,7 +24,9 @@ export type LyricsSourceKind =
   | 'lrclib'
   | 'custom-provider'
   | 'youtube-music'
-  | 'youtube-auto-captions';
+  | 'youtube-auto-captions'
+  | 'kugou'
+  | 'letras';
 
 export interface LyricsLine {
   readonly timeSeconds: number;
@@ -478,6 +480,13 @@ export function collapseRepeatedSubtitleLrc(lrc: string): string {
   return [...passthrough, ...out.map((entry) => `${entry.tag}${entry.text}`)].join('\n');
 }
 
+const CENSORED_WORD_REGEX = /\p{L}\*|\*\*/u;
+
+/** Letra com palavrões trocados por `*` (o KuGou faz isso). */
+export function isCensoredLyrics(text: string): boolean {
+  return CENSORED_WORD_REGEX.test(text);
+}
+
 export function chooseBestLyricsCandidates(
   candidates: readonly LyricsCandidate[],
   target: {
@@ -504,6 +513,11 @@ export function chooseBestLyricsCandidates(
     // Etapa 15.3: legenda automática tem tempo, mas o texto é aproximado; fica abaixo de
     // qualquer letra exata (com ou sem tempo) e segue como alternativa.
     if (cand.source === 'youtube-auto-captions') score -= 95;
+    // Etapa 15.5: KuGou tem tempo, mas fica logo abaixo do LRCLIB; se veio censurado
+    // (palavrões com `*`), fica abaixo da letra exata sem tempo.
+    if (cand.source === 'kugou') {
+      score -= isCensoredLyrics(cand.syncedLyrics ?? cand.plainLyrics ?? '') ? 95 : 5;
+    }
     const candTitleNorm = normalizeComparisonText(cand.trackName);
     const candArtistNorm = normalizeComparisonText(cand.artistName);
 
@@ -1314,5 +1328,72 @@ export function saveLyricsSettingsFallback(settings: LyricsSettings): void {
     localStorage.setItem(LYRICS_SETTINGS_FALLBACK_KEY, JSON.stringify(settings));
   } catch {
     // Ignore storage issues
+  }
+}
+
+/** Etapa 15.6: busca do próprio site do Letras.mus.br (aberta na frente do usuário). */
+export function letrasSearchUrl(trackName: string, artistName: string): string {
+  const terms = `${trackName.trim()} ${artistName.trim()}`.trim().slice(0, 200);
+  return terms ? `https://www.letras.mus.br/?q=${encodeURIComponent(terms)}` : 'https://www.letras.mus.br/';
+}
+
+export interface LetrasPickedLyrics {
+  readonly title: string;
+  readonly artist: string;
+  readonly text: string;
+}
+
+interface LetrasPickerBridge {
+  openLetrasLyricsPicker?(requestId: string, trackName: string, artistName: string): boolean;
+}
+
+interface LetrasPickerScope {
+  __SLOWCORE_LETRAS_PICKED__?: (requestId: string, payloadJson: string | null) => void;
+}
+
+/**
+ * Etapa 15.6 (APK): abre a tela do Letras e espera o usuário tocar em "Usar esta letra"
+ * ou fechar. Devolve null quando a ponte não tem a tela (PC/navegador).
+ */
+export function pickLyricsFromLetras(
+  bridge: LetrasPickerBridge | null | undefined,
+  trackName: string,
+  artistName: string,
+): Promise<LetrasPickedLyrics | null> | null {
+  if (typeof bridge?.openLetrasLyricsPicker !== 'function') return null;
+  const scope = globalThis as unknown as LetrasPickerScope;
+  const requestId = `letras-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return new Promise((resolve) => {
+    const prev = scope.__SLOWCORE_LETRAS_PICKED__;
+    const handler = (id: string, payloadJson: string | null): void => {
+      if (id !== requestId) {
+        prev?.(id, payloadJson);
+        return;
+      }
+      if (scope.__SLOWCORE_LETRAS_PICKED__ === handler) {
+        if (prev) scope.__SLOWCORE_LETRAS_PICKED__ = prev;
+        else delete scope.__SLOWCORE_LETRAS_PICKED__;
+      }
+      resolve(parseLetrasPickedJson(payloadJson));
+    };
+    scope.__SLOWCORE_LETRAS_PICKED__ = handler;
+    const opened = bridge.openLetrasLyricsPicker?.(requestId, trackName, artistName) === true;
+    if (!opened) handler(requestId, null);
+  });
+}
+
+export function parseLetrasPickedJson(payloadJson: string | null): LetrasPickedLyrics | null {
+  if (!payloadJson) return null;
+  try {
+    const obj = JSON.parse(payloadJson) as Record<string, unknown>;
+    const text = typeof obj.text === 'string' ? obj.text.trim() : '';
+    if (!text) return null;
+    return {
+      title: typeof obj.title === 'string' ? obj.title.trim() : '',
+      artist: typeof obj.artist === 'string' ? obj.artist.trim() : '',
+      text,
+    };
+  } catch {
+    return null;
   }
 }
