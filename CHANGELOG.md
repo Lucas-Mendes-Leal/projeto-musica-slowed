@@ -10,16 +10,37 @@ _Nada ainda._
 
 ---
 
-## [v0.24.0-letras] — Letra em quase toda música: fontes novas, Letras.mus.br e IA do PC (Fases 15 e 16)
+## [v0.24.0-letras] — Letra gerada pela IA do PC, também pelo celular (Fase 15.4)
+
+### Adicionado
+- **Estúdio do PC gera letra com IA (Fase 15.4.1):** nova função no backend do Estúdio que, na GPU, separa a voz e gera a letra com tempo. Se a música já tem letra sem tempo (do YouTube Music ou do Letras), a IA só marca quando cada linha é cantada, mantendo o texto exato; se não tem letra nenhuma, a IA escuta e escreve (pode errar algumas palavras). Numa música de 5 minutos, sincronizar levou 28 s e transcrever 43 s numa RTX 3060. O modelo de IA (faster-whisper `large-v3`, ~3 GB) é baixado uma vez e depois tudo roda offline. O uso pelo celular vem na próxima etapa.
+- **Celular gera letra com a IA do PC (Fase 15.4.2):** na aba Letra do app, o botão **Gerar com IA no PC** (ou **Sincronizar com IA no PC**, quando a música já tem letra sem tempo) envia a música da playlist para o Estúdio no PC pela rede de casa e recebe a letra com tempo, marcada "Gerada por IA no PC (pode ter erros)" ou "Sincronizada por IA no PC (pode ter erros)". No PC, ligue a ponte com `python start_app.py --ponte-celular` (ou `python -m app.lan_bridge` no backend): ela mostra um código de 6 números, que você digita no celular uma vez só. A ponte é separada do Estúdio, só aceita endereços da rede de casa, só gera letra e só atende celulares pareados (a chave fica guardada no PC apenas como hash). O celular acha o PC sozinho no mesmo Wi-Fi; se não achar, dá para digitar o endereço.
+
+---
+
+## [v0.23.0-kugou-letras] — Letra com tempo do KuGou e botão "Procurar no Letras" (Fases 15.5 e 15.6)
+
+### Adicionado
+- **Letra com tempo do KuGou (Fase 15.5):** a busca em cadeia agora também consulta o KuGou (grátis, sem login), que tem letra sincronizada de muitas músicas internacionais e de algumas brasileiras. Ele entra logo depois do LRCLIB e só quando o LRCLIB não trouxe letra com tempo, e só aceita uma versão da música com duração parecida, para a letra não sair fora de sincronia. Como o KuGou troca palavrões por `*`, letra censurada fica abaixo da letra exata do YouTube Music.
+- **Botão "Procurar no Letras" (Fase 15.6):** em "Buscar letra" / "Não é esta" há um botão que abre a busca do Letras.mus.br, que tem a maioria das músicas brasileiras. No celular, o site abre numa tela de navegador dentro do app: você toca na música certa e depois em **Usar esta letra**, e o app guarda o texto da página que você está vendo (sem tempo). No PC, o site abre numa aba nova e você cola a letra em "Colar / editar". Nada é copiado escondido: o Letras não oferece acesso para programas.
+
+### Corrigido
+- **Tela do Letras no celular:** a página para celular do Letras.mus.br guarda a letra em outro lugar e o app dizia "Não achei a letra nesta página"; agora acha. A barra de cima da tela também ficava atrás da barra de status do Android 15 e não respondia ao toque.
+
+---
+
+## [v0.22.0-fontes-de-letra] — Letra em muito mais músicas (Fases 15.2 e 15.3)
+
+### Adicionado
+- **Letra em muito mais músicas (Fase 15.2–15.3):** quando a música veio do YouTube, o app procura a letra em várias fontes, em cadeia: o banco LRCLIB (agora também com o nome e o artista limpos tirados do YouTube Music e a duração da faixa), a letra do YouTube Music (texto exato, sem tempo) e, por último, a legenda automática do vídeo (com tempo, mas aproximada). Num teste com 16 músicas brasileiras, várias pouco conhecidas, a letra passou de 4 para 16 músicas. A aba Letra mostra de onde a letra veio e, em "Não é esta", lista as outras fontes encontradas. A busca na legenda automática pode levar até 30 s e não se repete por algumas horas quando o vídeo não tem legenda.
+
+---
+
+## [v0.21.0-letra-no-player] — Letra no Player e letra que acompanha a música (Fase 16)
 
 ### Adicionado
 - **Letra no Player (Fase 16.1):** no celular, a linha da letra que está tocando aparece logo acima da barra Letra / Fila / Mais, com a próxima linha mais apagada embaixo. Tocar nela abre a aba Letra. Respeita o ajuste de atraso e de duração já salvo para a música e some quando a letra não tem tempo marcado. A letra agora é carregada uma vez só ao abrir a música e serve aos dois lugares.
 - **Letra acompanha a música (Fase 16.2):** a aba Letra ganhou o botão **Acompanhar**, ligado ao abrir, que mantém a linha atual no meio da caixa com rolagem suave, sem mexer no resto da tela. Ao rolar a letra com o dedo ou a roda do mouse, ele desliga sozinho para você ler com calma; tocar nele de novo volta para a linha atual.
-- **Letra em muito mais músicas (Fase 15.2–15.3):** quando a música veio do YouTube, o app procura a letra em várias fontes, em cadeia: o banco LRCLIB (agora também com o nome e o artista limpos tirados do YouTube Music e a duração da faixa), a letra do YouTube Music (texto exato, sem tempo) e, por último, a legenda automática do vídeo (com tempo, mas aproximada). Num teste com 16 músicas brasileiras, várias pouco conhecidas, a letra passou de 4 para 16 músicas. A aba Letra mostra de onde a letra veio e, em "Não é esta", lista as outras fontes encontradas. A busca na legenda automática pode levar até 30 s e não se repete por algumas horas quando o vídeo não tem legenda.
-- **Letra com tempo do KuGou (Fase 15.5):** a busca em cadeia agora também consulta o KuGou (grátis, sem login), que tem letra sincronizada de muitas músicas internacionais e de algumas brasileiras. Ele entra logo depois do LRCLIB e só quando o LRCLIB não trouxe letra com tempo, e só aceita uma versão da música com duração parecida, para a letra não sair fora de sincronia. Como o KuGou troca palavrões por `*`, letra censurada fica abaixo da letra exata do YouTube Music.
-- **Botão "Procurar no Letras" (Fase 15.6):** em "Buscar letra" / "Não é esta" há um botão que abre a busca do Letras.mus.br, que tem a maioria das músicas brasileiras. No celular, o site abre numa tela de navegador dentro do app: você toca na música certa e depois em **Usar esta letra**, e o app guarda o texto da página que você está vendo (sem tempo). No PC, o site abre numa aba nova e você cola a letra em "Colar / editar". Nada é copiado escondido: o Letras não oferece acesso para programas.
-- **Estúdio do PC gera letra com IA (Fase 15.4.1):** nova função no backend do Estúdio que, na GPU, separa a voz e gera a letra com tempo. Se a música já tem letra sem tempo (do YouTube Music ou do Letras), a IA só marca quando cada linha é cantada, mantendo o texto exato; se não tem letra nenhuma, a IA escuta e escreve (pode errar algumas palavras). Numa música de 5 minutos, sincronizar levou 28 s e transcrever 43 s numa RTX 3060. O modelo de IA (faster-whisper `large-v3`, ~3 GB) é baixado uma vez e depois tudo roda offline. O uso pelo celular vem na próxima etapa.
-- **Celular gera letra com a IA do PC (Fase 15.4.2):** na aba Letra do app, o botão **Gerar com IA no PC** (ou **Sincronizar com IA no PC**, quando a música já tem letra sem tempo) envia a música da playlist para o Estúdio no PC pela rede de casa e recebe a letra com tempo, marcada "Gerada por IA no PC (pode ter erros)" ou "Sincronizada por IA no PC (pode ter erros)". No PC, ligue a ponte com `python start_app.py --ponte-celular` (ou `python -m app.lan_bridge` no backend): ela mostra um código de 6 números, que você digita no celular uma vez só. A ponte é separada do Estúdio, só aceita endereços da rede de casa, só gera letra e só atende celulares pareados (a chave fica guardada no PC apenas como hash). O celular acha o PC sozinho no mesmo Wi-Fi; se não achar, dá para digitar o endereço.
 
 ### Corrigido
 - **App Android: "Preparando download" demorava muito:** no celular, o baixador passava cerca de 1 min 30 s resolvendo um desafio em JavaScript do YouTube antes de começar a baixar. Agora ele tenta primeiro um modo do YouTube que não exige esse desafio. Num aparelho de entrada, o download completo de um vídeo de teste caiu de mais de 100 s para cerca de 25 s, com o mesmo áudio Opus e a legenda junto. Se esse modo falhar (vídeo com restrição de idade ou de região, por exemplo), o app volta sozinho ao jeito antigo: com a conta do YouTube, se ela estiver ligada, e depois sem ela. O botão também mostra a fase real ("Buscando o áudio no YouTube...", "Tentando outro jeito...") em vez de um "Preparando download..." parado.
