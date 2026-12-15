@@ -84,6 +84,15 @@ class BubbleModeTest {
             "Personalizado + Bass Boosted + Chuva · 1.20x",
             BubbleMode.formatSummary(customMix, catalog),
         )
+
+        // Só ambientes, sem velocidade: não aparece "Normal + ..."
+        val ambienceOnly = EffectState(
+            presetId = "normal",
+            enabled = true,
+            speed = 1f,
+            ambiences = listOf("lofi", "rain"),
+        )
+        assertEquals("Lo-Fi Vinil + Chuva · 1.00x", BubbleMode.formatSummary(ambienceOnly, catalog))
     }
 
     @Test

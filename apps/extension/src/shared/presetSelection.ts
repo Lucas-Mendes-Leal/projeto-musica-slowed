@@ -1,10 +1,12 @@
 import {
+  combineAmbiencesForBubble,
   combinePresets,
   combinedPresetLabel,
   getAmbienceChipStatus,
   getCustomSelectedAmbiences,
   getPresetById,
   getSelectedAmbiences,
+  isAmbiencePresetId,
   isSpeedCustomPreset,
   isSpeedPresetId,
   toggleAmbienceSelection,
@@ -112,6 +114,75 @@ export function toggleAmbienceForCurrent(
     return null;
   }
   return combinePresets(current.presetId, next.ids[0] ?? null, next.ids[1] ?? null);
+}
+
+/**
+ * Ambientes tocando **sem velocidade**: um ambiente sozinho (ex.: Lo-Fi Vinil) ou Normal com
+ * 1 ou 2 ambientes (`combineAmbiencesForBubble`), como na Bolha de outros apps.
+ */
+export function ambiencesWithoutSpeed(current: AudioSettings): AmbiencePresetId[] {
+  if (!current.enabled) {
+    return [];
+  }
+  if (current.presetId !== 'custom' && isAmbiencePresetId(current.presetId)) {
+    return [current.presetId];
+  }
+  if (current.presetId === 'normal' && current.ambienceId) {
+    return current.secondAmbienceId
+      ? [current.ambienceId, current.secondAmbienceId]
+      : [current.ambienceId];
+  }
+  return [];
+}
+
+/**
+ * Bolha da música do app: tocar num ambiente quando **não há velocidade** (Normal, efeito
+ * desligado ou só ambientes). Liga, troca ou tira até 2 ambientes, com as mesmas regras de
+ * grupo e de par. Com velocidade ou personalizado devolve `null`: vale `toggleAmbienceForCurrent`.
+ */
+export function toggleAmbienceWithoutSpeed(
+  current: AudioSettings,
+  ambienceId: AmbiencePresetId | null,
+): AudioSettings | null {
+  if (current.enabled && (current.presetId === 'custom' || isSpeedPresetId(current.presetId))) {
+    return null;
+  }
+  if (ambienceId === null) {
+    return getPresetById('normal').settings;
+  }
+  const next = toggleAmbienceSelection(ambiencesWithoutSpeed(current), ambienceId);
+  if (!next.ok) {
+    return null;
+  }
+  const [first, second] = next.ids;
+  return first === undefined
+    ? getPresetById('normal').settings
+    : combineAmbiencesForBubble(first, second ?? null);
+}
+
+/**
+ * Bolha da música do app: escolher velocidade sem perder os ambientes. Normal com ambientes
+ * fica **só com os ambientes**; uma velocidade escolhida sobre "só ambientes" mistura os dois.
+ * `null` = nada a mudar aqui (vale a regra de sempre, `selectPresetKeepingAmbience`).
+ */
+export function selectPresetForBubble(
+  current: AudioSettings,
+  presetId: OfficialPresetId,
+  customBase: AudioSettings | null = null,
+): AudioSettings | null {
+  const withoutSpeed = ambiencesWithoutSpeed(current);
+  const kept = withoutSpeed.length > 0 ? withoutSpeed : currentAmbiences(current, customBase);
+  const [first, second] = kept;
+  if (first === undefined) {
+    return null;
+  }
+  if (presetId === 'normal') {
+    return combineAmbiencesForBubble(first, second ?? null);
+  }
+  if (isSpeedPresetId(presetId) && withoutSpeed.length > 0) {
+    return combinePresets(presetId, first, second ?? null);
+  }
+  return null;
 }
 
 /**

@@ -7,11 +7,12 @@ import {
   type AudioSettings,
   type PresetId,
 } from '@slowcore/audio-presets';
-import { canMixAmbiences } from '../shared/presetSelection.js';
+import { ambiencesWithoutSpeed, canMixAmbiences } from '../shared/presetSelection.js';
 import { LIMITED_EFFECTS_NOTICE } from '../shared/siteSupport.js';
 
+/** Personalizado salvo que não é de velocidade: não recebe ambiente. */
 export const MIX_REQUIRES_SPEED_REASON =
-  'Escolha uma velocidade antes de misturar ambientes.';
+  'Este personalizado não aceita ambiente. Escolha Normal ou uma velocidade.';
 
 export interface EffectStateOptions {
   readonly effectsLimited?: boolean;
@@ -39,7 +40,9 @@ export function buildEffectState(
   const effectsLimited = Boolean(options.effectsLimited);
   const customBase = options.customBase ?? null;
   const enabled = Boolean(settings.enabled);
-  const presetId: PresetId = enabled ? settings.presetId : 'normal';
+  const withoutSpeed = effectsLimited ? [] : ambiencesWithoutSpeed(settings);
+  // Só ambientes (sem velocidade) aparecem como Normal + os ambientes marcados
+  const presetId: PresetId = enabled && withoutSpeed.length === 0 ? settings.presetId : 'normal';
   const speed = !enabled
     ? 1
     : Number.isFinite(settings.speed) && settings.speed > 0
@@ -49,7 +52,9 @@ export function buildEffectState(
   const ambiences: AmbiencePresetId[] =
     effectsLimited || !enabled
       ? []
-      : settings.presetId === 'custom'
+      : withoutSpeed.length > 0
+        ? withoutSpeed
+        : settings.presetId === 'custom'
         ? customBase
           ? (getCustomSelectedAmbiences(settings, customBase) ?? [])
           : []
@@ -60,7 +65,7 @@ export function buildEffectState(
     for (const id of AMBIENCE_PRESET_IDS) {
       blockedAmbiences[id] = LIMITED_EFFECTS_NOTICE;
     }
-  } else if (!canMixAmbiences(settings, customBase)) {
+  } else if (settings.enabled && settings.presetId === 'custom' && !canMixAmbiences(settings, customBase)) {
     for (const id of AMBIENCE_PRESET_IDS) {
       blockedAmbiences[id] = MIX_REQUIRES_SPEED_REASON;
     }

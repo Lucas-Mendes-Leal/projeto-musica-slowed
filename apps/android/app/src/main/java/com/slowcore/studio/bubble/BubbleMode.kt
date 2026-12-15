@@ -80,6 +80,8 @@ enum class BubbleMode {
                 return baseName
             }
             val ambienceNames = effect.ambiences.map { id -> byId[id]?.shortLabel ?: id }
+            // Só ambientes, sem velocidade: "Lo-Fi Vinil + Chuva" em vez de "Normal + ..."
+            if (effect.presetId == "normal") return ambienceNames.joinToString(" + ")
             return (listOf(baseName) + ambienceNames).joinToString(" + ")
         }
 

@@ -462,6 +462,100 @@ describe('PlaylistsView · Dentro da playlist (Etapa 12.4)', () => {
       }),
     );
   });
+
+  it('permite escolher um ou dois ambientes sem velocidade e preserva a mistura ao escolher velocidade', () => {
+    const initialPlaylists: UserPlaylistCollection[] = [
+      {
+        id: 'favorites',
+        name: 'Favoritas',
+        color: '#EC4899',
+        coverTrackId: '',
+        isFavorites: true,
+        effect: null,
+        trackIds: ['yt-a1'],
+        createdAtMs: 0,
+        updatedAtMs: 0,
+      },
+      {
+        id: 'pl-ambientes',
+        name: 'Ambientes Calmos',
+        color: '#06B6D4',
+        coverTrackId: '',
+        isFavorites: false,
+        effect: null,
+        trackIds: ['yt-a1', 'yt-b2'],
+        createdAtMs: 100,
+        updatedAtMs: 100,
+      },
+    ];
+    const { bridge } = createMockPlaylistBridge(initialPlaylists);
+    render(
+      <PlaylistsView
+        bridge={bridge}
+        nowPlaying={null}
+        isPlaying={false}
+        hasNext={false}
+        activeEffectLabel="Slowed + Reverb · 0.85x"
+        onPlayTracks={vi.fn()}
+        onAddTrackToQueue={vi.fn()}
+        onTogglePlay={vi.fn()}
+        onNext={vi.fn()}
+        onOpenStudio={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Ambientes Calmos/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar efeito' }));
+    const pickerBox = screen.getByLabelText('Seletor de efeito da playlist');
+    const mixGroup = within(pickerBox).getByRole('group', {
+      name: 'Misturar ambientes na playlist',
+    });
+
+    fireEvent.click(within(mixGroup).getByRole('button', { name: 'Lo-Fi Vinil' }));
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-ambientes',
+        name: 'Ambientes Calmos',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: { presetId: 'normal', ambiences: ['lofi'] },
+      }),
+    );
+
+    fireEvent.click(within(mixGroup).getByRole('button', { name: 'Chuva' }));
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-ambientes',
+        name: 'Ambientes Calmos',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: { presetId: 'normal', ambiences: ['lofi', 'rain'] },
+      }),
+    );
+
+    fireEvent.click(within(pickerBox).getByRole('button', { name: 'Nightcore' }));
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-ambientes',
+        name: 'Ambientes Calmos',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: { presetId: 'nightcore', ambiences: ['lofi', 'rain'] },
+      }),
+    );
+
+    fireEvent.click(within(mixGroup).getByRole('button', { name: 'Chuva' }));
+    expect(bridge.savePlaylist).toHaveBeenLastCalledWith(
+      JSON.stringify({
+        id: 'pl-ambientes',
+        name: 'Ambientes Calmos',
+        color: '#06B6D4',
+        coverTrackId: '',
+        effect: { presetId: 'nightcore', ambiences: ['lofi'] },
+      }),
+    );
+  });
+
 });
 
 describe('PlaylistsView · Atalho pós-download (Etapa 12.5)', () => {

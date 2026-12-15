@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  combineAmbiencesForBubble,
   getPresetById,
   type AudioSettings,
   type CustomPreset,
@@ -709,7 +710,7 @@ describe('LocalStudioApp · Repetir (Fase 10)', () => {
 });
 
 describe('LocalStudioApp · Bolha troca efeito sem pausar (Etapa 11.1)', () => {
-  it('setPreset e toggleAmbience trocam o efeito sem pausar, informam o JSON e ignoram IDs inválidos', async () => {
+  it('setPreset e toggleAmbience trocam o efeito sem pausar, aceitam ambiente sem velocidade e ignoram IDs inválidos', async () => {
     const notifyEffectState = vi.fn();
     const scope = globalThis as unknown as {
       SlowCoreAndroid?: { notifyEffectState: typeof notifyEffectState };
@@ -785,19 +786,59 @@ describe('LocalStudioApp · Bolha troca efeito sem pausar (Etapa 11.1)', () => {
       });
       expect(mockPlayer.pause).not.toHaveBeenCalled();
 
-      // Voltar para Normal desliga efeitos sem pausar e impede ambiente até escolher velocidade
+      // Normal com ambiente fica só com o ambiente (sem velocidade), sem pausar
       act(() => {
         expect(control().setPreset?.('normal')).toBe(true);
       });
       await waitFor(() => {
         expect(lastEffect()).toMatchObject({
           presetId: 'normal',
-          enabled: false,
+          enabled: true,
           speed: 1,
-          ambiences: [],
+          ambiences: ['rain'],
         });
       });
-      expect(control().toggleAmbience?.('rain')).toBe(false);
+
+      // Tirar o último ambiente volta ao Normal desligado
+      act(() => {
+        expect(control().toggleAmbience?.('rain')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({ presetId: 'normal', enabled: false, ambiences: [] });
+      });
+
+      // Ambientes sem velocidade: 1, depois 2
+      act(() => {
+        expect(control().toggleAmbience?.('lofi')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({ presetId: 'normal', ambiences: ['lofi'] });
+      });
+      act(() => {
+        expect(control().toggleAmbience?.('rain')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({
+          presetId: 'normal',
+          speed: 1,
+          ambiences: ['lofi', 'rain'],
+        });
+      });
+      expect(mockPlayer.applySettings).toHaveBeenLastCalledWith(
+        combineAmbiencesForBubble('lofi', 'rain'),
+      );
+
+      // Escolher velocidade mantém os 2 ambientes
+      act(() => {
+        expect(control().setPreset?.('slowed-reverb')).toBe(true);
+      });
+      await waitFor(() => {
+        expect(lastEffect()).toMatchObject({
+          presetId: 'slowed-reverb',
+          speed: 0.85,
+          ambiences: ['lofi', 'rain'],
+        });
+      });
       expect(mockPlayer.pause).not.toHaveBeenCalled();
     } finally {
       delete scope.SlowCoreAndroid;
@@ -1031,6 +1072,14 @@ describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {
         effect: { presetId: 'super-slowed', ambiences: ['bass-boost', 'rain'] },
         trackIds: ['yt-1', 'yt-2'],
       },
+      {
+        id: 'pl-ambientes',
+        name: 'Ambientes Puros',
+        color: '#06B6D4',
+        isFavorites: false,
+        effect: { presetId: 'normal', ambiences: ['lofi', 'rain'] },
+        trackIds: ['yt-1', 'yt-2'],
+      },
     ];
 
     const scope = globalThis as unknown as {
@@ -1098,6 +1147,16 @@ describe('LocalStudioApp · Dentro da playlist (Etapa 12.4)', () => {
         const mini = screen.getByLabelText('Tocador em execução');
         expect(within(mini).getByText(/Meu Slowed \+ Chuva · 0\.81x/i)).toBeInTheDocument();
       });
+
+      await user.click(screen.getByRole('button', { name: /Tocar Ambientes Puros/i }));
+
+      await waitFor(() => {
+        const mini = screen.getByLabelText('Tocador em execução');
+        expect(within(mini).getByText(/Lo-Fi Vinil \+ Chuva · 1\.00x/i)).toBeInTheDocument();
+      });
+      expect(mockPlayer.applySettings).toHaveBeenLastCalledWith(
+        combineAmbiencesForBubble('lofi', 'rain'),
+      );
     } finally {
       vi.unstubAllGlobals();
       delete scope.SlowCoreAndroid;

@@ -10,7 +10,9 @@ import {
 } from '@slowcore/audio-presets';
 import {
   mixBaseForCustom,
+  selectPresetForBubble,
   toggleAmbienceForCurrent,
+  toggleAmbienceWithoutSpeed,
   selectPresetKeepingAmbience,
 } from '../shared/presetSelection.js';
 import { computeToggledSettings } from '../background/storage.js';
@@ -147,13 +149,17 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
       if (mediaController.getStatus().effectsLimited && isAmbiencePresetId(id)) {
         return false;
       }
-      applyPreset(id);
+      if (mediaController.getStatus().effectsLimited) {
+        applyPreset(id);
+      } else {
+        applyPresetFromBubble(id);
+      }
       return true;
     },
     onToggleAmbience(id) {
       if (!isAmbiencePresetId(id)) return false;
       if (mediaController.getStatus().effectsLimited) return false;
-      return applyAmbience(id);
+      return applyAmbienceFromBubble(id);
     },
   });
 
@@ -209,6 +215,31 @@ function startAndroidInjector(win: AndroidInjectedWindow): void {
     const current = mediaController.getStatus().settings;
     const mixBase = mixBaseForCustom(current, overlay.getActiveCustomPreset());
     const next = toggleAmbienceForCurrent(current, ambienceId, mixBase);
+    if (!next) {
+      return false;
+    }
+    applySettings(next);
+    return true;
+  }
+
+  /** Bolha: Normal com ambiente fica só com o ambiente; velocidade sobre só ambientes mistura. */
+  function applyPresetFromBubble(presetId: OfficialPresetId): void {
+    const current = mediaController.getStatus().settings;
+    const mixBase = mixBaseForCustom(current, overlay.getActiveCustomPreset());
+    const next = selectPresetForBubble(current, presetId, mixBase);
+    if (next) {
+      applySettings(next);
+    } else {
+      applyPreset(presetId);
+    }
+  }
+
+  /** Bolha: ambiente também vale sem velocidade (1 ou 2 ambientes sozinhos). */
+  function applyAmbienceFromBubble(ambienceId: AmbiencePresetId | null): boolean {
+    if (applyAmbience(ambienceId)) {
+      return true;
+    }
+    const next = toggleAmbienceWithoutSpeed(mediaController.getStatus().settings, ambienceId);
     if (!next) {
       return false;
     }

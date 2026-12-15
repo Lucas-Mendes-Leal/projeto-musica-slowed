@@ -6,6 +6,10 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
+### Corrigido
+- **Ambiente sem velocidade na Bolha da música do app:** com a Bolha aberta e o app minimizado, dá para ouvir só 1 ambiente, 2 ambientes sem velocidade, só a velocidade ou velocidade com 1 ou 2 ambientes. Normal com ambiente fica só com o ambiente, e escolher uma velocidade mantém os ambientes. Vale também para o SoundCloud.
+- **Efeito da playlist só com ambientes:** o seletor de efeito de dentro da playlist aceita 1 ou 2 ambientes sem velocidade, e a playlist toca com essa mistura.
+
 ---
 
 ## [v0.18.0-som-e-praticidade] — Fase 14: Som e praticidade (14.1–14.7)

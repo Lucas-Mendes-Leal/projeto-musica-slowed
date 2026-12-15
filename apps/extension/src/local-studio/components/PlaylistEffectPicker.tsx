@@ -3,6 +3,7 @@ import {
   OFFICIAL_PRESETS,
   getAmbienceChipStatus,
   getPresetById,
+  isAmbiencePresetId,
   isSpeedCustomPreset,
   isSpeedPresetId,
   toggleAmbienceSelection,
@@ -24,6 +25,10 @@ export function formatPlaylistEffectBadge(
   customPresets: readonly CustomPreset[] = [],
 ): string | null {
   if (!effect) return null;
+  const ambienceLabels = effect.ambiences.map((id) => getPresetById(id).shortLabel);
+  if (effect.presetId === 'normal' && ambienceLabels.length > 0) {
+    return ambienceLabels.join(' + ');
+  }
   const base =
     effect.presetId === 'custom'
       ? customPresets.find((preset) => preset.id === effect.customPresetId)?.name ??
@@ -32,7 +37,6 @@ export function formatPlaylistEffectBadge(
   if (effect.ambiences.length === 0) {
     return base;
   }
-  const ambienceLabels = effect.ambiences.map((id) => getPresetById(id).shortLabel);
   return [base, ...ambienceLabels].join(' + ');
 }
 
@@ -40,12 +44,16 @@ function canAcceptAmbiences(
   effect: PlaylistEffectConfig | null,
   customPresets: readonly CustomPreset[],
 ): boolean {
-  if (!effect) return false;
+  if (!effect) return true;
   if (effect.presetId === 'custom') {
     const matched = customPresets.find((preset) => preset.id === effect.customPresetId);
     return matched ? isSpeedCustomPreset(matched) : false;
   }
-  return isSpeedPresetId(effect.presetId);
+  return (
+    effect.presetId === 'normal' ||
+    isSpeedPresetId(effect.presetId) ||
+    isAmbiencePresetId(effect.presetId)
+  );
 }
 
 /** Seletor completo de efeito por playlist: oficial, até 2 ambientes ou personalizado salvo. */
@@ -63,11 +71,16 @@ export function PlaylistEffectPicker({
 
   const supportsAmbiences = canAcceptAmbiences(value, customPresets);
   const currentAmbiences: readonly AmbiencePresetId[] = supportsAmbiences
-    ? value?.ambiences ?? []
+    ? value?.ambiences.length
+      ? value.ambiences
+      : value && value.presetId !== 'custom' && isAmbiencePresetId(value.presetId)
+        ? [value.presetId]
+        : []
     : [];
 
   function handlePickOfficial(presetId: OfficialPresetId) {
-    const ambiences = isSpeedPresetId(presetId) ? [...currentAmbiences] : [];
+    const ambiences =
+      presetId === 'normal' || isSpeedPresetId(presetId) ? [...currentAmbiences] : [];
     onChange({ presetId, ambiences });
   }
 
@@ -81,14 +94,19 @@ export function PlaylistEffectPicker({
   }
 
   function handleToggleAmbience(ambienceId: AmbiencePresetId | null) {
-    if (!value || !supportsAmbiences) return;
+    if (!supportsAmbiences) return;
     if (ambienceId === null) {
-      onChange({ ...value, ambiences: [] });
+      if (value) onChange({ ...value, ambiences: [] });
       return;
     }
     const result = toggleAmbienceSelection(currentAmbiences, ambienceId);
     if (!result.ok) return;
-    onChange({ ...value, ambiences: result.ids });
+    const currentValue = value ?? { presetId: 'normal' as const, ambiences: [] };
+    const presetId =
+      currentValue.presetId !== 'custom' && isAmbiencePresetId(currentValue.presetId)
+        ? 'normal'
+        : currentValue.presetId;
+    onChange({ ...currentValue, presetId, ambiences: result.ids });
   }
 
   return (

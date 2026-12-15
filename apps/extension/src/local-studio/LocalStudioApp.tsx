@@ -10,7 +10,9 @@ import {
 } from 'react';
 import {
   AUDIO_LIMITS,
+  bubbleAmbienceLabel,
   clampAudioSettings,
+  combineAmbiencesForBubble,
   combinePresets,
   computeAutoSettings,
   getPresetById,
@@ -32,9 +34,11 @@ import {
 } from '@slowcore/audio-presets';
 import {
   mixLabelForCurrent,
+  selectPresetForBubble,
   selectPresetKeepingAmbience,
   mixBaseForCustom,
   toggleAmbienceForCurrent,
+  toggleAmbienceWithoutSpeed,
 } from '../shared/presetSelection';
 import {
   ArrowLeftRight,
@@ -1297,6 +1301,17 @@ export function LocalStudioApp({
       return;
     }
 
+    if (effect.presetId === 'normal' && compatibleAmbiences.length > 0) {
+      handleSelectPreset('normal');
+      setManualSettings(
+        combineAmbiencesForBubble(
+          compatibleAmbiences[0]!,
+          compatibleAmbiences[1] ?? null,
+        ),
+      );
+      return;
+    }
+
     handleSelectPreset(effect.presetId);
     if (effect.presetId === 'normal' || !isSpeedPresetId(effect.presetId)) {
       setAutoAmbienceId(null);
@@ -1654,15 +1669,38 @@ export function LocalStudioApp({
     return true;
   }
 
+  /** Bolha: aplica uma mistura pronta (só ambientes, ou velocidade + ambientes) no modo manual. */
+  function applyBubbleMix(next: AudioSettings) {
+    setExportStatus(null);
+    setActiveCustomPresetId(null);
+    setEditingPresetId(null);
+    setAutoAmbienceId(null);
+    setAutoSecondAmbienceId(null);
+    setMode('manual');
+    setManualSettings(next);
+  }
+
   setPresetRef.current = (id) => {
     if (!isOfficialPresetId(id)) return false;
+    // Bolha: Normal com ambiente fica só com o ambiente; velocidade sobre só ambientes mistura
+    const bubbleMix = selectPresetForBubble(activeSettings, id, customMixBase);
+    if (bubbleMix) {
+      setSelectedAutoPreset(id);
+      applyBubbleMix(bubbleMix);
+      return true;
+    }
     handleSelectPreset(id);
     return true;
   };
 
   toggleAmbienceRef.current = (id) => {
     if (!isAmbiencePresetId(id)) return false;
-    return handleSelectAmbience(id);
+    if (handleSelectAmbience(id)) return true;
+    // Bolha: ambiente também vale sem velocidade (1 ou 2 ambientes sozinhos)
+    const withoutSpeed = toggleAmbienceWithoutSpeed(activeSettings, id);
+    if (!withoutSpeed) return false;
+    applyBubbleMix(withoutSpeed);
+    return true;
   };
 
   function handleSelectCustom() {
@@ -1941,11 +1979,19 @@ export function LocalStudioApp({
 
   const isAndroidMobileShell = typeof getAndroidBridge()?.openFloatingBubble === 'function';
 
-  const activeMixLabel = mixLabelForCurrent(
-    activeSettings,
-    activeCustomPreset?.name ?? null,
-    customMixBase,
-  );
+  const activeMixLabel =
+    activeSettings.presetId === 'normal' &&
+    activeSettings.enabled &&
+    activeSettings.ambienceId
+      ? bubbleAmbienceLabel(
+          activeSettings.ambienceId,
+          activeSettings.secondAmbienceId ?? null,
+        )
+      : mixLabelForCurrent(
+          activeSettings,
+          activeCustomPreset?.name ?? null,
+          customMixBase,
+        );
   const baseEffectName = !activeSettings.enabled
     ? getPresetById('normal').shortLabel
     : activeSettings.presetId === 'custom'

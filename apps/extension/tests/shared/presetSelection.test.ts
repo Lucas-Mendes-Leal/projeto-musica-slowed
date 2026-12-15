@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { combinePresets, getPresetById } from '@slowcore/audio-presets';
+import { combineAmbiencesForBubble, combinePresets, getPresetById } from '@slowcore/audio-presets';
 import {
   canMixAmbiences,
   currentAmbiences,
   getAmbienceChipState,
   mixBaseForCustom,
   mixLabelForCurrent,
+  ambiencesWithoutSpeed,
+  selectPresetForBubble,
   selectPresetKeepingAmbience,
   toggleAmbienceForCurrent,
+  toggleAmbienceWithoutSpeed,
 } from '../../src/shared/presetSelection';
 
 describe('selecao de presets com mistura (Fase 6)', () => {
@@ -127,5 +130,59 @@ describe('personalizado de velocidade na fileira (Etapa 7.7)', () => {
     // mexido a mão: some a base
     expect(mixBaseForCustom({ ...mixed, speed: 1.1 }, preset)).toBeNull();
     expect(mixBaseForCustom(pure, { ...preset, family: 'atmospheric' })).toBeNull();
+  });
+});
+
+describe('Bolha da música do app: ambiente com ou sem velocidade', () => {
+  const normal = getPresetById('normal').settings;
+
+  it('só 1 ambiente, a partir do Normal', () => {
+    const next = toggleAmbienceWithoutSpeed(normal, 'lofi');
+    expect(next).toEqual(combineAmbiencesForBubble('lofi'));
+    expect(ambiencesWithoutSpeed(next!)).toEqual(['lofi']);
+  });
+
+  it('2 ambientes sem velocidade, e tirar volta para 1 e depois para Normal', () => {
+    const one = toggleAmbienceWithoutSpeed(normal, 'lofi')!;
+    const two = toggleAmbienceWithoutSpeed(one, 'rain')!;
+    expect(two).toEqual(combineAmbiencesForBubble('lofi', 'rain'));
+    expect(two.speed).toBe(1);
+    expect(ambiencesWithoutSpeed(two)).toEqual(['lofi', 'rain']);
+    expect(toggleAmbienceWithoutSpeed(two, 'lofi')).toEqual(combineAmbiencesForBubble('rain'));
+    expect(toggleAmbienceWithoutSpeed(combineAmbiencesForBubble('rain'), 'rain')).toEqual(normal);
+  });
+
+  it('respeita o limite de 2 e os pares que não combinam', () => {
+    const two = combineAmbiencesForBubble('lofi', 'rain');
+    expect(toggleAmbienceWithoutSpeed(two, 'concert-hall')).toBeNull();
+    const underwater = combineAmbiencesForBubble('underwater');
+    expect(toggleAmbienceWithoutSpeed(underwater, 'rain')).toBeNull();
+  });
+
+  it('com velocidade não mexe: vale a regra de sempre', () => {
+    expect(toggleAmbienceWithoutSpeed(getPresetById('nightcore').settings, 'lofi')).toBeNull();
+  });
+
+  it('velocidade sobre só ambientes mistura os dois (1 ou 2 ambientes)', () => {
+    expect(selectPresetForBubble(combineAmbiencesForBubble('lofi'), 'slowed-reverb')).toEqual(
+      combinePresets('slowed-reverb', 'lofi'),
+    );
+    expect(
+      selectPresetForBubble(combineAmbiencesForBubble('lofi', 'rain'), 'nightcore'),
+    ).toEqual(combinePresets('nightcore', 'lofi', 'rain'));
+  });
+
+  it('Normal sobre velocidade + ambiente fica só com o ambiente', () => {
+    expect(
+      selectPresetForBubble(combinePresets('slowed-reverb', 'lofi', 'rain'), 'normal'),
+    ).toEqual(combineAmbiencesForBubble('lofi', 'rain'));
+  });
+
+  it('sem ambiente, ou trocando de velocidade, devolve null (regra de sempre)', () => {
+    expect(selectPresetForBubble(normal, 'nightcore')).toBeNull();
+    expect(selectPresetForBubble(getPresetById('slowed-reverb').settings, 'normal')).toBeNull();
+    expect(
+      selectPresetForBubble(combinePresets('slowed-reverb', 'rain'), 'nightcore'),
+    ).toBeNull();
   });
 });

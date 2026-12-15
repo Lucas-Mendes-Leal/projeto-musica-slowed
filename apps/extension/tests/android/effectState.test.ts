@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   AMBIENCE_PRESET_IDS,
+  combineAmbiencesForBubble,
   combinePresets,
   getPresetById,
   mixAmbienceIntoCustomSettings,
@@ -14,13 +15,34 @@ import {
 import { LIMITED_EFFECTS_NOTICE } from '../../src/shared/siteSupport.js';
 
 describe('effectState (Etapa 11.1)', () => {
-  it('Normal bloqueia mistura de ambientes com motivo claro e velocidade 1', () => {
+  it('Normal libera os ambientes (dá para ouvir só o ambiente) com velocidade 1', () => {
     const state = buildEffectState(getPresetById('normal').settings);
     expect(state.presetId).toBe('normal');
     expect(state.enabled).toBe(false);
     expect(state.speed).toBe(1);
     expect(state.ambiences).toEqual([]);
     expect(state.effectsLimited).toBe(false);
+    expect(state.blockedAmbiences).toEqual({});
+  });
+
+  it('só ambientes aparecem como Normal + os ambientes marcados', () => {
+    const one = buildEffectState(getPresetById('lofi').settings);
+    expect(one.presetId).toBe('normal');
+    expect(one.ambiences).toEqual(['lofi']);
+    expect(one.blockedAmbiences.lofi).toBeUndefined();
+
+    const two = buildEffectState(combineAmbiencesForBubble('lofi', 'rain'));
+    expect(two.presetId).toBe('normal');
+    expect(two.enabled).toBe(true);
+    expect(two.speed).toBe(1);
+    expect(two.ambiences).toEqual(['lofi', 'rain']);
+    // 2 já escolhidos: um terceiro de outro grupo fica bloqueado pelo limite
+    expect(two.blockedAmbiences['concert-hall']).toMatch(/máximo de 2/i);
+  });
+
+  it('personalizado que não é de velocidade continua sem ambiente, com motivo', () => {
+    const custom: AudioSettings = { ...getPresetById('lofi').settings, presetId: 'custom' };
+    const state = buildEffectState(custom);
     for (const id of AMBIENCE_PRESET_IDS) {
       expect(state.blockedAmbiences[id]).toBe(MIX_REQUIRES_SPEED_REASON);
     }
