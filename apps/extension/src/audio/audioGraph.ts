@@ -12,6 +12,7 @@ import {
   type RainTextureKind,
 } from './rainTextures.js';
 import { TEXTURE_CONFIG, createStereoBuffer, generateHissSamples } from './textureNoise.js';
+import { createPeakGuard, type PeakGuardNodes } from './peakGuard.js';
 
 export const EQ_FREQUENCIES = {
   highPassQ: 0.707,
@@ -24,13 +25,7 @@ export const EQ_FREQUENCIES = {
   lowPassQ: 0.707,
 } as const;
 
-export const LIMITER_CONFIG = {
-  threshold: -1.5,
-  knee: 3,
-  ratio: 18,
-  attack: 0.003,
-  release: 0.15,
-} as const;
+export { LIMITER_CONFIG } from './peakGuard.js';
 
 export const PAN_8D_DEPTH = 0.85;
 
@@ -212,6 +207,8 @@ export class AudioGraphController {
   private readonly lfoOscillator: OscillatorNode;
   private readonly lfoDepthGain: GainNode;
   private readonly limiterNode: DynamicsCompressorNode;
+  /** Pendência 18.P1: trava de pico depois do compressor (o compressor sozinho deixa passar). */
+  private readonly peakGuard: PeakGuardNodes;
 
   private readonly irCache = new Map<ActiveReverbRoomType, AudioBuffer>();
   /** Etapa 6.4: nós de fita/chuva, criados só quando um preset usa textura. */
@@ -298,12 +295,8 @@ export class AudioGraphController {
     this.lfoOscillator.type = 'sine';
     this.lfoDepthGain = context.createGain();
 
-    this.limiterNode = context.createDynamicsCompressor();
-    setAudioParam(this.limiterNode.threshold, LIMITER_CONFIG.threshold, now);
-    setAudioParam(this.limiterNode.knee, LIMITER_CONFIG.knee, now);
-    setAudioParam(this.limiterNode.ratio, LIMITER_CONFIG.ratio, now);
-    setAudioParam(this.limiterNode.attack, LIMITER_CONFIG.attack, now);
-    setAudioParam(this.limiterNode.release, LIMITER_CONFIG.release, now);
+    this.peakGuard = createPeakGuard(context);
+    this.limiterNode = this.peakGuard.input;
 
     // Conexao paralela: caminho limpo (bypass) e cadeia DSP (active)
     this.sourceNode.connect(this.bypassGainNode);
@@ -331,7 +324,7 @@ export class AudioGraphController {
     this.lfoDepthGain.connect(this.stereoPannerNode.pan);
 
     this.stereoPannerNode.connect(this.limiterNode);
-    this.limiterNode.connect(this.outputNode);
+    this.peakGuard.output.connect(this.outputNode);
 
     try {
       this.lfoOscillator.start(0);
@@ -722,6 +715,8 @@ export class AudioGraphController {
       this.lfoDepthGain,
       this.stereoPannerNode,
       this.limiterNode,
+      this.peakGuard.trim,
+      this.peakGuard.output,
     ];
 
     try {

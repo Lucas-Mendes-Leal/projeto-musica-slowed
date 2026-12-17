@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { OFFICIAL_PRESETS, SPEED_PRESET_IDS, buildPresetCombinations } from '@slowcore/audio-presets';
 import core from '../reference/web-core.json';
+import full from '../reference/web-full.json';
 import { generateSignal, TEST_SIGNAL_IDS } from '../src/index.js';
 
 interface RenderSummary {
   frames: number;
   seconds: number;
   samplePeakDb: number;
+  truePeakDb: number | null;
   rmsDb: [number, number];
   invalidSamples: number;
   hash: string;
@@ -51,5 +53,15 @@ describe('referência do motor web (N1.2)', () => {
     const base = renders['44100/normal/sweep']?.seconds ?? 0;
     expect(renders['44100/slowed-reverb/sweep']?.seconds ?? 0).toBeGreaterThan(base);
     expect(renders['44100/nightcore/sweep']?.seconds ?? 0).toBeLessThan(base);
+  });
+
+  it('segurança (ADR 014, pendência 18.P1): todo preset e mistura fica ≤ -1 dBTP, também com +12 dB', () => {
+    const all = full.renders as unknown as Record<string, RenderSummary>;
+    expect(Object.keys(all).length).toBeGreaterThan(1100);
+    for (const [key, r] of Object.entries(all)) {
+      if (key.includes('/normal/')) continue; // Normal = som original, sem cadeia de efeitos
+      expect(r.truePeakDb, key).not.toBeNull();
+      expect(r.truePeakDb ?? 99, key).toBeLessThanOrEqual(-1);
+    }
   });
 });

@@ -6,10 +6,10 @@ import {
 import { saveWavWithFallback } from '../android/androidBridge.js';
 import {
   AudioGraphController,
-  LIMITER_CONFIG,
   computeGraphParameters,
 } from '../audio/audioGraph.js';
 import { computeNormalizationGainLinear } from '../audio/rainTextures.js';
+import { createCrossfadeGuard } from '../audio/peakGuard.js';
 import {
   analyzeSpectralProfileFromBuffer,
   estimateBpmFromBuffer,
@@ -177,7 +177,9 @@ export class LocalAudioPlayer implements LocalPlayerController {
   private inputGain: GainNode | null = null;
   private graphController: AudioGraphController | null = null;
   private deckGain: GainNode | null = null;
-  private masterLimiter: DynamicsCompressorNode | null = null;
+  /** Entrada do barramento final (trava da soma do crossfade). */
+  private masterLimiter: AudioNode | null = null;
+  private masterGuardOutput: AudioNode | null = null;
   private duckGain: GainNode | null = null;
   private duckGainValue = 1;
   private sleepGain: GainNode | null = null;
@@ -534,6 +536,14 @@ export class LocalAudioPlayer implements LocalPlayerController {
       }
       this.masterLimiter = null;
     }
+    if (this.masterGuardOutput) {
+      try {
+        this.masterGuardOutput.disconnect();
+      } catch {
+        // Ja desconectado
+      }
+      this.masterGuardOutput = null;
+    }
     if (this.duckGain) {
       try {
         this.duckGain.disconnect();
@@ -593,22 +603,12 @@ export class LocalAudioPlayer implements LocalPlayerController {
     return computeGraphParameters(effective);
   }
 
-  private ensureMasterLimiter(): DynamicsCompressorNode {
+  private ensureMasterLimiter(): AudioNode {
     if (this.masterLimiter) {
       return this.masterLimiter;
     }
     const ctx = this.context!;
-    const limiter = ctx.createDynamicsCompressor();
     const now = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
-    const setParam = (param: AudioParam, value: number) => {
-      param.value = value;
-      param.setValueAtTime?.(value, now);
-    };
-    setParam(limiter.threshold, LIMITER_CONFIG.threshold);
-    setParam(limiter.knee, LIMITER_CONFIG.knee);
-    setParam(limiter.ratio, LIMITER_CONFIG.ratio);
-    setParam(limiter.attack, LIMITER_CONFIG.attack);
-    setParam(limiter.release, LIMITER_CONFIG.release);
     const sleepGain = ctx.createGain();
     sleepGain.gain.value = 1;
     sleepGain.gain.setValueAtTime?.(1, now);
@@ -616,11 +616,16 @@ export class LocalAudioPlayer implements LocalPlayerController {
     const duckGain = ctx.createGain();
     duckGain.gain.value = this.duckGainValue;
     duckGain.gain.setValueAtTime?.(this.duckGainValue, now);
-    limiter.connect(duckGain);
+    // Pendência 18.P1: cada faixa já sai limitada pelo seu AudioGraphController; aqui só
+    // a soma das duas no crossfade é travada.
+    const guard = createCrossfadeGuard(ctx);
+    const limiter = guard.input;
+    guard.output.connect(duckGain);
     duckGain.connect(sleepGain);
     this.duckGain = duckGain;
     this.sleepGain = sleepGain;
     this.masterLimiter = limiter;
+    this.masterGuardOutput = guard.output;
     return limiter;
   }
 

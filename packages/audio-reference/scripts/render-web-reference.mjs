@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { OFFICIAL_PRESETS, SPEED_PRESET_IDS, buildPresetCombinations, buildPresetPairCombinations } from '@slowcore/audio-presets';
-import { TEST_SIGNAL_IDS, encodeWavFloat32 } from '../dist/index.js';
+import { TEST_SIGNAL_IDS, encodeWavFloat32, truePeak } from '../dist/index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = resolve(here, '..');
@@ -106,20 +106,21 @@ const server = createServer((req, res) => {
         peak = Math.max(peak, Math.abs(l), Math.abs(r));
         sumL += l * l; sumR += r * r;
       }
+      const left = new Float32Array(frames), right = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) { left[i] = f[2 * i]; right[i] = f[2 * i + 1]; }
       summary[key] = {
         frames,
         seconds: Math.round((frames / job.sampleRate) * 1000) / 1000,
         samplePeakDb: db(peak),
+        truePeakDb: bad ? null : db(truePeak([left, right])),
         rmsDb: [db(Math.sqrt(sumL / frames)), db(Math.sqrt(sumR / frames))],
         invalidSamples: bad,
         hash: fnv(body),
       };
       if (job.saveWav) {
-        const l = new Float32Array(frames), r = new Float32Array(frames);
-        for (let i = 0; i < frames; i++) { l[i] = f[2 * i]; r[i] = f[2 * i + 1]; }
         const file = join(wavDir, `${key}.wav`);
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, encodeWavFloat32([l, r], job.sampleRate));
+        writeFileSync(file, encodeWavFloat32([left, right], job.sampleRate));
       }
       if (++count % 50 === 0) console.log(`  ${count}/${jobs.length} (${Math.round((Date.now() - started) / 1000)} s)`);
       res.end(); return;

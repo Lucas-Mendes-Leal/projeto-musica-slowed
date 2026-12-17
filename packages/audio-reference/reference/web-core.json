@@ -6,2086 +6,2276 @@
   "44100/8d-audio/chord": {
    "frames": 317520,
    "seconds": 7.2,
-   "samplePeakDb": -2.44,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.7,
    "rmsDb": [
-    -19.76,
-    -14.95
+    -20.2,
+    -15.54
    ],
    "invalidSamples": 0,
-   "hash": "578b2ce1"
+   "hash": "4aacc35e"
   },
   "44100/8d-audio/drums": {
    "frames": 493920,
    "seconds": 11.2,
-   "samplePeakDb": 0.48,
+   "samplePeakDb": -2.92,
+   "truePeakDb": -2.63,
    "rmsDb": [
-    -19.36,
-    -19.05
+    -21.1,
+    -20.76
    ],
    "invalidSamples": 0,
-   "hash": "acf5df1a"
+   "hash": "bd9b0efb"
   },
   "44100/8d-audio/impulse": {
    "frames": 361620,
    "seconds": 8.2,
-   "samplePeakDb": -9.37,
+   "samplePeakDb": -10,
+   "truePeakDb": -8.63,
    "rmsDb": [
-    -63.13,
-    -61.9
+    -63.75,
+    -62.5
    ],
    "invalidSamples": 0,
-   "hash": "462ffc4e"
+   "hash": "443912e3"
   },
   "44100/8d-audio/impulse-left": {
    "frames": 361620,
    "seconds": 8.2,
-   "samplePeakDb": -10.39,
+   "samplePeakDb": -11.02,
+   "truePeakDb": -9.65,
    "rmsDb": [
-    -63.13,
-    -75.79
+    -63.75,
+    -76.24
    ],
    "invalidSamples": 0,
-   "hash": "46d70b6b"
+   "hash": "14dd119f"
   },
   "44100/8d-audio/music": {
    "frames": 670320,
    "seconds": 15.2,
-   "samplePeakDb": 0.42,
+   "samplePeakDb": -3.19,
+   "truePeakDb": -2.74,
    "rmsDb": [
-    -16.4,
-    -15.4
+    -17.21,
+    -16.29
    ],
    "invalidSamples": 0,
-   "hash": "cc540108"
+   "hash": "9783d988"
   },
   "44100/8d-audio/music-hot": {
    "frames": 670320,
    "seconds": 15.2,
-   "samplePeakDb": 2.82,
+   "samplePeakDb": -1.73,
+   "truePeakDb": -1.13,
    "rmsDb": [
-    -8.95,
-    -8.12
+    -12.49,
+    -11.79
    ],
    "invalidSamples": 0,
-   "hash": "4fc4aef9"
+   "hash": "22d6a26f"
   },
   "44100/8d-audio/pink-noise": {
    "frames": 361620,
    "seconds": 8.2,
-   "samplePeakDb": -5.51,
+   "samplePeakDb": -5.91,
+   "truePeakDb": -5.91,
    "rmsDb": [
-    -24.18,
-    -21.73
+    -24.59,
+    -22.14
    ],
    "invalidSamples": 0,
-   "hash": "3f1fcdb3"
+   "hash": "37d7ee57"
   },
   "44100/8d-audio/sine-100": {
    "frames": 273420,
    "seconds": 6.2,
-   "samplePeakDb": -5.98,
+   "samplePeakDb": -6.38,
+   "truePeakDb": -6.38,
    "rmsDb": [
-    -23.11,
-    -13.12
+    -23.55,
+    -13.52
    ],
    "invalidSamples": 0,
-   "hash": "d4ee1097"
+   "hash": "8c471718"
   },
   "44100/8d-audio/sine-1000": {
    "frames": 273420,
    "seconds": 6.2,
-   "samplePeakDb": -12.05,
+   "samplePeakDb": -12.45,
+   "truePeakDb": -12.45,
    "rmsDb": [
-    -24.63,
-    -21.72
+    -25.07,
+    -22.14
    ],
    "invalidSamples": 0,
-   "hash": "0f525e45"
+   "hash": "161e829f"
   },
   "44100/8d-audio/sine-10000": {
    "frames": 273420,
    "seconds": 6.2,
-   "samplePeakDb": -7.23,
+   "samplePeakDb": -7.63,
+   "truePeakDb": -7.63,
    "rmsDb": [
-    -24.32,
-    -14.56
+    -24.76,
+    -14.97
    ],
    "invalidSamples": 0,
-   "hash": "77de10be"
+   "hash": "c8530b40"
   },
   "44100/8d-audio/sine-440": {
    "frames": 273420,
    "seconds": 6.2,
-   "samplePeakDb": -8.18,
+   "samplePeakDb": -8.58,
+   "truePeakDb": -8.58,
    "rmsDb": [
-    -26.43,
-    -15.47
+    -26.89,
+    -15.87
    ],
    "invalidSamples": 0,
-   "hash": "0cf94497"
+   "hash": "78fd9cc3"
   },
   "44100/8d-audio/sine-5000": {
    "frames": 273420,
    "seconds": 6.2,
-   "samplePeakDb": -5.25,
+   "samplePeakDb": -5.65,
+   "truePeakDb": -5.65,
    "rmsDb": [
-    -21.46,
-    -12.91
+    -21.88,
+    -13.31
    ],
    "invalidSamples": 0,
-   "hash": "c7ee2209"
+   "hash": "1b1602be"
   },
   "44100/8d-audio/sweep": {
    "frames": 582120,
    "seconds": 13.2,
-   "samplePeakDb": -0.65,
+   "samplePeakDb": -3.42,
+   "truePeakDb": -3.38,
    "rmsDb": [
-    -15.02,
-    -12.88
+    -15.92,
+    -13.3
    ],
    "invalidSamples": 0,
-   "hash": "32000413"
+   "hash": "a5f3b330"
   },
   "44100/bass-boost/chord": {
    "frames": 176400,
    "seconds": 4,
-   "samplePeakDb": -2.11,
+   "samplePeakDb": -3.66,
+   "truePeakDb": -3.66,
+   "rmsDb": [
+    -11.36,
+    -11.36
+   ],
+   "invalidSamples": 0,
+   "hash": "78fc3d09"
+  },
+  "44100/bass-boost/drums": {
+   "frames": 352800,
+   "seconds": 8,
+   "samplePeakDb": -3.27,
+   "truePeakDb": -1.58,
+   "rmsDb": [
+    -12.81,
+    -12.86
+   ],
+   "invalidSamples": 0,
+   "hash": "d8740a0a"
+  },
+  "44100/bass-boost/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.14,
+   "rmsDb": [
+    -55.59,
+    -55.59
+   ],
+   "invalidSamples": 0,
+   "hash": "79f64401"
+  },
+  "44100/bass-boost/impulse-left": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.14,
+   "rmsDb": [
+    -55.59,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "252c5f4e"
+  },
+  "44100/bass-boost/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -2.95,
+   "rmsDb": [
+    -9.54,
+    -9.47
+   ],
+   "invalidSamples": 0,
+   "hash": "f0891a57"
+  },
+  "44100/bass-boost/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.83,
+   "truePeakDb": -2.44,
+   "rmsDb": [
+    -5.75,
+    -5.48
+   ],
+   "invalidSamples": 0,
+   "hash": "e2f700b5"
+  },
+  "44100/bass-boost/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.47,
+   "truePeakDb": -3.4,
+   "rmsDb": [
+    -12.87,
+    -12.71
+   ],
+   "invalidSamples": 0,
+   "hash": "0b170f4c"
+  },
+  "44100/bass-boost/sine-100": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -3.88,
+   "truePeakDb": -3.88,
+   "rmsDb": [
+    -6.7,
+    -6.7
+   ],
+   "invalidSamples": 0,
+   "hash": "b47d0c45"
+  },
+  "44100/bass-boost/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -7.46,
+   "truePeakDb": -7.46,
    "rmsDb": [
     -10.45,
     -10.45
    ],
    "invalidSamples": 0,
-   "hash": "db897619"
-  },
-  "44100/bass-boost/drums": {
-   "frames": 352800,
-   "seconds": 8,
-   "samplePeakDb": 0.12,
-   "rmsDb": [
-    -10.25,
-    -10.29
-   ],
-   "invalidSamples": 0,
-   "hash": "a97f0f62"
-  },
-  "44100/bass-boost/impulse": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -2.86,
-   "rmsDb": [
-    -54.75,
-    -54.75
-   ],
-   "invalidSamples": 0,
-   "hash": "8e7d8b19"
-  },
-  "44100/bass-boost/impulse-left": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -2.86,
-   "rmsDb": [
-    -54.75,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "433de080"
-  },
-  "44100/bass-boost/music": {
-   "frames": 529200,
-   "seconds": 12,
-   "samplePeakDb": -0.04,
-   "rmsDb": [
-    -8.22,
-    -8.15
-   ],
-   "invalidSamples": 0,
-   "hash": "f2d1663d"
-  },
-  "44100/bass-boost/music-hot": {
-   "frames": 529200,
-   "seconds": 12,
-   "samplePeakDb": 0.74,
-   "rmsDb": [
-    -2.22,
-    -1.95
-   ],
-   "invalidSamples": 0,
-   "hash": "c6f128e0"
-  },
-  "44100/bass-boost/pink-noise": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -0.87,
-   "rmsDb": [
-    -11.95,
-    -11.8
-   ],
-   "invalidSamples": 0,
-   "hash": "b68ac412"
-  },
-  "44100/bass-boost/sine-100": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -3.15,
-   "rmsDb": [
-    -5.91,
-    -5.91
-   ],
-   "invalidSamples": 0,
-   "hash": "5fd06681"
-  },
-  "44100/bass-boost/sine-1000": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -7.06,
-   "rmsDb": [
-    -10.04,
-    -10.04
-   ],
-   "invalidSamples": 0,
-   "hash": "52f20965"
+   "hash": "36ba18ad"
   },
   "44100/bass-boost/sine-10000": {
    "frames": 132300,
    "seconds": 3,
-   "samplePeakDb": -6.01,
+   "samplePeakDb": -6.41,
+   "truePeakDb": -6.41,
    "rmsDb": [
-    -9.11,
-    -9.11
+    -9.53,
+    -9.53
    ],
    "invalidSamples": 0,
-   "hash": "8e0875c1"
+   "hash": "d438f1b9"
   },
   "44100/bass-boost/sine-440": {
    "frames": 132300,
    "seconds": 3,
-   "samplePeakDb": -6.68,
+   "samplePeakDb": -7.08,
+   "truePeakDb": -7.08,
    "rmsDb": [
-    -9.65,
-    -9.65
+    -10.07,
+    -10.07
    ],
    "invalidSamples": 0,
-   "hash": "d5ef71f5"
+   "hash": "c4eb5059"
   },
   "44100/bass-boost/sine-5000": {
    "frames": 132300,
    "seconds": 3,
-   "samplePeakDb": -6.52,
+   "samplePeakDb": -6.92,
+   "truePeakDb": -6.92,
    "rmsDb": [
-    -9.48,
-    -9.48
+    -9.9,
+    -9.9
    ],
    "invalidSamples": 0,
-   "hash": "a76d80ed"
+   "hash": "a566cd65"
   },
   "44100/bass-boost/sweep": {
    "frames": 441000,
    "seconds": 10,
-   "samplePeakDb": -0.65,
+   "samplePeakDb": -3.72,
+   "truePeakDb": -3.72,
    "rmsDb": [
-    -7.14,
-    -7.14
+    -8.48,
+    -8.48
    ],
    "invalidSamples": 0,
-   "hash": "9bac5a75"
+   "hash": "25f8d3d1"
   },
   "44100/cassette/chord": {
    "frames": 224910,
    "seconds": 5.1,
-   "samplePeakDb": -0.84,
+   "samplePeakDb": -3.52,
+   "truePeakDb": -3.52,
    "rmsDb": [
-    -9.52,
-    -9.8
+    -11.42,
+    -11.7
    ],
    "invalidSamples": 0,
-   "hash": "af377edb"
+   "hash": "8c48af06"
   },
   "44100/cassette/drums": {
    "frames": 401310,
    "seconds": 9.1,
-   "samplePeakDb": -0.3,
+   "samplePeakDb": -3.46,
+   "truePeakDb": -3.46,
    "rmsDb": [
-    -12.78,
-    -12.85
+    -14.79,
+    -14.87
    ],
    "invalidSamples": 0,
-   "hash": "03323129"
+   "hash": "824458ad"
   },
   "44100/cassette/impulse": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -5.34,
+   "samplePeakDb": -5.89,
+   "truePeakDb": -5.43,
    "rmsDb": [
-    -54.89,
-    -54.88
+    -55.39,
+    -55.38
    ],
    "invalidSamples": 0,
-   "hash": "409a79cd"
+   "hash": "51354f31"
   },
   "44100/cassette/impulse-left": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -5.37,
+   "samplePeakDb": -5.92,
+   "truePeakDb": -5.45,
    "rmsDb": [
-    -54.89,
-    -59.88
+    -55.39,
+    -60.29
    ],
    "invalidSamples": 0,
-   "hash": "aad83b28"
+   "hash": "6bb75a16"
   },
   "44100/cassette/music": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": -0.1,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.39,
    "rmsDb": [
-    -8.62,
-    -8.54
+    -9.93,
+    -9.85
    ],
    "invalidSamples": 0,
-   "hash": "89ce64b4"
+   "hash": "f04a291f"
   },
   "44100/cassette/music-hot": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": 0.08,
+   "samplePeakDb": -3.42,
+   "truePeakDb": -3.42,
    "rmsDb": [
-    -2.78,
-    -2.56
+    -6.32,
+    -6.09
    ],
    "invalidSamples": 0,
-   "hash": "8bd2964b"
+   "hash": "37640756"
   },
   "44100/cassette/pink-noise": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -2.45,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.69,
    "rmsDb": [
-    -14.32,
-    -14.2
+    -14.78,
+    -14.66
    ],
    "invalidSamples": 0,
-   "hash": "208a3855"
+   "hash": "8c5a9153"
   },
   "44100/cassette/sine-100": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -3.34,
+   "samplePeakDb": -3.93,
+   "truePeakDb": -3.93,
    "rmsDb": [
-    -7.5,
-    -7.51
+    -8.08,
+    -8.09
    ],
    "invalidSamples": 0,
-   "hash": "cd62d551"
+   "hash": "36082d74"
   },
   "44100/cassette/sine-1000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -3.94,
+   "samplePeakDb": -4.34,
+   "truePeakDb": -4.33,
    "rmsDb": [
-    -8.66,
-    -8.61
+    -9.07,
+    -9.03
    ],
    "invalidSamples": 0,
-   "hash": "2fd974f5"
+   "hash": "3a06c792"
   },
   "44100/cassette/sine-10000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -6.65,
+   "samplePeakDb": -7.05,
+   "truePeakDb": -7.05,
    "rmsDb": [
-    -12.73,
-    -12.72
+    -13.15,
+    -13.14
    ],
    "invalidSamples": 0,
-   "hash": "d710ed17"
+   "hash": "79b8cc20"
   },
   "44100/cassette/sine-440": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -4.06,
+   "samplePeakDb": -4.46,
+   "truePeakDb": -3.73,
    "rmsDb": [
-    -8.7,
-    -8.86
+    -9.11,
+    -9.27
    ],
    "invalidSamples": 0,
-   "hash": "543b8c18"
+   "hash": "289b814f"
   },
   "44100/cassette/sine-5000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -4.07,
+   "samplePeakDb": -4.47,
+   "truePeakDb": -4.46,
    "rmsDb": [
-    -9.07,
-    -9.08
+    -9.49,
+    -9.5
    ],
    "invalidSamples": 0,
-   "hash": "355707ba"
+   "hash": "95b7c65a"
   },
   "44100/cassette/sweep": {
    "frames": 489510,
    "seconds": 11.1,
-   "samplePeakDb": -2.5,
+   "samplePeakDb": -3.8,
+   "truePeakDb": -3.8,
    "rmsDb": [
-    -8.19,
-    -8.19
+    -8.72,
+    -8.72
    ],
    "invalidSamples": 0,
-   "hash": "baa68aa8"
+   "hash": "c19bbe63"
   },
   "44100/concert-hall/chord": {
    "frames": 282240,
    "seconds": 6.4,
-   "samplePeakDb": -5.66,
+   "samplePeakDb": -6.06,
+   "truePeakDb": -6.06,
    "rmsDb": [
-    -17.94,
-    -18.51
+    -18.34,
+    -18.91
    ],
    "invalidSamples": 0,
-   "hash": "a104dd2c"
+   "hash": "e9948d88"
   },
   "44100/concert-hall/drums": {
    "frames": 458640,
    "seconds": 10.4,
-   "samplePeakDb": -4.28,
+   "samplePeakDb": -4.68,
+   "truePeakDb": -4.43,
    "rmsDb": [
-    -20.88,
-    -20.93
+    -21.31,
+    -21.36
    ],
    "invalidSamples": 0,
-   "hash": "a10065d6"
+   "hash": "c1d612bc"
   },
   "44100/concert-hall/impulse": {
    "frames": 326340,
    "seconds": 7.4,
-   "samplePeakDb": -12,
+   "samplePeakDb": -12.63,
+   "truePeakDb": -11.51,
    "rmsDb": [
-    -63.99,
-    -64.01
+    -64.59,
+    -64.6
    ],
    "invalidSamples": 0,
-   "hash": "d6fa14ca"
+   "hash": "8ac89405"
   },
   "44100/concert-hall/impulse-left": {
    "frames": 326340,
    "seconds": 7.4,
-   "samplePeakDb": -12,
+   "samplePeakDb": -12.63,
+   "truePeakDb": -11.51,
    "rmsDb": [
-    -63.99,
+    -64.59,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "8e6da010"
+   "hash": "c13618c0"
   },
   "44100/concert-hall/music": {
    "frames": 635040,
    "seconds": 14.4,
-   "samplePeakDb": -2.6,
+   "samplePeakDb": -3.76,
+   "truePeakDb": -3.76,
    "rmsDb": [
-    -17.5,
-    -16.99
+    -17.92,
+    -17.4
    ],
    "invalidSamples": 0,
-   "hash": "687e5c98"
+   "hash": "cf84a585"
   },
   "44100/concert-hall/music-hot": {
    "frames": 635040,
    "seconds": 14.4,
-   "samplePeakDb": 1.88,
+   "samplePeakDb": -2.15,
+   "truePeakDb": -2.15,
    "rmsDb": [
-    -7.87,
-    -7.26
+    -11.32,
+    -10.72
    ],
    "invalidSamples": 0,
-   "hash": "2d405c53"
+   "hash": "dc64d9b6"
   },
   "44100/concert-hall/pink-noise": {
    "frames": 326340,
    "seconds": 7.4,
-   "samplePeakDb": -8.8,
+   "samplePeakDb": -9.2,
+   "truePeakDb": -9.05,
    "rmsDb": [
-    -23.61,
-    -23.53
+    -24.02,
+    -23.93
    ],
    "invalidSamples": 0,
-   "hash": "7dc4da4d"
+   "hash": "af5ff15f"
   },
   "44100/concert-hall/sine-100": {
    "frames": 238141,
    "seconds": 5.4,
-   "samplePeakDb": -11.73,
+   "samplePeakDb": -12.13,
+   "truePeakDb": -12.13,
    "rmsDb": [
-    -17.81,
-    -17.54
+    -18.23,
+    -17.95
    ],
    "invalidSamples": 0,
-   "hash": "266b5d9a"
+   "hash": "b7b49cef"
   },
   "44100/concert-hall/sine-1000": {
    "frames": 238141,
    "seconds": 5.4,
-   "samplePeakDb": -13.34,
+   "samplePeakDb": -13.74,
+   "truePeakDb": -13.73,
    "rmsDb": [
-    -26.55,
-    -22.18
+    -27.01,
+    -22.61
    ],
    "invalidSamples": 0,
-   "hash": "67092805"
+   "hash": "7cc056b1"
   },
   "44100/concert-hall/sine-10000": {
    "frames": 238141,
    "seconds": 5.4,
-   "samplePeakDb": -11.67,
+   "samplePeakDb": -12.07,
+   "truePeakDb": -12.07,
    "rmsDb": [
-    -21.25,
-    -18.24
+    -21.67,
+    -18.66
    ],
    "invalidSamples": 0,
-   "hash": "2eda26a1"
+   "hash": "b6d6338b"
   },
   "44100/concert-hall/sine-440": {
    "frames": 238141,
    "seconds": 5.4,
-   "samplePeakDb": -7.78,
+   "samplePeakDb": -8.18,
+   "truePeakDb": -8.18,
    "rmsDb": [
-    -14.36,
-    -18.45
+    -14.77,
+    -18.87
    ],
    "invalidSamples": 0,
-   "hash": "478ff4ce"
+   "hash": "56b2b29b"
   },
   "44100/concert-hall/sine-5000": {
    "frames": 238141,
    "seconds": 5.4,
-   "samplePeakDb": -10.81,
+   "samplePeakDb": -11.21,
+   "truePeakDb": -11.21,
    "rmsDb": [
-    -16.88,
-    -19.68
+    -17.29,
+    -20.09
    ],
    "invalidSamples": 0,
-   "hash": "c721eeba"
+   "hash": "891289cf"
   },
   "44100/concert-hall/sweep": {
    "frames": 546840,
    "seconds": 12.4,
-   "samplePeakDb": -5.71,
+   "samplePeakDb": -6.11,
+   "truePeakDb": -6.11,
    "rmsDb": [
-    -16.58,
-    -16.61
+    -16.98,
+    -17.01
    ],
    "invalidSamples": 0,
-   "hash": "3c3b453f"
+   "hash": "aec327c7"
   },
   "44100/daycore+8d-audio/impulse": {
    "frames": 413343,
    "seconds": 9.373,
-   "samplePeakDb": -8.67,
+   "samplePeakDb": -9.18,
+   "truePeakDb": -9.18,
    "rmsDb": [
-    -64.17,
-    -62.65
+    -64.67,
+    -63.14
    ],
    "invalidSamples": 0,
-   "hash": "14e4baae"
+   "hash": "ef2f625c"
   },
   "44100/daycore+8d-audio/music": {
    "frames": 794454,
    "seconds": 18.015,
-   "samplePeakDb": 0.53,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.07,
    "rmsDb": [
-    -15.26,
-    -15.43
+    -16.21,
+    -16.33
    ],
    "invalidSamples": 0,
-   "hash": "108639f1"
+   "hash": "659d2588"
   },
   "44100/daycore+8d-audio/music-hot": {
    "frames": 794454,
    "seconds": 18.015,
-   "samplePeakDb": 3.17,
+   "samplePeakDb": -1.71,
+   "truePeakDb": -1.62,
    "rmsDb": [
-    -8.3,
-    -7.87
+    -12,
+    -11.49
    ],
    "invalidSamples": 0,
-   "hash": "9c237fd6"
+   "hash": "1fb9f5f0"
   },
   "44100/daycore+bass-boost/impulse": {
    "frames": 272223,
    "seconds": 6.173,
-   "samplePeakDb": -3.65,
+   "samplePeakDb": -4.16,
+   "truePeakDb": -4.16,
    "rmsDb": [
-    -56.13,
-    -56.13
+    -56.64,
+    -56.64
    ],
    "invalidSamples": 0,
-   "hash": "f4e4b085"
+   "hash": "9245fc35"
   },
   "44100/daycore+bass-boost/music": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": -0.08,
+   "samplePeakDb": -3.34,
+   "truePeakDb": -3.25,
    "rmsDb": [
-    -7.37,
-    -7.27
+    -8.81,
+    -8.7
    ],
    "invalidSamples": 0,
-   "hash": "2352a663"
+   "hash": "f3c0fa69"
   },
   "44100/daycore+bass-boost/music-hot": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": 0.26,
+   "samplePeakDb": -3.25,
+   "truePeakDb": -2.53,
    "rmsDb": [
-    -1.9,
-    -1.53
+    -5.43,
+    -5.06
    ],
    "invalidSamples": 0,
-   "hash": "35d9d47d"
+   "hash": "f60fc098"
   },
   "44100/daycore+cassette/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -4.53,
+   "samplePeakDb": -4.99,
+   "truePeakDb": -4.98,
    "rmsDb": [
-    -54.81,
-    -54.78
+    -55.25,
+    -55.22
    ],
    "invalidSamples": 0,
-   "hash": "0a605607"
+   "hash": "8a7feb8b"
   },
   "44100/daycore+cassette/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": -0.14,
+   "samplePeakDb": -3.47,
+   "truePeakDb": -3.47,
    "rmsDb": [
-    -8.25,
-    -8.19
+    -9.64,
+    -9.57
    ],
    "invalidSamples": 0,
-   "hash": "10fd36a2"
+   "hash": "03c7faae"
   },
   "44100/daycore+cassette/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 0.1,
+   "samplePeakDb": -3.47,
+   "truePeakDb": -2.94,
    "rmsDb": [
-    -2.53,
-    -2.46
+    -6.06,
+    -6
    ],
    "invalidSamples": 0,
-   "hash": "4363f4b5"
+   "hash": "03e2e408"
   },
   "44100/daycore+concert-hall/impulse": {
    "frames": 378063,
    "seconds": 8.573,
-   "samplePeakDb": -10.98,
+   "samplePeakDb": -11.49,
+   "truePeakDb": -11.49,
    "rmsDb": [
-    -64.5,
-    -64.52
+    -65,
+    -65.02
    ],
    "invalidSamples": 0,
-   "hash": "99bfb9e5"
+   "hash": "4e7c89d5"
   },
   "44100/daycore+concert-hall/music": {
    "frames": 759174,
    "seconds": 17.215,
-   "samplePeakDb": -2.09,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.7,
    "rmsDb": [
-    -16.87,
-    -17.21
+    -17.29,
+    -17.64
    ],
    "invalidSamples": 0,
-   "hash": "0c480aba"
+   "hash": "4743f378"
   },
   "44100/daycore+concert-hall/music-hot": {
    "frames": 759174,
    "seconds": 17.215,
-   "samplePeakDb": 1.74,
+   "samplePeakDb": -2.37,
+   "truePeakDb": -2.22,
    "rmsDb": [
-    -7.24,
-    -7.59
+    -10.77,
+    -11.12
    ],
    "invalidSamples": 0,
-   "hash": "7d50a3e8"
+   "hash": "27cca1b8"
   },
   "44100/daycore+empty-mall/impulse": {
    "frames": 439803,
    "seconds": 9.973,
-   "samplePeakDb": -12.49,
+   "samplePeakDb": -12.99,
+   "truePeakDb": -12.99,
    "rmsDb": [
-    -62.84,
-    -62.89
+    -63.29,
+    -63.35
    ],
    "invalidSamples": 0,
-   "hash": "bb4748fb"
+   "hash": "adf02fad"
   },
   "44100/daycore+empty-mall/music": {
    "frames": 820914,
    "seconds": 18.615,
-   "samplePeakDb": -0.86,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -13,
-    -13.58
+    -13.54,
+    -14.11
    ],
    "invalidSamples": 0,
-   "hash": "a163dc15"
+   "hash": "832ad2d8"
   },
   "44100/daycore+empty-mall/music-hot": {
    "frames": 820914,
    "seconds": 18.615,
-   "samplePeakDb": 1.22,
+   "samplePeakDb": -2.78,
+   "truePeakDb": -2.78,
    "rmsDb": [
-    -6.89,
-    -7.51
+    -10.4,
+    -11.05
    ],
    "invalidSamples": 0,
-   "hash": "9112b5f3"
+   "hash": "550aab67"
   },
   "44100/daycore+lofi/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -6.66,
+   "samplePeakDb": -7.17,
+   "truePeakDb": -7.12,
    "rmsDb": [
-    -56.37,
-    -56.38
+    -56.87,
+    -56.88
    ],
    "invalidSamples": 0,
-   "hash": "6e4f7968"
+   "hash": "519198fb"
   },
   "44100/daycore+lofi/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": -0.21,
+   "samplePeakDb": -3.42,
+   "truePeakDb": -3.42,
    "rmsDb": [
-    -10.1,
-    -10.05
+    -10.99,
+    -10.94
    ],
    "invalidSamples": 0,
-   "hash": "a67437e1"
+   "hash": "11112668"
   },
   "44100/daycore+lofi/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 0.35,
+   "samplePeakDb": -3.2,
+   "truePeakDb": -3.19,
    "rmsDb": [
-    -3.81,
-    -3.73
+    -7.34,
+    -7.25
    ],
    "invalidSamples": 0,
-   "hash": "30267699"
+   "hash": "d9a3acfa"
   },
   "44100/daycore+muffled/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -24.51,
+   "samplePeakDb": -25.01,
+   "truePeakDb": -25,
    "rmsDb": [
-    -68.08,
-    -68.09
+    -68.58,
+    -68.59
    ],
    "invalidSamples": 0,
-   "hash": "ee2461d8"
+   "hash": "2405211d"
   },
   "44100/daycore+muffled/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": -0.59,
+   "samplePeakDb": -3.59,
+   "truePeakDb": -3.59,
    "rmsDb": [
-    -11.8,
-    -11.75
+    -12.43,
+    -12.38
    ],
    "invalidSamples": 0,
-   "hash": "0e23ef46"
+   "hash": "76481a1f"
   },
   "44100/daycore+muffled/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 0.39,
+   "samplePeakDb": -3.29,
+   "truePeakDb": -3.29,
    "rmsDb": [
-    -3.95,
-    -3.78
+    -7.42,
+    -7.24
    ],
    "invalidSamples": 0,
-   "hash": "042153db"
+   "hash": "8b3ea770"
   },
   "44100/daycore+phonk-drive/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -0.65,
+   "samplePeakDb": -3.3,
+   "truePeakDb": -3.02,
    "rmsDb": [
-    -52.18,
-    -52.18
+    -54.82,
+    -54.82
    ],
    "invalidSamples": 0,
-   "hash": "edb05fa6"
+   "hash": "b4e3c4e4"
   },
   "44100/daycore+phonk-drive/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 0,
+   "samplePeakDb": -3.46,
+   "truePeakDb": -3.44,
    "rmsDb": [
-    -3.83,
-    -3.53
+    -7.07,
+    -6.77
    ],
    "invalidSamples": 0,
-   "hash": "580c5e74"
+   "hash": "c6b79c56"
   },
   "44100/daycore+phonk-drive/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 0.48,
+   "samplePeakDb": -3.14,
+   "truePeakDb": -2.47,
    "rmsDb": [
-    -1.61,
-    -1.3
+    -5.17,
+    -4.86
    ],
    "invalidSamples": 0,
-   "hash": "04ac40f4"
+   "hash": "3a41bc1e"
   },
   "44100/daycore+rain/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -11.53,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -11.19,
    "rmsDb": [
-    -57.07,
-    -56.54
+    -57.5,
+    -56.97
    ],
    "invalidSamples": 0,
-   "hash": "a6f8e764"
+   "hash": "2e690eda"
   },
   "44100/daycore+rain/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": -1.46,
+   "samplePeakDb": -3.62,
+   "truePeakDb": -3.57,
    "rmsDb": [
-    -15.48,
-    -15.42
+    -15.96,
+    -15.9
    ],
    "invalidSamples": 0,
-   "hash": "df496cf4"
+   "hash": "7c724945"
   },
   "44100/daycore+rain/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 1.85,
+   "samplePeakDb": -2.32,
+   "truePeakDb": -2.06,
    "rmsDb": [
-    -6.59,
-    -6.53
+    -10.23,
+    -10.17
    ],
    "invalidSamples": 0,
-   "hash": "97c07314"
+   "hash": "585431ca"
   },
   "44100/daycore+storm/impulse": {
    "frames": 320733,
    "seconds": 7.273,
-   "samplePeakDb": -10.22,
+   "samplePeakDb": -10.73,
+   "truePeakDb": -10.26,
    "rmsDb": [
-    -52.27,
-    -54.33
+    -52.68,
+    -54.75
    ],
    "invalidSamples": 0,
-   "hash": "88aca882"
+   "hash": "c76a4436"
   },
   "44100/daycore+storm/music": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": -1.08,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.54,
    "rmsDb": [
-    -15.31,
-    -15.32
+    -15.81,
+    -15.82
    ],
    "invalidSamples": 0,
-   "hash": "b053b2d9"
+   "hash": "f4a5b695"
   },
   "44100/daycore+storm/music-hot": {
    "frames": 701844,
    "seconds": 15.915,
-   "samplePeakDb": 1.97,
+   "samplePeakDb": -2.1,
+   "truePeakDb": -2.1,
    "rmsDb": [
-    -6.46,
-    -6.41
+    -10.09,
+    -10.04
    ],
    "invalidSamples": 0,
-   "hash": "62c94a67"
+   "hash": "d05fca84"
   },
   "44100/daycore+underwater/impulse": {
    "frames": 413343,
    "seconds": 9.373,
-   "samplePeakDb": -34.93,
+   "samplePeakDb": -35.44,
+   "truePeakDb": -35.44,
    "rmsDb": [
-    -73.54,
-    -73.62
+    -73.99,
+    -74.08
    ],
    "invalidSamples": 0,
-   "hash": "df45cb95"
+   "hash": "3c7a82dd"
   },
   "44100/daycore+underwater/music": {
    "frames": 794454,
    "seconds": 18.015,
-   "samplePeakDb": -0.79,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -16.68,
-    -16.35
+    -17.14,
+    -16.81
    ],
    "invalidSamples": 0,
-   "hash": "5568b27e"
+   "hash": "ca0928cb"
   },
   "44100/daycore+underwater/music-hot": {
    "frames": 794454,
    "seconds": 18.015,
-   "samplePeakDb": 2.06,
+   "samplePeakDb": -2.32,
+   "truePeakDb": -2.32,
    "rmsDb": [
-    -7.57,
-    -7.25
+    -11.07,
+    -10.8
    ],
    "invalidSamples": 0,
-   "hash": "6de38834"
+   "hash": "1dbb5443"
   },
   "44100/daycore+vintage-radio/impulse": {
    "frames": 272223,
    "seconds": 6.173,
-   "samplePeakDb": -5.15,
+   "samplePeakDb": -5.66,
+   "truePeakDb": -5.66,
    "rmsDb": [
-    -50.88,
-    -50.88
+    -51.38,
+    -51.38
    ],
    "invalidSamples": 0,
-   "hash": "c55536d1"
+   "hash": "b9dde081"
   },
   "44100/daycore+vintage-radio/music": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": -0.33,
+   "samplePeakDb": -3.37,
+   "truePeakDb": -3.37,
    "rmsDb": [
-    -13.23,
-    -11.31
+    -14.36,
+    -12.37
    ],
    "invalidSamples": 0,
-   "hash": "c72a0423"
+   "hash": "4df665d7"
   },
   "44100/daycore+vintage-radio/music-hot": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": -0.1,
+   "samplePeakDb": -3.36,
+   "truePeakDb": -3.36,
    "rmsDb": [
-    -5.08,
-    -3.91
+    -8.36,
+    -7.16
    ],
    "invalidSamples": 0,
-   "hash": "b88ffcab"
+   "hash": "57e1c1b2"
   },
   "44100/daycore/chord": {
    "frames": 217778,
    "seconds": 4.938,
-   "samplePeakDb": -6.04,
+   "samplePeakDb": -6.44,
+   "truePeakDb": -6.44,
    "rmsDb": [
-    -15.41,
-    -15.41
+    -15.81,
+    -15.81
    ],
    "invalidSamples": 0,
-   "hash": "1d6c4925"
+   "hash": "4092d3fd"
   },
   "44100/daycore/drums": {
    "frames": 435556,
    "seconds": 9.877,
-   "samplePeakDb": -2.24,
+   "samplePeakDb": -3.72,
+   "truePeakDb": -3.57,
    "rmsDb": [
-    -17.6,
-    -17.66
+    -18.25,
+    -18.31
    ],
    "invalidSamples": 0,
-   "hash": "af6e2430"
+   "hash": "d0c57563"
   },
   "44100/daycore/impulse": {
    "frames": 272223,
    "seconds": 6.173,
-   "samplePeakDb": -8.68,
+   "samplePeakDb": -9.19,
+   "truePeakDb": -9.19,
    "rmsDb": [
-    -61.47,
-    -61.47
+    -61.98,
+    -61.98
    ],
    "invalidSamples": 0,
-   "hash": "9456d95d"
+   "hash": "cb400d21"
   },
   "44100/daycore/impulse-left": {
    "frames": 272223,
    "seconds": 6.173,
-   "samplePeakDb": -8.68,
+   "samplePeakDb": -9.19,
+   "truePeakDb": -9.19,
    "rmsDb": [
-    -61.47,
+    -61.98,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "80a9a578"
+   "hash": "5344eb71"
   },
   "44100/daycore/music": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": -1.04,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.52,
    "rmsDb": [
-    -15.11,
-    -15.05
+    -15.59,
+    -15.53
    ],
    "invalidSamples": 0,
-   "hash": "5319525a"
+   "hash": "06e56443"
   },
   "44100/daycore/music-hot": {
    "frames": 653334,
    "seconds": 14.815,
-   "samplePeakDb": 2.09,
+   "samplePeakDb": -2.14,
+   "truePeakDb": -1.97,
    "rmsDb": [
-    -5.96,
-    -5.89
+    -9.58,
+    -9.5
    ],
    "invalidSamples": 0,
-   "hash": "696fa60c"
+   "hash": "65e30ecc"
   },
   "44100/daycore/pink-noise": {
    "frames": 272223,
    "seconds": 6.173,
-   "samplePeakDb": -7.46,
+   "samplePeakDb": -7.86,
+   "truePeakDb": -7.86,
    "rmsDb": [
-    -20.28,
-    -20.11
+    -20.69,
+    -20.52
    ],
    "invalidSamples": 0,
-   "hash": "29cd0b8c"
+   "hash": "fc83bdcd"
   },
   "44100/daycore/sine-100": {
    "frames": 163334,
    "seconds": 3.704,
-   "samplePeakDb": -10.18,
+   "samplePeakDb": -10.58,
+   "truePeakDb": -10.58,
    "rmsDb": [
-    -13.27,
-    -13.27
+    -13.68,
+    -13.68
    ],
    "invalidSamples": 0,
-   "hash": "aa84ec3d"
+   "hash": "a07560ed"
   },
   "44100/daycore/sine-1000": {
    "frames": 163334,
    "seconds": 3.704,
-   "samplePeakDb": -11.64,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.03,
    "rmsDb": [
-    -14.74,
-    -14.74
+    -15.15,
+    -15.15
    ],
    "invalidSamples": 0,
-   "hash": "c39f99f1"
+   "hash": "12ef3aad"
   },
   "44100/daycore/sine-10000": {
    "frames": 163334,
    "seconds": 3.704,
-   "samplePeakDb": -12.12,
+   "samplePeakDb": -12.52,
+   "truePeakDb": -12.43,
    "rmsDb": [
-    -15.97,
-    -15.97
+    -16.38,
+    -16.38
    ],
    "invalidSamples": 0,
-   "hash": "c264cfd5"
+   "hash": "93e7eb7d"
   },
   "44100/daycore/sine-440": {
    "frames": 163334,
    "seconds": 3.704,
-   "samplePeakDb": -11.61,
+   "samplePeakDb": -12.01,
+   "truePeakDb": -12.01,
    "rmsDb": [
-    -14.7,
-    -14.7
+    -15.11,
+    -15.11
    ],
    "invalidSamples": 0,
-   "hash": "4684c21d"
+   "hash": "54393d25"
   },
   "44100/daycore/sine-5000": {
    "frames": 163334,
    "seconds": 3.704,
-   "samplePeakDb": -11.68,
+   "samplePeakDb": -12.08,
+   "truePeakDb": -12,
    "rmsDb": [
-    -15.02,
-    -15.02
+    -15.43,
+    -15.43
    ],
    "invalidSamples": 0,
-   "hash": "31057e15"
+   "hash": "59363001"
   },
   "44100/daycore/sweep": {
    "frames": 544445,
    "seconds": 12.346,
-   "samplePeakDb": -8.33,
+   "samplePeakDb": -8.73,
+   "truePeakDb": -8.73,
    "rmsDb": [
-    -14.13,
-    -14.13
+    -14.54,
+    -14.54
    ],
    "invalidSamples": 0,
-   "hash": "5ad07d6d"
+   "hash": "b5e97529"
   },
   "44100/empty-mall/chord": {
    "frames": 343980,
    "seconds": 7.8,
-   "samplePeakDb": 0.41,
+   "samplePeakDb": -3.11,
+   "truePeakDb": -3.11,
    "rmsDb": [
-    -11.47,
-    -14.31
+    -13.7,
+    -16.41
    ],
    "invalidSamples": 0,
-   "hash": "cfe5cea2"
+   "hash": "36464ba0"
   },
   "44100/empty-mall/drums": {
    "frames": 520381,
    "seconds": 11.8,
-   "samplePeakDb": -4.28,
+   "samplePeakDb": -4.68,
+   "truePeakDb": -4.67,
    "rmsDb": [
-    -20.82,
-    -21.06
+    -21.24,
+    -21.49
    ],
    "invalidSamples": 0,
-   "hash": "268f2b7f"
+   "hash": "688d1dee"
   },
   "44100/empty-mall/impulse": {
    "frames": 388081,
    "seconds": 8.8,
-   "samplePeakDb": -14.05,
+   "samplePeakDb": -14.65,
+   "truePeakDb": -14.1,
    "rmsDb": [
-    -63.55,
-    -63.61
+    -64.07,
+    -64.12
    ],
    "invalidSamples": 0,
-   "hash": "ee8470a6"
+   "hash": "fe9f2541"
   },
   "44100/empty-mall/impulse-left": {
    "frames": 388081,
    "seconds": 8.8,
-   "samplePeakDb": -14.05,
+   "samplePeakDb": -14.65,
+   "truePeakDb": -14.1,
    "rmsDb": [
-    -63.55,
+    -64.07,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "2acfbddb"
+   "hash": "88b9208e"
   },
   "44100/empty-mall/music": {
    "frames": 696780,
    "seconds": 15.8,
-   "samplePeakDb": -0.8,
+   "samplePeakDb": -3.55,
+   "truePeakDb": -3.55,
    "rmsDb": [
-    -13.6,
-    -14.28
+    -14.16,
+    -14.85
    ],
    "invalidSamples": 0,
-   "hash": "3190f91b"
+   "hash": "08059f90"
   },
   "44100/empty-mall/music-hot": {
    "frames": 696780,
    "seconds": 15.8,
-   "samplePeakDb": 1.38,
+   "samplePeakDb": -2.6,
+   "truePeakDb": -2.59,
    "rmsDb": [
-    -7.5,
-    -7.97
+    -11,
+    -11.49
    ],
    "invalidSamples": 0,
-   "hash": "cfa72498"
+   "hash": "cbd011f1"
   },
   "44100/empty-mall/pink-noise": {
    "frames": 388081,
    "seconds": 8.8,
-   "samplePeakDb": -5.46,
+   "samplePeakDb": -5.86,
+   "truePeakDb": -5.86,
    "rmsDb": [
-    -21.11,
-    -21.1
+    -21.52,
+    -21.51
    ],
    "invalidSamples": 0,
-   "hash": "620d3e3a"
+   "hash": "26ff5c2c"
   },
   "44100/empty-mall/sine-100": {
    "frames": 299880,
    "seconds": 6.8,
-   "samplePeakDb": -8.77,
+   "samplePeakDb": -9.17,
+   "truePeakDb": -9.17,
    "rmsDb": [
-    -15.61,
-    -15.71
+    -16.03,
+    -16.13
    ],
    "invalidSamples": 0,
-   "hash": "d2d46ca9"
+   "hash": "f45d52c8"
   },
   "44100/empty-mall/sine-1000": {
    "frames": 299880,
    "seconds": 6.8,
-   "samplePeakDb": -5.11,
+   "samplePeakDb": -5.51,
+   "truePeakDb": -5.5,
    "rmsDb": [
-    -15.98,
-    -21.05
+    -16.38,
+    -21.47
    ],
    "invalidSamples": 0,
-   "hash": "84c9dcbe"
+   "hash": "c44ba496"
   },
   "44100/empty-mall/sine-10000": {
    "frames": 299880,
    "seconds": 6.8,
-   "samplePeakDb": -18.85,
+   "samplePeakDb": -19.25,
+   "truePeakDb": -19.24,
    "rmsDb": [
-    -27.19,
-    -28.03
+    -27.6,
+    -28.45
    ],
    "invalidSamples": 0,
-   "hash": "25b587a0"
+   "hash": "50a10126"
   },
   "44100/empty-mall/sine-440": {
    "frames": 299880,
    "seconds": 6.8,
-   "samplePeakDb": -3.31,
+   "samplePeakDb": -3.92,
+   "truePeakDb": -3.92,
    "rmsDb": [
-    -11.6,
-    -16.79
+    -12.01,
+    -17.2
    ],
    "invalidSamples": 0,
-   "hash": "eb560c0f"
+   "hash": "41015f6d"
   },
   "44100/empty-mall/sine-5000": {
    "frames": 299880,
    "seconds": 6.8,
-   "samplePeakDb": -4.45,
+   "samplePeakDb": -4.86,
+   "truePeakDb": -4.86,
    "rmsDb": [
-    -11.97,
-    -17.62
+    -12.38,
+    -18.04
    ],
    "invalidSamples": 0,
-   "hash": "fe4109e6"
+   "hash": "a928449e"
   },
   "44100/empty-mall/sweep": {
    "frames": 608580,
    "seconds": 13.8,
-   "samplePeakDb": 0.65,
+   "samplePeakDb": -3.01,
+   "truePeakDb": -3.01,
    "rmsDb": [
-    -14.01,
-    -14.06
+    -15.23,
+    -15.28
    ],
    "invalidSamples": 0,
-   "hash": "779e03fb"
+   "hash": "72204bfd"
   },
   "44100/lofi/chord": {
    "frames": 234195,
    "seconds": 5.311,
-   "samplePeakDb": -0.48,
+   "samplePeakDb": -3.44,
+   "truePeakDb": -3.44,
    "rmsDb": [
-    -8.61,
-    -8.64
+    -11.01,
+    -11.04
    ],
    "invalidSamples": 0,
-   "hash": "417ba73f"
+   "hash": "231c0f0e"
   },
   "44100/lofi/drums": {
    "frames": 419879,
    "seconds": 9.521,
-   "samplePeakDb": -0.78,
+   "samplePeakDb": -3.57,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -17.73,
-    -17.85
+    -19.82,
+    -19.95
    ],
    "invalidSamples": 0,
-   "hash": "08f086b9"
+   "hash": "125a92ac"
   },
   "44100/lofi/impulse": {
    "frames": 280616,
    "seconds": 6.363,
-   "samplePeakDb": -7.96,
+   "samplePeakDb": -8.54,
+   "truePeakDb": -8.25,
    "rmsDb": [
-    -56.95,
-    -56.95
+    -57.53,
+    -57.53
    ],
    "invalidSamples": 0,
-   "hash": "f9cf0fd0"
+   "hash": "da5fe94f"
   },
   "44100/lofi/impulse-left": {
    "frames": 280616,
    "seconds": 6.363,
-   "samplePeakDb": -7.96,
+   "samplePeakDb": -8.54,
+   "truePeakDb": -8.25,
    "rmsDb": [
-    -56.95,
+    -57.53,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "8a217e0e"
+   "hash": "f46f0ec8"
   },
   "44100/lofi/music": {
    "frames": 605563,
    "seconds": 13.732,
-   "samplePeakDb": -0.21,
+   "samplePeakDb": -3.45,
+   "truePeakDb": -3.44,
    "rmsDb": [
-    -9.37,
-    -9.23
+    -10.52,
+    -10.37
    ],
    "invalidSamples": 0,
-   "hash": "44c68545"
+   "hash": "023e36b0"
   },
   "44100/lofi/music-hot": {
    "frames": 605563,
    "seconds": 13.732,
-   "samplePeakDb": 0.46,
+   "samplePeakDb": -3.18,
+   "truePeakDb": -3.18,
    "rmsDb": [
-    -3.54,
-    -3.45
+    -7.07,
+    -6.98
    ],
    "invalidSamples": 0,
-   "hash": "8f768794"
+   "hash": "e6fb3a0e"
   },
   "44100/lofi/pink-noise": {
    "frames": 280616,
    "seconds": 6.363,
-   "samplePeakDb": -2.66,
+   "samplePeakDb": -3.76,
+   "truePeakDb": -3.76,
    "rmsDb": [
-    -14.69,
-    -14.64
+    -15.12,
+    -15.07
    ],
    "invalidSamples": 0,
-   "hash": "0f554488"
+   "hash": "0e93a69b"
   },
   "44100/lofi/sine-100": {
    "frames": 187774,
    "seconds": 4.258,
-   "samplePeakDb": -5.29,
+   "samplePeakDb": -5.69,
+   "truePeakDb": -5.69,
    "rmsDb": [
-    -9.5,
-    -9.57
+    -9.91,
+    -9.98
    ],
    "invalidSamples": 0,
-   "hash": "9ccf7709"
+   "hash": "ce8428fc"
   },
   "44100/lofi/sine-1000": {
    "frames": 187774,
    "seconds": 4.258,
-   "samplePeakDb": -1.86,
+   "samplePeakDb": -3.78,
+   "truePeakDb": -3.77,
    "rmsDb": [
-    -6.12,
-    -7.1
+    -8,
+    -8.97
    ],
    "invalidSamples": 0,
-   "hash": "3c5091d2"
+   "hash": "e462f305"
   },
   "44100/lofi/sine-10000": {
    "frames": 187774,
    "seconds": 4.258,
-   "samplePeakDb": -18.51,
+   "samplePeakDb": -18.91,
+   "truePeakDb": -18.91,
    "rmsDb": [
-    -25.31,
-    -24.93
+    -25.73,
+    -25.34
    ],
    "invalidSamples": 0,
-   "hash": "a07ad434"
+   "hash": "4da45a7d"
   },
   "44100/lofi/sine-440": {
    "frames": 187774,
    "seconds": 4.258,
-   "samplePeakDb": -2.5,
+   "samplePeakDb": -3.84,
+   "truePeakDb": -3.84,
    "rmsDb": [
-    -6.87,
-    -7
+    -8.08,
+    -8.21
    ],
    "invalidSamples": 0,
-   "hash": "ded6f6fc"
+   "hash": "2a4558ac"
   },
   "44100/lofi/sine-5000": {
    "frames": 187774,
    "seconds": 4.258,
-   "samplePeakDb": -5.19,
+   "samplePeakDb": -5.59,
+   "truePeakDb": -5.58,
    "rmsDb": [
-    -10.27,
-    -9.61
+    -10.69,
+    -10.03
    ],
    "invalidSamples": 0,
-   "hash": "35405b71"
+   "hash": "5023c794"
   },
   "44100/lofi/sweep": {
    "frames": 512721,
    "seconds": 11.626,
-   "samplePeakDb": -0.89,
+   "samplePeakDb": -3.55,
+   "truePeakDb": -3.42,
    "rmsDb": [
-    -8.77,
-    -8.78
+    -10.03,
+    -10.03
    ],
    "invalidSamples": 0,
-   "hash": "c42e17b9"
+   "hash": "62f68772"
   },
   "44100/muffled/chord": {
    "frames": 228511,
    "seconds": 5.182,
-   "samplePeakDb": -3.79,
+   "samplePeakDb": -4.19,
+   "truePeakDb": -4.19,
    "rmsDb": [
-    -13.8,
-    -13.69
+    -14.2,
+    -14.09
    ],
    "invalidSamples": 0,
-   "hash": "2cfc6d25"
+   "hash": "27ffe6bb"
   },
   "44100/muffled/drums": {
    "frames": 408510,
    "seconds": 9.263,
-   "samplePeakDb": -1.69,
+   "samplePeakDb": -3.71,
+   "truePeakDb": -3.71,
    "rmsDb": [
-    -15.54,
-    -15.56
+    -16.62,
+    -16.64
    ],
    "invalidSamples": 0,
-   "hash": "4f53e9d9"
+   "hash": "ca8835be"
   },
   "44100/muffled/impulse": {
    "frames": 273510,
    "seconds": 6.202,
-   "samplePeakDb": -26.01,
+   "samplePeakDb": -26.61,
+   "truePeakDb": -26.61,
    "rmsDb": [
-    -68.88,
-    -68.9
+    -69.47,
+    -69.48
    ],
    "invalidSamples": 0,
-   "hash": "82c85e62"
+   "hash": "e38c7f45"
   },
   "44100/muffled/impulse-left": {
    "frames": 273510,
    "seconds": 6.202,
-   "samplePeakDb": -26.01,
+   "samplePeakDb": -26.61,
+   "truePeakDb": -26.61,
    "rmsDb": [
-    -68.88,
+    -69.47,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "b3d8ccf8"
+   "hash": "880b7612"
   },
   "44100/muffled/music": {
    "frames": 588510,
    "seconds": 13.345,
-   "samplePeakDb": -0.47,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -12.34,
-    -12.03
+    -12.98,
+    -12.66
    ],
    "invalidSamples": 0,
-   "hash": "b76cf849"
+   "hash": "0a95fd1a"
   },
   "44100/muffled/music-hot": {
    "frames": 588510,
    "seconds": 13.345,
-   "samplePeakDb": 0.34,
+   "samplePeakDb": -3.28,
+   "truePeakDb": -3.28,
    "rmsDb": [
-    -4.39,
-    -3.9
+    -7.85,
+    -7.36
    ],
    "invalidSamples": 0,
-   "hash": "c4551252"
+   "hash": "ca5345db"
   },
   "44100/muffled/pink-noise": {
    "frames": 273510,
    "seconds": 6.202,
-   "samplePeakDb": -6.89,
+   "samplePeakDb": -7.29,
+   "truePeakDb": -7.29,
    "rmsDb": [
-    -19.62,
-    -19.52
+    -20.03,
+    -19.92
    ],
    "invalidSamples": 0,
-   "hash": "eba60a53"
+   "hash": "b4015e32"
   },
   "44100/muffled/sine-100": {
    "frames": 183510,
    "seconds": 4.161,
-   "samplePeakDb": -6.73,
+   "samplePeakDb": -7.15,
+   "truePeakDb": -7.15,
    "rmsDb": [
-    -11.13,
-    -11.22
+    -11.54,
+    -11.63
    ],
    "invalidSamples": 0,
-   "hash": "4a836478"
+   "hash": "a47037eb"
   },
   "44100/muffled/sine-1000": {
    "frames": 183510,
    "seconds": 4.161,
-   "samplePeakDb": -8.69,
+   "samplePeakDb": -9.09,
+   "truePeakDb": -9.09,
    "rmsDb": [
-    -14.16,
-    -13.46
+    -14.57,
+    -13.87
    ],
    "invalidSamples": 0,
-   "hash": "a072a3d6"
+   "hash": "7ce5e6c4"
   },
   "44100/muffled/sine-10000": {
    "frames": 183510,
    "seconds": 4.161,
-   "samplePeakDb": -53.96,
+   "samplePeakDb": -54.36,
+   "truePeakDb": -54.35,
    "rmsDb": [
-    -61.38,
-    -61.71
+    -61.79,
+    -62.12
    ],
    "invalidSamples": 0,
-   "hash": "575e612c"
+   "hash": "567799a4"
   },
   "44100/muffled/sine-440": {
    "frames": 183510,
    "seconds": 4.161,
-   "samplePeakDb": -8.85,
+   "samplePeakDb": -9.25,
+   "truePeakDb": -9.25,
    "rmsDb": [
-    -14.01,
-    -13.9
+    -14.42,
+    -14.31
    ],
    "invalidSamples": 0,
-   "hash": "8ab7885b"
+   "hash": "24ec688f"
   },
   "44100/muffled/sine-5000": {
    "frames": 183510,
    "seconds": 4.161,
-   "samplePeakDb": -37.08,
+   "samplePeakDb": -37.48,
+   "truePeakDb": -37.46,
    "rmsDb": [
-    -44.11,
-    -42.45
+    -44.52,
+    -42.86
    ],
    "invalidSamples": 0,
-   "hash": "1ba0c136"
+   "hash": "3f645f1b"
   },
   "44100/muffled/sweep": {
    "frames": 498510,
    "seconds": 11.304,
-   "samplePeakDb": -4.88,
+   "samplePeakDb": -5.28,
+   "truePeakDb": -5.28,
    "rmsDb": [
-    -13.31,
-    -13.32
+    -13.72,
+    -13.72
    ],
    "invalidSamples": 0,
-   "hash": "a9de146d"
+   "hash": "9885f5bb"
   },
   "44100/nightcore+8d-audio/impulse": {
    "frames": 313386,
    "seconds": 7.106,
-   "samplePeakDb": -14.54,
+   "samplePeakDb": -15.35,
+   "truePeakDb": -14.07,
    "rmsDb": [
-    -67.34,
-    -66.23
+    -68.11,
+    -66.97
    ],
    "invalidSamples": 0,
-   "hash": "aaba0744"
+   "hash": "9ba7c6e7"
   },
   "44100/nightcore+8d-audio/music": {
    "frames": 554558,
    "seconds": 12.575,
-   "samplePeakDb": 0.14,
+   "samplePeakDb": -3.22,
+   "truePeakDb": -2.92,
    "rmsDb": [
-    -17.25,
-    -14.98
+    -18.1,
+    -15.81
    ],
    "invalidSamples": 0,
-   "hash": "9c135ffd"
+   "hash": "f3de3d2d"
   },
   "44100/nightcore+8d-audio/music-hot": {
    "frames": 554558,
    "seconds": 12.575,
-   "samplePeakDb": 2.7,
+   "samplePeakDb": -2,
+   "truePeakDb": -1.44,
    "rmsDb": [
-    -9.84,
-    -7.86
+    -13.46,
+    -11.49
    ],
    "invalidSamples": 0,
-   "hash": "06bf7b84"
+   "hash": "a3ae4123"
   },
   "44100/nightcore+bass-boost/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -8.57,
+   "samplePeakDb": -9.35,
+   "truePeakDb": -7.97,
    "rmsDb": [
-    -59.2,
-    -59.2
+    -59.98,
+    -59.98
    ],
    "invalidSamples": 0,
-   "hash": "5ed22060"
+   "hash": "d88c31ff"
   },
   "44100/nightcore+bass-boost/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -0.13,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.18,
    "rmsDb": [
-    -9.7,
-    -9.64
+    -10.93,
+    -10.86
    ],
    "invalidSamples": 0,
-   "hash": "15aa9084"
+   "hash": "61b7c1df"
   },
   "44100/nightcore+bass-boost/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.41,
+   "samplePeakDb": -3.09,
+   "truePeakDb": -2.67,
    "rmsDb": [
-    -3.16,
-    -2.96
+    -6.7,
+    -6.49
    ],
    "invalidSamples": 0,
-   "hash": "e4737ca6"
+   "hash": "bf73eb90"
   },
   "44100/nightcore+cassette/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -8.71,
+   "samplePeakDb": -9.37,
+   "truePeakDb": -9.37,
    "rmsDb": [
-    -56.56,
-    -56.57
+    -57.11,
+    -57.12
    ],
    "invalidSamples": 0,
-   "hash": "c87e3c76"
+   "hash": "d37a6e9b"
   },
   "44100/nightcore+cassette/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -0.15,
+   "samplePeakDb": -3.44,
+   "truePeakDb": -3.44,
    "rmsDb": [
-    -9.01,
-    -8.87
+    -10.25,
+    -10.11
    ],
    "invalidSamples": 0,
-   "hash": "7b068b07"
+   "hash": "31195530"
   },
   "44100/nightcore+cassette/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.15,
+   "samplePeakDb": -3.36,
+   "truePeakDb": -3.36,
    "rmsDb": [
-    -3.07,
-    -2.75
+    -6.62,
+    -6.3
    ],
    "invalidSamples": 0,
-   "hash": "12d2cd93"
+   "hash": "e3a1b115"
   },
   "44100/nightcore+concert-hall/impulse": {
    "frames": 278106,
    "seconds": 6.306,
-   "samplePeakDb": -15.95,
+   "samplePeakDb": -16.76,
+   "truePeakDb": -16.13,
    "rmsDb": [
-    -67.7,
-    -67.72
+    -68.45,
+    -68.47
    ],
    "invalidSamples": 0,
-   "hash": "3e685fc7"
+   "hash": "37609c4e"
   },
   "44100/nightcore+concert-hall/music": {
    "frames": 519278,
    "seconds": 11.775,
-   "samplePeakDb": -3.44,
+   "samplePeakDb": -3.93,
+   "truePeakDb": -3.92,
    "rmsDb": [
-    -17.64,
-    -17.26
+    -18.05,
+    -17.67
    ],
    "invalidSamples": 0,
-   "hash": "36328b44"
+   "hash": "166e0e87"
   },
   "44100/nightcore+concert-hall/music-hot": {
    "frames": 519278,
    "seconds": 11.775,
-   "samplePeakDb": 1.82,
+   "samplePeakDb": -2.32,
+   "truePeakDb": -2.3,
    "rmsDb": [
-    -7.85,
-    -7.44
+    -11.3,
+    -10.88
    ],
    "invalidSamples": 0,
-   "hash": "624a4e16"
+   "hash": "50475fb8"
   },
   "44100/nightcore+empty-mall/impulse": {
    "frames": 339846,
    "seconds": 7.706,
-   "samplePeakDb": -17.61,
+   "samplePeakDb": -18.39,
+   "truePeakDb": -18.16,
    "rmsDb": [
-    -66.36,
-    -66.42
+    -66.94,
+    -67.01
    ],
    "invalidSamples": 0,
-   "hash": "cfbd2d38"
+   "hash": "d4350dec"
   },
   "44100/nightcore+empty-mall/music": {
    "frames": 581018,
    "seconds": 13.175,
-   "samplePeakDb": -1.71,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -15.24,
-    -14.43
+    -15.71,
+    -14.91
    ],
    "invalidSamples": 0,
-   "hash": "b0a1b256"
+   "hash": "4a417954"
   },
   "44100/nightcore+empty-mall/music-hot": {
    "frames": 581018,
    "seconds": 13.175,
-   "samplePeakDb": 1.25,
+   "samplePeakDb": -2.55,
+   "truePeakDb": -2.54,
    "rmsDb": [
-    -8.24,
-    -7.34
+    -11.67,
+    -10.79
    ],
    "invalidSamples": 0,
-   "hash": "2019f511"
+   "hash": "36784105"
   },
   "44100/nightcore+lofi/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -11.85,
+   "samplePeakDb": -12.63,
+   "truePeakDb": -12.27,
    "rmsDb": [
-    -59.82,
-    -59.83
+    -60.59,
+    -60.6
    ],
    "invalidSamples": 0,
-   "hash": "349d23b0"
+   "hash": "d0be11c0"
   },
   "44100/nightcore+lofi/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -0.07,
+   "samplePeakDb": -3.36,
+   "truePeakDb": -3.35,
    "rmsDb": [
-    -8.16,
-    -8.21
+    -10.08,
+    -10.12
    ],
    "invalidSamples": 0,
-   "hash": "a4019e05"
+   "hash": "104b9055"
   },
   "44100/nightcore+lofi/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.42,
+   "samplePeakDb": -3.18,
+   "truePeakDb": -3.18,
    "rmsDb": [
-    -3.17,
-    -3.41
+    -6.77,
+    -7.01
    ],
    "invalidSamples": 0,
-   "hash": "495012f2"
+   "hash": "8f7108df"
   },
   "44100/nightcore+muffled/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -29.96,
+   "samplePeakDb": -30.74,
+   "truePeakDb": -30.74,
    "rmsDb": [
-    -71.87,
-    -71.89
+    -72.63,
+    -72.65
    ],
    "invalidSamples": 0,
-   "hash": "bd7e043d"
+   "hash": "aeba253f"
   },
   "44100/nightcore+muffled/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -0.85,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -12.49,
-    -12.36
+    -13.15,
+    -13.01
    ],
    "invalidSamples": 0,
-   "hash": "28c6c003"
+   "hash": "7a57c3d1"
   },
   "44100/nightcore+muffled/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.43,
+   "samplePeakDb": -3.14,
+   "truePeakDb": -3.14,
    "rmsDb": [
-    -4.64,
-    -4.28
+    -8.18,
+    -7.81
    ],
    "invalidSamples": 0,
-   "hash": "cf8d1f2e"
+   "hash": "a147d87d"
   },
   "44100/nightcore+phonk-drive/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -2.95,
+   "samplePeakDb": -3.9,
+   "truePeakDb": -3.9,
    "rmsDb": [
-    -54.02,
-    -54.02
+    -54.98,
+    -54.98
    ],
    "invalidSamples": 0,
-   "hash": "cc0026c4"
+   "hash": "c8dd2a33"
   },
   "44100/nightcore+phonk-drive/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.04,
+   "samplePeakDb": -3.36,
+   "truePeakDb": -3.36,
    "rmsDb": [
-    -5.1,
-    -4.92
+    -8.15,
+    -7.96
    ],
    "invalidSamples": 0,
-   "hash": "82574a4f"
+   "hash": "be8b81e0"
   },
   "44100/nightcore+phonk-drive/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.55,
+   "samplePeakDb": -3.05,
+   "truePeakDb": -2.59,
    "rmsDb": [
-    -2.07,
-    -1.81
+    -5.65,
+    -5.39
    ],
    "invalidSamples": 0,
-   "hash": "2c8b69e2"
+   "hash": "0834ce21"
   },
   "44100/nightcore+rain/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -15.85,
+   "samplePeakDb": -16.66,
+   "truePeakDb": -16.34,
    "rmsDb": [
-    -57.6,
-    -57.02
+    -58.05,
+    -57.47
    ],
    "invalidSamples": 0,
-   "hash": "60d802a8"
+   "hash": "d8699dde"
   },
   "44100/nightcore+rain/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -1.89,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.62,
    "rmsDb": [
-    -16.3,
-    -16.18
+    -16.75,
+    -16.63
    ],
    "invalidSamples": 0,
-   "hash": "be1a9da4"
+   "hash": "4b8a1b90"
   },
   "44100/nightcore+rain/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 1.95,
+   "samplePeakDb": -2.22,
+   "truePeakDb": -2.22,
    "rmsDb": [
-    -7.17,
-    -7.05
+    -10.73,
+    -10.61
    ],
    "invalidSamples": 0,
-   "hash": "a82aed2a"
+   "hash": "8e930ed5"
   },
   "44100/nightcore+storm/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -14.4,
+   "samplePeakDb": -15.21,
+   "truePeakDb": -15.21,
    "rmsDb": [
-    -52.65,
-    -54.92
+    -53.07,
+    -55.35
    ],
    "invalidSamples": 0,
-   "hash": "a454e23a"
+   "hash": "a79a4019"
   },
   "44100/nightcore+storm/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -2.34,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.69,
    "rmsDb": [
-    -16.1,
-    -16.11
+    -16.55,
+    -16.56
    ],
    "invalidSamples": 0,
-   "hash": "fa29f3ed"
+   "hash": "cb351371"
   },
   "44100/nightcore+storm/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 1.86,
+   "samplePeakDb": -2.34,
+   "truePeakDb": -2.08,
    "rmsDb": [
-    -7.07,
-    -7
+    -10.62,
+    -10.55
    ],
    "invalidSamples": 0,
-   "hash": "21b3813b"
+   "hash": "d87cdadc"
   },
   "44100/nightcore+underwater/impulse": {
    "frames": 313386,
    "seconds": 7.106,
-   "samplePeakDb": -40.49,
+   "samplePeakDb": -41.3,
+   "truePeakDb": -41.3,
    "rmsDb": [
-    -77.28,
-    -77.38
+    -77.86,
+    -77.96
    ],
    "invalidSamples": 0,
-   "hash": "80ef8b99"
+   "hash": "21a1fc68"
   },
   "44100/nightcore+underwater/music": {
    "frames": 554558,
    "seconds": 12.575,
-   "samplePeakDb": -2.43,
+   "samplePeakDb": -3.75,
+   "truePeakDb": -3.75,
    "rmsDb": [
-    -16.97,
-    -17.01
+    -17.4,
+    -17.43
    ],
    "invalidSamples": 0,
-   "hash": "4e7df17f"
+   "hash": "a4d00eee"
   },
   "44100/nightcore+underwater/music-hot": {
    "frames": 554558,
    "seconds": 12.575,
-   "samplePeakDb": 1.91,
+   "samplePeakDb": -2.44,
+   "truePeakDb": -2.44,
    "rmsDb": [
-    -7.77,
-    -7.8
+    -11.29,
+    -11.3
    ],
    "invalidSamples": 0,
-   "hash": "ddd677c9"
+   "hash": "90bc043a"
   },
   "44100/nightcore+vintage-radio/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -10.07,
+   "samplePeakDb": -10.85,
+   "truePeakDb": -10.77,
    "rmsDb": [
-    -55.13,
-    -55.13
+    -55.9,
+    -55.9
    ],
    "invalidSamples": 0,
-   "hash": "940586f9"
+   "hash": "c5e0306b"
   },
   "44100/nightcore+vintage-radio/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -0.09,
+   "samplePeakDb": -3.31,
+   "truePeakDb": -3.31,
    "rmsDb": [
-    -9.8,
-    -8.54
+    -11.63,
+    -10.33
    ],
    "invalidSamples": 0,
-   "hash": "ba9e5a3e"
+   "hash": "f2052988"
   },
   "44100/nightcore+vintage-radio/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 0.2,
+   "samplePeakDb": -3.35,
+   "truePeakDb": -3.34,
    "rmsDb": [
-    -3.63,
-    -3.05
+    -7.16,
+    -6.57
    ],
    "invalidSamples": 0,
-   "hash": "b412ba2d"
+   "hash": "c0b3c396"
   },
   "44100/nightcore/chord": {
    "frames": 186323,
    "seconds": 4.225,
-   "samplePeakDb": -6.05,
+   "samplePeakDb": -6.45,
+   "truePeakDb": -6.45,
    "rmsDb": [
-    -16.8,
-    -16.74
+    -17.21,
+    -17.14
    ],
    "invalidSamples": 0,
-   "hash": "c657f5a0"
+   "hash": "c22fbdda"
   },
   "44100/nightcore/drums": {
    "frames": 324135,
    "seconds": 7.35,
-   "samplePeakDb": -2.57,
+   "samplePeakDb": -3.72,
+   "truePeakDb": -3.69,
    "rmsDb": [
-    -19.41,
-    -19.49
+    -19.86,
+    -19.94
    ],
    "invalidSamples": 0,
-   "hash": "3fed0279"
+   "hash": "d89e331d"
   },
   "44100/nightcore/impulse": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -13.43,
+   "samplePeakDb": -14.24,
+   "truePeakDb": -12.57,
    "rmsDb": [
-    -63.88,
-    -63.88
+    -64.69,
+    -64.69
    ],
    "invalidSamples": 0,
-   "hash": "18798093"
+   "hash": "7c8bb0da"
   },
   "44100/nightcore/impulse-left": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -13.43,
+   "samplePeakDb": -14.24,
+   "truePeakDb": -12.57,
    "rmsDb": [
-    -63.88,
+    -64.69,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "1aa09c61"
+   "hash": "28331faa"
   },
   "44100/nightcore/music": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": -2.3,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.68,
    "rmsDb": [
-    -16.31,
-    -16.22
+    -16.75,
+    -16.66
    ],
    "invalidSamples": 0,
-   "hash": "2b9747ae"
+   "hash": "4075b42b"
   },
   "44100/nightcore/music-hot": {
    "frames": 461948,
    "seconds": 10.475,
-   "samplePeakDb": 2.23,
+   "samplePeakDb": -2.17,
+   "truePeakDb": -1.93,
    "rmsDb": [
-    -6.93,
-    -6.84
+    -10.45,
+    -10.36
    ],
    "invalidSamples": 0,
-   "hash": "ca8b4500"
+   "hash": "10e3b665"
   },
   "44100/nightcore/pink-noise": {
    "frames": 220776,
    "seconds": 5.006,
-   "samplePeakDb": -7.01,
+   "samplePeakDb": -7.41,
+   "truePeakDb": -7.41,
    "rmsDb": [
-    -21.08,
-    -20.98
+    -21.49,
+    -21.39
    ],
    "invalidSamples": 0,
-   "hash": "33aee982"
+   "hash": "bebb173d"
   },
   "44100/nightcore/sine-100": {
    "frames": 151870,
    "seconds": 3.444,
-   "samplePeakDb": -11.14,
+   "samplePeakDb": -11.54,
+   "truePeakDb": -11.54,
    "rmsDb": [
-    -15.99,
-    -15.98
+    -16.41,
+    -16.39
    ],
    "invalidSamples": 0,
-   "hash": "51008bb5"
+   "hash": "2ab1f3eb"
   },
   "44100/nightcore/sine-1000": {
    "frames": 151870,
    "seconds": 3.444,
-   "samplePeakDb": -10.91,
+   "samplePeakDb": -11.32,
+   "truePeakDb": -11.31,
    "rmsDb": [
-    -16.22,
-    -15.75
+    -16.64,
+    -16.16
    ],
    "invalidSamples": 0,
-   "hash": "3a90d74b"
+   "hash": "859cc9ab"
   },
   "44100/nightcore/sine-10000": {
    "frames": 151870,
    "seconds": 3.444,
-   "samplePeakDb": -9.67,
+   "samplePeakDb": -10.07,
+   "truePeakDb": -9.75,
    "rmsDb": [
-    -15.2,
-    -15.06
+    -15.62,
+    -15.47
    ],
    "invalidSamples": 0,
-   "hash": "7c51e318"
+   "hash": "f862633a"
   },
   "44100/nightcore/sine-440": {
    "frames": 151870,
    "seconds": 3.444,
-   "samplePeakDb": -11.33,
+   "samplePeakDb": -11.73,
+   "truePeakDb": -11.73,
    "rmsDb": [
-    -16.56,
-    -16.34
+    -16.98,
+    -16.75
    ],
    "invalidSamples": 0,
-   "hash": "3cb1208b"
+   "hash": "0ebd2c4d"
   },
   "44100/nightcore/sine-5000": {
    "frames": 151870,
    "seconds": 3.444,
-   "samplePeakDb": -10.62,
+   "samplePeakDb": -11.02,
+   "truePeakDb": -10.99,
    "rmsDb": [
-    -15.77,
-    -15.78
+    -16.19,
+    -16.2
    ],
    "invalidSamples": 0,
-   "hash": "02c4906d"
+   "hash": "1701ba15"
   },
   "44100/nightcore/sweep": {
    "frames": 393042,
    "seconds": 8.913,
-   "samplePeakDb": -8.91,
+   "samplePeakDb": -9.33,
+   "truePeakDb": -9.33,
    "rmsDb": [
-    -14.78,
-    -14.78
+    -15.19,
+    -15.19
    ],
    "invalidSamples": 0,
-   "hash": "549f34dc"
+   "hash": "d6b7be8f"
   },
   "44100/normal/chord": {
    "frames": 176400,
    "seconds": 4,
    "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
    "rmsDb": [
     -15.93,
     -15.93
@@ -2097,6 +2287,7 @@
    "frames": 352800,
    "seconds": 8,
    "samplePeakDb": -3.83,
+   "truePeakDb": -3.02,
    "rmsDb": [
     -19.83,
     -19.94
@@ -2108,6 +2299,7 @@
    "frames": 220500,
    "seconds": 5,
    "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
    "rmsDb": [
     -59.45,
     -59.45
@@ -2119,6 +2311,7 @@
    "frames": 220500,
    "seconds": 5,
    "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
    "rmsDb": [
     -59.45,
     -999
@@ -2130,6 +2323,7 @@
    "frames": 529200,
    "seconds": 12,
    "samplePeakDb": -3,
+   "truePeakDb": -2.79,
    "rmsDb": [
     -16.61,
     -16.53
@@ -2141,6 +2335,7 @@
    "frames": 529200,
    "seconds": 12,
    "samplePeakDb": 9.04,
+   "truePeakDb": 9.25,
    "rmsDb": [
     -4.57,
     -4.49
@@ -2152,6 +2347,7 @@
    "frames": 220500,
    "seconds": 5,
    "samplePeakDb": -7.79,
+   "truePeakDb": -7.49,
    "rmsDb": [
     -20.01,
     -20.01
@@ -2163,6 +2359,7 @@
    "frames": 132300,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -2174,6 +2371,7 @@
    "frames": 132300,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -2185,6 +2383,7 @@
    "frames": 132300,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -2196,6 +2395,7 @@
    "frames": 132300,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -2207,6 +2407,7 @@
    "frames": 132300,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -2218,6 +2419,7 @@
    "frames": 441000,
    "seconds": 10,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.06,
     -15.06
@@ -2228,3164 +2430,3452 @@
   "44100/phonk-drive/chord": {
    "frames": 224910,
    "seconds": 5.1,
-   "samplePeakDb": 0.11,
+   "samplePeakDb": -3.31,
+   "truePeakDb": -3.31,
    "rmsDb": [
-    -6.57,
-    -7.19
+    -9.77,
+    -10.38
    ],
    "invalidSamples": 0,
-   "hash": "8bacd16b"
+   "hash": "c07389f3"
   },
   "44100/phonk-drive/drums": {
    "frames": 401310,
    "seconds": 9.1,
-   "samplePeakDb": 0.31,
+   "samplePeakDb": -3.13,
+   "truePeakDb": -2.96,
    "rmsDb": [
-    -8.05,
-    -8.11
+    -11.05,
+    -11.11
    ],
    "invalidSamples": 0,
-   "hash": "ba64bb5c"
+   "hash": "63bb6d3a"
   },
   "44100/phonk-drive/impulse": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -0.57,
+   "samplePeakDb": -3.34,
+   "truePeakDb": -3.33,
    "rmsDb": [
-    -51.92,
-    -51.92
+    -54.68,
+    -54.68
    ],
    "invalidSamples": 0,
-   "hash": "c9b4f700"
+   "hash": "e4bd35de"
   },
   "44100/phonk-drive/impulse-left": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -0.57,
+   "samplePeakDb": -3.34,
+   "truePeakDb": -3.33,
    "rmsDb": [
-    -51.92,
+    -54.68,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "b375ae7a"
+   "hash": "24be9f1c"
   },
   "44100/phonk-drive/music": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": 0.02,
+   "samplePeakDb": -3.37,
+   "truePeakDb": -3.35,
    "rmsDb": [
-    -4.4,
-    -4.2
+    -7.56,
+    -7.35
    ],
    "invalidSamples": 0,
-   "hash": "f135e337"
+   "hash": "c1fdd44c"
   },
   "44100/phonk-drive/music-hot": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": 0.56,
+   "samplePeakDb": -3.05,
+   "truePeakDb": -2.09,
    "rmsDb": [
-    -1.81,
-    -1.54
+    -5.37,
+    -5.1
    ],
    "invalidSamples": 0,
-   "hash": "7882a373"
+   "hash": "5e7d4dca"
   },
   "44100/phonk-drive/pink-noise": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -0.11,
+   "samplePeakDb": -3.32,
+   "truePeakDb": -3.26,
    "rmsDb": [
-    -7.87,
-    -7.72
+    -10.81,
+    -10.67
    ],
    "invalidSamples": 0,
-   "hash": "55658f6b"
+   "hash": "939d82e9"
   },
   "44100/phonk-drive/sine-100": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -0.37,
+   "samplePeakDb": -3.65,
+   "truePeakDb": -3.65,
    "rmsDb": [
-    -3.63,
-    -3.64
+    -6.99,
+    -7
    ],
    "invalidSamples": 0,
-   "hash": "267684d0"
+   "hash": "42fa4e3c"
   },
   "44100/phonk-drive/sine-1000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -2.6,
+   "samplePeakDb": -3.86,
+   "truePeakDb": -3.86,
    "rmsDb": [
-    -7.06,
-    -6.88
+    -8.09,
+    -7.92
    ],
    "invalidSamples": 0,
-   "hash": "fb873789"
+   "hash": "c4e8a01c"
   },
   "44100/phonk-drive/sine-10000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -0.34,
+   "samplePeakDb": -3.6,
+   "truePeakDb": -3.57,
    "rmsDb": [
-    -5.1,
-    -4.84
+    -8.48,
+    -8.22
    ],
    "invalidSamples": 0,
-   "hash": "9c69d50b"
+   "hash": "d04e974b"
   },
   "44100/phonk-drive/sine-440": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -0.98,
+   "samplePeakDb": -3.68,
+   "truePeakDb": -3.68,
    "rmsDb": [
-    -4.97,
-    -5.48
+    -7.75,
+    -8.26
    ],
    "invalidSamples": 0,
-   "hash": "bc6f3f64"
+   "hash": "e829a279"
   },
   "44100/phonk-drive/sine-5000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -1.27,
+   "samplePeakDb": -3.71,
+   "truePeakDb": -3.71,
    "rmsDb": [
-    -5.03,
-    -5.18
+    -7.61,
+    -7.76
    ],
    "invalidSamples": 0,
-   "hash": "c6faaf3e"
+   "hash": "eede99d0"
   },
   "44100/phonk-drive/sweep": {
    "frames": 489510,
    "seconds": 11.1,
-   "samplePeakDb": -0.03,
+   "samplePeakDb": -3.38,
+   "truePeakDb": -3.21,
    "rmsDb": [
-    -3.93,
-    -3.93
+    -6.82,
+    -6.82
    ],
    "invalidSamples": 0,
-   "hash": "3f790c6e"
+   "hash": "24ffea4a"
   },
   "44100/rain/chord": {
    "frames": 224910,
    "seconds": 5.1,
-   "samplePeakDb": -4.34,
+   "samplePeakDb": -4.74,
+   "truePeakDb": -4.74,
    "rmsDb": [
-    -15.79,
-    -17.16
+    -16.19,
+    -17.56
    ],
    "invalidSamples": 0,
-   "hash": "5008b3e0"
+   "hash": "49a936cd"
   },
   "44100/rain/drums": {
    "frames": 401310,
    "seconds": 9.1,
-   "samplePeakDb": -3.35,
+   "samplePeakDb": -3.91,
+   "truePeakDb": -3.86,
    "rmsDb": [
-    -19.19,
-    -19.24
+    -19.63,
+    -19.68
    ],
    "invalidSamples": 0,
-   "hash": "c02eda01"
+   "hash": "28d0352b"
   },
   "44100/rain/impulse": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -11.39,
+   "samplePeakDb": -12.02,
+   "truePeakDb": -11.99,
    "rmsDb": [
-    -57.09,
-    -56.52
+    -57.54,
+    -56.97
    ],
    "invalidSamples": 0,
-   "hash": "5a91194a"
+   "hash": "4fa43a10"
   },
   "44100/rain/impulse-left": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -11.4,
+   "samplePeakDb": -12.02,
+   "truePeakDb": -11.99,
    "rmsDb": [
-    -57.09,
-    -57.48
+    -57.54,
+    -57.89
    ],
    "invalidSamples": 0,
-   "hash": "7b603376"
+   "hash": "89b391b7"
   },
   "44100/rain/music": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": -1.93,
+   "samplePeakDb": -3.67,
+   "truePeakDb": -3.66,
    "rmsDb": [
-    -16.2,
-    -16.27
+    -16.65,
+    -16.71
    ],
    "invalidSamples": 0,
-   "hash": "6afdf73b"
+   "hash": "19d29fbc"
   },
   "44100/rain/music-hot": {
    "frames": 577710,
    "seconds": 13.1,
-   "samplePeakDb": 2.11,
+   "samplePeakDb": -2.18,
+   "truePeakDb": -2.06,
    "rmsDb": [
-    -7.03,
-    -7.11
+    -10.61,
+    -10.69
    ],
    "invalidSamples": 0,
-   "hash": "6d4bf6c9"
+   "hash": "1120784d"
   },
   "44100/rain/pink-noise": {
    "frames": 269010,
    "seconds": 6.1,
-   "samplePeakDb": -8.88,
+   "samplePeakDb": -9.28,
+   "truePeakDb": -9.19,
    "rmsDb": [
-    -21.85,
-    -21.64
+    -22.26,
+    -22.05
    ],
    "invalidSamples": 0,
-   "hash": "5734e82a"
+   "hash": "ad86e8f9"
   },
   "44100/rain/sine-100": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -7.84,
+   "samplePeakDb": -8.24,
+   "truePeakDb": -8.24,
    "rmsDb": [
-    -15.54,
-    -15.55
+    -15.96,
+    -15.97
    ],
    "invalidSamples": 0,
-   "hash": "e4fac9dd"
+   "hash": "e8514c20"
   },
   "44100/rain/sine-1000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -8.9,
+   "samplePeakDb": -9.3,
+   "truePeakDb": -9.3,
    "rmsDb": [
-    -17.72,
-    -17.26
+    -18.13,
+    -17.67
    ],
    "invalidSamples": 0,
-   "hash": "2e54e229"
+   "hash": "4a05e3c4"
   },
   "44100/rain/sine-10000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -7.19,
+   "samplePeakDb": -7.59,
+   "truePeakDb": -7.1,
    "rmsDb": [
-    -17.59,
-    -16.96
+    -18,
+    -17.38
    ],
    "invalidSamples": 0,
-   "hash": "aaea8ebe"
+   "hash": "0a724f2c"
   },
   "44100/rain/sine-440": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -7.54,
+   "samplePeakDb": -7.94,
+   "truePeakDb": -7.87,
    "rmsDb": [
-    -14.86,
-    -15.93
+    -15.27,
+    -16.34
    ],
    "invalidSamples": 0,
-   "hash": "029dbab6"
+   "hash": "96ef6910"
   },
   "44100/rain/sine-5000": {
    "frames": 180810,
    "seconds": 4.1,
-   "samplePeakDb": -6.27,
+   "samplePeakDb": -6.67,
+   "truePeakDb": -6.6,
    "rmsDb": [
-    -15.4,
-    -15.68
+    -15.82,
+    -16.1
    ],
    "invalidSamples": 0,
-   "hash": "a5cc006d"
+   "hash": "a653e87e"
   },
   "44100/rain/sweep": {
    "frames": 489510,
    "seconds": 11.1,
-   "samplePeakDb": -6.64,
+   "samplePeakDb": -7.04,
+   "truePeakDb": -6.95,
    "rmsDb": [
-    -15.2,
-    -15.17
+    -15.6,
+    -15.57
    ],
    "invalidSamples": 0,
-   "hash": "b241a33f"
+   "hash": "71ced6f8"
   },
   "44100/slowed-reverb+8d-audio/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -8.87,
+   "samplePeakDb": -9.41,
+   "truePeakDb": -9.41,
    "rmsDb": [
-    -63.77,
-    -62.44
+    -64.29,
+    -62.96
    ],
    "invalidSamples": 0,
-   "hash": "166a80ac"
+   "hash": "64a2393d"
   },
   "44100/slowed-reverb+8d-audio/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.58,
+   "samplePeakDb": -3.19,
+   "truePeakDb": -3.16,
    "rmsDb": [
-    -14.79,
-    -15.07
+    -15.78,
+    -16.03
    ],
    "invalidSamples": 0,
-   "hash": "0449cea3"
+   "hash": "e8a76476"
   },
   "44100/slowed-reverb+8d-audio/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 2.86,
+   "samplePeakDb": -1.93,
+   "truePeakDb": -1.93,
    "rmsDb": [
-    -7.58,
-    -7.53
+    -11.26,
+    -11.19
    ],
    "invalidSamples": 0,
-   "hash": "e74d7860"
+   "hash": "d1fb7a59"
   },
   "44100/slowed-reverb+bass-boost/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -5.21,
+   "samplePeakDb": -5.73,
+   "truePeakDb": -5.73,
    "rmsDb": [
-    -58.51,
-    -58.52
+    -59.03,
+    -59.04
    ],
    "invalidSamples": 0,
-   "hash": "453fb4b2"
+   "hash": "ccf3a607"
   },
   "44100/slowed-reverb+bass-boost/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -0.13,
+   "samplePeakDb": -3.49,
+   "truePeakDb": -3.43,
    "rmsDb": [
-    -9.84,
-    -9.59
+    -10.83,
+    -10.56
    ],
    "invalidSamples": 0,
-   "hash": "b6405c68"
+   "hash": "4366653b"
   },
   "44100/slowed-reverb+bass-boost/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.84,
+   "samplePeakDb": -2.71,
+   "truePeakDb": -2.21,
    "rmsDb": [
-    -4.48,
-    -4.04
+    -7.97,
+    -7.53
    ],
    "invalidSamples": 0,
-   "hash": "19d7844e"
+   "hash": "ab4c7b9a"
   },
   "44100/slowed-reverb+cassette/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -6.31,
+   "samplePeakDb": -6.79,
+   "truePeakDb": -6.29,
    "rmsDb": [
-    -55.78,
-    -55.83
+    -56.23,
+    -56.27
    ],
    "invalidSamples": 0,
-   "hash": "7d15bdde"
+   "hash": "56c50ce3"
   },
   "44100/slowed-reverb+cassette/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.03,
+   "samplePeakDb": -3.38,
+   "truePeakDb": -3.35,
    "rmsDb": [
-    -9.37,
-    -9.4
+    -10.62,
+    -10.64
    ],
    "invalidSamples": 0,
-   "hash": "b4237a15"
+   "hash": "ab9b28ca"
   },
   "44100/slowed-reverb+cassette/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.83,
+   "samplePeakDb": -2.89,
+   "truePeakDb": -2.88,
    "rmsDb": [
-    -4.74,
-    -4.67
+    -8.34,
+    -8.26
    ],
    "invalidSamples": 0,
-   "hash": "f57e0d4d"
+   "hash": "c304e54f"
   },
   "44100/slowed-reverb+concert-hall/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -11.02,
+   "samplePeakDb": -11.56,
+   "truePeakDb": -11.56,
    "rmsDb": [
-    -64.41,
-    -64.43
+    -64.93,
+    -64.95
    ],
    "invalidSamples": 0,
-   "hash": "646d0a9c"
+   "hash": "05cd7f0f"
   },
   "44100/slowed-reverb+concert-hall/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -1.96,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.7,
    "rmsDb": [
-    -17.2,
-    -16.81
+    -17.65,
+    -17.26
    ],
    "invalidSamples": 0,
-   "hash": "1d2c32c8"
+   "hash": "84150bd1"
   },
   "44100/slowed-reverb+concert-hall/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.77,
+   "samplePeakDb": -2.3,
+   "truePeakDb": -2.3,
    "rmsDb": [
-    -7.35,
-    -6.93
+    -10.73,
+    -10.33
    ],
    "invalidSamples": 0,
-   "hash": "92aee1c5"
+   "hash": "2778a117"
   },
   "44100/slowed-reverb+empty-mall/impulse": {
    "frames": 426992,
    "seconds": 9.682,
-   "samplePeakDb": -12.75,
+   "samplePeakDb": -13.27,
+   "truePeakDb": -13.27,
    "rmsDb": [
-    -62.97,
-    -63.03
+    -63.44,
+    -63.5
    ],
    "invalidSamples": 0,
-   "hash": "1d8a0c8f"
+   "hash": "c57197ff"
   },
   "44100/slowed-reverb+empty-mall/music": {
    "frames": 790169,
    "seconds": 17.918,
-   "samplePeakDb": -1.5,
+   "samplePeakDb": -3.58,
+   "truePeakDb": -3.57,
    "rmsDb": [
-    -14.46,
-    -14.56
+    -14.91,
+    -15.02
    ],
    "invalidSamples": 0,
-   "hash": "fe993627"
+   "hash": "16ba848b"
   },
   "44100/slowed-reverb+empty-mall/music-hot": {
    "frames": 790169,
    "seconds": 17.918,
-   "samplePeakDb": 1.11,
+   "samplePeakDb": -2.78,
+   "truePeakDb": -2.78,
    "rmsDb": [
-    -7.03,
-    -7.23
+    -10.38,
+    -10.58
    ],
    "invalidSamples": 0,
-   "hash": "1e43057c"
+   "hash": "7c24e04b"
   },
   "44100/slowed-reverb+lofi/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -8.17,
+   "samplePeakDb": -8.7,
+   "truePeakDb": -8.54,
    "rmsDb": [
-    -57.76,
-    -57.78
+    -58.26,
+    -58.29
    ],
    "invalidSamples": 0,
-   "hash": "fe006a50"
+   "hash": "3c431196"
   },
   "44100/slowed-reverb+lofi/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.01,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.39,
    "rmsDb": [
-    -11.56,
-    -10.9
+    -12.35,
+    -11.69
    ],
    "invalidSamples": 0,
-   "hash": "cd44dcfd"
+   "hash": "82ca8eeb"
   },
   "44100/slowed-reverb+lofi/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.81,
+   "samplePeakDb": -2.87,
+   "truePeakDb": -2.87,
    "rmsDb": [
-    -6.05,
-    -5.46
+    -9.57,
+    -8.99
    ],
    "invalidSamples": 0,
-   "hash": "94b5d2cc"
+   "hash": "e0fba791"
   },
   "44100/slowed-reverb+muffled/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -25.68,
+   "samplePeakDb": -26.2,
+   "truePeakDb": -26.2,
    "rmsDb": [
-    -69.05,
-    -69.1
+    -69.55,
+    -69.6
    ],
    "invalidSamples": 0,
-   "hash": "36584f24"
+   "hash": "75bb566e"
   },
   "44100/slowed-reverb+muffled/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -0.69,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
    "rmsDb": [
-    -13.1,
-    -12.76
+    -13.68,
+    -13.34
    ],
    "invalidSamples": 0,
-   "hash": "a318118e"
+   "hash": "6f87c50c"
   },
   "44100/slowed-reverb+muffled/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.87,
+   "samplePeakDb": -3.01,
+   "truePeakDb": -3.01,
    "rmsDb": [
-    -5.42,
-    -4.98
+    -8.81,
+    -8.38
    ],
    "invalidSamples": 0,
-   "hash": "8db3fad0"
+   "hash": "62c51953"
   },
   "44100/slowed-reverb+phonk-drive/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -1.77,
+   "samplePeakDb": -3.51,
+   "truePeakDb": -3.51,
    "rmsDb": [
-    -53.92,
-    -53.93
+    -55.52,
+    -55.53
    ],
    "invalidSamples": 0,
-   "hash": "4d7d6341"
+   "hash": "dc1ad082"
   },
   "44100/slowed-reverb+phonk-drive/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 0.41,
+   "samplePeakDb": -3.22,
+   "truePeakDb": -3.15,
    "rmsDb": [
-    -5.78,
-    -5.36
+    -8.52,
+    -8.1
    ],
    "invalidSamples": 0,
-   "hash": "4b4aae3a"
+   "hash": "2a7b0ad2"
   },
   "44100/slowed-reverb+phonk-drive/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.16,
+   "samplePeakDb": -2.64,
+   "truePeakDb": -2.3,
    "rmsDb": [
-    -4.15,
-    -3.81
+    -7.77,
+    -7.43
    ],
    "invalidSamples": 0,
-   "hash": "ef8f4439"
+   "hash": "89b2c3e3"
   },
   "44100/slowed-reverb+rain/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -12.61,
+   "samplePeakDb": -13.15,
+   "truePeakDb": -12.56,
    "rmsDb": [
-    -57.43,
-    -56.83
+    -57.86,
+    -57.25
    ],
    "invalidSamples": 0,
-   "hash": "1dce0629"
+   "hash": "e24de201"
   },
   "44100/slowed-reverb+rain/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -1.69,
+   "samplePeakDb": -3.57,
+   "truePeakDb": -3.57,
    "rmsDb": [
-    -16.68,
-    -16.35
+    -17.14,
+    -16.81
    ],
    "invalidSamples": 0,
-   "hash": "d3e6fba9"
+   "hash": "08903bb6"
   },
   "44100/slowed-reverb+rain/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.8,
+   "samplePeakDb": -2.41,
+   "truePeakDb": -2.41,
    "rmsDb": [
-    -7.28,
-    -6.94
+    -10.78,
+    -10.43
    ],
    "invalidSamples": 0,
-   "hash": "921a49b5"
+   "hash": "2b799004"
   },
   "44100/slowed-reverb+storm/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -11.15,
+   "samplePeakDb": -11.69,
+   "truePeakDb": -11.67,
    "rmsDb": [
-    -52.71,
-    -54.81
+    -53.12,
+    -55.23
    ],
    "invalidSamples": 0,
-   "hash": "42e61978"
+   "hash": "c6a5b7da"
   },
   "44100/slowed-reverb+storm/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -1.58,
+   "samplePeakDb": -3.59,
+   "truePeakDb": -3.59,
    "rmsDb": [
-    -16.67,
-    -16.45
+    -17.15,
+    -16.92
    ],
    "invalidSamples": 0,
-   "hash": "00f595bc"
+   "hash": "ce9e125e"
   },
   "44100/slowed-reverb+storm/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.8,
+   "samplePeakDb": -2.43,
+   "truePeakDb": -2.31,
    "rmsDb": [
-    -7.2,
-    -6.88
+    -10.64,
+    -10.32
    ],
    "invalidSamples": 0,
-   "hash": "5a67bd5f"
+   "hash": "631e4b96"
   },
   "44100/slowed-reverb+underwater/impulse": {
    "frames": 400532,
    "seconds": 9.082,
-   "samplePeakDb": -35.31,
+   "samplePeakDb": -35.84,
+   "truePeakDb": -35.84,
    "rmsDb": [
-    -73.74,
-    -73.82
+    -74.21,
+    -74.29
    ],
    "invalidSamples": 0,
-   "hash": "aa85b9a3"
+   "hash": "d330f03d"
   },
   "44100/slowed-reverb+underwater/music": {
    "frames": 763709,
    "seconds": 17.318,
-   "samplePeakDb": -1.28,
+   "samplePeakDb": -3.58,
+   "truePeakDb": -3.58,
    "rmsDb": [
-    -16.68,
-    -16.09
+    -17.12,
+    -16.53
    ],
    "invalidSamples": 0,
-   "hash": "1ce8db71"
+   "hash": "9d31924b"
   },
   "44100/slowed-reverb+underwater/music-hot": {
    "frames": 763709,
    "seconds": 17.318,
-   "samplePeakDb": 2.03,
+   "samplePeakDb": -2.39,
+   "truePeakDb": -2.39,
    "rmsDb": [
-    -7.64,
-    -7.02
+    -11.23,
+    -10.61
    ],
    "invalidSamples": 0,
-   "hash": "b3a56c39"
+   "hash": "a5af378a"
   },
   "44100/slowed-reverb+vintage-radio/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -6.94,
+   "samplePeakDb": -7.46,
+   "truePeakDb": -7.44,
    "rmsDb": [
-    -53.2,
-    -53.24
+    -53.7,
+    -53.74
    ],
    "invalidSamples": 0,
-   "hash": "07c5c556"
+   "hash": "be67a400"
   },
   "44100/slowed-reverb+vintage-radio/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -0.14,
+   "samplePeakDb": -3.28,
+   "truePeakDb": -3.28,
    "rmsDb": [
-    -14.32,
-    -12.57
+    -15.37,
+    -13.65
    ],
    "invalidSamples": 0,
-   "hash": "421c38d6"
+   "hash": "c67e7294"
   },
   "44100/slowed-reverb+vintage-radio/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.18,
+   "samplePeakDb": -2.67,
+   "truePeakDb": -2.66,
    "rmsDb": [
-    -7.75,
-    -6.75
+    -11.19,
+    -10.16
    ],
    "invalidSamples": 0,
-   "hash": "596899d3"
+   "hash": "cf346749"
   },
   "44100/slowed-reverb/chord": {
    "frames": 313370,
    "seconds": 7.106,
-   "samplePeakDb": -7.54,
+   "samplePeakDb": -7.94,
+   "truePeakDb": -7.94,
    "rmsDb": [
-    -19.79,
-    -18.85
+    -20.19,
+    -19.25
    ],
    "invalidSamples": 0,
-   "hash": "d2a654b4"
+   "hash": "98268a9e"
   },
   "44100/slowed-reverb/drums": {
    "frames": 520899,
    "seconds": 11.812,
-   "samplePeakDb": -3.27,
+   "samplePeakDb": -3.9,
+   "truePeakDb": -3.81,
    "rmsDb": [
-    -19.26,
-    -19.31
+    -19.7,
+    -19.75
    ],
    "invalidSamples": 0,
-   "hash": "5155e435"
+   "hash": "fb4b3322"
   },
   "44100/slowed-reverb/impulse": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -10.21,
+   "samplePeakDb": -10.74,
+   "truePeakDb": -10.74,
    "rmsDb": [
-    -63.82,
-    -63.83
+    -64.34,
+    -64.35
    ],
    "invalidSamples": 0,
-   "hash": "e697bb56"
+   "hash": "462878de"
   },
   "44100/slowed-reverb/impulse-left": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -10.21,
+   "samplePeakDb": -10.74,
+   "truePeakDb": -10.74,
    "rmsDb": [
-    -63.82,
+    -64.34,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "bc41538b"
+   "hash": "4627acc5"
   },
   "44100/slowed-reverb/music": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": -2.15,
+   "samplePeakDb": -3.69,
+   "truePeakDb": -3.64,
    "rmsDb": [
-    -17.01,
-    -16.69
+    -17.45,
+    -17.13
    ],
    "invalidSamples": 0,
-   "hash": "cb35c9ee"
+   "hash": "3f353a3c"
   },
   "44100/slowed-reverb/music-hot": {
    "frames": 728429,
    "seconds": 16.518,
-   "samplePeakDb": 1.74,
+   "samplePeakDb": -2.31,
+   "truePeakDb": -2.3,
    "rmsDb": [
-    -7.13,
-    -6.77
+    -10.48,
+    -10.14
    ],
    "invalidSamples": 0,
-   "hash": "45e2e5f3"
+   "hash": "ef5a7bc4"
   },
   "44100/slowed-reverb/pink-noise": {
    "frames": 365252,
    "seconds": 8.282,
-   "samplePeakDb": -7.72,
+   "samplePeakDb": -8.12,
+   "truePeakDb": -8.08,
    "rmsDb": [
-    -22.36,
-    -22.22
+    -22.76,
+    -22.62
    ],
    "invalidSamples": 0,
-   "hash": "ac886854"
+   "hash": "c7bc4f22"
   },
   "44100/slowed-reverb/sine-100": {
    "frames": 261488,
    "seconds": 5.929,
-   "samplePeakDb": -10.73,
+   "samplePeakDb": -11.13,
+   "truePeakDb": -11.13,
    "rmsDb": [
-    -16.46,
-    -16.14
+    -16.87,
+    -16.55
    ],
    "invalidSamples": 0,
-   "hash": "669d4940"
+   "hash": "4bdb06e2"
   },
   "44100/slowed-reverb/sine-1000": {
    "frames": 261488,
    "seconds": 5.929,
-   "samplePeakDb": -10.4,
+   "samplePeakDb": -10.8,
+   "truePeakDb": -10.8,
    "rmsDb": [
-    -18.25,
-    -17.58
+    -18.66,
+    -18
    ],
    "invalidSamples": 0,
-   "hash": "a57121ef"
+   "hash": "6fe41a67"
   },
   "44100/slowed-reverb/sine-10000": {
    "frames": 261488,
    "seconds": 5.929,
-   "samplePeakDb": -11.96,
+   "samplePeakDb": -12.36,
+   "truePeakDb": -12.31,
    "rmsDb": [
-    -19.8,
-    -18.7
+    -20.22,
+    -19.11
    ],
    "invalidSamples": 0,
-   "hash": "59631c32"
+   "hash": "18ff3adf"
   },
   "44100/slowed-reverb/sine-440": {
    "frames": 261488,
    "seconds": 5.929,
-   "samplePeakDb": -12.81,
+   "samplePeakDb": -13.42,
+   "truePeakDb": -13.42,
    "rmsDb": [
-    -19.9,
-    -21.85
+    -20.31,
+    -22.27
    ],
    "invalidSamples": 0,
-   "hash": "f48d6340"
+   "hash": "a870fc11"
   },
   "44100/slowed-reverb/sine-5000": {
    "frames": 261488,
    "seconds": 5.929,
-   "samplePeakDb": -9.61,
+   "samplePeakDb": -10.01,
+   "truePeakDb": -9.98,
    "rmsDb": [
-    -18.08,
-    -15.49
+    -18.49,
+    -15.9
    ],
    "invalidSamples": 0,
-   "hash": "0005bf8d"
+   "hash": "7340e5d4"
   },
   "44100/slowed-reverb/sweep": {
    "frames": 624664,
    "seconds": 14.165,
-   "samplePeakDb": -5.53,
+   "samplePeakDb": -5.93,
+   "truePeakDb": -5.93,
    "rmsDb": [
-    -15.57,
-    -15.59
+    -15.97,
+    -15.99
    ],
    "invalidSamples": 0,
-   "hash": "5a5f43bb"
+   "hash": "6542e818"
   },
   "44100/sped-up+8d-audio/impulse": {
    "frames": 332860,
    "seconds": 7.548,
-   "samplePeakDb": -11.94,
+   "samplePeakDb": -12.66,
+   "truePeakDb": -11.67,
    "rmsDb": [
-    -65.44,
-    -64.28
+    -66.14,
+    -64.96
    ],
    "invalidSamples": 0,
-   "hash": "49955e45"
+   "hash": "f4b416a7"
   },
   "44100/sped-up+8d-audio/music": {
    "frames": 601294,
    "seconds": 13.635,
-   "samplePeakDb": 0.34,
+   "samplePeakDb": -3.2,
+   "truePeakDb": -3.09,
    "rmsDb": [
-    -16.38,
-    -14.55
+    -17.23,
+    -15.43
    ],
    "invalidSamples": 0,
-   "hash": "94eb0209"
+   "hash": "36c70b41"
   },
   "44100/sped-up+8d-audio/music-hot": {
    "frames": 601294,
    "seconds": 13.635,
-   "samplePeakDb": 3.11,
+   "samplePeakDb": -1.73,
+   "truePeakDb": -1.73,
    "rmsDb": [
-    -9.48,
-    -7.65
+    -13,
+    -11.32
    ],
    "invalidSamples": 0,
-   "hash": "f82e4966"
+   "hash": "55fd9f78"
   },
   "44100/sped-up+bass-boost/impulse": {
    "frames": 191740,
    "seconds": 4.348,
-   "samplePeakDb": -6.15,
+   "samplePeakDb": -6.85,
+   "truePeakDb": -5.9,
    "rmsDb": [
-    -56.53,
-    -56.53
+    -57.22,
+    -57.22
    ],
    "invalidSamples": 0,
-   "hash": "46d85429"
+   "hash": "e6732ad9"
   },
   "44100/sped-up+bass-boost/music": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": -0.11,
+   "samplePeakDb": -3.43,
+   "truePeakDb": -3.35,
    "rmsDb": [
-    -8.81,
-    -8.75
+    -10.06,
+    -9.99
    ],
    "invalidSamples": 0,
-   "hash": "5c2a5e41"
+   "hash": "473d3fdb"
   },
   "44100/sped-up+bass-boost/music-hot": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": 0.45,
+   "samplePeakDb": -3.04,
+   "truePeakDb": -2.48,
    "rmsDb": [
-    -2.43,
-    -2.21
+    -5.95,
+    -5.73
    ],
    "invalidSamples": 0,
-   "hash": "a5443467"
+   "hash": "b614d39c"
   },
   "44100/sped-up+cassette/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -6.98,
+   "samplePeakDb": -7.59,
+   "truePeakDb": -7.29,
    "rmsDb": [
-    -55.71,
-    -55.72
+    -56.24,
+    -56.25
    ],
    "invalidSamples": 0,
-   "hash": "322e777e"
+   "hash": "10afed86"
   },
   "44100/sped-up+cassette/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": -0.06,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.39,
    "rmsDb": [
-    -8.89,
-    -8.78
+    -10.13,
+    -10.01
    ],
    "invalidSamples": 0,
-   "hash": "dfebec43"
+   "hash": "d93abced"
   },
   "44100/sped-up+cassette/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 0.14,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.24,
    "rmsDb": [
-    -2.96,
-    -2.68
+    -6.48,
+    -6.21
    ],
    "invalidSamples": 0,
-   "hash": "f8e8b94d"
+   "hash": "905bcd12"
   },
   "44100/sped-up+concert-hall/impulse": {
    "frames": 297580,
    "seconds": 6.748,
-   "samplePeakDb": -15.18,
+   "samplePeakDb": -15.9,
+   "truePeakDb": -14.14,
    "rmsDb": [
-    -66,
-    -66.02
+    -66.68,
+    -66.7
    ],
    "invalidSamples": 0,
-   "hash": "2156c1ae"
+   "hash": "de053189"
   },
   "44100/sped-up+concert-hall/music": {
    "frames": 566014,
    "seconds": 12.835,
-   "samplePeakDb": -2.61,
+   "samplePeakDb": -3.77,
+   "truePeakDb": -3.77,
    "rmsDb": [
-    -17.93,
-    -17.87
+    -18.34,
+    -18.29
    ],
    "invalidSamples": 0,
-   "hash": "1c0abcfc"
+   "hash": "b402d706"
   },
   "44100/sped-up+concert-hall/music-hot": {
    "frames": 566014,
    "seconds": 12.835,
-   "samplePeakDb": 1.74,
+   "samplePeakDb": -2.34,
+   "truePeakDb": -2.13,
    "rmsDb": [
-    -8.03,
-    -7.93
+    -11.39,
+    -11.28
    ],
    "invalidSamples": 0,
-   "hash": "74d3ce8e"
+   "hash": "9281ec78"
   },
   "44100/sped-up+empty-mall/impulse": {
    "frames": 359320,
    "seconds": 8.148,
-   "samplePeakDb": -16.33,
+   "samplePeakDb": -17.03,
+   "truePeakDb": -16.2,
    "rmsDb": [
-    -64.96,
-    -65.02
+    -65.51,
+    -65.57
    ],
    "invalidSamples": 0,
-   "hash": "4763c2b6"
+   "hash": "9a2aa072"
   },
   "44100/sped-up+empty-mall/music": {
    "frames": 627754,
    "seconds": 14.235,
-   "samplePeakDb": -0.73,
+   "samplePeakDb": -3.55,
+   "truePeakDb": -3.54,
    "rmsDb": [
-    -14.01,
-    -13.63
+    -14.65,
+    -14.2
    ],
    "invalidSamples": 0,
-   "hash": "6b8c7d9e"
+   "hash": "d992b02c"
   },
   "44100/sped-up+empty-mall/music-hot": {
    "frames": 627754,
    "seconds": 14.235,
-   "samplePeakDb": 1.37,
+   "samplePeakDb": -2.53,
+   "truePeakDb": -2.51,
    "rmsDb": [
-    -8.05,
-    -7.18
+    -11.52,
+    -10.73
    ],
    "invalidSamples": 0,
-   "hash": "ac77d3e8"
+   "hash": "1fe03a91"
   },
   "44100/sped-up+lofi/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -9.79,
+   "samplePeakDb": -10.49,
+   "truePeakDb": -10.43,
    "rmsDb": [
-    -58.45,
-    -58.45
+    -59.14,
+    -59.15
    ],
    "invalidSamples": 0,
-   "hash": "78c5403a"
+   "hash": "6dcfc4c7"
   },
   "44100/sped-up+lofi/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": -0.08,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.4,
    "rmsDb": [
-    -8.63,
-    -8.92
+    -10,
+    -10.31
    ],
    "invalidSamples": 0,
-   "hash": "b1092073"
+   "hash": "fd34cfd7"
   },
   "44100/sped-up+lofi/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 0.39,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.23,
    "rmsDb": [
-    -3.18,
-    -3.6
+    -6.71,
+    -7.14
    ],
    "invalidSamples": 0,
-   "hash": "6e6d1e9d"
+   "hash": "e3b533fe"
   },
   "44100/sped-up+muffled/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -28.19,
+   "samplePeakDb": -28.89,
+   "truePeakDb": -28.88,
    "rmsDb": [
-    -70.48,
-    -70.49
+    -71.16,
+    -71.17
    ],
    "invalidSamples": 0,
-   "hash": "6bfee02f"
+   "hash": "1ad966bb"
   },
   "44100/sped-up+muffled/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": -0.47,
+   "samplePeakDb": -3.55,
+   "truePeakDb": -3.55,
    "rmsDb": [
-    -12.55,
-    -12.68
+    -13.17,
+    -13.32
    ],
    "invalidSamples": 0,
-   "hash": "376cd233"
+   "hash": "8576b75b"
   },
   "44100/sped-up+muffled/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 0.38,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.23,
    "rmsDb": [
-    -4.46,
-    -4.39
+    -7.85,
+    -7.8
    ],
    "invalidSamples": 0,
-   "hash": "b9bb4261"
+   "hash": "95dc6dfd"
   },
   "44100/sped-up+phonk-drive/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -2.02,
+   "samplePeakDb": -3.52,
+   "truePeakDb": -3.26,
    "rmsDb": [
-    -52.87,
-    -52.87
+    -54.37,
+    -54.37
    ],
    "invalidSamples": 0,
-   "hash": "b23c0dd5"
+   "hash": "26196604"
   },
   "44100/sped-up+phonk-drive/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 0.03,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.35,
    "rmsDb": [
-    -4.81,
-    -4.69
+    -7.83,
+    -7.71
    ],
    "invalidSamples": 0,
-   "hash": "cdecd47e"
+   "hash": "8465723c"
   },
   "44100/sped-up+phonk-drive/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 0.43,
+   "samplePeakDb": -3.13,
+   "truePeakDb": -2.47,
    "rmsDb": [
-    -1.93,
-    -1.74
+    -5.49,
+    -5.3
    ],
    "invalidSamples": 0,
-   "hash": "fa22a851"
+   "hash": "c96438e2"
   },
   "44100/sped-up+rain/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -13.61,
+   "samplePeakDb": -14.33,
+   "truePeakDb": -14.33,
    "rmsDb": [
-    -57.39,
-    -56.83
+    -57.85,
+    -57.28
    ],
    "invalidSamples": 0,
-   "hash": "a87da891"
+   "hash": "e9820dbb"
   },
   "44100/sped-up+rain/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": -1.53,
+   "samplePeakDb": -3.62,
+   "truePeakDb": -3.61,
    "rmsDb": [
-    -16.52,
-    -16.6
+    -16.96,
+    -17.04
    ],
    "invalidSamples": 0,
-   "hash": "ba3fc899"
+   "hash": "a74904c3"
   },
   "44100/sped-up+rain/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 2.07,
+   "samplePeakDb": -2.39,
+   "truePeakDb": -2.24,
    "rmsDb": [
-    -7.14,
-    -7.26
+    -10.66,
+    -10.79
    ],
    "invalidSamples": 0,
-   "hash": "8c6ff754"
+   "hash": "db4ca8cf"
   },
   "44100/sped-up+storm/impulse": {
    "frames": 240250,
    "seconds": 5.448,
-   "samplePeakDb": -12.69,
+   "samplePeakDb": -13.41,
+   "truePeakDb": -13.24,
    "rmsDb": [
-    -52.23,
-    -54.39
+    -52.65,
+    -54.82
    ],
    "invalidSamples": 0,
-   "hash": "1bcbc031"
+   "hash": "bbf72ed6"
   },
   "44100/sped-up+storm/music": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": -1.68,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.62,
    "rmsDb": [
-    -16.1,
-    -16.24
+    -16.54,
+    -16.69
    ],
    "invalidSamples": 0,
-   "hash": "ae6cab03"
+   "hash": "0f00fd60"
   },
   "44100/sped-up+storm/music-hot": {
    "frames": 508684,
    "seconds": 11.535,
-   "samplePeakDb": 2.03,
+   "samplePeakDb": -2.34,
+   "truePeakDb": -2.12,
    "rmsDb": [
-    -6.97,
-    -7.05
+    -10.51,
+    -10.59
    ],
    "invalidSamples": 0,
-   "hash": "5a07ea31"
+   "hash": "6322fee8"
   },
   "44100/sped-up+underwater/impulse": {
    "frames": 332860,
    "seconds": 7.548,
-   "samplePeakDb": -38.69,
+   "samplePeakDb": -39.41,
+   "truePeakDb": -39.41,
    "rmsDb": [
-    -75.93,
-    -76.02
+    -76.48,
+    -76.58
    ],
    "invalidSamples": 0,
-   "hash": "6b1ecd1d"
+   "hash": "f66b0eff"
   },
   "44100/sped-up+underwater/music": {
    "frames": 601294,
    "seconds": 13.635,
-   "samplePeakDb": -1.79,
+   "samplePeakDb": -3.65,
+   "truePeakDb": -3.65,
    "rmsDb": [
-    -16.26,
-    -15.62
+    -16.7,
+    -16.05
    ],
    "invalidSamples": 0,
-   "hash": "da20d287"
+   "hash": "ddd7ab3e"
   },
   "44100/sped-up+underwater/music-hot": {
    "frames": 601294,
    "seconds": 13.635,
-   "samplePeakDb": 2.07,
+   "samplePeakDb": -2.38,
+   "truePeakDb": -2.38,
    "rmsDb": [
-    -8.04,
-    -7.46
+    -11.59,
+    -11.07
    ],
    "invalidSamples": 0,
-   "hash": "3c7719f2"
+   "hash": "322cf763"
   },
   "44100/sped-up+vintage-radio/impulse": {
    "frames": 191740,
    "seconds": 4.348,
-   "samplePeakDb": -8.39,
+   "samplePeakDb": -9.09,
+   "truePeakDb": -9,
    "rmsDb": [
-    -52.77,
-    -52.77
+    -53.47,
+    -53.47
    ],
    "invalidSamples": 0,
-   "hash": "f8d2678d"
+   "hash": "fe37ea59"
   },
   "44100/sped-up+vintage-radio/music": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": -0.19,
+   "samplePeakDb": -3.37,
+   "truePeakDb": -3.37,
    "rmsDb": [
-    -10.32,
-    -8.76
+    -11.92,
+    -10.31
    ],
    "invalidSamples": 0,
-   "hash": "e2da3fe4"
+   "hash": "ba3288a0"
   },
   "44100/sped-up+vintage-radio/music-hot": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": -0.09,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.24,
    "rmsDb": [
-    -3.45,
-    -2.66
+    -6.92,
+    -6.13
    ],
    "invalidSamples": 0,
-   "hash": "28f6fbff"
+   "hash": "e30e67db"
   },
   "44100/sped-up/chord": {
    "frames": 153392,
    "seconds": 3.478,
-   "samplePeakDb": -6.09,
+   "samplePeakDb": -6.49,
+   "truePeakDb": -6.49,
    "rmsDb": [
-    -15.51,
-    -15.51
+    -15.91,
+    -15.91
    ],
    "invalidSamples": 0,
-   "hash": "0313b775"
+   "hash": "51733381"
   },
   "44100/sped-up/drums": {
    "frames": 306783,
    "seconds": 6.957,
-   "samplePeakDb": -2.92,
+   "samplePeakDb": -3.8,
+   "truePeakDb": -3.7,
    "rmsDb": [
-    -18.92,
-    -19
+    -19.38,
+    -19.45
    ],
    "invalidSamples": 0,
-   "hash": "011a23c5"
+   "hash": "e65a7d82"
   },
   "44100/sped-up/impulse": {
    "frames": 191740,
    "seconds": 4.348,
-   "samplePeakDb": -11.09,
+   "samplePeakDb": -11.81,
+   "truePeakDb": -10.85,
    "rmsDb": [
-    -61.65,
-    -61.65
+    -62.37,
+    -62.37
    ],
    "invalidSamples": 0,
-   "hash": "f37df449"
+   "hash": "f9570b69"
   },
   "44100/sped-up/impulse-left": {
    "frames": 191740,
    "seconds": 4.348,
-   "samplePeakDb": -11.09,
+   "samplePeakDb": -11.81,
+   "truePeakDb": -10.85,
    "rmsDb": [
-    -61.65,
+    -62.37,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "eba557f7"
+   "hash": "c19db130"
   },
   "44100/sped-up/music": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": -2.07,
+   "samplePeakDb": -3.67,
+   "truePeakDb": -3.6,
    "rmsDb": [
-    -15.97,
-    -15.89
+    -16.4,
+    -16.32
    ],
    "invalidSamples": 0,
-   "hash": "80d48ab2"
+   "hash": "32e23c63"
   },
   "44100/sped-up/music-hot": {
    "frames": 460174,
    "seconds": 10.435,
-   "samplePeakDb": 1.95,
+   "samplePeakDb": -2.18,
+   "truePeakDb": -1.67,
    "rmsDb": [
-    -6.42,
-    -6.35
+    -9.93,
+    -9.86
    ],
    "invalidSamples": 0,
-   "hash": "bfe0ac51"
+   "hash": "34f149e6"
   },
   "44100/sped-up/pink-noise": {
    "frames": 191740,
    "seconds": 4.348,
-   "samplePeakDb": -7.89,
+   "samplePeakDb": -8.29,
+   "truePeakDb": -8.1,
    "rmsDb": [
-    -20.42,
-    -20.31
+    -20.83,
+    -20.72
    ],
    "invalidSamples": 0,
-   "hash": "a400c053"
+   "hash": "ea13ad8e"
   },
   "44100/sped-up/sine-100": {
    "frames": 115044,
    "seconds": 2.609,
-   "samplePeakDb": -11.26,
+   "samplePeakDb": -11.66,
+   "truePeakDb": -11.66,
    "rmsDb": [
-    -14.38,
-    -14.38
+    -14.8,
+    -14.8
    ],
    "invalidSamples": 0,
-   "hash": "85c34e05"
+   "hash": "c2fa9be1"
   },
   "44100/sped-up/sine-1000": {
    "frames": 115044,
    "seconds": 2.609,
-   "samplePeakDb": -11.64,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.03,
    "rmsDb": [
-    -14.77,
-    -14.77
+    -15.18,
+    -15.18
    ],
    "invalidSamples": 0,
-   "hash": "80be8d65"
+   "hash": "b0885e2d"
   },
   "44100/sped-up/sine-10000": {
    "frames": 115044,
    "seconds": 2.609,
-   "samplePeakDb": -11.12,
+   "samplePeakDb": -11.52,
+   "truePeakDb": -11.36,
+   "rmsDb": [
+    -15.54,
+    -15.54
+   ],
+   "invalidSamples": 0,
+   "hash": "3636fde1"
+  },
+  "44100/sped-up/sine-440": {
+   "frames": 115044,
+   "seconds": 2.609,
+   "samplePeakDb": -12.03,
+   "truePeakDb": -12.03,
+   "rmsDb": [
+    -15.17,
+    -15.17
+   ],
+   "invalidSamples": 0,
+   "hash": "77b0a031"
+  },
+  "44100/sped-up/sine-5000": {
+   "frames": 115044,
+   "seconds": 2.609,
+   "samplePeakDb": -11.82,
+   "truePeakDb": -11.79,
+   "rmsDb": [
+    -15.25,
+    -15.25
+   ],
+   "invalidSamples": 0,
+   "hash": "48f0154d"
+  },
+  "44100/sped-up/sweep": {
+   "frames": 383479,
+   "seconds": 8.696,
+   "samplePeakDb": -9.7,
+   "truePeakDb": -9.7,
+   "rmsDb": [
+    -14.91,
+    -14.91
+   ],
+   "invalidSamples": 0,
+   "hash": "b6d64d1d"
+  },
+  "44100/storm/chord": {
+   "frames": 224910,
+   "seconds": 5.1,
+   "samplePeakDb": -3.75,
+   "truePeakDb": -3.75,
+   "rmsDb": [
+    -16.05,
+    -17.1
+   ],
+   "invalidSamples": 0,
+   "hash": "36c9635a"
+  },
+  "44100/storm/drums": {
+   "frames": 401310,
+   "seconds": 9.1,
+   "samplePeakDb": -3.72,
+   "truePeakDb": -3.69,
+   "rmsDb": [
+    -19.16,
+    -19.32
+   ],
+   "invalidSamples": 0,
+   "hash": "4884e212"
+  },
+  "44100/storm/impulse": {
+   "frames": 269010,
+   "seconds": 6.1,
+   "samplePeakDb": -10.66,
+   "truePeakDb": -10.66,
+   "rmsDb": [
+    -52.41,
+    -54.51
+   ],
+   "invalidSamples": 0,
+   "hash": "94dea3d4"
+  },
+  "44100/storm/impulse-left": {
+   "frames": 269010,
+   "seconds": 6.1,
+   "samplePeakDb": -10.66,
+   "truePeakDb": -10.66,
+   "rmsDb": [
+    -52.41,
+    -55.13
+   ],
+   "invalidSamples": 0,
+   "hash": "52ab9d68"
+  },
+  "44100/storm/music": {
+   "frames": 577710,
+   "seconds": 13.1,
+   "samplePeakDb": -3.64,
+   "truePeakDb": -3.63,
+   "rmsDb": [
+    -16.27,
+    -16.39
+   ],
+   "invalidSamples": 0,
+   "hash": "0530e0f6"
+  },
+  "44100/storm/music-hot": {
+   "frames": 577710,
+   "seconds": 13.1,
+   "samplePeakDb": -2.25,
+   "truePeakDb": -1.91,
+   "rmsDb": [
+    -10.41,
+    -10.47
+   ],
+   "invalidSamples": 0,
+   "hash": "fdf3e7d0"
+  },
+  "44100/storm/pink-noise": {
+   "frames": 269010,
+   "seconds": 6.1,
+   "samplePeakDb": -6.58,
+   "truePeakDb": -6.57,
+   "rmsDb": [
+    -21.29,
+    -21.38
+   ],
+   "invalidSamples": 0,
+   "hash": "da32ff55"
+  },
+  "44100/storm/sine-100": {
+   "frames": 180810,
+   "seconds": 4.1,
+   "samplePeakDb": -3.77,
+   "truePeakDb": -3.77,
+   "rmsDb": [
+    -15.47,
+    -15.6
+   ],
+   "invalidSamples": 0,
+   "hash": "38e5f532"
+  },
+  "44100/storm/sine-1000": {
+   "frames": 180810,
+   "seconds": 4.1,
+   "samplePeakDb": -3.87,
+   "truePeakDb": -3.87,
+   "rmsDb": [
+    -17.1,
+    -17.01
+   ],
+   "invalidSamples": 0,
+   "hash": "52ba5eda"
+  },
+  "44100/storm/sine-10000": {
+   "frames": 180810,
+   "seconds": 4.1,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.31,
+   "rmsDb": [
+    -16,
+    -15.93
+   ],
+   "invalidSamples": 0,
+   "hash": "f1a0cd90"
+  },
+  "44100/storm/sine-440": {
+   "frames": 180810,
+   "seconds": 4.1,
+   "samplePeakDb": -3.69,
+   "truePeakDb": -3.69,
+   "rmsDb": [
+    -15.33,
+    -16.22
+   ],
+   "invalidSamples": 0,
+   "hash": "fbc602d2"
+  },
+  "44100/storm/sine-5000": {
+   "frames": 180810,
+   "seconds": 4.1,
+   "samplePeakDb": -3.58,
+   "truePeakDb": -3.54,
+   "rmsDb": [
+    -15.69,
+    -16.16
+   ],
+   "invalidSamples": 0,
+   "hash": "f9dc62b5"
+  },
+  "44100/storm/sweep": {
+   "frames": 489510,
+   "seconds": 11.1,
+   "samplePeakDb": -3.57,
+   "truePeakDb": -3.57,
+   "rmsDb": [
+    -14.93,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "b694d639"
+  },
+  "44100/super-slowed+8d-audio/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -10.75,
+   "truePeakDb": -9.85,
+   "rmsDb": [
+    -64.56,
+    -63.03
+   ],
+   "invalidSamples": 0,
+   "hash": "783e79c5"
+  },
+  "44100/super-slowed+8d-audio/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.24,
+   "truePeakDb": -3.15,
+   "rmsDb": [
+    -15.34,
+    -15.19
+   ],
+   "invalidSamples": 0,
+   "hash": "cd03a89e"
+  },
+  "44100/super-slowed+8d-audio/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -1.81,
+   "truePeakDb": -1.79,
+   "rmsDb": [
+    -11.26,
+    -10.89
+   ],
+   "invalidSamples": 0,
+   "hash": "81b9fcd5"
+  },
+  "44100/super-slowed+bass-boost/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -7.11,
+   "truePeakDb": -6.34,
+   "rmsDb": [
+    -59.23,
+    -59.25
+   ],
+   "invalidSamples": 0,
+   "hash": "90a8d67c"
+  },
+  "44100/super-slowed+bass-boost/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.43,
+   "truePeakDb": -3.4,
+   "rmsDb": [
+    -10.64,
+    -10.36
+   ],
+   "invalidSamples": 0,
+   "hash": "9f1d67ae"
+  },
+  "44100/super-slowed+bass-boost/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.04,
+   "truePeakDb": -3.04,
+   "rmsDb": [
+    -8.32,
+    -7.74
+   ],
+   "invalidSamples": 0,
+   "hash": "ab1c71f4"
+  },
+  "44100/super-slowed+cassette/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -6.56,
+   "truePeakDb": -6.56,
+   "rmsDb": [
+    -56.34,
+    -56.35
+   ],
+   "invalidSamples": 0,
+   "hash": "079a9548"
+  },
+  "44100/super-slowed+cassette/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.4,
+   "rmsDb": [
+    -10.42,
+    -10.16
+   ],
+   "invalidSamples": 0,
+   "hash": "3a619d08"
+  },
+  "44100/super-slowed+cassette/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.04,
+   "truePeakDb": -3.02,
+   "rmsDb": [
+    -8.26,
+    -7.97
+   ],
+   "invalidSamples": 0,
+   "hash": "9f2902f7"
+  },
+  "44100/super-slowed+concert-hall/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -12.55,
+   "truePeakDb": -11.5,
+   "rmsDb": [
+    -64.7,
+    -64.72
+   ],
+   "invalidSamples": 0,
+   "hash": "b75d5b93"
+  },
+  "44100/super-slowed+concert-hall/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.65,
+   "truePeakDb": -3.65,
+   "rmsDb": [
+    -16.31,
+    -16.1
+   ],
+   "invalidSamples": 0,
+   "hash": "fafd1fc4"
+  },
+  "44100/super-slowed+concert-hall/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.35,
+   "truePeakDb": -2.35,
+   "rmsDb": [
+    -10.29,
+    -10
+   ],
+   "invalidSamples": 0,
+   "hash": "b706ccad"
+  },
+  "44100/super-slowed+empty-mall/impulse": {
+   "frames": 457712,
+   "seconds": 10.379,
+   "samplePeakDb": -12.62,
+   "truePeakDb": -12.51,
+   "rmsDb": [
+    -63.05,
+    -63.1
+   ],
+   "invalidSamples": 0,
+   "hash": "267fc2ae"
+  },
+  "44100/super-slowed+empty-mall/music": {
+   "frames": 863896,
+   "seconds": 19.589,
+   "samplePeakDb": -3.61,
+   "truePeakDb": -3.6,
+   "rmsDb": [
+    -14.77,
+    -14.11
+   ],
+   "invalidSamples": 0,
+   "hash": "edbd8420"
+  },
+  "44100/super-slowed+empty-mall/music-hot": {
+   "frames": 863896,
+   "seconds": 19.589,
+   "samplePeakDb": -2.85,
+   "truePeakDb": -2.85,
+   "rmsDb": [
+    -10.52,
+    -10.33
+   ],
+   "invalidSamples": 0,
+   "hash": "4d5e19fa"
+  },
+  "44100/super-slowed+lofi/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -8.36,
+   "truePeakDb": -8.36,
+   "rmsDb": [
+    -58.16,
+    -58.2
+   ],
+   "invalidSamples": 0,
+   "hash": "07afe1df"
+  },
+  "44100/super-slowed+lofi/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.44,
+   "truePeakDb": -3.43,
+   "rmsDb": [
+    -12.25,
+    -11.87
+   ],
+   "invalidSamples": 0,
+   "hash": "e96aeb03"
+  },
+  "44100/super-slowed+lofi/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.71,
+   "truePeakDb": -2.7,
+   "rmsDb": [
+    -9.76,
+    -9.44
+   ],
+   "invalidSamples": 0,
+   "hash": "a3bc970c"
+  },
+  "44100/super-slowed+muffled/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -25.87,
+   "truePeakDb": -25.86,
+   "rmsDb": [
+    -69.19,
+    -69.25
+   ],
+   "invalidSamples": 0,
+   "hash": "8392d7cd"
+  },
+  "44100/super-slowed+muffled/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.63,
+   "rmsDb": [
+    -12.98,
+    -12.72
+   ],
+   "invalidSamples": 0,
+   "hash": "482c76bc"
+  },
+  "44100/super-slowed+muffled/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.09,
+   "truePeakDb": -3.09,
+   "rmsDb": [
+    -8.73,
+    -8.32
+   ],
+   "invalidSamples": 0,
+   "hash": "65bb42de"
+  },
+  "44100/super-slowed+phonk-drive/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -3.75,
+   "truePeakDb": -3.09,
+   "rmsDb": [
+    -55.02,
+    -55.03
+   ],
+   "invalidSamples": 0,
+   "hash": "d1096b91"
+  },
+  "44100/super-slowed+phonk-drive/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.26,
+   "truePeakDb": -3.23,
+   "rmsDb": [
+    -8.74,
+    -8.22
+   ],
+   "invalidSamples": 0,
+   "hash": "cb1c849e"
+  },
+  "44100/super-slowed+phonk-drive/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.88,
+   "truePeakDb": -2.61,
+   "rmsDb": [
+    -8.19,
+    -7.73
+   ],
+   "invalidSamples": 0,
+   "hash": "bc3fba4d"
+  },
+  "44100/super-slowed+rain/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -12.72,
+   "truePeakDb": -12.36,
+   "rmsDb": [
+    -57.83,
+    -57.24
+   ],
+   "invalidSamples": 0,
+   "hash": "b78549dc"
+  },
+  "44100/super-slowed+rain/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.56,
+   "truePeakDb": -3.56,
+   "rmsDb": [
+    -16.42,
+    -16.19
+   ],
+   "invalidSamples": 0,
+   "hash": "2fb1d864"
+  },
+  "44100/super-slowed+rain/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.34,
+   "truePeakDb": -2.2,
+   "rmsDb": [
+    -10.51,
+    -10.21
+   ],
+   "invalidSamples": 0,
+   "hash": "46f8d662"
+  },
+  "44100/super-slowed+storm/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -12.78,
+   "truePeakDb": -11.66,
+   "rmsDb": [
+    -53.36,
+    -55.46
+   ],
+   "invalidSamples": 0,
+   "hash": "8bea5076"
+  },
+  "44100/super-slowed+storm/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.64,
+   "truePeakDb": -3.59,
+   "rmsDb": [
+    -16.42,
+    -16.27
+   ],
+   "invalidSamples": 0,
+   "hash": "bf622aee"
+  },
+  "44100/super-slowed+storm/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.4,
+   "truePeakDb": -2.32,
+   "rmsDb": [
+    -10.42,
+    -10.14
+   ],
+   "invalidSamples": 0,
+   "hash": "b5feae39"
+  },
+  "44100/super-slowed+underwater/impulse": {
+   "frames": 431252,
+   "seconds": 9.779,
+   "samplePeakDb": -34.82,
+   "truePeakDb": -34.82,
+   "rmsDb": [
+    -73.64,
+    -73.72
+   ],
+   "invalidSamples": 0,
+   "hash": "33f520ad"
+  },
+  "44100/super-slowed+underwater/music": {
+   "frames": 837436,
+   "seconds": 18.989,
+   "samplePeakDb": -3.64,
+   "truePeakDb": -3.64,
+   "rmsDb": [
+    -16.44,
+    -16.47
+   ],
+   "invalidSamples": 0,
+   "hash": "c5498886"
+  },
+  "44100/super-slowed+underwater/music-hot": {
+   "frames": 837436,
+   "seconds": 18.989,
+   "samplePeakDb": -2.53,
+   "truePeakDb": -2.53,
+   "rmsDb": [
+    -10.71,
+    -10.67
+   ],
+   "invalidSamples": 0,
+   "hash": "717cc34e"
+  },
+  "44100/super-slowed+vintage-radio/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -7.31,
+   "truePeakDb": -7.31,
+   "rmsDb": [
+    -53.55,
+    -53.61
+   ],
+   "invalidSamples": 0,
+   "hash": "26c1fbeb"
+  },
+  "44100/super-slowed+vintage-radio/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.38,
+   "rmsDb": [
+    -15.55,
+    -13.71
+   ],
+   "invalidSamples": 0,
+   "hash": "e8a40bf5"
+  },
+  "44100/super-slowed+vintage-radio/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.68,
+   "truePeakDb": -2.68,
+   "rmsDb": [
+    -11.37,
+    -10.31
+   ],
+   "invalidSamples": 0,
+   "hash": "880e1fa9"
+  },
+  "44100/super-slowed/chord": {
+   "frames": 337946,
+   "seconds": 7.663,
+   "samplePeakDb": -8.2,
+   "truePeakDb": -8.2,
+   "rmsDb": [
+    -18.81,
+    -18.92
+   ],
+   "invalidSamples": 0,
+   "hash": "ab54a04a"
+  },
+  "44100/super-slowed/drums": {
+   "frames": 570051,
+   "seconds": 12.926,
+   "samplePeakDb": -3.81,
+   "truePeakDb": -3.77,
+   "rmsDb": [
+    -19.15,
+    -19.19
+   ],
+   "invalidSamples": 0,
+   "hash": "4bd3c3f3"
+  },
+  "44100/super-slowed/impulse": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -12.64,
+   "truePeakDb": -11.62,
+   "rmsDb": [
+    -64.84,
+    -64.86
+   ],
+   "invalidSamples": 0,
+   "hash": "aafb9dfa"
+  },
+  "44100/super-slowed/impulse-left": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -12.64,
+   "truePeakDb": -11.62,
+   "rmsDb": [
+    -64.84,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "5e028018"
+  },
+  "44100/super-slowed/music": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -3.65,
+   "truePeakDb": -3.63,
+   "rmsDb": [
+    -16.72,
+    -16.5
+   ],
+   "invalidSamples": 0,
+   "hash": "d6618d61"
+  },
+  "44100/super-slowed/music-hot": {
+   "frames": 802156,
+   "seconds": 18.189,
+   "samplePeakDb": -2.39,
+   "truePeakDb": -2.36,
+   "rmsDb": [
+    -10.29,
+    -10.01
+   ],
+   "invalidSamples": 0,
+   "hash": "6a6fcb74"
+  },
+  "44100/super-slowed/pink-noise": {
+   "frames": 395972,
+   "seconds": 8.979,
+   "samplePeakDb": -8.51,
+   "truePeakDb": -8.33,
+   "rmsDb": [
+    -22.81,
+    -22.6
+   ],
+   "invalidSamples": 0,
+   "hash": "74300d45"
+  },
+  "44100/super-slowed/sine-100": {
+   "frames": 279919,
+   "seconds": 6.347,
+   "samplePeakDb": -10.87,
+   "truePeakDb": -10.87,
+   "rmsDb": [
+    -16.21,
+    -16.15
+   ],
+   "invalidSamples": 0,
+   "hash": "34435a97"
+  },
+  "44100/super-slowed/sine-1000": {
+   "frames": 279919,
+   "seconds": 6.347,
+   "samplePeakDb": -11.16,
+   "truePeakDb": -11.16,
+   "rmsDb": [
+    -18.25,
+    -17.15
+   ],
+   "invalidSamples": 0,
+   "hash": "45a49fb4"
+  },
+  "44100/super-slowed/sine-10000": {
+   "frames": 279919,
+   "seconds": 6.347,
+   "samplePeakDb": -11.59,
+   "truePeakDb": -11.59,
+   "rmsDb": [
+    -18.51,
+    -23.03
+   ],
+   "invalidSamples": 0,
+   "hash": "dab9b6a4"
+  },
+  "44100/super-slowed/sine-440": {
+   "frames": 279919,
+   "seconds": 6.347,
+   "samplePeakDb": -11.85,
+   "truePeakDb": -11.85,
+   "rmsDb": [
+    -18.09,
+    -19.43
+   ],
+   "invalidSamples": 0,
+   "hash": "68f42d24"
+  },
+  "44100/super-slowed/sine-5000": {
+   "frames": 279919,
+   "seconds": 6.347,
+   "samplePeakDb": -12.12,
+   "truePeakDb": -12.07,
+   "rmsDb": [
+    -19.97,
+    -19.66
+   ],
+   "invalidSamples": 0,
+   "hash": "0ac9eb5c"
+  },
+  "44100/super-slowed/sweep": {
+   "frames": 686104,
+   "seconds": 15.558,
+   "samplePeakDb": -5.87,
+   "truePeakDb": -5.87,
+   "rmsDb": [
+    -16,
+    -16.02
+   ],
+   "invalidSamples": 0,
+   "hash": "8fb8cf22"
+  },
+  "44100/ultra-slowed+8d-audio/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -10.98,
+   "truePeakDb": -10.57,
+   "rmsDb": [
+    -65.32,
+    -62.93
+   ],
+   "invalidSamples": 0,
+   "hash": "989e1f24"
+  },
+  "44100/ultra-slowed+8d-audio/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.21,
+   "truePeakDb": -3.21,
+   "rmsDb": [
+    -15.92,
+    -14.65
+   ],
+   "invalidSamples": 0,
+   "hash": "43a6ac2a"
+  },
+  "44100/ultra-slowed+8d-audio/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2,
+   "truePeakDb": -1.96,
+   "rmsDb": [
+    -12.23,
+    -10.88
+   ],
+   "invalidSamples": 0,
+   "hash": "3aaa51b6"
+  },
+  "44100/ultra-slowed+bass-boost/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -7.65,
+   "truePeakDb": -7.33,
+   "rmsDb": [
+    -59.54,
+    -59.58
+   ],
+   "invalidSamples": 0,
+   "hash": "dc6b21c8"
+  },
+  "44100/ultra-slowed+bass-boost/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.46,
+   "truePeakDb": -3.46,
+   "rmsDb": [
+    -11.58,
+    -10.86
+   ],
+   "invalidSamples": 0,
+   "hash": "60ccff39"
+  },
+  "44100/ultra-slowed+bass-boost/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.77,
+   "truePeakDb": -2.76,
+   "rmsDb": [
+    -9.98,
+    -9.18
+   ],
+   "invalidSamples": 0,
+   "hash": "1cfe8085"
+  },
+  "44100/ultra-slowed+cassette/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -7.4,
+   "truePeakDb": -6.72,
+   "rmsDb": [
+    -56.16,
+    -56.16
+   ],
+   "invalidSamples": 0,
+   "hash": "7abe8b7c"
+  },
+  "44100/ultra-slowed+cassette/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.39,
+   "rmsDb": [
+    -10.87,
+    -10.84
+   ],
+   "invalidSamples": 0,
+   "hash": "fd6606b0"
+  },
+  "44100/ultra-slowed+cassette/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.75,
+   "truePeakDb": -2.73,
+   "rmsDb": [
+    -9.56,
+    -9.62
+   ],
+   "invalidSamples": 0,
+   "hash": "ee3e5203"
+  },
+  "44100/ultra-slowed+concert-hall/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -12.84,
+   "truePeakDb": -12.36,
+   "rmsDb": [
+    -64.72,
+    -64.76
+   ],
+   "invalidSamples": 0,
+   "hash": "90728227"
+  },
+  "44100/ultra-slowed+concert-hall/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.62,
+   "truePeakDb": -3.59,
+   "rmsDb": [
+    -16.43,
+    -15.71
+   ],
+   "invalidSamples": 0,
+   "hash": "b76cd29c"
+  },
+  "44100/ultra-slowed+concert-hall/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.5,
+   "truePeakDb": -2.45,
+   "rmsDb": [
+    -10.97,
+    -10.25
+   ],
+   "invalidSamples": 0,
+   "hash": "9f344e59"
+  },
+  "44100/ultra-slowed+empty-mall/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -11.53,
+   "truePeakDb": -11.53,
+   "rmsDb": [
+    -62.22,
+    -62.27
+   ],
+   "invalidSamples": 0,
+   "hash": "f5f575ed"
+  },
+  "44100/ultra-slowed+empty-mall/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.61,
+   "rmsDb": [
+    -13.88,
+    -13.13
+   ],
+   "invalidSamples": 0,
+   "hash": "fc4659e6"
+  },
+  "44100/ultra-slowed+empty-mall/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.95,
+   "truePeakDb": -2.95,
+   "rmsDb": [
+    -10.05,
+    -10.05
+   ],
+   "invalidSamples": 0,
+   "hash": "c3dabd3c"
+  },
+  "44100/ultra-slowed+lofi/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -8.71,
+   "truePeakDb": -8.58,
+   "rmsDb": [
+    -57.53,
+    -57.59
+   ],
+   "invalidSamples": 0,
+   "hash": "343fd6a8"
+  },
+  "44100/ultra-slowed+lofi/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.23,
+   "rmsDb": [
+    -13.47,
+    -11.87
+   ],
+   "invalidSamples": 0,
+   "hash": "b91de4ee"
+  },
+  "44100/ultra-slowed+lofi/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.44,
+   "truePeakDb": -2.43,
+   "rmsDb": [
+    -11.51,
+    -10.23
+   ],
+   "invalidSamples": 0,
+   "hash": "0e6d1b04"
+  },
+  "44100/ultra-slowed+muffled/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -25.64,
+   "truePeakDb": -25.63,
+   "rmsDb": [
+    -67.74,
+    -67.86
+   ],
+   "invalidSamples": 0,
+   "hash": "01e84659"
+  },
+  "44100/ultra-slowed+muffled/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.6,
+   "truePeakDb": -3.6,
+   "rmsDb": [
+    -13.2,
+    -12.45
+   ],
+   "invalidSamples": 0,
+   "hash": "e77988ec"
+  },
+  "44100/ultra-slowed+muffled/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.9,
+   "truePeakDb": -2.9,
+   "rmsDb": [
+    -10.01,
+    -9.44
+   ],
+   "invalidSamples": 0,
+   "hash": "4ee9ce5f"
+  },
+  "44100/ultra-slowed+phonk-drive/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -4.14,
+   "truePeakDb": -3.88,
+   "rmsDb": [
+    -55.01,
+    -55.04
+   ],
+   "invalidSamples": 0,
+   "hash": "d12c3f2d"
+  },
+  "44100/ultra-slowed+phonk-drive/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.06,
+   "truePeakDb": -3.06,
+   "rmsDb": [
+    -10.17,
+    -9.36
+   ],
+   "invalidSamples": 0,
+   "hash": "2339f5bd"
+  },
+  "44100/ultra-slowed+phonk-drive/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.65,
+   "truePeakDb": -2.63,
+   "rmsDb": [
+    -10.09,
+    -9.54
+   ],
+   "invalidSamples": 0,
+   "hash": "957642bd"
+  },
+  "44100/ultra-slowed+rain/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -13.23,
+   "truePeakDb": -12.64,
+   "rmsDb": [
+    -57.76,
+    -57.1
+   ],
+   "invalidSamples": 0,
+   "hash": "420a303d"
+  },
+  "44100/ultra-slowed+rain/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.62,
+   "rmsDb": [
+    -16.57,
+    -15.82
+   ],
+   "invalidSamples": 0,
+   "hash": "1f44ab4e"
+  },
+  "44100/ultra-slowed+rain/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.54,
+   "truePeakDb": -2.51,
+   "rmsDb": [
+    -11.17,
+    -10.42
+   ],
+   "invalidSamples": 0,
+   "hash": "f6cef467"
+  },
+  "44100/ultra-slowed+storm/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -13.04,
+   "truePeakDb": -12.53,
+   "rmsDb": [
+    -54.02,
+    -56.1
+   ],
+   "invalidSamples": 0,
+   "hash": "f72042bb"
+  },
+  "44100/ultra-slowed+storm/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.59,
+   "truePeakDb": -3.59,
+   "rmsDb": [
+    -16.59,
+    -15.92
+   ],
+   "invalidSamples": 0,
+   "hash": "07619bba"
+  },
+  "44100/ultra-slowed+storm/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.42,
+   "truePeakDb": -2.34,
+   "rmsDb": [
+    -11.13,
+    -10.39
+   ],
+   "invalidSamples": 0,
+   "hash": "561b0df3"
+  },
+  "44100/ultra-slowed+underwater/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -34.15,
+   "truePeakDb": -34.15,
+   "rmsDb": [
+    -72.75,
+    -72.84
+   ],
+   "invalidSamples": 0,
+   "hash": "c7160bd1"
+  },
+  "44100/ultra-slowed+underwater/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.62,
+   "truePeakDb": -3.62,
+   "rmsDb": [
+    -16.38,
+    -15.56
+   ],
+   "invalidSamples": 0,
+   "hash": "2e92a3b1"
+  },
+  "44100/ultra-slowed+underwater/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.54,
+   "truePeakDb": -2.54,
+   "rmsDb": [
+    -11,
+    -10.19
+   ],
+   "invalidSamples": 0,
+   "hash": "3175e490"
+  },
+  "44100/ultra-slowed+vintage-radio/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -7.55,
+   "truePeakDb": -7.53,
+   "rmsDb": [
+    -52.6,
+    -52.7
+   ],
+   "invalidSamples": 0,
+   "hash": "47428bf2"
+  },
+  "44100/ultra-slowed+vintage-radio/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.33,
+   "truePeakDb": -3.32,
+   "rmsDb": [
+    -14.85,
+    -13.81
+   ],
+   "invalidSamples": 0,
+   "hash": "6561a52c"
+  },
+  "44100/ultra-slowed+vintage-radio/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.27,
+   "truePeakDb": -2.27,
+   "rmsDb": [
+    -11.76,
+    -11.45
+   ],
+   "invalidSamples": 0,
+   "hash": "ee94ce85"
+  },
+  "44100/ultra-slowed/chord": {
+   "frames": 426992,
+   "seconds": 9.682,
+   "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
+   "rmsDb": [
+    -19.38,
+    -18.19
+   ],
+   "invalidSamples": 0,
+   "hash": "556fb67e"
+  },
+  "44100/ultra-slowed/drums": {
+   "frames": 686404,
+   "seconds": 15.565,
+   "samplePeakDb": -3.87,
+   "truePeakDb": -3.87,
+   "rmsDb": [
+    -19.55,
+    -19.58
+   ],
+   "invalidSamples": 0,
+   "hash": "aac8e8f8"
+  },
+  "44100/ultra-slowed/impulse": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -13.24,
+   "truePeakDb": -12.75,
+   "rmsDb": [
+    -65.12,
+    -65.16
+   ],
+   "invalidSamples": 0,
+   "hash": "a8f984dd"
+  },
+  "44100/ultra-slowed/impulse-left": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -13.24,
+   "truePeakDb": -12.75,
+   "rmsDb": [
+    -65.12,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "c03c859c"
+  },
+  "44100/ultra-slowed/music": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -3.73,
+   "truePeakDb": -3.73,
+   "rmsDb": [
+    -16.87,
+    -16.12
+   ],
+   "invalidSamples": 0,
+   "hash": "b1d1b67d"
+  },
+  "44100/ultra-slowed/music-hot": {
+   "frames": 945816,
+   "seconds": 21.447,
+   "samplePeakDb": -2.51,
+   "truePeakDb": -2.44,
+   "rmsDb": [
+    -11.07,
+    -10.31
+   ],
+   "invalidSamples": 0,
+   "hash": "4b42ac8e"
+  },
+  "44100/ultra-slowed/pink-noise": {
+   "frames": 491845,
+   "seconds": 11.153,
+   "samplePeakDb": -8.09,
+   "truePeakDb": -8.03,
+   "rmsDb": [
+    -23.02,
+    -22.92
+   ],
+   "invalidSamples": 0,
+   "hash": "7a8c3ec9"
+  },
+  "44100/ultra-slowed/sine-100": {
+   "frames": 362139,
+   "seconds": 8.212,
+   "samplePeakDb": -10.85,
+   "truePeakDb": -10.85,
+   "rmsDb": [
+    -16.83,
+    -16.69
+   ],
+   "invalidSamples": 0,
+   "hash": "c7dc93fc"
+  },
+  "44100/ultra-slowed/sine-1000": {
+   "frames": 362139,
+   "seconds": 8.212,
+   "samplePeakDb": -13.15,
+   "truePeakDb": -13.15,
+   "rmsDb": [
+    -21.3,
+    -23.94
+   ],
+   "invalidSamples": 0,
+   "hash": "f182240b"
+  },
+  "44100/ultra-slowed/sine-10000": {
+   "frames": 362139,
+   "seconds": 8.212,
+   "samplePeakDb": -13.53,
+   "truePeakDb": -13.52,
+   "rmsDb": [
+    -29.19,
+    -22.95
+   ],
+   "invalidSamples": 0,
+   "hash": "2df759b2"
+  },
+  "44100/ultra-slowed/sine-440": {
+   "frames": 362139,
+   "seconds": 8.212,
+   "samplePeakDb": -10.29,
+   "truePeakDb": -10.29,
+   "rmsDb": [
+    -20.07,
+    -21
+   ],
+   "invalidSamples": 0,
+   "hash": "3da5397d"
+  },
+  "44100/ultra-slowed/sine-5000": {
+   "frames": 362139,
+   "seconds": 8.212,
+   "samplePeakDb": -11.45,
+   "truePeakDb": -11.41,
+   "rmsDb": [
+    -19.09,
+    -19.25
+   ],
+   "invalidSamples": 0,
+   "hash": "3e59ad47"
+  },
+  "44100/ultra-slowed/sweep": {
+   "frames": 816110,
+   "seconds": 18.506,
+   "samplePeakDb": -3.54,
+   "truePeakDb": -3.54,
+   "rmsDb": [
+    -16.1,
+    -16.13
+   ],
+   "invalidSamples": 0,
+   "hash": "38b5f871"
+  },
+  "44100/underwater/chord": {
+   "frames": 332860,
+   "seconds": 7.548,
+   "samplePeakDb": -3.51,
+   "truePeakDb": -3.51,
+   "rmsDb": [
+    -14.92,
+    -14.33
+   ],
+   "invalidSamples": 0,
+   "hash": "d341d438"
+  },
+  "44100/underwater/drums": {
+   "frames": 524599,
+   "seconds": 11.896,
+   "samplePeakDb": -4.92,
+   "truePeakDb": -4.92,
+   "rmsDb": [
+    -20.68,
+    -20.76
+   ],
+   "invalidSamples": 0,
+   "hash": "da09a2ad"
+  },
+  "44100/underwater/impulse": {
+   "frames": 380794,
+   "seconds": 8.635,
+   "samplePeakDb": -36.59,
+   "truePeakDb": -36.59,
+   "rmsDb": [
+    -74.63,
+    -74.72
+   ],
+   "invalidSamples": 0,
+   "hash": "838664b7"
+  },
+  "44100/underwater/impulse-left": {
+   "frames": 380794,
+   "seconds": 8.635,
+   "samplePeakDb": -36.59,
+   "truePeakDb": -36.59,
+   "rmsDb": [
+    -74.63,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "a3de5229"
+  },
+  "44100/underwater/music": {
+   "frames": 716338,
+   "seconds": 16.243,
+   "samplePeakDb": -3.6,
+   "truePeakDb": -3.6,
+   "rmsDb": [
+    -16.55,
+    -16.2
+   ],
+   "invalidSamples": 0,
+   "hash": "b0fe6ceb"
+  },
+  "44100/underwater/music-hot": {
+   "frames": 716338,
+   "seconds": 16.243,
+   "samplePeakDb": -2.44,
+   "truePeakDb": -2.44,
+   "rmsDb": [
+    -11.24,
+    -10.98
+   ],
+   "invalidSamples": 0,
+   "hash": "a09f99a9"
+  },
+  "44100/underwater/pink-noise": {
+   "frames": 380794,
+   "seconds": 8.635,
+   "samplePeakDb": -10.24,
+   "truePeakDb": -10.24,
+   "rmsDb": [
+    -24.65,
+    -24.67
+   ],
+   "invalidSamples": 0,
+   "hash": "4509ac82"
+  },
+  "44100/underwater/sine-100": {
+   "frames": 284925,
+   "seconds": 6.461,
+   "samplePeakDb": -11.54,
+   "truePeakDb": -11.54,
+   "rmsDb": [
+    -17.9,
+    -17.78
+   ],
+   "invalidSamples": 0,
+   "hash": "7e81b5ba"
+  },
+  "44100/underwater/sine-1000": {
+   "frames": 284925,
+   "seconds": 6.461,
+   "samplePeakDb": -20.51,
+   "truePeakDb": -20.51,
+   "rmsDb": [
+    -27.61,
+    -27.58
+   ],
+   "invalidSamples": 0,
+   "hash": "90d3e834"
+  },
+  "44100/underwater/sine-10000": {
+   "frames": 284925,
+   "seconds": 6.461,
+   "samplePeakDb": -62.06,
+   "truePeakDb": -61.79,
+   "rmsDb": [
+    -72.85,
+    -74.35
+   ],
+   "invalidSamples": 0,
+   "hash": "1fd359e5"
+  },
+  "44100/underwater/sine-440": {
+   "frames": 284925,
+   "seconds": 6.461,
+   "samplePeakDb": -5.17,
+   "truePeakDb": -5.17,
+   "rmsDb": [
+    -17.11,
+    -12.06
+   ],
+   "invalidSamples": 0,
+   "hash": "40754266"
+  },
+  "44100/underwater/sine-5000": {
+   "frames": 284925,
+   "seconds": 6.461,
+   "samplePeakDb": -49.76,
+   "truePeakDb": -49.75,
+   "rmsDb": [
+    -60.58,
+    -57.79
+   ],
+   "invalidSamples": 0,
+   "hash": "5522cc62"
+  },
+  "44100/underwater/sweep": {
+   "frames": 620468,
+   "seconds": 14.07,
+   "samplePeakDb": -3.55,
+   "truePeakDb": -3.54,
+   "rmsDb": [
+    -17.83,
+    -17.85
+   ],
+   "invalidSamples": 0,
+   "hash": "c7938ec6"
+  },
+  "44100/vintage-radio/chord": {
+   "frames": 176400,
+   "seconds": 4,
+   "samplePeakDb": -3.43,
+   "truePeakDb": -3.43,
+   "rmsDb": [
+    -8.57,
+    -8.57
+   ],
+   "invalidSamples": 0,
+   "hash": "a9f1e3fd"
+  },
+  "44100/vintage-radio/drums": {
+   "frames": 352800,
+   "seconds": 8,
+   "samplePeakDb": -3.4,
+   "truePeakDb": -3.39,
+   "rmsDb": [
+    -23.73,
+    -24.39
+   ],
+   "invalidSamples": 0,
+   "hash": "bf0acb95"
+  },
+  "44100/vintage-radio/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.4,
+   "truePeakDb": -7.24,
+   "rmsDb": [
+    -52.26,
+    -52.26
+   ],
+   "invalidSamples": 0,
+   "hash": "d24ccb7d"
+  },
+  "44100/vintage-radio/impulse-left": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.4,
+   "truePeakDb": -7.24,
+   "rmsDb": [
+    -52.26,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "3fb4e404"
+  },
+  "44100/vintage-radio/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.34,
+   "truePeakDb": -3.33,
+   "rmsDb": [
+    -12.98,
+    -11.09
+   ],
+   "invalidSamples": 0,
+   "hash": "bed42b71"
+  },
+  "44100/vintage-radio/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.39,
+   "truePeakDb": -3.39,
+   "rmsDb": [
+    -7.54,
+    -6.52
+   ],
+   "invalidSamples": 0,
+   "hash": "b6ac8bde"
+  },
+  "44100/vintage-radio/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.36,
+   "truePeakDb": -3.36,
+   "rmsDb": [
+    -11.73,
+    -11.56
+   ],
+   "invalidSamples": 0,
+   "hash": "a9a5b3bf"
+  },
+  "44100/vintage-radio/sine-100": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -24.86,
+   "truePeakDb": -24.47,
+   "rmsDb": [
+    -27.97,
+    -27.97
+   ],
+   "invalidSamples": 0,
+   "hash": "947ab49d"
+  },
+  "44100/vintage-radio/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -3.62,
+   "truePeakDb": -3.56,
+   "rmsDb": [
+    -5.41,
+    -5.41
+   ],
+   "invalidSamples": 0,
+   "hash": "99024911"
+  },
+  "44100/vintage-radio/sine-10000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -26.47,
+   "truePeakDb": -26.47,
+   "rmsDb": [
+    -29.59,
+    -29.59
+   ],
+   "invalidSamples": 0,
+   "hash": "addd5c2d"
+  },
+  "44100/vintage-radio/sine-440": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -3.66,
+   "truePeakDb": -2.69,
+   "rmsDb": [
+    -5.84,
+    -5.84
+   ],
+   "invalidSamples": 0,
+   "hash": "ecf33215"
+  },
+  "44100/vintage-radio/sine-5000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -8.12,
+   "truePeakDb": -8.12,
+   "rmsDb": [
+    -11.12,
+    -11.12
+   ],
+   "invalidSamples": 0,
+   "hash": "1939748d"
+  },
+  "44100/vintage-radio/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -3.7,
+   "truePeakDb": -3.7,
+   "rmsDb": [
+    -9.28,
+    -9.28
+   ],
+   "invalidSamples": 0,
+   "hash": "58d47755"
+  },
+  "48000/daycore/chord": {
+   "frames": 237038,
+   "seconds": 4.938,
+   "samplePeakDb": -6.44,
+   "truePeakDb": -6.44,
+   "rmsDb": [
+    -15.81,
+    -15.81
+   ],
+   "invalidSamples": 0,
+   "hash": "f8e0eb8d"
+  },
+  "48000/daycore/drums": {
+   "frames": 474075,
+   "seconds": 9.877,
+   "samplePeakDb": -3.73,
+   "truePeakDb": -3.64,
+   "rmsDb": [
+    -18.24,
+    -18.3
+   ],
+   "invalidSamples": 0,
+   "hash": "51d3bf9a"
+  },
+  "48000/daycore/impulse": {
+   "frames": 296297,
+   "seconds": 6.173,
+   "samplePeakDb": -9.47,
+   "truePeakDb": -8.44,
+   "rmsDb": [
+    -61.38,
+    -61.38
+   ],
+   "invalidSamples": 0,
+   "hash": "04d2f52d"
+  },
+  "48000/daycore/impulse-left": {
+   "frames": 296297,
+   "seconds": 6.173,
+   "samplePeakDb": -9.47,
+   "truePeakDb": -8.44,
+   "rmsDb": [
+    -61.38,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "863313a1"
+  },
+  "48000/daycore/music": {
+   "frames": 711112,
+   "seconds": 14.815,
+   "samplePeakDb": -3.57,
+   "truePeakDb": -3.52,
+   "rmsDb": [
+    -15.52,
+    -15.46
+   ],
+   "invalidSamples": 0,
+   "hash": "4ea728d5"
+  },
+  "48000/daycore/music-hot": {
+   "frames": 711112,
+   "seconds": 14.815,
+   "samplePeakDb": -2.12,
+   "truePeakDb": -2.01,
+   "rmsDb": [
+    -9.57,
+    -9.5
+   ],
+   "invalidSamples": 0,
+   "hash": "5671b3ae"
+  },
+  "48000/daycore/pink-noise": {
+   "frames": 296297,
+   "seconds": 6.173,
+   "samplePeakDb": -8.04,
+   "truePeakDb": -8.04,
+   "rmsDb": [
+    -20.69,
+    -20.49
+   ],
+   "invalidSamples": 0,
+   "hash": "4ad44d40"
+  },
+  "48000/daycore/sine-100": {
+   "frames": 177778,
+   "seconds": 3.704,
+   "samplePeakDb": -10.58,
+   "truePeakDb": -10.58,
+   "rmsDb": [
+    -13.68,
+    -13.68
+   ],
+   "invalidSamples": 0,
+   "hash": "179166a1"
+  },
+  "48000/daycore/sine-1000": {
+   "frames": 177778,
+   "seconds": 3.704,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.03,
+   "rmsDb": [
+    -15.14,
+    -15.14
+   ],
+   "invalidSamples": 0,
+   "hash": "867f1c25"
+  },
+  "48000/daycore/sine-10000": {
+   "frames": 177778,
+   "seconds": 3.704,
+   "samplePeakDb": -12.37,
+   "truePeakDb": -12.3,
+   "rmsDb": [
+    -16.04,
+    -16.04
+   ],
+   "invalidSamples": 0,
+   "hash": "5fb94171"
+  },
+  "48000/daycore/sine-440": {
+   "frames": 177778,
+   "seconds": 3.704,
+   "samplePeakDb": -12.01,
+   "truePeakDb": -12.01,
+   "rmsDb": [
+    -15.11,
+    -15.11
+   ],
+   "invalidSamples": 0,
+   "hash": "166bab81"
+  },
+  "48000/daycore/sine-5000": {
+   "frames": 177778,
+   "seconds": 3.704,
+   "samplePeakDb": -12.02,
+   "truePeakDb": -11.99,
+   "rmsDb": [
+    -15.34,
+    -15.34
+   ],
+   "invalidSamples": 0,
+   "hash": "5e95f991"
+  },
+  "48000/daycore/sweep": {
+   "frames": 592593,
+   "seconds": 12.346,
+   "samplePeakDb": -8.74,
+   "truePeakDb": -8.74,
+   "rmsDb": [
+    -14.49,
+    -14.49
+   ],
+   "invalidSamples": 0,
+   "hash": "57fe9f19"
+  },
+  "48000/nightcore/chord": {
+   "frames": 202800,
+   "seconds": 4.225,
+   "samplePeakDb": -6.36,
+   "truePeakDb": -6.36,
+   "rmsDb": [
+    -17.11,
+    -17.05
+   ],
+   "invalidSamples": 0,
+   "hash": "c9e760f3"
+  },
+  "48000/nightcore/drums": {
+   "frames": 352800,
+   "seconds": 7.35,
+   "samplePeakDb": -3.94,
+   "truePeakDb": -3.7,
+   "rmsDb": [
+    -19.85,
+    -19.93
+   ],
+   "invalidSamples": 0,
+   "hash": "93e08da7"
+  },
+  "48000/nightcore/impulse": {
+   "frames": 240300,
+   "seconds": 5.006,
+   "samplePeakDb": -10.5,
+   "truePeakDb": -9.05,
+   "rmsDb": [
+    -61.17,
+    -61.17
+   ],
+   "invalidSamples": 0,
+   "hash": "b1755d97"
+  },
+  "48000/nightcore/impulse-left": {
+   "frames": 240300,
+   "seconds": 5.006,
+   "samplePeakDb": -10.5,
+   "truePeakDb": -9.05,
+   "rmsDb": [
+    -61.17,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "aff47868"
+  },
+  "48000/nightcore/music": {
+   "frames": 502800,
+   "seconds": 10.475,
+   "samplePeakDb": -3.67,
+   "truePeakDb": -3.63,
+   "rmsDb": [
+    -16.72,
+    -16.63
+   ],
+   "invalidSamples": 0,
+   "hash": "04c4abe1"
+  },
+  "48000/nightcore/music-hot": {
+   "frames": 502800,
+   "seconds": 10.475,
+   "samplePeakDb": -2.15,
+   "truePeakDb": -1.76,
+   "rmsDb": [
+    -10.45,
+    -10.36
+   ],
+   "invalidSamples": 0,
+   "hash": "bece6d3d"
+  },
+  "48000/nightcore/pink-noise": {
+   "frames": 240300,
+   "seconds": 5.006,
+   "samplePeakDb": -7.28,
+   "truePeakDb": -7.28,
+   "rmsDb": [
+    -21.48,
+    -21.37
+   ],
+   "invalidSamples": 0,
+   "hash": "a70d15bf"
+  },
+  "48000/nightcore/sine-100": {
+   "frames": 165300,
+   "seconds": 3.444,
+   "samplePeakDb": -11.58,
+   "truePeakDb": -11.58,
+   "rmsDb": [
+    -16.42,
+    -16.4
+   ],
+   "invalidSamples": 0,
+   "hash": "8a57197b"
+  },
+  "48000/nightcore/sine-1000": {
+   "frames": 165300,
+   "seconds": 3.444,
+   "samplePeakDb": -11.47,
+   "truePeakDb": -11.47,
+   "rmsDb": [
+    -16.4,
+    -16.92
+   ],
+   "invalidSamples": 0,
+   "hash": "d13e127f"
+  },
+  "48000/nightcore/sine-10000": {
+   "frames": 165300,
+   "seconds": 3.444,
+   "samplePeakDb": -9.77,
+   "truePeakDb": -9.58,
+   "rmsDb": [
+    -15.23,
+    -15.04
+   ],
+   "invalidSamples": 0,
+   "hash": "2bfdec42"
+  },
+  "48000/nightcore/sine-440": {
+   "frames": 165300,
+   "seconds": 3.444,
+   "samplePeakDb": -11.8,
+   "truePeakDb": -11.8,
+   "rmsDb": [
+    -16.76,
+    -16.89
+   ],
+   "invalidSamples": 0,
+   "hash": "77525ce7"
+  },
+  "48000/nightcore/sine-5000": {
+   "frames": 165300,
+   "seconds": 3.444,
+   "samplePeakDb": -11.32,
+   "truePeakDb": -11.29,
+   "rmsDb": [
+    -16.48,
+    -16.33
+   ],
+   "invalidSamples": 0,
+   "hash": "cb167c4d"
+  },
+  "48000/nightcore/sweep": {
+   "frames": 427800,
+   "seconds": 8.913,
+   "samplePeakDb": -9.3,
+   "truePeakDb": -9.14,
    "rmsDb": [
     -15.13,
     -15.13
    ],
    "invalidSamples": 0,
-   "hash": "81e7c555"
-  },
-  "44100/sped-up/sine-440": {
-   "frames": 115044,
-   "seconds": 2.609,
-   "samplePeakDb": -11.63,
-   "rmsDb": [
-    -14.75,
-    -14.75
-   ],
-   "invalidSamples": 0,
-   "hash": "d40bc4cd"
-  },
-  "44100/sped-up/sine-5000": {
-   "frames": 115044,
-   "seconds": 2.609,
-   "samplePeakDb": -11.42,
-   "rmsDb": [
-    -14.84,
-    -14.84
-   ],
-   "invalidSamples": 0,
-   "hash": "11097865"
-  },
-  "44100/sped-up/sweep": {
-   "frames": 383479,
-   "seconds": 8.696,
-   "samplePeakDb": -9.3,
-   "rmsDb": [
-    -14.5,
-    -14.5
-   ],
-   "invalidSamples": 0,
-   "hash": "c0f2d965"
-  },
-  "44100/storm/chord": {
-   "frames": 224910,
-   "seconds": 5.1,
-   "samplePeakDb": -2.59,
-   "rmsDb": [
-    -15.64,
-    -16.69
-   ],
-   "invalidSamples": 0,
-   "hash": "c9f7f069"
-  },
-  "44100/storm/drums": {
-   "frames": 401310,
-   "seconds": 9.1,
-   "samplePeakDb": -2.55,
-   "rmsDb": [
-    -18.59,
-    -18.75
-   ],
-   "invalidSamples": 0,
-   "hash": "11c16e04"
-  },
-  "44100/storm/impulse": {
-   "frames": 269010,
-   "seconds": 6.1,
-   "samplePeakDb": -10.03,
-   "rmsDb": [
-    -51.99,
-    -54.08
-   ],
-   "invalidSamples": 0,
-   "hash": "f917955f"
-  },
-  "44100/storm/impulse-left": {
-   "frames": 269010,
-   "seconds": 6.1,
-   "samplePeakDb": -10.03,
-   "rmsDb": [
-    -51.99,
-    -54.73
-   ],
-   "invalidSamples": 0,
-   "hash": "633ecc79"
-  },
-  "44100/storm/music": {
-   "frames": 577710,
-   "seconds": 13.1,
-   "samplePeakDb": -1.74,
-   "rmsDb": [
-    -15.81,
-    -15.92
-   ],
-   "invalidSamples": 0,
-   "hash": "e0358e3f"
-  },
-  "44100/storm/music-hot": {
-   "frames": 577710,
-   "seconds": 13.1,
-   "samplePeakDb": 1.88,
-   "rmsDb": [
-    -6.82,
-    -6.88
-   ],
-   "invalidSamples": 0,
-   "hash": "6dd90778"
-  },
-  "44100/storm/pink-noise": {
-   "frames": 269010,
-   "seconds": 6.1,
-   "samplePeakDb": -6.18,
-   "rmsDb": [
-    -20.89,
-    -20.98
-   ],
-   "invalidSamples": 0,
-   "hash": "5b617f23"
-  },
-  "44100/storm/sine-100": {
-   "frames": 180810,
-   "seconds": 4.1,
-   "samplePeakDb": -2.75,
-   "rmsDb": [
-    -15.05,
-    -15.18
-   ],
-   "invalidSamples": 0,
-   "hash": "a8e26808"
-  },
-  "44100/storm/sine-1000": {
-   "frames": 180810,
-   "seconds": 4.1,
-   "samplePeakDb": -3.17,
-   "rmsDb": [
-    -16.68,
-    -16.59
-   ],
-   "invalidSamples": 0,
-   "hash": "5e60a0af"
-  },
-  "44100/storm/sine-10000": {
-   "frames": 180810,
-   "seconds": 4.1,
-   "samplePeakDb": -0.55,
-   "rmsDb": [
-    -15.53,
-    -15.46
-   ],
-   "invalidSamples": 0,
-   "hash": "c21956fc"
-  },
-  "44100/storm/sine-440": {
-   "frames": 180810,
-   "seconds": 4.1,
-   "samplePeakDb": -2.27,
-   "rmsDb": [
-    -14.91,
-    -15.79
-   ],
-   "invalidSamples": 0,
-   "hash": "1830adab"
-  },
-  "44100/storm/sine-5000": {
-   "frames": 180810,
-   "seconds": 4.1,
-   "samplePeakDb": -1.65,
-   "rmsDb": [
-    -15.22,
-    -15.7
-   ],
-   "invalidSamples": 0,
-   "hash": "f9fe580f"
-  },
-  "44100/storm/sweep": {
-   "frames": 489510,
-   "seconds": 11.1,
-   "samplePeakDb": -1.76,
-   "rmsDb": [
-    -14.5,
-    -14.65
-   ],
-   "invalidSamples": 0,
-   "hash": "7414b13c"
-  },
-  "44100/super-slowed+8d-audio/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -10.27,
-   "rmsDb": [
-    -64.09,
-    -62.56
-   ],
-   "invalidSamples": 0,
-   "hash": "ceb09d16"
-  },
-  "44100/super-slowed+8d-audio/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.52,
-   "rmsDb": [
-    -14.38,
-    -14.32
-   ],
-   "invalidSamples": 0,
-   "hash": "517dcf95"
-  },
-  "44100/super-slowed+8d-audio/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 2.73,
-   "rmsDb": [
-    -7.52,
-    -7.19
-   ],
-   "invalidSamples": 0,
-   "hash": "1a826b3c"
-  },
-  "44100/super-slowed+bass-boost/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -6.63,
-   "rmsDb": [
-    -58.77,
-    -58.78
-   ],
-   "invalidSamples": 0,
-   "hash": "7b572721"
-  },
-  "44100/super-slowed+bass-boost/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -0.16,
-   "rmsDb": [
-    -9.69,
-    -9.43
-   ],
-   "invalidSamples": 0,
-   "hash": "091dedd1"
-  },
-  "44100/super-slowed+bass-boost/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.73,
-   "rmsDb": [
-    -4.79,
-    -4.22
-   ],
-   "invalidSamples": 0,
-   "hash": "558d4c39"
-  },
-  "44100/super-slowed+cassette/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -6.13,
-   "rmsDb": [
-    -55.93,
-    -55.93
-   ],
-   "invalidSamples": 0,
-   "hash": "f29f1d7c"
-  },
-  "44100/super-slowed+cassette/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.03,
-   "rmsDb": [
-    -9.29,
-    -9.03
-   ],
-   "invalidSamples": 0,
-   "hash": "751fb9ab"
-  },
-  "44100/super-slowed+cassette/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.74,
-   "rmsDb": [
-    -4.72,
-    -4.44
-   ],
-   "invalidSamples": 0,
-   "hash": "dc61e0be"
-  },
-  "44100/super-slowed+concert-hall/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -12.07,
-   "rmsDb": [
-    -64.23,
-    -64.25
-   ],
-   "invalidSamples": 0,
-   "hash": "6523c701"
-  },
-  "44100/super-slowed+concert-hall/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -1.24,
-   "rmsDb": [
-    -15.85,
-    -15.64
-   ],
-   "invalidSamples": 0,
-   "hash": "65d9b8d0"
-  },
-  "44100/super-slowed+concert-hall/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.81,
-   "rmsDb": [
-    -6.68,
-    -6.41
-   ],
-   "invalidSamples": 0,
-   "hash": "5370f289"
-  },
-  "44100/super-slowed+empty-mall/impulse": {
-   "frames": 457712,
-   "seconds": 10.379,
-   "samplePeakDb": -12.14,
-   "rmsDb": [
-    -62.61,
-    -62.66
-   ],
-   "invalidSamples": 0,
-   "hash": "6b2eb65c"
-  },
-  "44100/super-slowed+empty-mall/music": {
-   "frames": 863896,
-   "seconds": 19.589,
-   "samplePeakDb": -0.92,
-   "rmsDb": [
-    -14.28,
-    -13.62
-   ],
-   "invalidSamples": 0,
-   "hash": "e6fb7e53"
-  },
-  "44100/super-slowed+empty-mall/music-hot": {
-   "frames": 863896,
-   "seconds": 19.589,
-   "samplePeakDb": 0.94,
-   "rmsDb": [
-    -7.13,
-    -6.96
-   ],
-   "invalidSamples": 0,
-   "hash": "8d562d18"
-  },
-  "44100/super-slowed+lofi/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -7.88,
-   "rmsDb": [
-    -57.7,
-    -57.74
-   ],
-   "invalidSamples": 0,
-   "hash": "b7f51122"
-  },
-  "44100/super-slowed+lofi/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -0.45,
-   "rmsDb": [
-    -11.45,
-    -11.06
-   ],
-   "invalidSamples": 0,
-   "hash": "742d9010"
-  },
-  "44100/super-slowed+lofi/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.1,
-   "rmsDb": [
-    -6.19,
-    -5.88
-   ],
-   "invalidSamples": 0,
-   "hash": "5a755142"
-  },
-  "44100/super-slowed+muffled/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -25.4,
-   "rmsDb": [
-    -68.73,
-    -68.8
-   ],
-   "invalidSamples": 0,
-   "hash": "2465f552"
-  },
-  "44100/super-slowed+muffled/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -1.54,
-   "rmsDb": [
-    -12.43,
-    -12.18
-   ],
-   "invalidSamples": 0,
-   "hash": "6044173a"
-  },
-  "44100/super-slowed+muffled/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.64,
-   "rmsDb": [
-    -5.3,
-    -4.89
-   ],
-   "invalidSamples": 0,
-   "hash": "9b7eca6c"
-  },
-  "44100/super-slowed+phonk-drive/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -2.8,
-   "rmsDb": [
-    -54.14,
-    -54.16
-   ],
-   "invalidSamples": 0,
-   "hash": "b7e1e8de"
-  },
-  "44100/super-slowed+phonk-drive/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.37,
-   "rmsDb": [
-    -5.84,
-    -5.34
-   ],
-   "invalidSamples": 0,
-   "hash": "782ae0b8"
-  },
-  "44100/super-slowed+phonk-drive/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 0.89,
-   "rmsDb": [
-    -4.56,
-    -4.1
-   ],
-   "invalidSamples": 0,
-   "hash": "31dc094f"
-  },
-  "44100/super-slowed+rain/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -12.24,
-   "rmsDb": [
-    -57.41,
-    -56.82
-   ],
-   "invalidSamples": 0,
-   "hash": "78b762d8"
-  },
-  "44100/super-slowed+rain/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -0.94,
-   "rmsDb": [
-    -15.96,
-    -15.73
-   ],
-   "invalidSamples": 0,
-   "hash": "ea3b96e1"
-  },
-  "44100/super-slowed+rain/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.95,
-   "rmsDb": [
-    -6.91,
-    -6.63
-   ],
-   "invalidSamples": 0,
-   "hash": "84ee2d5b"
-  },
-  "44100/super-slowed+storm/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -12.3,
-   "rmsDb": [
-    -52.95,
-    -55.05
-   ],
-   "invalidSamples": 0,
-   "hash": "c6201d9f"
-  },
-  "44100/super-slowed+storm/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -1.65,
-   "rmsDb": [
-    -15.97,
-    -15.82
-   ],
-   "invalidSamples": 0,
-   "hash": "cd2c4339"
-  },
-  "44100/super-slowed+storm/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.77,
-   "rmsDb": [
-    -6.85,
-    -6.59
-   ],
-   "invalidSamples": 0,
-   "hash": "55c49554"
-  },
-  "44100/super-slowed+underwater/impulse": {
-   "frames": 431252,
-   "seconds": 9.779,
-   "samplePeakDb": -34.34,
-   "rmsDb": [
-    -73.2,
-    -73.28
-   ],
-   "invalidSamples": 0,
-   "hash": "24da4db0"
-  },
-  "44100/super-slowed+underwater/music": {
-   "frames": 837436,
-   "seconds": 18.989,
-   "samplePeakDb": -1.53,
-   "rmsDb": [
-    -15.97,
-    -16
-   ],
-   "invalidSamples": 0,
-   "hash": "7078a35a"
-  },
-  "44100/super-slowed+underwater/music-hot": {
-   "frames": 837436,
-   "seconds": 18.989,
-   "samplePeakDb": 1.72,
-   "rmsDb": [
-    -7.09,
-    -7.1
-   ],
-   "invalidSamples": 0,
-   "hash": "11385f0d"
-  },
-  "44100/super-slowed+vintage-radio/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -6.84,
-   "rmsDb": [
-    -53.1,
-    -53.15
-   ],
-   "invalidSamples": 0,
-   "hash": "15d6ead5"
-  },
-  "44100/super-slowed+vintage-radio/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -0.38,
-   "rmsDb": [
-    -14.67,
-    -12.85
-   ],
-   "invalidSamples": 0,
-   "hash": "3567c46b"
-  },
-  "44100/super-slowed+vintage-radio/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.14,
-   "rmsDb": [
-    -7.95,
-    -6.9
-   ],
-   "invalidSamples": 0,
-   "hash": "f2404970"
-  },
-  "44100/super-slowed/chord": {
-   "frames": 337946,
-   "seconds": 7.663,
-   "samplePeakDb": -7.8,
-   "rmsDb": [
-    -18.41,
-    -18.52
-   ],
-   "invalidSamples": 0,
-   "hash": "38b8dd26"
-  },
-  "44100/super-slowed/drums": {
-   "frames": 570051,
-   "seconds": 12.926,
-   "samplePeakDb": -2.88,
-   "rmsDb": [
-    -18.67,
-    -18.7
-   ],
-   "invalidSamples": 0,
-   "hash": "c9d3cfc1"
-  },
-  "44100/super-slowed/impulse": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -12.16,
-   "rmsDb": [
-    -64.36,
-    -64.38
-   ],
-   "invalidSamples": 0,
-   "hash": "2ed2b77c"
-  },
-  "44100/super-slowed/impulse-left": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -12.16,
-   "rmsDb": [
-    -64.36,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "c9c3e164"
-  },
-  "44100/super-slowed/music": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": -1.87,
-   "rmsDb": [
-    -16.29,
-    -16.07
-   ],
-   "invalidSamples": 0,
-   "hash": "9af8d7c0"
-  },
-  "44100/super-slowed/music-hot": {
-   "frames": 802156,
-   "seconds": 18.189,
-   "samplePeakDb": 1.7,
-   "rmsDb": [
-    -6.76,
-    -6.5
-   ],
-   "invalidSamples": 0,
-   "hash": "4ecb3133"
-  },
-  "44100/super-slowed/pink-noise": {
-   "frames": 395972,
-   "seconds": 8.979,
-   "samplePeakDb": -8.11,
-   "rmsDb": [
-    -22.41,
-    -22.2
-   ],
-   "invalidSamples": 0,
-   "hash": "4050b424"
-  },
-  "44100/super-slowed/sine-100": {
-   "frames": 279919,
-   "seconds": 6.347,
-   "samplePeakDb": -10.47,
-   "rmsDb": [
-    -15.8,
-    -15.74
-   ],
-   "invalidSamples": 0,
-   "hash": "69d21835"
-  },
-  "44100/super-slowed/sine-1000": {
-   "frames": 279919,
-   "seconds": 6.347,
-   "samplePeakDb": -10.76,
-   "rmsDb": [
-    -17.84,
-    -16.74
-   ],
-   "invalidSamples": 0,
-   "hash": "88adcec3"
-  },
-  "44100/super-slowed/sine-10000": {
-   "frames": 279919,
-   "seconds": 6.347,
-   "samplePeakDb": -11.19,
-   "rmsDb": [
-    -18.1,
-    -22.61
-   ],
-   "invalidSamples": 0,
-   "hash": "b6495b9e"
-  },
-  "44100/super-slowed/sine-440": {
-   "frames": 279919,
-   "seconds": 6.347,
-   "samplePeakDb": -11.45,
-   "rmsDb": [
-    -17.69,
-    -19.02
-   ],
-   "invalidSamples": 0,
-   "hash": "c9f92b5e"
-  },
-  "44100/super-slowed/sine-5000": {
-   "frames": 279919,
-   "seconds": 6.347,
-   "samplePeakDb": -11.72,
-   "rmsDb": [
-    -19.56,
-    -19.25
-   ],
-   "invalidSamples": 0,
-   "hash": "f6f7ada9"
-  },
-  "44100/super-slowed/sweep": {
-   "frames": 686104,
-   "seconds": 15.558,
-   "samplePeakDb": -5.47,
-   "rmsDb": [
-    -15.59,
-    -15.62
-   ],
-   "invalidSamples": 0,
-   "hash": "d6b87e3a"
-  },
-  "44100/ultra-slowed+8d-audio/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -10.54,
-   "rmsDb": [
-    -64.9,
-    -62.51
-   ],
-   "invalidSamples": 0,
-   "hash": "d40d2857"
-  },
-  "44100/ultra-slowed+8d-audio/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.53,
-   "rmsDb": [
-    -15,
-    -13.78
-   ],
-   "invalidSamples": 0,
-   "hash": "4f42bb78"
-  },
-  "44100/ultra-slowed+8d-audio/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 2.34,
-   "rmsDb": [
-    -8.51,
-    -7.14
-   ],
-   "invalidSamples": 0,
-   "hash": "a17913ab"
-  },
-  "44100/ultra-slowed+bass-boost/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -7.23,
-   "rmsDb": [
-    -59.12,
-    -59.16
-   ],
-   "invalidSamples": 0,
-   "hash": "f991f29f"
-  },
-  "44100/ultra-slowed+bass-boost/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -0.02,
-   "rmsDb": [
-    -10.54,
-    -9.83
-   ],
-   "invalidSamples": 0,
-   "hash": "b6de5f3b"
-  },
-  "44100/ultra-slowed+bass-boost/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.11,
-   "rmsDb": [
-    -6.43,
-    -5.61
-   ],
-   "invalidSamples": 0,
-   "hash": "c065deb1"
-  },
-  "44100/ultra-slowed+cassette/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -7,
-   "rmsDb": [
-    -55.76,
-    -55.76
-   ],
-   "invalidSamples": 0,
-   "hash": "1df69634"
-  },
-  "44100/ultra-slowed+cassette/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.11,
-   "rmsDb": [
-    -9.46,
-    -9.45
-   ],
-   "invalidSamples": 0,
-   "hash": "3b0df9e6"
-  },
-  "44100/ultra-slowed+cassette/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.09,
-   "rmsDb": [
-    -6.01,
-    -6.07
-   ],
-   "invalidSamples": 0,
-   "hash": "631a47c3"
-  },
-  "44100/ultra-slowed+concert-hall/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -12.4,
-   "rmsDb": [
-    -64.29,
-    -64.34
-   ],
-   "invalidSamples": 0,
-   "hash": "017d93cc"
-  },
-  "44100/ultra-slowed+concert-hall/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -1.22,
-   "rmsDb": [
-    -15.97,
-    -15.25
-   ],
-   "invalidSamples": 0,
-   "hash": "ffe28cce"
-  },
-  "44100/ultra-slowed+concert-hall/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.69,
-   "rmsDb": [
-    -7.33,
-    -6.62
-   ],
-   "invalidSamples": 0,
-   "hash": "4e421c5c"
-  },
-  "44100/ultra-slowed+empty-mall/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -11.1,
-   "rmsDb": [
-    -61.8,
-    -61.86
-   ],
-   "invalidSamples": 0,
-   "hash": "42992bde"
-  },
-  "44100/ultra-slowed+empty-mall/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -1.24,
-   "rmsDb": [
-    -13.37,
-    -12.62
-   ],
-   "invalidSamples": 0,
-   "hash": "1a0a35e7"
-  },
-  "44100/ultra-slowed+empty-mall/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.94,
-   "rmsDb": [
-    -6.62,
-    -6.62
-   ],
-   "invalidSamples": 0,
-   "hash": "a759bb99"
-  },
-  "44100/ultra-slowed+lofi/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -8.28,
-   "rmsDb": [
-    -57.12,
-    -57.18
-   ],
-   "invalidSamples": 0,
-   "hash": "476271b4"
-  },
-  "44100/ultra-slowed+lofi/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.43,
-   "rmsDb": [
-    -12.08,
-    -10.21
-   ],
-   "invalidSamples": 0,
-   "hash": "44ccbabe"
-  },
-  "44100/ultra-slowed+lofi/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.7,
-   "rmsDb": [
-    -7.92,
-    -6.58
-   ],
-   "invalidSamples": 0,
-   "hash": "b8107746"
-  },
-  "44100/ultra-slowed+muffled/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -25.21,
-   "rmsDb": [
-    -67.33,
-    -67.44
-   ],
-   "invalidSamples": 0,
-   "hash": "59854613"
-  },
-  "44100/ultra-slowed+muffled/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -0.69,
-   "rmsDb": [
-    -12.65,
-    -11.92
-   ],
-   "invalidSamples": 0,
-   "hash": "cb2045ea"
-  },
-  "44100/ultra-slowed+muffled/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.91,
-   "rmsDb": [
-    -6.51,
-    -5.92
-   ],
-   "invalidSamples": 0,
-   "hash": "737e1c03"
-  },
-  "44100/ultra-slowed+phonk-drive/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -3.71,
-   "rmsDb": [
-    -54.59,
-    -54.62
-   ],
-   "invalidSamples": 0,
-   "hash": "b1ca5fdf"
-  },
-  "44100/ultra-slowed+phonk-drive/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 0.75,
-   "rmsDb": [
-    -7.11,
-    -6.25
-   ],
-   "invalidSamples": 0,
-   "hash": "017eaee1"
-  },
-  "44100/ultra-slowed+phonk-drive/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.36,
-   "rmsDb": [
-    -6.44,
-    -5.88
-   ],
-   "invalidSamples": 0,
-   "hash": "933532ee"
-  },
-  "44100/ultra-slowed+rain/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -12.79,
-   "rmsDb": [
-    -57.35,
-    -56.69
-   ],
-   "invalidSamples": 0,
-   "hash": "ab24c84b"
-  },
-  "44100/ultra-slowed+rain/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -1.73,
-   "rmsDb": [
-    -16.1,
-    -15.37
-   ],
-   "invalidSamples": 0,
-   "hash": "8b3ea727"
-  },
-  "44100/ultra-slowed+rain/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.81,
-   "rmsDb": [
-    -7.55,
-    -6.8
-   ],
-   "invalidSamples": 0,
-   "hash": "fab66cf8"
-  },
-  "44100/ultra-slowed+storm/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -12.61,
-   "rmsDb": [
-    -53.62,
-    -55.69
-   ],
-   "invalidSamples": 0,
-   "hash": "b5b5e4f5"
-  },
-  "44100/ultra-slowed+storm/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -1.62,
-   "rmsDb": [
-    -16.13,
-    -15.47
-   ],
-   "invalidSamples": 0,
-   "hash": "6357ca7d"
-  },
-  "44100/ultra-slowed+storm/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.82,
-   "rmsDb": [
-    -7.52,
-    -6.77
-   ],
-   "invalidSamples": 0,
-   "hash": "ba7d8343"
-  },
-  "44100/ultra-slowed+underwater/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -33.72,
-   "rmsDb": [
-    -72.34,
-    -72.42
-   ],
-   "invalidSamples": 0,
-   "hash": "c878a701"
-  },
-  "44100/ultra-slowed+underwater/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -1.45,
-   "rmsDb": [
-    -15.91,
-    -15.1
-   ],
-   "invalidSamples": 0,
-   "hash": "3fa4002b"
-  },
-  "44100/ultra-slowed+underwater/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.63,
-   "rmsDb": [
-    -7.35,
-    -6.53
-   ],
-   "invalidSamples": 0,
-   "hash": "6564e6a8"
-  },
-  "44100/ultra-slowed+vintage-radio/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -7.13,
-   "rmsDb": [
-    -52.18,
-    -52.29
-   ],
-   "invalidSamples": 0,
-   "hash": "af6aabfc"
-  },
-  "44100/ultra-slowed+vintage-radio/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -0.15,
-   "rmsDb": [
-    -13.98,
-    -12.89
-   ],
-   "invalidSamples": 0,
-   "hash": "0420d3e5"
-  },
-  "44100/ultra-slowed+vintage-radio/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.75,
-   "rmsDb": [
-    -8.17,
-    -7.85
-   ],
-   "invalidSamples": 0,
-   "hash": "d4b30ec8"
-  },
-  "44100/ultra-slowed/chord": {
-   "frames": 426992,
-   "seconds": 9.682,
-   "samplePeakDb": -6.17,
-   "rmsDb": [
-    -18.98,
-    -17.79
-   ],
-   "invalidSamples": 0,
-   "hash": "bfb54aee"
-  },
-  "44100/ultra-slowed/drums": {
-   "frames": 686404,
-   "seconds": 15.565,
-   "samplePeakDb": -3.19,
-   "rmsDb": [
-    -19.1,
-    -19.13
-   ],
-   "invalidSamples": 0,
-   "hash": "53a62abd"
-  },
-  "44100/ultra-slowed/impulse": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -12.8,
-   "rmsDb": [
-    -64.7,
-    -64.74
-   ],
-   "invalidSamples": 0,
-   "hash": "de963bff"
-  },
-  "44100/ultra-slowed/impulse-left": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -12.8,
-   "rmsDb": [
-    -64.7,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "bbdf3294"
-  },
-  "44100/ultra-slowed/music": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": -2.45,
-   "rmsDb": [
-    -16.43,
-    -15.69
-   ],
-   "invalidSamples": 0,
-   "hash": "5af551e0"
-  },
-  "44100/ultra-slowed/music-hot": {
-   "frames": 945816,
-   "seconds": 21.447,
-   "samplePeakDb": 1.81,
-   "rmsDb": [
-    -7.48,
-    -6.71
-   ],
-   "invalidSamples": 0,
-   "hash": "4b022145"
-  },
-  "44100/ultra-slowed/pink-noise": {
-   "frames": 491845,
-   "seconds": 11.153,
-   "samplePeakDb": -7.69,
-   "rmsDb": [
-    -22.62,
-    -22.52
-   ],
-   "invalidSamples": 0,
-   "hash": "cb55b76f"
-  },
-  "44100/ultra-slowed/sine-100": {
-   "frames": 362139,
-   "seconds": 8.212,
-   "samplePeakDb": -10.45,
-   "rmsDb": [
-    -16.42,
-    -16.28
-   ],
-   "invalidSamples": 0,
-   "hash": "60a833fa"
-  },
-  "44100/ultra-slowed/sine-1000": {
-   "frames": 362139,
-   "seconds": 8.212,
-   "samplePeakDb": -12.75,
-   "rmsDb": [
-    -20.89,
-    -23.53
-   ],
-   "invalidSamples": 0,
-   "hash": "76bbe4a7"
-  },
-  "44100/ultra-slowed/sine-10000": {
-   "frames": 362139,
-   "seconds": 8.212,
-   "samplePeakDb": -13.13,
-   "rmsDb": [
-    -28.75,
-    -22.54
-   ],
-   "invalidSamples": 0,
-   "hash": "733ac536"
-  },
-  "44100/ultra-slowed/sine-440": {
-   "frames": 362139,
-   "seconds": 8.212,
-   "samplePeakDb": -9.89,
-   "rmsDb": [
-    -19.67,
-    -20.59
-   ],
-   "invalidSamples": 0,
-   "hash": "7bc2d578"
-  },
-  "44100/ultra-slowed/sine-5000": {
-   "frames": 362139,
-   "seconds": 8.212,
-   "samplePeakDb": -11.05,
-   "rmsDb": [
-    -18.68,
-    -18.84
-   ],
-   "invalidSamples": 0,
-   "hash": "78680f37"
-  },
-  "44100/ultra-slowed/sweep": {
-   "frames": 816110,
-   "seconds": 18.506,
-   "samplePeakDb": -0.25,
-   "rmsDb": [
-    -15.66,
-    -15.69
-   ],
-   "invalidSamples": 0,
-   "hash": "66e223c9"
-  },
-  "44100/underwater/chord": {
-   "frames": 332860,
-   "seconds": 7.548,
-   "samplePeakDb": -1.14,
-   "rmsDb": [
-    -13.85,
-    -13.18
-   ],
-   "invalidSamples": 0,
-   "hash": "ec21da6b"
-  },
-  "44100/underwater/drums": {
-   "frames": 524599,
-   "seconds": 11.896,
-   "samplePeakDb": -4.52,
-   "rmsDb": [
-    -20.25,
-    -20.34
-   ],
-   "invalidSamples": 0,
-   "hash": "704a95af"
-  },
-  "44100/underwater/impulse": {
-   "frames": 380794,
-   "seconds": 8.635,
-   "samplePeakDb": -36.01,
-   "rmsDb": [
-    -74.14,
-    -74.23
-   ],
-   "invalidSamples": 0,
-   "hash": "c58ef4e9"
-  },
-  "44100/underwater/impulse-left": {
-   "frames": 380794,
-   "seconds": 8.635,
-   "samplePeakDb": -36.01,
-   "rmsDb": [
-    -74.14,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "7e7f761d"
-  },
-  "44100/underwater/music": {
-   "frames": 716338,
-   "seconds": 16.243,
-   "samplePeakDb": -1.04,
-   "rmsDb": [
-    -16.06,
-    -15.72
-   ],
-   "invalidSamples": 0,
-   "hash": "abea11bd"
-  },
-  "44100/underwater/music-hot": {
-   "frames": 716338,
-   "seconds": 16.243,
-   "samplePeakDb": 1.95,
-   "rmsDb": [
-    -7.65,
-    -7.37
-   ],
-   "invalidSamples": 0,
-   "hash": "997cdf44"
-  },
-  "44100/underwater/pink-noise": {
-   "frames": 380794,
-   "seconds": 8.635,
-   "samplePeakDb": -9.84,
-   "rmsDb": [
-    -24.24,
-    -24.26
-   ],
-   "invalidSamples": 0,
-   "hash": "8324ecef"
-  },
-  "44100/underwater/sine-100": {
-   "frames": 284925,
-   "seconds": 6.461,
-   "samplePeakDb": -11.14,
-   "rmsDb": [
-    -17.49,
-    -17.36
-   ],
-   "invalidSamples": 0,
-   "hash": "cc92d19d"
-  },
-  "44100/underwater/sine-1000": {
-   "frames": 284925,
-   "seconds": 6.461,
-   "samplePeakDb": -20.11,
-   "rmsDb": [
-    -27.21,
-    -27.17
-   ],
-   "invalidSamples": 0,
-   "hash": "bf9ab935"
-  },
-  "44100/underwater/sine-10000": {
-   "frames": 284925,
-   "seconds": 6.461,
-   "samplePeakDb": -61.66,
-   "rmsDb": [
-    -72.45,
-    -73.94
-   ],
-   "invalidSamples": 0,
-   "hash": "6f691343"
-  },
-  "44100/underwater/sine-440": {
-   "frames": 284925,
-   "seconds": 6.461,
-   "samplePeakDb": -4.77,
-   "rmsDb": [
-    -16.71,
-    -11.66
-   ],
-   "invalidSamples": 0,
-   "hash": "5f8cc1f4"
-  },
-  "44100/underwater/sine-5000": {
-   "frames": 284925,
-   "seconds": 6.461,
-   "samplePeakDb": -49.36,
-   "rmsDb": [
-    -60.17,
-    -57.39
-   ],
-   "invalidSamples": 0,
-   "hash": "dd241ddc"
-  },
-  "44100/underwater/sweep": {
-   "frames": 620468,
-   "seconds": 14.07,
-   "samplePeakDb": -0.75,
-   "rmsDb": [
-    -17.31,
-    -17.35
-   ],
-   "invalidSamples": 0,
-   "hash": "5109ae73"
-  },
-  "44100/vintage-radio/chord": {
-   "frames": 176400,
-   "seconds": 4,
-   "samplePeakDb": -0.26,
-   "rmsDb": [
-    -5.72,
-    -5.72
-   ],
-   "invalidSamples": 0,
-   "hash": "a5aa378d"
-  },
-  "44100/vintage-radio/drums": {
-   "frames": 352800,
-   "seconds": 8,
-   "samplePeakDb": -0.72,
-   "rmsDb": [
-    -22.4,
-    -23.08
-   ],
-   "invalidSamples": 0,
-   "hash": "ec2178d7"
-  },
-  "44100/vintage-radio/impulse": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -6.79,
-   "rmsDb": [
-    -51.65,
-    -51.65
-   ],
-   "invalidSamples": 0,
-   "hash": "d1d3b2dd"
-  },
-  "44100/vintage-radio/impulse-left": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -6.79,
-   "rmsDb": [
-    -51.65,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "c9ef9677"
-  },
-  "44100/vintage-radio/music": {
-   "frames": 529200,
-   "seconds": 12,
-   "samplePeakDb": -0.26,
-   "rmsDb": [
-    -11.57,
-    -9.75
-   ],
-   "invalidSamples": 0,
-   "hash": "e6d85c60"
-  },
-  "44100/vintage-radio/music-hot": {
-   "frames": 529200,
-   "seconds": 12,
-   "samplePeakDb": -0.1,
-   "rmsDb": [
-    -4.12,
-    -3.11
-   ],
-   "invalidSamples": 0,
-   "hash": "45e3874a"
-  },
-  "44100/vintage-radio/pink-noise": {
-   "frames": 220500,
-   "seconds": 5,
-   "samplePeakDb": -0.67,
-   "rmsDb": [
-    -9.68,
-    -9.51
-   ],
-   "invalidSamples": 0,
-   "hash": "505cd8b2"
-  },
-  "44100/vintage-radio/sine-100": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -24.46,
-   "rmsDb": [
-    -27.56,
-    -27.56
-   ],
-   "invalidSamples": 0,
-   "hash": "f6539a49"
-  },
-  "44100/vintage-radio/sine-1000": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -0.26,
-   "rmsDb": [
-    -1.96,
-    -1.96
-   ],
-   "invalidSamples": 0,
-   "hash": "c245be5d"
-  },
-  "44100/vintage-radio/sine-10000": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -26.07,
-   "rmsDb": [
-    -29.18,
-    -29.18
-   ],
-   "invalidSamples": 0,
-   "hash": "1e826399"
-  },
-  "44100/vintage-radio/sine-440": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -0.52,
-   "rmsDb": [
-    -2.6,
-    -2.6
-   ],
-   "invalidSamples": 0,
-   "hash": "1ec55015"
-  },
-  "44100/vintage-radio/sine-5000": {
-   "frames": 132300,
-   "seconds": 3,
-   "samplePeakDb": -7.72,
-   "rmsDb": [
-    -10.71,
-    -10.71
-   ],
-   "invalidSamples": 0,
-   "hash": "f81188b1"
-  },
-  "44100/vintage-radio/sweep": {
-   "frames": 441000,
-   "seconds": 10,
-   "samplePeakDb": -0.32,
-   "rmsDb": [
-    -6.43,
-    -6.43
-   ],
-   "invalidSamples": 0,
-   "hash": "fbfb7d99"
-  },
-  "48000/daycore/chord": {
-   "frames": 237038,
-   "seconds": 4.938,
-   "samplePeakDb": -6.04,
-   "rmsDb": [
-    -15.41,
-    -15.41
-   ],
-   "invalidSamples": 0,
-   "hash": "42d9c4d5"
-  },
-  "48000/daycore/drums": {
-   "frames": 474075,
-   "seconds": 9.877,
-   "samplePeakDb": -2.45,
-   "rmsDb": [
-    -17.61,
-    -17.67
-   ],
-   "invalidSamples": 0,
-   "hash": "6caf5253"
-  },
-  "48000/daycore/impulse": {
-   "frames": 296297,
-   "seconds": 6.173,
-   "samplePeakDb": -8.96,
-   "rmsDb": [
-    -60.87,
-    -60.87
-   ],
-   "invalidSamples": 0,
-   "hash": "adcdfd4d"
-  },
-  "48000/daycore/impulse-left": {
-   "frames": 296297,
-   "seconds": 6.173,
-   "samplePeakDb": -8.96,
-   "rmsDb": [
-    -60.87,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "3555c113"
-  },
-  "48000/daycore/music": {
-   "frames": 711112,
-   "seconds": 14.815,
-   "samplePeakDb": -1.04,
-   "rmsDb": [
-    -15.03,
-    -14.98
-   ],
-   "invalidSamples": 0,
-   "hash": "b54568ff"
-  },
-  "48000/daycore/music-hot": {
-   "frames": 711112,
-   "seconds": 14.815,
-   "samplePeakDb": 1.93,
-   "rmsDb": [
-    -5.94,
-    -5.87
-   ],
-   "invalidSamples": 0,
-   "hash": "b3c49b7f"
-  },
-  "48000/daycore/pink-noise": {
-   "frames": 296297,
-   "seconds": 6.173,
-   "samplePeakDb": -7.64,
-   "rmsDb": [
-    -20.28,
-    -20.08
-   ],
-   "invalidSamples": 0,
-   "hash": "1d0a24f4"
-  },
-  "48000/daycore/sine-100": {
-   "frames": 177778,
-   "seconds": 3.704,
-   "samplePeakDb": -10.18,
-   "rmsDb": [
-    -13.27,
-    -13.27
-   ],
-   "invalidSamples": 0,
-   "hash": "dc29a3d1"
-  },
-  "48000/daycore/sine-1000": {
-   "frames": 177778,
-   "seconds": 3.704,
-   "samplePeakDb": -11.64,
-   "rmsDb": [
-    -14.73,
-    -14.73
-   ],
-   "invalidSamples": 0,
-   "hash": "5bce3879"
-  },
-  "48000/daycore/sine-10000": {
-   "frames": 177778,
-   "seconds": 3.704,
-   "samplePeakDb": -11.97,
-   "rmsDb": [
-    -15.62,
-    -15.62
-   ],
-   "invalidSamples": 0,
-   "hash": "f48116c5"
-  },
-  "48000/daycore/sine-440": {
-   "frames": 177778,
-   "seconds": 3.704,
-   "samplePeakDb": -11.61,
-   "rmsDb": [
-    -14.7,
-    -14.7
-   ],
-   "invalidSamples": 0,
-   "hash": "a052de3d"
-  },
-  "48000/daycore/sine-5000": {
-   "frames": 177778,
-   "seconds": 3.704,
-   "samplePeakDb": -11.62,
-   "rmsDb": [
-    -14.93,
-    -14.93
-   ],
-   "invalidSamples": 0,
-   "hash": "46db1039"
-  },
-  "48000/daycore/sweep": {
-   "frames": 592593,
-   "seconds": 12.346,
-   "samplePeakDb": -8.33,
-   "rmsDb": [
-    -14.08,
-    -14.08
-   ],
-   "invalidSamples": 0,
-   "hash": "78c5e249"
-  },
-  "48000/nightcore/chord": {
-   "frames": 202800,
-   "seconds": 4.225,
-   "samplePeakDb": -5.96,
-   "rmsDb": [
-    -16.71,
-    -16.65
-   ],
-   "invalidSamples": 0,
-   "hash": "caf20ed2"
-  },
-  "48000/nightcore/drums": {
-   "frames": 352800,
-   "seconds": 7.35,
-   "samplePeakDb": -3.45,
-   "rmsDb": [
-    -19.42,
-    -19.5
-   ],
-   "invalidSamples": 0,
-   "hash": "840ab8bf"
-  },
-  "48000/nightcore/impulse": {
-   "frames": 240300,
-   "seconds": 5.006,
-   "samplePeakDb": -9.72,
-   "rmsDb": [
-    -60.4,
-    -60.4
-   ],
-   "invalidSamples": 0,
-   "hash": "a819b56c"
-  },
-  "48000/nightcore/impulse-left": {
-   "frames": 240300,
-   "seconds": 5.006,
-   "samplePeakDb": -9.72,
-   "rmsDb": [
-    -60.4,
-    -999
-   ],
-   "invalidSamples": 0,
-   "hash": "f8ce1773"
-  },
-  "48000/nightcore/music": {
-   "frames": 502800,
-   "seconds": 10.475,
-   "samplePeakDb": -2.1,
-   "rmsDb": [
-    -16.28,
-    -16.19
-   ],
-   "invalidSamples": 0,
-   "hash": "bf6b2497"
-  },
-  "48000/nightcore/music-hot": {
-   "frames": 502800,
-   "seconds": 10.475,
-   "samplePeakDb": 2.32,
-   "rmsDb": [
-    -6.93,
-    -6.83
-   ],
-   "invalidSamples": 0,
-   "hash": "069136dd"
-  },
-  "48000/nightcore/pink-noise": {
-   "frames": 240300,
-   "seconds": 5.006,
-   "samplePeakDb": -6.88,
-   "rmsDb": [
-    -21.07,
-    -20.96
-   ],
-   "invalidSamples": 0,
-   "hash": "adeb924c"
-  },
-  "48000/nightcore/sine-100": {
-   "frames": 165300,
-   "seconds": 3.444,
-   "samplePeakDb": -11.18,
-   "rmsDb": [
-    -16,
-    -15.99
-   ],
-   "invalidSamples": 0,
-   "hash": "b053313b"
-  },
-  "48000/nightcore/sine-1000": {
-   "frames": 165300,
-   "seconds": 3.444,
-   "samplePeakDb": -11.06,
-   "rmsDb": [
-    -15.98,
-    -16.5
-   ],
-   "invalidSamples": 0,
-   "hash": "3bfe178d"
-  },
-  "48000/nightcore/sine-10000": {
-   "frames": 165300,
-   "seconds": 3.444,
-   "samplePeakDb": -9.37,
-   "rmsDb": [
-    -14.81,
-    -14.62
-   ],
-   "invalidSamples": 0,
-   "hash": "88b4a145"
-  },
-  "48000/nightcore/sine-440": {
-   "frames": 165300,
-   "seconds": 3.444,
-   "samplePeakDb": -11.4,
-   "rmsDb": [
-    -16.35,
-    -16.47
-   ],
-   "invalidSamples": 0,
-   "hash": "5073a6b3"
-  },
-  "48000/nightcore/sine-5000": {
-   "frames": 165300,
-   "seconds": 3.444,
-   "samplePeakDb": -10.92,
-   "rmsDb": [
-    -16.06,
-    -15.92
-   ],
-   "invalidSamples": 0,
-   "hash": "0b1ff46d"
-  },
-  "48000/nightcore/sweep": {
-   "frames": 427800,
-   "seconds": 8.913,
-   "samplePeakDb": -8.9,
-   "rmsDb": [
-    -14.73,
-    -14.73
-   ],
-   "invalidSamples": 0,
-   "hash": "cc2d9957"
+   "hash": "2179bc42"
   },
   "48000/normal/chord": {
    "frames": 192000,
    "seconds": 4,
    "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
    "rmsDb": [
     -15.93,
     -15.93
@@ -5397,6 +5887,7 @@
    "frames": 384000,
    "seconds": 8,
    "samplePeakDb": -3.88,
+   "truePeakDb": -2.51,
    "rmsDb": [
     -19.83,
     -19.94
@@ -5408,6 +5899,7 @@
    "frames": 240000,
    "seconds": 5,
    "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
    "rmsDb": [
     -59.82,
     -59.82
@@ -5419,6 +5911,7 @@
    "frames": 240000,
    "seconds": 5,
    "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
    "rmsDb": [
     -59.82,
     -999
@@ -5430,6 +5923,7 @@
    "frames": 576000,
    "seconds": 12,
    "samplePeakDb": -3,
+   "truePeakDb": -2.89,
    "rmsDb": [
     -16.54,
     -16.45
@@ -5441,6 +5935,7 @@
    "frames": 576000,
    "seconds": 12,
    "samplePeakDb": 9.04,
+   "truePeakDb": 9.15,
    "rmsDb": [
     -4.5,
     -4.41
@@ -5452,6 +5947,7 @@
    "frames": 240000,
    "seconds": 5,
    "samplePeakDb": -7.8,
+   "truePeakDb": -7.55,
    "rmsDb": [
     -20.01,
     -20.01
@@ -5463,6 +5959,7 @@
    "frames": 144000,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -5474,6 +5971,7 @@
    "frames": 144000,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -5485,6 +5983,7 @@
    "frames": 144000,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -5496,6 +5995,7 @@
    "frames": 144000,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -5507,6 +6007,7 @@
    "frames": 144000,
    "seconds": 3,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.07,
     -15.07
@@ -5518,6 +6019,7 @@
    "frames": 480000,
    "seconds": 10,
    "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
     -15.06,
     -15.06
@@ -5528,574 +6030,626 @@
   "48000/slowed-reverb/chord": {
    "frames": 341083,
    "seconds": 7.106,
-   "samplePeakDb": -4.87,
+   "samplePeakDb": -5.27,
+   "truePeakDb": -5.27,
    "rmsDb": [
-    -19.54,
-    -16.19
+    -19.94,
+    -16.59
    ],
    "invalidSamples": 0,
-   "hash": "827d3036"
+   "hash": "885b0cee"
   },
   "48000/slowed-reverb/drums": {
    "frames": 566965,
    "seconds": 11.812,
-   "samplePeakDb": -3.22,
+   "samplePeakDb": -3.88,
+   "truePeakDb": -3.83,
    "rmsDb": [
-    -19.27,
-    -19.32
+    -19.7,
+    -19.76
    ],
    "invalidSamples": 0,
-   "hash": "5fc9ef89"
+   "hash": "81a908db"
   },
   "48000/slowed-reverb/impulse": {
    "frames": 397553,
    "seconds": 8.282,
-   "samplePeakDb": -9.86,
+   "samplePeakDb": -10.39,
+   "truePeakDb": -10.24,
    "rmsDb": [
-    -63.55,
-    -63.56
+    -64.07,
+    -64.08
    ],
    "invalidSamples": 0,
-   "hash": "d1e6fd50"
+   "hash": "963ad243"
   },
   "48000/slowed-reverb/impulse-left": {
    "frames": 397553,
    "seconds": 8.282,
-   "samplePeakDb": -9.86,
+   "samplePeakDb": -10.39,
+   "truePeakDb": -10.24,
    "rmsDb": [
-    -63.55,
+    -64.07,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "88730d3c"
+   "hash": "fe05c343"
   },
   "48000/slowed-reverb/music": {
    "frames": 792848,
    "seconds": 16.518,
-   "samplePeakDb": -2.73,
+   "samplePeakDb": -3.79,
+   "truePeakDb": -3.78,
    "rmsDb": [
-    -16.69,
-    -16.42
+    -17.12,
+    -16.85
    ],
    "invalidSamples": 0,
-   "hash": "8a844440"
+   "hash": "b053d840"
   },
   "48000/slowed-reverb/music-hot": {
    "frames": 792848,
    "seconds": 16.518,
-   "samplePeakDb": 1.86,
+   "samplePeakDb": -2.26,
+   "truePeakDb": -2.24,
    "rmsDb": [
-    -7.08,
-    -6.78
+    -10.57,
+    -10.28
    ],
    "invalidSamples": 0,
-   "hash": "f5aa55f5"
+   "hash": "b18c4073"
   },
   "48000/slowed-reverb/pink-noise": {
    "frames": 397553,
    "seconds": 8.282,
-   "samplePeakDb": -7.65,
+   "samplePeakDb": -8.05,
+   "truePeakDb": -7.88,
    "rmsDb": [
-    -22.4,
-    -22.22
+    -22.81,
+    -22.63
    ],
    "invalidSamples": 0,
-   "hash": "2c76d0b5"
+   "hash": "f34690c4"
   },
   "48000/slowed-reverb/sine-100": {
    "frames": 284612,
    "seconds": 5.929,
-   "samplePeakDb": -10.88,
+   "samplePeakDb": -11.28,
+   "truePeakDb": -11.28,
    "rmsDb": [
-    -16.32,
-    -16.3
+    -16.73,
+    -16.71
    ],
    "invalidSamples": 0,
-   "hash": "b1b2060c"
+   "hash": "dbb986b5"
   },
   "48000/slowed-reverb/sine-1000": {
    "frames": 284612,
    "seconds": 5.929,
-   "samplePeakDb": -11.2,
+   "samplePeakDb": -11.6,
+   "truePeakDb": -11.6,
    "rmsDb": [
-    -17.42,
-    -18.3
+    -17.83,
+    -18.71
    ],
    "invalidSamples": 0,
-   "hash": "2b8578b6"
+   "hash": "ed2db9c0"
   },
   "48000/slowed-reverb/sine-10000": {
    "frames": 284612,
    "seconds": 5.929,
-   "samplePeakDb": -11.64,
+   "samplePeakDb": -12.05,
+   "truePeakDb": -12.04,
    "rmsDb": [
-    -18.13,
-    -18.65
+    -18.53,
+    -19.06
    ],
    "invalidSamples": 0,
-   "hash": "07bcb779"
+   "hash": "9028ecd9"
   },
   "48000/slowed-reverb/sine-440": {
    "frames": 284612,
    "seconds": 5.929,
-   "samplePeakDb": -9.89,
+   "samplePeakDb": -10.29,
+   "truePeakDb": -10.29,
    "rmsDb": [
-    -18.27,
-    -15.8
+    -18.68,
+    -16.21
    ],
    "invalidSamples": 0,
-   "hash": "89982f1f"
+   "hash": "36fa3c2f"
   },
   "48000/slowed-reverb/sine-5000": {
    "frames": 284612,
    "seconds": 5.929,
-   "samplePeakDb": -11.4,
+   "samplePeakDb": -11.8,
+   "truePeakDb": -11.78,
    "rmsDb": [
-    -17.81,
-    -20.25
+    -18.21,
+    -20.66
    ],
    "invalidSamples": 0,
-   "hash": "71f14ca2"
+   "hash": "c84c9adc"
   },
   "48000/slowed-reverb/sweep": {
    "frames": 679906,
    "seconds": 14.165,
-   "samplePeakDb": -6.17,
+   "samplePeakDb": -6.58,
+   "truePeakDb": -6.57,
    "rmsDb": [
-    -15.56,
-    -15.57
+    -15.96,
+    -15.98
    ],
    "invalidSamples": 0,
-   "hash": "b0076b79"
+   "hash": "aaf279a8"
   },
   "48000/sped-up/chord": {
    "frames": 166957,
    "seconds": 3.478,
-   "samplePeakDb": -6.09,
+   "samplePeakDb": -6.49,
+   "truePeakDb": -6.49,
    "rmsDb": [
-    -15.51,
-    -15.51
+    -15.91,
+    -15.91
    ],
    "invalidSamples": 0,
-   "hash": "22c44975"
+   "hash": "d565970d"
   },
   "48000/sped-up/drums": {
    "frames": 333914,
    "seconds": 6.957,
-   "samplePeakDb": -3.34,
+   "samplePeakDb": -3.91,
+   "truePeakDb": -3.62,
    "rmsDb": [
-    -18.94,
-    -19.01
+    -19.37,
+    -19.44
    ],
    "invalidSamples": 0,
-   "hash": "7e53e203"
+   "hash": "7d480a17"
   },
   "48000/sped-up/impulse": {
    "frames": 208696,
    "seconds": 4.348,
-   "samplePeakDb": -11.44,
+   "samplePeakDb": -12.13,
+   "truePeakDb": -9.63,
    "rmsDb": [
-    -60.79,
-    -60.79
+    -61.49,
+    -61.49
    ],
    "invalidSamples": 0,
-   "hash": "9b6b0b55"
+   "hash": "579eef11"
   },
   "48000/sped-up/impulse-left": {
    "frames": 208696,
    "seconds": 4.348,
-   "samplePeakDb": -11.44,
+   "samplePeakDb": -12.13,
+   "truePeakDb": -9.63,
    "rmsDb": [
-    -60.79,
+    -61.49,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "c1f9a909"
+   "hash": "60b367ac"
   },
   "48000/sped-up/music": {
    "frames": 500870,
    "seconds": 10.435,
-   "samplePeakDb": -2.09,
+   "samplePeakDb": -3.68,
+   "truePeakDb": -3.58,
    "rmsDb": [
-    -15.89,
-    -15.81
+    -16.33,
+    -16.25
    ],
    "invalidSamples": 0,
-   "hash": "593e4aa2"
+   "hash": "2829cc5c"
   },
   "48000/sped-up/music-hot": {
    "frames": 500870,
    "seconds": 10.435,
-   "samplePeakDb": 2.28,
+   "samplePeakDb": -2.03,
+   "truePeakDb": -1.77,
    "rmsDb": [
-    -6.4,
-    -6.32
+    -9.93,
+    -9.85
    ],
    "invalidSamples": 0,
-   "hash": "7b6fab8a"
+   "hash": "3bb04e80"
   },
   "48000/sped-up/pink-noise": {
    "frames": 208696,
    "seconds": 4.348,
-   "samplePeakDb": -7.65,
+   "samplePeakDb": -8.05,
+   "truePeakDb": -8.01,
    "rmsDb": [
-    -20.41,
-    -20.29
+    -20.82,
+    -20.69
    ],
    "invalidSamples": 0,
-   "hash": "e0c7c7ae"
+   "hash": "a1e3bbe9"
   },
   "48000/sped-up/sine-100": {
    "frames": 125218,
    "seconds": 2.609,
-   "samplePeakDb": -11.26,
+   "samplePeakDb": -11.66,
+   "truePeakDb": -11.66,
    "rmsDb": [
-    -14.38,
-    -14.38
+    -14.8,
+    -14.8
    ],
    "invalidSamples": 0,
-   "hash": "81586bb1"
+   "hash": "c67c21f1"
   },
   "48000/sped-up/sine-1000": {
    "frames": 125218,
    "seconds": 2.609,
-   "samplePeakDb": -11.63,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
    "rmsDb": [
-    -14.76,
-    -14.76
+    -15.18,
+    -15.18
    ],
    "invalidSamples": 0,
-   "hash": "0941e9b5"
+   "hash": "326f7ae5"
   },
   "48000/sped-up/sine-10000": {
    "frames": 125218,
    "seconds": 2.609,
-   "samplePeakDb": -10.96,
+   "samplePeakDb": -11.36,
+   "truePeakDb": -11.11,
    "rmsDb": [
-    -14.69,
-    -14.69
+    -15.1,
+    -15.1
    ],
    "invalidSamples": 0,
-   "hash": "2494b00d"
+   "hash": "bc48d441"
   },
   "48000/sped-up/sine-440": {
    "frames": 125218,
    "seconds": 2.609,
-   "samplePeakDb": -11.63,
+   "samplePeakDb": -12.03,
+   "truePeakDb": -12.03,
    "rmsDb": [
-    -14.75,
-    -14.75
+    -15.17,
+    -15.17
    ],
    "invalidSamples": 0,
-   "hash": "45d0a005"
+   "hash": "4c272145"
   },
   "48000/sped-up/sine-5000": {
    "frames": 125218,
    "seconds": 2.609,
-   "samplePeakDb": -11.36,
+   "samplePeakDb": -11.76,
+   "truePeakDb": -11.74,
    "rmsDb": [
-    -14.73,
-    -14.73
+    -15.14,
+    -15.14
    ],
    "invalidSamples": 0,
-   "hash": "76f22c99"
+   "hash": "695638e5"
   },
   "48000/sped-up/sweep": {
    "frames": 417392,
    "seconds": 8.696,
-   "samplePeakDb": -9.3,
+   "samplePeakDb": -9.7,
+   "truePeakDb": -9.7,
    "rmsDb": [
-    -14.44,
-    -14.44
+    -14.85,
+    -14.85
    ],
    "invalidSamples": 0,
-   "hash": "10266889"
+   "hash": "f601fbc9"
   },
   "48000/super-slowed/chord": {
    "frames": 367832,
    "seconds": 7.663,
-   "samplePeakDb": -4.25,
+   "samplePeakDb": -4.65,
+   "truePeakDb": -4.65,
    "rmsDb": [
-    -15.45,
-    -18.26
+    -15.85,
+    -18.66
    ],
    "invalidSamples": 0,
-   "hash": "58c83581"
+   "hash": "a4615560"
   },
   "48000/super-slowed/drums": {
    "frames": 620464,
    "seconds": 12.926,
-   "samplePeakDb": -3.17,
+   "samplePeakDb": -3.86,
+   "truePeakDb": -3.79,
    "rmsDb": [
-    -18.67,
-    -18.7
+    -19.12,
+    -19.16
    ],
    "invalidSamples": 0,
-   "hash": "d16731e9"
+   "hash": "d0abf632"
   },
   "48000/super-slowed/impulse": {
    "frames": 430990,
    "seconds": 8.979,
-   "samplePeakDb": -11.45,
+   "samplePeakDb": -11.93,
+   "truePeakDb": -11.51,
    "rmsDb": [
-    -64.51,
-    -64.53
+    -64.98,
+    -65
    ],
    "invalidSamples": 0,
-   "hash": "466e5ac2"
+   "hash": "54b83053"
   },
   "48000/super-slowed/impulse-left": {
    "frames": 430990,
    "seconds": 8.979,
-   "samplePeakDb": -11.45,
+   "samplePeakDb": -11.93,
+   "truePeakDb": -11.51,
    "rmsDb": [
-    -64.51,
+    -64.98,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "23f30fe7"
+   "hash": "5097cbc3"
   },
   "48000/super-slowed/music": {
    "frames": 873095,
    "seconds": 18.189,
-   "samplePeakDb": -1.73,
+   "samplePeakDb": -3.64,
+   "truePeakDb": -3.63,
    "rmsDb": [
-    -15.75,
-    -15.95
+    -16.19,
+    -16.39
    ],
    "invalidSamples": 0,
-   "hash": "5f099374"
+   "hash": "8245421b"
   },
   "48000/super-slowed/music-hot": {
    "frames": 873095,
    "seconds": 18.189,
-   "samplePeakDb": 1.75,
+   "samplePeakDb": -2.39,
+   "truePeakDb": -2.29,
    "rmsDb": [
-    -6.61,
-    -6.82
+    -10.22,
+    -10.42
    ],
    "invalidSamples": 0,
-   "hash": "2f1a9180"
+   "hash": "b56d6b3f"
   },
   "48000/super-slowed/pink-noise": {
    "frames": 430990,
    "seconds": 8.979,
-   "samplePeakDb": -7.95,
+   "samplePeakDb": -8.35,
+   "truePeakDb": -8.33,
    "rmsDb": [
-    -22.4,
-    -22.22
+    -22.81,
+    -22.63
    ],
    "invalidSamples": 0,
-   "hash": "3d4b86f6"
+   "hash": "f102c640"
   },
   "48000/super-slowed/sine-100": {
    "frames": 304674,
    "seconds": 6.347,
-   "samplePeakDb": -10.48,
+   "samplePeakDb": -10.88,
+   "truePeakDb": -10.88,
    "rmsDb": [
-    -15.71,
-    -15.72
+    -16.12,
+    -16.13
    ],
    "invalidSamples": 0,
-   "hash": "a28e504c"
+   "hash": "49527ef4"
   },
   "48000/super-slowed/sine-1000": {
    "frames": 304674,
    "seconds": 6.347,
-   "samplePeakDb": -8.38,
+   "samplePeakDb": -8.78,
+   "truePeakDb": -8.78,
    "rmsDb": [
-    -16.47,
-    -13.99
+    -16.87,
+    -14.39
    ],
    "invalidSamples": 0,
-   "hash": "6b07fa6d"
+   "hash": "74f4e294"
   },
   "48000/super-slowed/sine-10000": {
    "frames": 304674,
    "seconds": 6.347,
-   "samplePeakDb": -12.24,
+   "samplePeakDb": -12.65,
+   "truePeakDb": -12.65,
    "rmsDb": [
-    -18.23,
-    -18.68
+    -18.64,
+    -19.09
    ],
    "invalidSamples": 0,
-   "hash": "3910ea30"
+   "hash": "ac47b644"
   },
   "48000/super-slowed/sine-440": {
    "frames": 304674,
    "seconds": 6.347,
-   "samplePeakDb": -10.82,
+   "samplePeakDb": -11.22,
+   "truePeakDb": -11.22,
    "rmsDb": [
-    -16.55,
-    -19.05
+    -16.96,
+    -19.45
    ],
    "invalidSamples": 0,
-   "hash": "b8ad9912"
+   "hash": "0afc357d"
   },
   "48000/super-slowed/sine-5000": {
    "frames": 304674,
    "seconds": 6.347,
-   "samplePeakDb": -8.52,
+   "samplePeakDb": -8.92,
+   "truePeakDb": -8.92,
    "rmsDb": [
-    -14.37,
-    -19.25
+    -14.77,
+    -19.66
    ],
    "invalidSamples": 0,
-   "hash": "24133550"
+   "hash": "66e4653f"
   },
   "48000/super-slowed/sweep": {
    "frames": 746779,
    "seconds": 15.558,
-   "samplePeakDb": -5.28,
+   "samplePeakDb": -5.68,
+   "truePeakDb": -5.68,
    "rmsDb": [
-    -15.6,
-    -15.61
+    -16,
+    -16.02
    ],
    "invalidSamples": 0,
-   "hash": "d9074970"
+   "hash": "5a58280e"
   },
   "48000/ultra-slowed/chord": {
    "frames": 464753,
    "seconds": 9.682,
-   "samplePeakDb": -3.5,
+   "samplePeakDb": -3.96,
+   "truePeakDb": -3.96,
    "rmsDb": [
-    -15.22,
-    -14.78
+    -15.62,
+    -15.18
    ],
    "invalidSamples": 0,
-   "hash": "82958e57"
+   "hash": "a2e1cb47"
   },
   "48000/ultra-slowed/drums": {
    "frames": 747106,
    "seconds": 15.565,
-   "samplePeakDb": -3.33,
+   "samplePeakDb": -3.91,
+   "truePeakDb": -3.88,
    "rmsDb": [
-    -19.12,
-    -19.15
+    -19.55,
+    -19.58
    ],
    "invalidSamples": 0,
-   "hash": "ba491904"
+   "hash": "ee640678"
   },
   "48000/ultra-slowed/impulse": {
    "frames": 535342,
    "seconds": 11.153,
-   "samplePeakDb": -12.2,
+   "samplePeakDb": -12.63,
+   "truePeakDb": -12.63,
    "rmsDb": [
-    -64.89,
-    -64.93
+    -65.31,
+    -65.35
    ],
    "invalidSamples": 0,
-   "hash": "7a88673a"
+   "hash": "1aa3c26f"
   },
   "48000/ultra-slowed/impulse-left": {
    "frames": 535342,
    "seconds": 11.153,
-   "samplePeakDb": -12.2,
+   "samplePeakDb": -12.63,
+   "truePeakDb": -12.63,
    "rmsDb": [
-    -64.89,
+    -65.31,
     -999
    ],
    "invalidSamples": 0,
-   "hash": "77b98459"
+   "hash": "bab47111"
   },
   "48000/ultra-slowed/music": {
    "frames": 1029459,
    "seconds": 21.447,
-   "samplePeakDb": -1.67,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.63,
    "rmsDb": [
-    -16.45,
-    -16.07
+    -16.9,
+    -16.51
    ],
    "invalidSamples": 0,
-   "hash": "e4894f08"
+   "hash": "5fbb4592"
   },
   "48000/ultra-slowed/music-hot": {
    "frames": 1029459,
    "seconds": 21.447,
-   "samplePeakDb": 1.77,
+   "samplePeakDb": -2.38,
+   "truePeakDb": -2.33,
    "rmsDb": [
-    -7.19,
-    -6.74
+    -10.75,
+    -10.28
    ],
    "invalidSamples": 0,
-   "hash": "d8d10a9e"
+   "hash": "68062a47"
   },
   "48000/ultra-slowed/pink-noise": {
    "frames": 535342,
    "seconds": 11.153,
-   "samplePeakDb": -7.89,
+   "samplePeakDb": -8.29,
+   "truePeakDb": -8.28,
    "rmsDb": [
-    -22.77,
-    -22.56
+    -23.17,
+    -22.96
    ],
    "invalidSamples": 0,
-   "hash": "23c07cf4"
+   "hash": "08d62ea8"
   },
   "48000/ultra-slowed/sine-100": {
    "frames": 394165,
    "seconds": 8.212,
-   "samplePeakDb": -10.45,
+   "samplePeakDb": -10.85,
+   "truePeakDb": -10.85,
    "rmsDb": [
-    -16.47,
-    -16.27
+    -16.88,
+    -16.68
    ],
    "invalidSamples": 0,
-   "hash": "285b30f3"
+   "hash": "8f2789b3"
   },
   "48000/ultra-slowed/sine-1000": {
    "frames": 394165,
    "seconds": 8.212,
-   "samplePeakDb": -7.1,
+   "samplePeakDb": -7.5,
+   "truePeakDb": -7.5,
    "rmsDb": [
-    -24.3,
-    -14.05
+    -24.71,
+    -14.45
    ],
    "invalidSamples": 0,
-   "hash": "c54f5d80"
+   "hash": "063a64ed"
   },
   "48000/ultra-slowed/sine-10000": {
    "frames": 394165,
    "seconds": 8.212,
-   "samplePeakDb": -13.9,
+   "samplePeakDb": -14.3,
+   "truePeakDb": -14.22,
    "rmsDb": [
-    -25.54,
-    -21.06
+    -25.96,
+    -21.46
    ],
    "invalidSamples": 0,
-   "hash": "f3b926f5"
+   "hash": "60ed7c5a"
   },
   "48000/ultra-slowed/sine-440": {
    "frames": 394165,
    "seconds": 8.212,
-   "samplePeakDb": -4.34,
+   "samplePeakDb": -4.74,
+   "truePeakDb": -4.74,
    "rmsDb": [
-    -10.81,
-    -16.15
+    -11.21,
+    -16.55
    ],
    "invalidSamples": 0,
-   "hash": "7264496f"
+   "hash": "2eccfaa5"
   },
   "48000/ultra-slowed/sine-5000": {
    "frames": 394165,
    "seconds": 8.212,
-   "samplePeakDb": -11.28,
+   "samplePeakDb": -11.68,
+   "truePeakDb": -11.67,
    "rmsDb": [
-    -18.52,
-    -20.04
+    -18.93,
+    -20.44
    ],
    "invalidSamples": 0,
-   "hash": "e90a5e43"
+   "hash": "433d73ca"
   },
   "48000/ultra-slowed/sweep": {
    "frames": 888283,
    "seconds": 18.506,
-   "samplePeakDb": -1.91,
+   "samplePeakDb": -3.63,
+   "truePeakDb": -3.63,
    "rmsDb": [
-    -15.72,
-    -15.74
+    -16.13,
+    -16.15
    ],
    "invalidSamples": 0,
-   "hash": "a11b8984"
+   "hash": "a0a1accf"
   }
  }
 }

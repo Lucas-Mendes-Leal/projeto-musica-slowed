@@ -235,7 +235,10 @@ describe('LocalAudioPlayer · Sem silêncio e Transição suave (Etapa 14.1)', (
 
     await player.play();
     const firstSource = sources[0]!;
-    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(2); // 1 do AudioGraph + 1 masterLimiter único
+    // 1 compressor do AudioGraph; a saída única (trava da soma do crossfade, pendência 18.P1)
+    // não tem compressor: é só um WaveShaper.
+    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(1);
+    const shapersAfterFirst = context.createWaveShaper.mock.calls.length;
 
     // Simula fim natural da faixa atual
     firstSource.onended?.();
@@ -246,8 +249,9 @@ describe('LocalAudioPlayer · Sem silêncio e Transição suave (Etapa 14.1)', (
     expect(onEnded).not.toHaveBeenCalled();
     expect(onTransition).toHaveBeenCalledWith({ id: 'next-1', crossfaded: false });
     expect(player.getPreparedNextId()).toBeNull();
-    // Limiter final único reutilizado entre trocas
-    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(3); // apenas +1 do novo AudioGraph
+    // Saída final única reutilizada entre trocas: só o novo AudioGraph cria nós
+    expect(context.createDynamicsCompressor).toHaveBeenCalledTimes(2); // apenas +1 do novo AudioGraph
+    expect(context.createWaveShaper.mock.calls.length - shapersAfterFirst).toBe(2); // saturação + trava do novo grafo
   });
 
   it('executa transição suave com único limiter final e respeita Repetir', async () => {

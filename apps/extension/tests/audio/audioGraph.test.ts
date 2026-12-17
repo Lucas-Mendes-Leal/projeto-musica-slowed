@@ -11,6 +11,7 @@ import {
   createSaturationCurve,
 } from '../../src/audio/audioGraph.js';
 import { TEXTURE_CONFIG, generateHissSamples } from '../../src/audio/textureNoise.js';
+import { PEAK_GUARD_CONFIG, compressorMakeupDb, createPeakGuardCurve } from '../../src/audio/peakGuard.js';
 import {
   RAIN_LEVEL_CONFIG,
   computeRainGain,
@@ -248,7 +249,15 @@ describe('AudioGraphController', () => {
     const compressor = mock.createdNodes.find((n) => n.kind === 'compressor')!;
     expect(compressor.threshold?.value).toBe(LIMITER_CONFIG.threshold);
     expect(compressor.ratio?.value).toBe(LIMITER_CONFIG.ratio);
-    expect(compressor.connections).toContain(mock.destination);
+    // Pendência 18.P1: compressor → ganho (desfaz o automático do compressor e divide por 4) → trava de pico (curva fixa) → saída
+    const guardGain = compressor.connections[0] as unknown as MockNode;
+    expect(guardGain.kind).toBe('gain');
+    expect(guardGain.gain?.value).toBeCloseTo(Math.pow(10, -compressorMakeupDb() / 20) / PEAK_GUARD_CONFIG.inputRange, 12);
+    const guardShaper = guardGain.connections[0] as unknown as MockNode;
+    expect(guardShaper.kind).toBe('waveShaper');
+    expect(guardShaper.curve).toBe(createPeakGuardCurve());
+    expect(guardShaper.oversample).toBe('none');
+    expect(guardShaper.connections).toContain(mock.destination);
 
     const oscillator = mock.createdNodes.find((n) => n.kind === 'oscillator')!;
     expect(oscillator.start).toHaveBeenCalledWith(0);
