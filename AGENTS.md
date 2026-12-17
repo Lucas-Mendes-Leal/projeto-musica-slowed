@@ -43,6 +43,7 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 ## Estrutura de pastas
 - `docs/`: manual para criar estilos novos na troca de estilo por IA ([`manual-novo-estilo.md`](docs/manual-novo-estilo.md)), especificação ([`spec.md`](docs/spec.md)), arquitetura técnica ([`arquitetura-v1.md`](docs/arquitetura-v1.md)), plano por micro-etapas ([`plano.md`](docs/plano.md)), plano Android Caminho C ([`plano-android-v2-5.md`](docs/plano-android-v2-5.md)), players web/DRM ([`players-web-e-drm.md`](docs/players-web-e-drm.md)), processo de trabalho e testes ([`processo.md`](docs/processo.md)), diretrizes visuais ([`design.md`](docs/design.md)) e ADRs em [`docs/decisoes/`](docs/decisoes/).
 - `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (fonte única entre Extensão, Mobile e Estúdio).
+- `packages/audio-reference/`: sinais de teste gerados por código e medidas para comparar o som do motor web com o nativo (Fase 18).
 - `apps/extension/`: código-fonte da Extensão Desktop/Mobile MV3 + aba Arquivo Local + Modo Compatibilidade `tabCapture`/Offscreen (`src/offscreen/`, `src/compat/`) + empacotamento `.crx`/`.xpi` + ponte WebView (`src/android/`).
 - `apps/android/`: aplicativo Android nativo em Kotlin (`MainActivity`, `MediaPlaybackService`, `LocalWavSaver`), compilado localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml).
 - `apps/studio/`: código-fonte do Estúdio Web Local — backend Python e frontend React (V3/V4).

@@ -1,0 +1,32 @@
+{
+  "44100": {
+    "sine-100": "c26c26c1",
+    "sine-440": "fbb2f955",
+    "sine-1000": "a6c0222d",
+    "sine-5000": "a1a4a36d",
+    "sine-10000": "b2a79035",
+    "sweep": "b17316d9",
+    "pink-noise": "73a65163",
+    "impulse": "a9dc9d35",
+    "impulse-left": "3b19b948",
+    "chord": "6d29f1c5",
+    "drums": "933803fe",
+    "music": "be487ff0",
+    "music-hot": "25558142"
+  },
+  "48000": {
+    "sine-100": "0cc3c258",
+    "sine-440": "5857d6b4",
+    "sine-1000": "2f6e8668",
+    "sine-5000": "b844e08c",
+    "sine-10000": "6dbcbb0c",
+    "sweep": "b6892100",
+    "pink-noise": "ac6d6a07",
+    "impulse": "483a3f8c",
+    "impulse-left": "7fe9a2d1",
+    "chord": "3ea1c1a4",
+    "drums": "03df4c8a",
+    "music": "5b74ba29",
+    "music-hot": "b7a3a0f3"
+  }
+}
