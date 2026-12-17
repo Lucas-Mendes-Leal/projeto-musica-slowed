@@ -1,0 +1,9 @@
+build/
+.gradle/
+.cxx/
+.kotlin/
+local.properties
+*.apk
+*.m4a
+*.mp3
+*.wav
