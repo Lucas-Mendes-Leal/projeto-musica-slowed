@@ -409,3 +409,25 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 
 - [x] **Etapa 16.1 — Linha atual no Player:** (`useTrackLyrics.ts`, `LyricsNowLine.tsx`, `MobilePlayerView.tsx`, `LyricsPanel.tsx`, `LocalStudioApp.tsx`) linha que está tocando (e a próxima, mais apagada) logo acima da barra Letra / Fila / Mais; toque abre a aba Letra. A letra é carregada uma vez (hook `useTrackLyrics`) e usada nos dois lugares; a faixa só re-renderiza quando a linha muda e some sem letra sincronizada.
 - [x] **Etapa 16.2 — Aba Letra em tempo real:** botão **"Acompanhar"** (ligado ao abrir) mantém a linha atual no centro com rolagem suave só dentro da caixa; rolar a letra (dedo, roda ou barra) desliga sozinho, e tocar no botão volta para a linha atual. A rolagem do app é marcada para não desligar o botão. Extensão 0.14.0, APK 0.21.0 (versionCode 25); conferido no moto g05.
+
+## Fase 17 — Player mais vivo
+
+**Objetivo:** deixar a tela do Player menos parada. Quem dá vida é o **fundo**, feito a partir da capa (cores ou imagem); em alguns, a capa também entra no efeito. Cada efeito pode ser escolhido ou desligado em **Mais → Visual do Player**. Só um fundo roda por vez, e todos param com a tela apagada, o app minimizado ou "Remover animações" ligado no Android.
+
+**Escolhas do usuário** (números dos protótipos):
+- **Fundos** (escolhe um): 1 · Cores da capa, 2 · Capa viva, 11 · Profundidade (capa inclina junto), 12 · Chuva no vidro (gotas também na capa), 13 · Horizonte retrô (borda neon na capa), 14 · Estrelas, 16 · Retícula (talvez: decide no teste), 20 · Fumaça, e **Automático** (ideia 4, Clima do efeito: o fundo segue o efeito).
+- **Camada extra** (soma com qualquer fundo): 17 · Fita VHS.
+- **Na capa:** 6 · Vinil girando. **Modos:** 7 · Modo palco (letra em tela cheia) e 10 · Trecho do clipe em loop.
+- **Descartadas:** 3 · Pulso no ritmo, 5 · Letra karaokê, 8 · Ondas ao vivo, 9 · Quadros do clipe, 15 · Lava, 18 · Quarto lo-fi, 19 · Céu da hora do dia.
+
+**Peso estimado:** tamanho do app quase igual (~100 KB de código); só o Trecho do clipe ocupa espaço (2–4 MB por música salva). Bateria com a tela ligada: pouca em 1, 2, 6, 7, 11, 13 e 17; média em 4, 12, 14, 16 e 20. Com a tela apagada, zero.
+
+- [x] **Etapa 17.1 — Pesquisa e protótipos:** três rodadas de protótipos interativos (ficam só no PC, fora do Git) e pesquisa sobre Spotify Canvas, Apple Music, YouTube (modo ambiente), custo de animação no navegador, cores da capa, paralaxe pelo sensor e chuva no vidro (fontes nas notas locais da pesquisa).
+- [ ] **Etapa 17.2 — Base dos fundos:** componente de fundo atrás do Player com um laço de desenho só, a no máximo 30 quadros por segundo, que pausa com a tela apagada, o app minimizado, o Player fora da tela e "Remover animações" (`prefers-reduced-motion`; conferir se o WebView do moto g05 recebe a opção do Android). Cores da capa calculadas numa cópia reduzida (~64 px). **Risco:** capa vinda da internet pode bloquear a leitura das cores (proteção do navegador); se bloquear, ler a cópia salva no celular ou pedir as cores ao app Android. Medir o uso do processador no moto g05 antes de qualquer fundo, para comparar depois. Escolha de fundo provisória e escondida, só para o teste.
+- [ ] **Etapa 17.3 — Fundos leves, versão de teste:** 1, 2, 11 (sensor de inclinação + capa inclinando com reflexo), 13 (grade na velocidade real do efeito + borda neon na capa) e a camada 17 (VHS).
+- [ ] **Etapa 17.4 — Fundos médios, versão de teste:** 12 (chuva no vidro + gotas na capa), 14, 16 e 20, com limite de partículas e desenho em resolução menor.
+- [ ] **Etapa 17.5 — Teste real com 3 músicas do usuário:** no moto g05, cada fundo com capas e efeitos diferentes; ~5 min de tela ligada por fundo medindo processador e aquecimento. O usuário decide o que fica, sai ou muda antes do acabamento. Os nomes das músicas não entram em documentos nem commits.
+- [ ] **Etapa 17.6 — Acabamento e Configurações:** ajustes pedidos no teste; **Mais → Visual do Player** com a escolha do fundo, a camada VHS e "Desligar tudo", salvos no aparelho; **Automático**: Normal/Slowed → 11, ambiente Chuva → 12, Nightcore/Sped Up → 13, Lo-Fi/Vinil → camada VHS; testes automáticos da escolha e das pausas.
+- [ ] **Etapa 17.7 — Vinil girando (6) e Modo palco (7):** vinil com a velocidade do efeito e parando com a música pausada; modo palco ao tocar na letra, com a letra grande sobre o fundo escolhido.
+- [ ] **Etapa 17.8 — Trecho do clipe em loop (10):** pesquisa curta de como baixar só 8–15 s do clipe, sem som e em qualidade baixa, com o baixador que o app já usa; só para Favoritas, desligado no começo, mostrando o espaço usado e com um botão para apagar todos.
+- [ ] **Etapa 17.9 — Fechamento:** `docs/design.md`, CHANGELOG, versões da extensão e do APK, release e teste final no moto g05.
