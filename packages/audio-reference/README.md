@@ -36,12 +36,21 @@ O resumo fica em `reference/web-stages.json`; os WAV ficam em `data/` (fora do G
 npm run reference:web --workspace=@slowcore/audio-reference -- --set stages
 build-engine-tests/Release/engine_tests data/audio-reference/signals-pcm16 --stages data/audio-reference/web/<navegador>/stages --signals data/audio-reference/signals
 ```
-Resultado (Chrome 159, 2026-12-17): 106 renderizações, 101 idênticas bit a bit e 5 com diferença de no
-máximo 9,3e-10. As 5 são todas da varredura (sweep), uma delas em 1x, em que o Chrome só copia a entrada:
+Resultado (Chrome 159, 2026-12-17): 109 renderizações (3 delas em 1x a 48 kHz, que servem de entrada para os
+filtros), 103 idênticas bit a bit e 6 com diferença de no máximo 3,7e-9. As 6 são todas da varredura (sweep), uma delas em 1x, em que o Chrome só copia a entrada:
 a diferença vem da varredura gerada pelo Chrome e pelo Node (`Math.exp` arredonda diferente no último bit),
 não da velocidade. O teste aceita até 1e-6 (o último bit de um float). O CI roda a mesma comparação com o
 Chrome do Linux.
 
+
+## Filtros igual ao Chrome (N4.3a)
+A mesma referência `stages` também renderiza só os 5 `BiquadFilterNode` do motor web (passa-alta, graves,
+médios, agudos e passa-baixa), montados como o `AudioGraphController` faz: as combinações de todos os
+presets, os limites de cada ajuste e 3 presets a 48 kHz. Os testes do motor C++ usam como entrada a
+renderização em 1x do mesmo sinal, que é exatamente o que o Chrome gerou e filtrou.
+Resultado (Chrome 159, 2026-12-17): 143 renderizações, 143 idênticas bit a bit. Detalhes que fazem
+diferença: o Q do passa-alta e do passa-baixa é em dB; a potência de 10 é feita em float; e o Chrome
+troca resultados minúsculos (denormais) por zero.
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 

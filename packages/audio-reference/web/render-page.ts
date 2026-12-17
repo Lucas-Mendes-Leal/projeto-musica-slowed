@@ -5,6 +5,7 @@
  * motor entrega (é o que o player toca).
  */
 import { renderAudioOffline } from '../../../apps/extension/src/audio/offlineRenderer';
+import { EQ_FREQUENCIES, computeGraphParameters } from '../../../apps/extension/src/audio/audioGraph';
 import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
@@ -15,8 +16,58 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed';
-  params?: { speed: number; cents: number };
+  stage?: 'speed' | 'filters';
+  params?: Record<string, number>;
+}
+
+interface FilterParams {
+  hp: number;
+  lp: number;
+  bass: number;
+  mid: number;
+  treble: number;
+}
+
+/**
+ * N4.3: só os 5 BiquadFilterNode do motor web, configurados como o AudioGraphController faz
+ * (mesmas constantes e a mesma correção dos ajustes por computeGraphParameters), em 1x.
+ */
+async function renderFiltersStage(input: AudioBuffer, f: FilterParams): Promise<AudioBuffer> {
+  const { settings, lowPassQ } = computeGraphParameters({
+    enabled: true,
+    presetId: 'custom',
+    highPassHz: f.hp,
+    lowPassHz: f.lp,
+    bassBoostDb: f.bass,
+    midGainDb: f.mid,
+    trebleGainDb: f.treble,
+  });
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const biquad = (type: BiquadFilterType, frequency: number, q: number | null, gain: number | null): BiquadFilterNode => {
+    const node = ctx.createBiquadFilter();
+    node.type = type;
+    node.frequency.setValueAtTime(frequency, 0);
+    if (q !== null) node.Q.setValueAtTime(q, 0);
+    if (gain !== null) node.gain.setValueAtTime(gain, 0);
+    return node;
+  };
+  const chain = [
+    biquad('highpass', settings.highPassHz, EQ_FREQUENCIES.highPassQ, null),
+    biquad('lowshelf', EQ_FREQUENCIES.lowShelfHz, null, settings.bassBoostDb),
+    biquad('peaking', EQ_FREQUENCIES.midPeakingHz, EQ_FREQUENCIES.midQ, settings.midGainDb),
+    biquad('highshelf', EQ_FREQUENCIES.highShelfHz, null, settings.trebleGainDb),
+    biquad('lowpass', settings.lowPassHz, lowPassQ, null),
+  ];
+  let last: AudioNode = source;
+  for (const node of chain) {
+    last.connect(node);
+    last = node;
+  }
+  last.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 /**
@@ -55,8 +106,10 @@ async function run(): Promise<void> {
     const t0 = performance.now();
     const out =
       job.stage === 'speed' && job.params
-        ? await renderSpeedStage(input, job.params.speed, job.params.cents)
-        : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
+        ? await renderSpeedStage(input, job.params.speed ?? 1, job.params.cents ?? 0)
+        : job.stage === 'filters' && job.params
+          ? await renderFiltersStage(input, job.params as unknown as FilterParams)
+          : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);
     const r = out.numberOfChannels > 1 ? out.getChannelData(1) : l;

@@ -3,6 +3,1614 @@
  "browser": "Google Chrome 159.0.8154.108",
  "set": "stages",
  "renders": {
+  "stages/44100/filters/hp1200_lp20000_bass0_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.01,
+   "truePeakDb": -7.66,
+   "rmsDb": [
+    -59.42,
+    -59.42
+   ],
+   "invalidSamples": 0,
+   "hash": "ee981651"
+  },
+  "stages/44100/filters/hp1200_lp20000_bass0_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 3.7,
+   "truePeakDb": 3.7,
+   "rmsDb": [
+    -21.66,
+    -21.21
+   ],
+   "invalidSamples": 0,
+   "hash": "dcab25dc"
+  },
+  "stages/44100/filters/hp1200_lp20000_bass0_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -12.53,
+   "truePeakDb": -12.51,
+   "rmsDb": [
+    -24.19,
+    -23.96
+   ],
+   "invalidSamples": 0,
+   "hash": "6584916b"
+  },
+  "stages/44100/filters/hp1200_lp20000_bass0_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -10.29,
+   "truePeakDb": -10.29,
+   "rmsDb": [
+    -17.82,
+    -17.82
+   ],
+   "invalidSamples": 0,
+   "hash": "82398b39"
+  },
+  "stages/44100/filters/hp1200_lp400_bass10_mid-6_treble6/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -49.27,
+   "truePeakDb": -49.25,
+   "rmsDb": [
+    -91.45,
+    -91.45
+   ],
+   "invalidSamples": 0,
+   "hash": "4ae179bd"
+  },
+  "stages/44100/filters/hp1200_lp400_bass10_mid-6_treble6/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -16.7,
+   "truePeakDb": -16.7,
+   "rmsDb": [
+    -32.56,
+    -30.47
+   ],
+   "invalidSamples": 0,
+   "hash": "84c32343"
+  },
+  "stages/44100/filters/hp1200_lp400_bass10_mid-6_treble6/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -33.18,
+   "truePeakDb": -33.18,
+   "rmsDb": [
+    -46.42,
+    -46.33
+   ],
+   "invalidSamples": 0,
+   "hash": "5a03bcd2"
+  },
+  "stages/44100/filters/hp1200_lp400_bass10_mid-6_treble6/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -28.74,
+   "truePeakDb": -28.74,
+   "rmsDb": [
+    -40.13,
+    -40.13
+   ],
+   "invalidSamples": 0,
+   "hash": "9df4c015"
+  },
+  "stages/44100/filters/hp120_lp4500_bass1.5_mid0.5_treble-2.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -15.92,
+   "truePeakDb": -15.77,
+   "rmsDb": [
+    -64.37,
+    -64.37
+   ],
+   "invalidSamples": 0,
+   "hash": "e2da50b9"
+  },
+  "stages/44100/filters/hp120_lp4500_bass1.5_mid0.5_treble-2.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.93,
+   "truePeakDb": -1.92,
+   "rmsDb": [
+    -16.52,
+    -16.47
+   ],
+   "invalidSamples": 0,
+   "hash": "a55b05b9"
+  },
+  "stages/44100/filters/hp120_lp4500_bass1.5_mid0.5_treble-2.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.96,
+   "truePeakDb": -9.96,
+   "rmsDb": [
+    -22.45,
+    -22.36
+   ],
+   "invalidSamples": 0,
+   "hash": "8e79b9b8"
+  },
+  "stages/44100/filters/hp120_lp4500_bass1.5_mid0.5_treble-2.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -11.24,
+   "truePeakDb": -11.24,
+   "rmsDb": [
+    -14.27,
+    -14.27
+   ],
+   "invalidSamples": 0,
+   "hash": "9f8c8805"
+  },
+  "stages/44100/filters/hp120_lp4500_bass1.5_mid0.5_treble-2.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.96,
+   "truePeakDb": -9.96,
+   "rmsDb": [
+    -16.18,
+    -16.18
+   ],
+   "invalidSamples": 0,
+   "hash": "38260b7d"
+  },
+  "stages/44100/filters/hp20_lp10000_bass4.5_mid-1.5_treble-1.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -10.69,
+   "truePeakDb": -10.69,
+   "rmsDb": [
+    -62.01,
+    -62.01
+   ],
+   "invalidSamples": 0,
+   "hash": "2a2ca525"
+  },
+  "stages/44100/filters/hp20_lp10000_bass4.5_mid-1.5_treble-1.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.2,
+   "truePeakDb": -1.16,
+   "rmsDb": [
+    -14.32,
+    -14.29
+   ],
+   "invalidSamples": 0,
+   "hash": "31c12648"
+  },
+  "stages/44100/filters/hp20_lp10000_bass4.5_mid-1.5_treble-1.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.04,
+   "truePeakDb": -6.03,
+   "rmsDb": [
+    -19.21,
+    -19.08
+   ],
+   "invalidSamples": 0,
+   "hash": "0cffd771"
+  },
+  "stages/44100/filters/hp20_lp10000_bass4.5_mid-1.5_treble-1.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -13.5,
+   "truePeakDb": -13.5,
+   "rmsDb": [
+    -16.53,
+    -16.53
+   ],
+   "invalidSamples": 0,
+   "hash": "ab1084e1"
+  },
+  "stages/44100/filters/hp20_lp10000_bass4.5_mid-1.5_treble-1.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -5.73,
+   "truePeakDb": -5.73,
+   "rmsDb": [
+    -13.4,
+    -13.4
+   ],
+   "invalidSamples": 0,
+   "hash": "a175ef09"
+  },
+  "stages/44100/filters/hp20_lp12000_bass3.5_mid-1_treble-1/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.57,
+   "truePeakDb": -9.57,
+   "rmsDb": [
+    -61.24,
+    -61.24
+   ],
+   "invalidSamples": 0,
+   "hash": "a3cfd4cd"
+  },
+  "stages/44100/filters/hp20_lp12000_bass3.5_mid-1_treble-1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.41,
+   "truePeakDb": -1.35,
+   "rmsDb": [
+    -14.82,
+    -14.78
+   ],
+   "invalidSamples": 0,
+   "hash": "ef3b6e30"
+  },
+  "stages/44100/filters/hp20_lp12000_bass3.5_mid-1_treble-1/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.63,
+   "truePeakDb": -6.63,
+   "rmsDb": [
+    -19.64,
+    -19.51
+   ],
+   "invalidSamples": 0,
+   "hash": "46a38bf1"
+  },
+  "stages/44100/filters/hp20_lp12000_bass3.5_mid-1_treble-1/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -13.02,
+   "truePeakDb": -13.02,
+   "rmsDb": [
+    -16.05,
+    -16.05
+   ],
+   "invalidSamples": 0,
+   "hash": "061216f9"
+  },
+  "stages/44100/filters/hp20_lp12000_bass3.5_mid-1_treble-1/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -6.72,
+   "truePeakDb": -6.72,
+   "rmsDb": [
+    -13.76,
+    -13.76
+   ],
+   "invalidSamples": 0,
+   "hash": "17fedf0d"
+  },
+  "stages/44100/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.21,
+   "truePeakDb": -8.49,
+   "rmsDb": [
+    -60.46,
+    -60.46
+   ],
+   "invalidSamples": 0,
+   "hash": "b8f9a245"
+  },
+  "stages/44100/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.56,
+   "truePeakDb": -1.54,
+   "rmsDb": [
+    -15.28,
+    -15.22
+   ],
+   "invalidSamples": 0,
+   "hash": "ac3236b3"
+  },
+  "stages/44100/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.23,
+   "truePeakDb": -7.21,
+   "rmsDb": [
+    -19.94,
+    -19.8
+   ],
+   "invalidSamples": 0,
+   "hash": "c0ace5ea"
+  },
+  "stages/44100/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.03,
+   "truePeakDb": -12.03,
+   "rmsDb": [
+    -15.06,
+    -15.06
+   ],
+   "invalidSamples": 0,
+   "hash": "944ad8f9"
+  },
+  "stages/44100/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -7.72,
+   "truePeakDb": -7.72,
+   "rmsDb": [
+    -13.98,
+    -13.98
+   ],
+   "invalidSamples": 0,
+   "hash": "21bbe181"
+  },
+  "stages/44100/filters/hp20_lp15000_bass1.5_mid0_treble-0.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.54,
+   "truePeakDb": -8.33,
+   "rmsDb": [
+    -60.3,
+    -60.3
+   ],
+   "invalidSamples": 0,
+   "hash": "00af4bbd"
+  },
+  "stages/44100/filters/hp20_lp15000_bass1.5_mid0_treble-0.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.86,
+   "truePeakDb": -1.86,
+   "rmsDb": [
+    -15.75,
+    -15.68
+   ],
+   "invalidSamples": 0,
+   "hash": "6f882cc7"
+  },
+  "stages/44100/filters/hp20_lp15000_bass1.5_mid0_treble-0.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.93,
+   "truePeakDb": -7.87,
+   "rmsDb": [
+    -20.34,
+    -20.21
+   ],
+   "invalidSamples": 0,
+   "hash": "c15a4250"
+  },
+  "stages/44100/filters/hp20_lp15000_bass1.5_mid0_treble-0.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.03,
+   "truePeakDb": -12.03,
+   "rmsDb": [
+    -15.06,
+    -15.06
+   ],
+   "invalidSamples": 0,
+   "hash": "ca30b251"
+  },
+  "stages/44100/filters/hp20_lp15000_bass1.5_mid0_treble-0.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.72,
+   "truePeakDb": -8.72,
+   "rmsDb": [
+    -14.35,
+    -14.35
+   ],
+   "invalidSamples": 0,
+   "hash": "b640a6fd"
+  },
+  "stages/44100/filters/hp20_lp16000_bass1_mid0.5_treble1.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.23,
+   "truePeakDb": -6.8,
+   "rmsDb": [
+    -58.78,
+    -58.78
+   ],
+   "invalidSamples": 0,
+   "hash": "a9e62cf5"
+  },
+  "stages/44100/filters/hp20_lp16000_bass1_mid0.5_treble1.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.95,
+   "truePeakDb": -1.95,
+   "rmsDb": [
+    -15.95,
+    -15.87
+   ],
+   "invalidSamples": 0,
+   "hash": "da3de4d0"
+  },
+  "stages/44100/filters/hp20_lp16000_bass1_mid0.5_treble1.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.97,
+   "truePeakDb": -7.7,
+   "rmsDb": [
+    -20.16,
+    -20.02
+   ],
+   "invalidSamples": 0,
+   "hash": "6be9d532"
+  },
+  "stages/44100/filters/hp20_lp16000_bass1_mid0.5_treble1.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -11.53,
+   "truePeakDb": -11.53,
+   "rmsDb": [
+    -14.56,
+    -14.56
+   ],
+   "invalidSamples": 0,
+   "hash": "9177d5d5"
+  },
+  "stages/44100/filters/hp20_lp16000_bass1_mid0.5_treble1.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.81,
+   "truePeakDb": -8.81,
+   "rmsDb": [
+    -14.1,
+    -14.1
+   ],
+   "invalidSamples": 0,
+   "hash": "6aac365d"
+  },
+  "stages/44100/filters/hp20_lp17500_bass0.5_mid0_treble0.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.74,
+   "truePeakDb": -7.11,
+   "rmsDb": [
+    -59.29,
+    -59.29
+   ],
+   "invalidSamples": 0,
+   "hash": "149e1e5d"
+  },
+  "stages/44100/filters/hp20_lp17500_bass0.5_mid0_treble0.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.2,
+   "truePeakDb": -2.17,
+   "rmsDb": [
+    -16.19,
+    -16.12
+   ],
+   "invalidSamples": 0,
+   "hash": "61d5e6de"
+  },
+  "stages/44100/filters/hp20_lp17500_bass0.5_mid0_treble0.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.39,
+   "truePeakDb": -8.23,
+   "rmsDb": [
+    -20.55,
+    -20.41
+   ],
+   "invalidSamples": 0,
+   "hash": "4f4162a5"
+  },
+  "stages/44100/filters/hp20_lp17500_bass0.5_mid0_treble0.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.06,
+    -15.06
+   ],
+   "invalidSamples": 0,
+   "hash": "7f714e2d"
+  },
+  "stages/44100/filters/hp20_lp17500_bass0.5_mid0_treble0.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.71,
+   "truePeakDb": -9.71,
+   "rmsDb": [
+    -14.49,
+    -14.49
+   ],
+   "invalidSamples": 0,
+   "hash": "835157ad"
+  },
+  "stages/44100/filters/hp20_lp18000_bass1_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.71,
+   "truePeakDb": -7.34,
+   "rmsDb": [
+    -59.58,
+    -59.58
+   ],
+   "invalidSamples": 0,
+   "hash": "b4975ce1"
+  },
+  "stages/44100/filters/hp20_lp18000_bass1_mid0_treble0/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.03,
+   "truePeakDb": -1.99,
+   "rmsDb": [
+    -15.97,
+    -15.9
+   ],
+   "invalidSamples": 0,
+   "hash": "ff02f69d"
+  },
+  "stages/44100/filters/hp20_lp18000_bass1_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.06,
+   "truePeakDb": -7.99,
+   "rmsDb": [
+    -20.45,
+    -20.31
+   ],
+   "invalidSamples": 0,
+   "hash": "0bd62599"
+  },
+  "stages/44100/filters/hp20_lp18000_bass1_mid0_treble0/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.07,
+    -15.07
+   ],
+   "invalidSamples": 0,
+   "hash": "87b62239"
+  },
+  "stages/44100/filters/hp20_lp18000_bass1_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.22,
+   "truePeakDb": -9.22,
+   "rmsDb": [
+    -14.42,
+    -14.42
+   ],
+   "invalidSamples": 0,
+   "hash": "4c20fae9"
+  },
+  "stages/44100/filters/hp20_lp20000_bass-6_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.33,
+   "truePeakDb": -6.77,
+   "rmsDb": [
+    -59.47,
+    -59.47
+   ],
+   "invalidSamples": 0,
+   "hash": "cf1aa441"
+  },
+  "stages/44100/filters/hp20_lp20000_bass-6_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 8.13,
+   "truePeakDb": 8.47,
+   "rmsDb": [
+    -6.63,
+    -6.48
+   ],
+   "invalidSamples": 0,
+   "hash": "c6c8ad3e"
+  },
+  "stages/44100/filters/hp20_lp20000_bass-6_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -10.18,
+   "truePeakDb": -10.18,
+   "rmsDb": [
+    -22.1,
+    -21.96
+   ],
+   "invalidSamples": 0,
+   "hash": "21ade363"
+  },
+  "stages/44100/filters/hp20_lp20000_bass-6_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -10.3,
+   "truePeakDb": -10.3,
+   "rmsDb": [
+    -15.88,
+    -15.88
+   ],
+   "invalidSamples": 0,
+   "hash": "5c198c49"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid-6_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.7,
+   "truePeakDb": -7.25,
+   "rmsDb": [
+    -59.75,
+    -59.75
+   ],
+   "invalidSamples": 0,
+   "hash": "0a5993c1"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid-6_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 9.39,
+   "truePeakDb": 9.52,
+   "rmsDb": [
+    -4.6,
+    -4.58
+   ],
+   "invalidSamples": 0,
+   "hash": "a8afaf82"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid-6_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.82,
+   "truePeakDb": -8.82,
+   "rmsDb": [
+    -21.48,
+    -21.35
+   ],
+   "invalidSamples": 0,
+   "hash": "11856599"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid-6_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -10.22,
+   "truePeakDb": -10.22,
+   "rmsDb": [
+    -15.49,
+    -15.49
+   ],
+   "invalidSamples": 0,
+   "hash": "732dfe59"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble-6/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -11.45,
+   "truePeakDb": -10.4,
+   "rmsDb": [
+    -62.9,
+    -62.9
+   ],
+   "invalidSamples": 0,
+   "hash": "48038569"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble-6/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 9.44,
+   "truePeakDb": 9.49,
+   "rmsDb": [
+    -4.4,
+    -4.32
+   ],
+   "invalidSamples": 0,
+   "hash": "2a179a5a"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble-6/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.82,
+   "truePeakDb": -8.82,
+   "rmsDb": [
+    -21.41,
+    -21.28
+   ],
+   "invalidSamples": 0,
+   "hash": "6b0f0d0f"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble-6/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -10.21,
+   "truePeakDb": -10.21,
+   "rmsDb": [
+    -15.4,
+    -15.4
+   ],
+   "invalidSamples": 0,
+   "hash": "06735c11"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.3,
+   "truePeakDb": -6.72,
+   "rmsDb": [
+    -59.44,
+    -59.44
+   ],
+   "invalidSamples": 0,
+   "hash": "90bd890d"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 9.56,
+   "truePeakDb": 9.69,
+   "rmsDb": [
+    -4.37,
+    -4.29
+   ],
+   "invalidSamples": 0,
+   "hash": "85f8e51c"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.02,
+   "truePeakDb": -8.02,
+   "rmsDb": [
+    -20.8,
+    -20.66
+   ],
+   "invalidSamples": 0,
+   "hash": "a3547f9e"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -10.21,
+   "truePeakDb": -10.21,
+   "rmsDb": [
+    -14.74,
+    -14.74
+   ],
+   "invalidSamples": 0,
+   "hash": "605bdae9"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble6/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.15,
+   "truePeakDb": -3.11,
+   "rmsDb": [
+    -54.78,
+    -54.78
+   ],
+   "invalidSamples": 0,
+   "hash": "d4abd361"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble6/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 10.99,
+   "truePeakDb": 11.62,
+   "rmsDb": [
+    -4.27,
+    -4.21
+   ],
+   "invalidSamples": 0,
+   "hash": "6f552066"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble6/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.63,
+   "truePeakDb": -6.63,
+   "rmsDb": [
+    -19.29,
+    -19.13
+   ],
+   "invalidSamples": 0,
+   "hash": "36f0a433"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid0_treble6/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -4.3,
+   "truePeakDb": -4.3,
+   "rmsDb": [
+    -13.17,
+    -13.17
+   ],
+   "invalidSamples": 0,
+   "hash": "3744d291"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid6_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.9,
+   "truePeakDb": -6.2,
+   "rmsDb": [
+    -58.87,
+    -58.87
+   ],
+   "invalidSamples": 0,
+   "hash": "ba7b1769"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid6_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 10.46,
+   "truePeakDb": 10.53,
+   "rmsDb": [
+    -4.07,
+    -3.89
+   ],
+   "invalidSamples": 0,
+   "hash": "427da9bb"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid6_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.91,
+   "truePeakDb": -6.8,
+   "rmsDb": [
+    -19.53,
+    -19.37
+   ],
+   "invalidSamples": 0,
+   "hash": "ad6ef45e"
+  },
+  "stages/44100/filters/hp20_lp20000_bass0_mid6_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -6.04,
+   "truePeakDb": -6.04,
+   "rmsDb": [
+    -13.39,
+    -13.39
+   ],
+   "invalidSamples": 0,
+   "hash": "359d0955"
+  },
+  "stages/44100/filters/hp20_lp20000_bass10_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.24,
+   "truePeakDb": -6.65,
+   "rmsDb": [
+    -59.29,
+    -59.29
+   ],
+   "invalidSamples": 0,
+   "hash": "94e9b5c5"
+  },
+  "stages/44100/filters/hp20_lp20000_bass10_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 14.47,
+   "truePeakDb": 14.49,
+   "rmsDb": [
+    0.87,
+    0.89
+   ],
+   "invalidSamples": 0,
+   "hash": "8268ffa3"
+  },
+  "stages/44100/filters/hp20_lp20000_bass10_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -1.65,
+   "truePeakDb": -1.65,
+   "rmsDb": [
+    -15.33,
+    -15.17
+   ],
+   "invalidSamples": 0,
+   "hash": "9f56bb1d"
+  },
+  "stages/44100/filters/hp20_lp20000_bass10_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -0.25,
+   "truePeakDb": -0.25,
+   "rmsDb": [
+    -9.74,
+    -9.74
+   ],
+   "invalidSamples": 0,
+   "hash": "3b2a8111"
+  },
+  "stages/44100/filters/hp20_lp20000_bass7_mid-0.5_treble0.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -6.95,
+   "truePeakDb": -6.41,
+   "rmsDb": [
+    -59.05,
+    -59.05
+   ],
+   "invalidSamples": 0,
+   "hash": "33127ad9"
+  },
+  "stages/44100/filters/hp20_lp20000_bass7_mid-0.5_treble0.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 0.39,
+   "truePeakDb": 0.39,
+   "rmsDb": [
+    -12.92,
+    -12.9
+   ],
+   "invalidSamples": 0,
+   "hash": "46f378d9"
+  },
+  "stages/44100/filters/hp20_lp20000_bass7_mid-0.5_treble0.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.91,
+   "truePeakDb": -3.91,
+   "rmsDb": [
+    -17.42,
+    -17.27
+   ],
+   "invalidSamples": 0,
+   "hash": "46d605ed"
+  },
+  "stages/44100/filters/hp20_lp20000_bass7_mid-0.5_treble0.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.54,
+   "truePeakDb": -12.54,
+   "rmsDb": [
+    -15.57,
+    -15.57
+   ],
+   "invalidSamples": 0,
+   "hash": "b631a805"
+  },
+  "stages/44100/filters/hp20_lp20000_bass7_mid-0.5_treble0.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -3.24,
+   "truePeakDb": -3.24,
+   "rmsDb": [
+    -11.7,
+    -11.7
+   ],
+   "invalidSamples": 0,
+   "hash": "320d6ea9"
+  },
+  "stages/44100/filters/hp20_lp400_bass0_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -35.38,
+   "truePeakDb": -35.38,
+   "rmsDb": [
+    -73.58,
+    -73.58
+   ],
+   "invalidSamples": 0,
+   "hash": "9481e295"
+  },
+  "stages/44100/filters/hp20_lp400_bass0_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 9.59,
+   "truePeakDb": 9.59,
+   "rmsDb": [
+    -3.62,
+    -3.51
+   ],
+   "invalidSamples": 0,
+   "hash": "c965862d"
+  },
+  "stages/44100/filters/hp20_lp400_bass0_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -11.08,
+   "truePeakDb": -11.08,
+   "rmsDb": [
+    -22.56,
+    -22.55
+   ],
+   "invalidSamples": 0,
+   "hash": "400d0b36"
+  },
+  "stages/44100/filters/hp20_lp400_bass0_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.78,
+   "truePeakDb": -8.78,
+   "rmsDb": [
+    -16.74,
+    -16.74
+   ],
+   "invalidSamples": 0,
+   "hash": "2e8377a1"
+  },
+  "stages/44100/filters/hp20_lp700_bass0_mid0_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -30.77,
+   "truePeakDb": -30.76,
+   "rmsDb": [
+    -71.64,
+    -71.64
+   ],
+   "invalidSamples": 0,
+   "hash": "d7b1a5c5"
+  },
+  "stages/44100/filters/hp20_lp700_bass0_mid0_treble0/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 10.08,
+   "truePeakDb": 10.08,
+   "rmsDb": [
+    -4.08,
+    -3.91
+   ],
+   "invalidSamples": 0,
+   "hash": "8c4d1a06"
+  },
+  "stages/44100/filters/hp20_lp700_bass0_mid0_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -10.1,
+   "truePeakDb": -10.1,
+   "rmsDb": [
+    -22.37,
+    -22.29
+   ],
+   "invalidSamples": 0,
+   "hash": "f3abedbc"
+  },
+  "stages/44100/filters/hp20_lp700_bass0_mid0_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.57,
+   "truePeakDb": -9.57,
+   "rmsDb": [
+    -16.48,
+    -16.48
+   ],
+   "invalidSamples": 0,
+   "hash": "58112d4d"
+  },
+  "stages/44100/filters/hp25_lp12000_bass1_mid0_treble-1.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.69,
+   "truePeakDb": -9.69,
+   "rmsDb": [
+    -61.43,
+    -61.43
+   ],
+   "invalidSamples": 0,
+   "hash": "21cfd0ad"
+  },
+  "stages/44100/filters/hp25_lp12000_bass1_mid0_treble-1.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.97,
+   "truePeakDb": -1.93,
+   "rmsDb": [
+    -15.88,
+    -15.81
+   ],
+   "invalidSamples": 0,
+   "hash": "bbd61352"
+  },
+  "stages/44100/filters/hp25_lp12000_bass1_mid0_treble-1.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.06,
+   "truePeakDb": -8.05,
+   "rmsDb": [
+    -20.84,
+    -20.68
+   ],
+   "invalidSamples": 0,
+   "hash": "31feced6"
+  },
+  "stages/44100/filters/hp25_lp12000_bass1_mid0_treble-1.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.02,
+   "truePeakDb": -12.02,
+   "rmsDb": [
+    -15.05,
+    -15.05
+   ],
+   "invalidSamples": 0,
+   "hash": "0cf95505"
+  },
+  "stages/44100/filters/hp25_lp12000_bass1_mid0_treble-1.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.24,
+   "truePeakDb": -9.24,
+   "rmsDb": [
+    -14.69,
+    -14.69
+   ],
+   "invalidSamples": 0,
+   "hash": "6b08f719"
+  },
+  "stages/44100/filters/hp25_lp12000_bass6.5_mid-1.5_treble0/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.18,
+   "truePeakDb": -9.12,
+   "rmsDb": [
+    -60.68,
+    -60.68
+   ],
+   "invalidSamples": 0,
+   "hash": "e3900755"
+  },
+  "stages/44100/filters/hp25_lp12000_bass6.5_mid-1.5_treble0/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": 0.02,
+   "truePeakDb": 0.02,
+   "rmsDb": [
+    -13.1,
+    -13.07
+   ],
+   "invalidSamples": 0,
+   "hash": "74a6c793"
+  },
+  "stages/44100/filters/hp25_lp12000_bass6.5_mid-1.5_treble0/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -5.44,
+   "truePeakDb": -5.44,
+   "rmsDb": [
+    -18.2,
+    -18
+   ],
+   "invalidSamples": 0,
+   "hash": "7e2a2410"
+  },
+  "stages/44100/filters/hp25_lp12000_bass6.5_mid-1.5_treble0/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -13.52,
+   "truePeakDb": -13.52,
+   "rmsDb": [
+    -16.55,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "f4d13acd"
+  },
+  "stages/44100/filters/hp25_lp12000_bass6.5_mid-1.5_treble0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -3.79,
+   "truePeakDb": -3.79,
+   "rmsDb": [
+    -12.2,
+    -12.2
+   ],
+   "invalidSamples": 0,
+   "hash": "76fec5e5"
+  },
+  "stages/44100/filters/hp30_lp10000_bass0.5_mid0_treble-2/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -10.8,
+   "truePeakDb": -10.77,
+   "rmsDb": [
+    -62.12,
+    -62.12
+   ],
+   "invalidSamples": 0,
+   "hash": "88b9cf05"
+  },
+  "stages/44100/filters/hp30_lp10000_bass0.5_mid0_treble-2/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.99,
+   "truePeakDb": -1.98,
+   "rmsDb": [
+    -16.01,
+    -15.94
+   ],
+   "invalidSamples": 0,
+   "hash": "323cfbb3"
+  },
+  "stages/44100/filters/hp30_lp10000_bass0.5_mid0_treble-2/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.49,
+   "truePeakDb": -8.45,
+   "rmsDb": [
+    -21.21,
+    -21.05
+   ],
+   "invalidSamples": 0,
+   "hash": "7c95deba"
+  },
+  "stages/44100/filters/hp30_lp10000_bass0.5_mid0_treble-2/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12,
+   "truePeakDb": -12,
+   "rmsDb": [
+    -15.03,
+    -15.03
+   ],
+   "invalidSamples": 0,
+   "hash": "4a0c1865"
+  },
+  "stages/44100/filters/hp30_lp10000_bass0.5_mid0_treble-2/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -9.75,
+   "truePeakDb": -9.75,
+   "rmsDb": [
+    -15,
+    -15
+   ],
+   "invalidSamples": 0,
+   "hash": "4a78215d"
+  },
+  "stages/44100/filters/hp30_lp520_bass2.5_mid-3_treble-6/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -34.27,
+   "truePeakDb": -34.27,
+   "rmsDb": [
+    -72.92,
+    -72.92
+   ],
+   "invalidSamples": 0,
+   "hash": "28183709"
+  },
+  "stages/44100/filters/hp30_lp520_bass2.5_mid-3_treble-6/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -0.99,
+   "truePeakDb": -0.99,
+   "rmsDb": [
+    -14.73,
+    -14.64
+   ],
+   "invalidSamples": 0,
+   "hash": "b45ee389"
+  },
+  "stages/44100/filters/hp30_lp520_bass2.5_mid-3_treble-6/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.73,
+   "truePeakDb": -9.73,
+   "rmsDb": [
+    -21.8,
+    -21.68
+   ],
+   "invalidSamples": 0,
+   "hash": "64381ccd"
+  },
+  "stages/44100/filters/hp30_lp520_bass2.5_mid-3_treble-6/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -24.79,
+   "truePeakDb": -24.79,
+   "rmsDb": [
+    -27.87,
+    -27.87
+   ],
+   "invalidSamples": 0,
+   "hash": "c361c2f5"
+  },
+  "stages/44100/filters/hp30_lp520_bass2.5_mid-3_treble-6/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -7.75,
+   "truePeakDb": -7.75,
+   "rmsDb": [
+    -15.74,
+    -15.74
+   ],
+   "invalidSamples": 0,
+   "hash": "9d0278dd"
+  },
+  "stages/44100/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -19.18,
+   "truePeakDb": -19,
+   "rmsDb": [
+    -64.38,
+    -64.38
+   ],
+   "invalidSamples": 0,
+   "hash": "752a4e95"
+  },
+  "stages/44100/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -7.88,
+   "truePeakDb": -7.88,
+   "rmsDb": [
+    -24.45,
+    -22.35
+   ],
+   "invalidSamples": 0,
+   "hash": "51b00db1"
+  },
+  "stages/44100/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -10.22,
+   "truePeakDb": -10.22,
+   "rmsDb": [
+    -22.42,
+    -22.21
+   ],
+   "invalidSamples": 0,
+   "hash": "d5f14dab"
+  },
+  "stages/44100/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -6.85,
+   "truePeakDb": -6.84,
+   "rmsDb": [
+    -9.87,
+    -9.87
+   ],
+   "invalidSamples": 0,
+   "hash": "6360ad4d"
+  },
+  "stages/44100/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -6.84,
+   "truePeakDb": -6.84,
+   "rmsDb": [
+    -16.04,
+    -16.04
+   ],
+   "invalidSamples": 0,
+   "hash": "4f6c9349"
+  },
+  "stages/44100/filters/hp40_lp15000_bass1.5_mid0_treble-1/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.72,
+   "truePeakDb": -8.6,
+   "rmsDb": [
+    -60.6,
+    -60.6
+   ],
+   "invalidSamples": 0,
+   "hash": "f81b77d1"
+  },
+  "stages/44100/filters/hp40_lp15000_bass1.5_mid0_treble-1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.26,
+   "truePeakDb": -1.24,
+   "rmsDb": [
+    -15.38,
+    -15.32
+   ],
+   "invalidSamples": 0,
+   "hash": "d84d4769"
+  },
+  "stages/44100/filters/hp40_lp15000_bass1.5_mid0_treble-1/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.35,
+   "truePeakDb": -8.31,
+   "rmsDb": [
+    -20.95,
+    -20.8
+   ],
+   "invalidSamples": 0,
+   "hash": "70740b98"
+  },
+  "stages/44100/filters/hp40_lp15000_bass1.5_mid0_treble-1/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.03,
+   "truePeakDb": -12.03,
+   "rmsDb": [
+    -15.05,
+    -15.05
+   ],
+   "invalidSamples": 0,
+   "hash": "0971c3b5"
+  },
+  "stages/44100/filters/hp40_lp15000_bass1.5_mid0_treble-1/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.83,
+   "truePeakDb": -8.83,
+   "rmsDb": [
+    -14.71,
+    -14.71
+   ],
+   "invalidSamples": 0,
+   "hash": "c543e259"
+  },
+  "stages/44100/filters/hp40_lp950_bass2_mid-2.5_treble-5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -29.58,
+   "truePeakDb": -29.58,
+   "rmsDb": [
+    -71.68,
+    -71.68
+   ],
+   "invalidSamples": 0,
+   "hash": "fe6edb61"
+  },
+  "stages/44100/filters/hp40_lp950_bass2_mid-2.5_treble-5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -0.99,
+   "truePeakDb": -0.99,
+   "rmsDb": [
+    -15.1,
+    -15.04
+   ],
+   "invalidSamples": 0,
+   "hash": "cdddb028"
+  },
+  "stages/44100/filters/hp40_lp950_bass2_mid-2.5_treble-5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -9.82,
+   "truePeakDb": -9.82,
+   "rmsDb": [
+    -22.46,
+    -22.35
+   ],
+   "invalidSamples": 0,
+   "hash": "eb9b7af5"
+  },
+  "stages/44100/filters/hp40_lp950_bass2_mid-2.5_treble-5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -14.17,
+   "truePeakDb": -14.17,
+   "rmsDb": [
+    -17.2,
+    -17.2
+   ],
+   "invalidSamples": 0,
+   "hash": "34433535"
+  },
+  "stages/44100/filters/hp40_lp950_bass2_mid-2.5_treble-5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.34,
+   "truePeakDb": -8.34,
+   "rmsDb": [
+    -16.33,
+    -16.33
+   ],
+   "invalidSamples": 0,
+   "hash": "0ca9b3c9"
+  },
+  "stages/44100/filters/hp45_lp9500_bass1.5_mid0.5_treble-3/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -11.58,
+   "truePeakDb": -11.3,
+   "rmsDb": [
+    -62.54,
+    -62.54
+   ],
+   "invalidSamples": 0,
+   "hash": "9c7f316d"
+  },
+  "stages/44100/filters/hp45_lp9500_bass1.5_mid0.5_treble-3/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.29,
+   "truePeakDb": -1.29,
+   "rmsDb": [
+    -15.31,
+    -15.24
+   ],
+   "invalidSamples": 0,
+   "hash": "45eae844"
+  },
+  "stages/44100/filters/hp45_lp9500_bass1.5_mid0.5_treble-3/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.67,
+   "truePeakDb": -8.6,
+   "rmsDb": [
+    -21.22,
+    -21.08
+   ],
+   "invalidSamples": 0,
+   "hash": "fa54981b"
+  },
+  "stages/44100/filters/hp45_lp9500_bass1.5_mid0.5_treble-3/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -11.49,
+   "truePeakDb": -11.49,
+   "rmsDb": [
+    -14.52,
+    -14.52
+   ],
+   "invalidSamples": 0,
+   "hash": "455b8c75"
+  },
+  "stages/44100/filters/hp45_lp9500_bass1.5_mid0.5_treble-3/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.87,
+   "truePeakDb": -8.87,
+   "rmsDb": [
+    -14.99,
+    -14.99
+   ],
+   "invalidSamples": 0,
+   "hash": "fe4cfa7d"
+  },
+  "stages/44100/filters/hp60_lp7000_bass2.5_mid-1_treble-2.5/impulse": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -13.57,
+   "truePeakDb": -13,
+   "rmsDb": [
+    -63.31,
+    -63.31
+   ],
+   "invalidSamples": 0,
+   "hash": "75acba95"
+  },
+  "stages/44100/filters/hp60_lp7000_bass2.5_mid-1_treble-2.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -0.49,
+   "truePeakDb": -0.48,
+   "rmsDb": [
+    -14.67,
+    -14.63
+   ],
+   "invalidSamples": 0,
+   "hash": "fefd0312"
+  },
+  "stages/44100/filters/hp60_lp7000_bass2.5_mid-1_treble-2.5/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -8.62,
+   "truePeakDb": -8.61,
+   "rmsDb": [
+    -21.53,
+    -21.42
+   ],
+   "invalidSamples": 0,
+   "hash": "1764d758"
+  },
+  "stages/44100/filters/hp60_lp7000_bass2.5_mid-1_treble-2.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.94,
+   "truePeakDb": -12.94,
+   "rmsDb": [
+    -15.97,
+    -15.97
+   ],
+   "invalidSamples": 0,
+   "hash": "db7ce819"
+  },
+  "stages/44100/filters/hp60_lp7000_bass2.5_mid-1_treble-2.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -8.24,
+   "truePeakDb": -8.24,
+   "rmsDb": [
+    -15.3,
+    -15.3
+   ],
+   "invalidSamples": 0,
+   "hash": "44288511"
+  },
   "stages/44100/speed/speed0.5_cents-700/impulse": {
    "frames": 661010,
    "seconds": 14.989,
@@ -1203,6 +2811,114 @@
    "invalidSamples": 0,
    "hash": "3d50abe5"
   },
+  "stages/48000/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/impulse": {
+   "frames": 240000,
+   "seconds": 5,
+   "samplePeakDb": -9.15,
+   "truePeakDb": -8.86,
+   "rmsDb": [
+    -61.08,
+    -61.08
+   ],
+   "invalidSamples": 0,
+   "hash": "1504b741"
+  },
+  "stages/48000/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -1.67,
+   "truePeakDb": -1.66,
+   "rmsDb": [
+    -15.21,
+    -15.15
+   ],
+   "invalidSamples": 0,
+   "hash": "9fca6f97"
+  },
+  "stages/48000/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/sweep": {
+   "frames": 480000,
+   "seconds": 10,
+   "samplePeakDb": -7.72,
+   "truePeakDb": -7.72,
+   "rmsDb": [
+    -13.96,
+    -13.96
+   ],
+   "invalidSamples": 0,
+   "hash": "6dbf3db1"
+  },
+  "stages/48000/filters/hp20_lp16000_bass1_mid0.5_treble1.5/impulse": {
+   "frames": 240000,
+   "seconds": 5,
+   "samplePeakDb": -8.68,
+   "truePeakDb": -7.23,
+   "rmsDb": [
+    -59.36,
+    -59.36
+   ],
+   "invalidSamples": 0,
+   "hash": "159b6761"
+  },
+  "stages/48000/filters/hp20_lp16000_bass1_mid0.5_treble1.5/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -2.03,
+   "truePeakDb": -2.03,
+   "rmsDb": [
+    -15.87,
+    -15.8
+   ],
+   "invalidSamples": 0,
+   "hash": "189492d6"
+  },
+  "stages/48000/filters/hp20_lp16000_bass1_mid0.5_treble1.5/sweep": {
+   "frames": 480000,
+   "seconds": 10,
+   "samplePeakDb": -8.82,
+   "truePeakDb": -8.82,
+   "rmsDb": [
+    -14.07,
+    -14.07
+   ],
+   "invalidSamples": 0,
+   "hash": "68ec8ddd"
+  },
+  "stages/48000/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/impulse": {
+   "frames": 240000,
+   "seconds": 5,
+   "samplePeakDb": -19.75,
+   "truePeakDb": -19.72,
+   "rmsDb": [
+    -65.11,
+    -65.11
+   ],
+   "invalidSamples": 0,
+   "hash": "917b6105"
+  },
+  "stages/48000/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -7.23,
+   "truePeakDb": -7.23,
+   "rmsDb": [
+    -24.37,
+    -22.27
+   ],
+   "invalidSamples": 0,
+   "hash": "a6c7bec2"
+  },
+  "stages/48000/filters/hp380_lp3000_bass-5.5_mid4_treble-4.5/sweep": {
+   "frames": 480000,
+   "seconds": 10,
+   "samplePeakDb": -6.84,
+   "truePeakDb": -6.84,
+   "rmsDb": [
+    -16.04,
+    -16.04
+   ],
+   "invalidSamples": 0,
+   "hash": "129f39dd"
+  },
   "stages/48000/speed/speed0.85_cents0/music": {
    "frames": 677904,
    "seconds": 14.123,
@@ -1274,6 +2990,42 @@
    ],
    "invalidSamples": 0,
    "hash": "7521b09d"
+  },
+  "stages/48000/speed/speed1_cents0/impulse": {
+   "frames": 240256,
+   "seconds": 5.005,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -59.83,
+    -59.83
+   ],
+   "invalidSamples": 0,
+   "hash": "56d294f5"
+  },
+  "stages/48000/speed/speed1_cents0/music": {
+   "frames": 576256,
+   "seconds": 12.005,
+   "samplePeakDb": -3,
+   "truePeakDb": -2.89,
+   "rmsDb": [
+    -16.54,
+    -16.46
+   ],
+   "invalidSamples": 0,
+   "hash": "26fbae38"
+  },
+  "stages/48000/speed/speed1_cents0/sweep": {
+   "frames": 480256,
+   "seconds": 10.005,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.06,
+    -15.06
+   ],
+   "invalidSamples": 0,
+   "hash": "48884175"
   }
  }
 }

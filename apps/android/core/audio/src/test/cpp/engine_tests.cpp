@@ -2,6 +2,8 @@
 //  - N4.1b · "sem efeito = original": em 1x e sem efeitos, sai exatamente o que entrou.
 //  - N4.2a · velocidade e tom: a mesma conta do Chromium, em blocos de qualquer tamanho, com a
 //    duração e a frequência certas e igual às renderizações do Chrome (--stages).
+//  - N4.3a · filtros: ganho certo por faixa, igual em blocos de qualquer tamanho e igual às
+//    renderizações do Chrome só com os 5 BiquadFilterNode (--stages).
 // Uso: engine_tests [pasta com WAV PCM 16 bits] [--stages <pasta stages do Chrome> --signals <pasta
 //      dos sinais em float>]  (ex.: data/audio-reference/signals-pcm16,
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
@@ -17,10 +19,13 @@
 #include <vector>
 
 #include "engine.h"
+#include "filters.h"
 
 namespace fs = std::filesystem;
 using slowcore::Engine;
 using slowcore::EngineConfig;
+using slowcore::FilterChain;
+using slowcore::FilterSettings;
 using slowcore::Varispeed;
 
 static int g_failures = 0;
@@ -425,6 +430,181 @@ static int testChromeStages(const fs::path &stagesDir, const fs::path &signalsDi
     return files;
 }
 
+// ---------------- N4.3a · filtros ----------------
+
+static FilterSettings filters(float hp, float lp, float bass, float mid, float treble) {
+    FilterSettings f;
+    f.highPassHz = hp;
+    f.lowPassHz = lp;
+    f.bassBoostDb = bass;
+    f.midGainDb = mid;
+    f.trebleGainDb = treble;
+    return f;
+}
+
+static const FilterSettings kNeutral = filters(20, 20000, 0, 0, 0);
+
+// Passa float estéreo pelos filtros em blocos do tamanho dado.
+static std::vector<float> runFilters(std::vector<float> data, const FilterSettings &f, size_t block,
+                                     float sampleRate = 44100.f) {
+    FilterChain chain(sampleRate);
+    chain.set(f);
+    for (size_t at = 0; at < data.size() / 2; at += block)
+        chain.process(data.data() + at * 2, std::min(block, data.size() / 2 - at));
+    return data;
+}
+
+// Ganho (dB) de um seno puro depois de 1 s para o filtro assentar.
+static double gainDb(const FilterSettings &f, double hz, float sampleRate = 44100.f) {
+    const size_t frames = static_cast<size_t>(sampleRate) * 2;
+    std::vector<float> in(frames * 2);
+    for (size_t i = 0; i < frames; ++i)
+        in[i * 2] = in[i * 2 + 1] = static_cast<float>(0.25 * std::sin(2 * 3.141592653589793 * hz * i / sampleRate));
+    const auto out = runFilters(in, f, 512, sampleRate);
+    double a = 0, b = 0;
+    for (size_t i = frames / 2; i < frames; ++i) {
+        a += static_cast<double>(in[i * 2]) * in[i * 2];
+        b += static_cast<double>(out[i * 2]) * out[i * 2];
+    }
+    return 10 * std::log10(b / a);
+}
+
+static void testLowPassQ() {
+    CHECK(FilterChain::lowPassQFor(20000.f) == 0.707f, "Q acima de 1 kHz");
+    CHECK(FilterChain::lowPassQFor(1000.f) == 0.707f, "Q em 1 kHz");
+    CHECK(FilterChain::lowPassQFor(400.f) == 2.6f, "Q em 400 Hz");
+    CHECK(FilterChain::lowPassQFor(100.f) == 2.6f, "Q abaixo de 400 Hz");
+    // computeLowPassQ(950) = round((0.707 + (50/600)*1.893)*1000)/1000 = 0.865
+    CHECK(FilterChain::lowPassQFor(950.f) == 0.865f, "Q em 950 Hz: %.4f", FilterChain::lowPassQFor(950.f));
+    CHECK(FilterChain::lowPassQFor(520.f) == 2.221f, "Q em 520 Hz: %.4f", FilterChain::lowPassQFor(520.f));
+}
+
+// No Web Audio o Q do passa-alta e do passa-baixa é em dB (no corte o ganho é o próprio Q em dB),
+// diferente do Q "comum" em que o corte fica em -3 dB.
+static void testBandGains() {
+    struct Case {
+        const char *name;
+        FilterSettings f;
+        double hz, minDb, maxDb;
+    };
+    const Case cases[] = {
+        {"neutro em 1 kHz", kNeutral, 1000, -0.05, 0.05},
+        {"neutro em 100 Hz (leve calombo do passa-alta em 20 Hz)", kNeutral, 100, 0.0, 0.3},
+        {"neutro em 10 kHz", kNeutral, 10000, -0.1, 0.1},
+        {"graves +10 em 40 Hz", filters(20, 20000, 10, 0, 0), 40, 9.5, 11.2},
+        {"graves +10 em 5 kHz (não mexe)", filters(20, 20000, 10, 0, 0), 5000, -0.1, 0.2},
+        {"graves -6 em 40 Hz", filters(20, 20000, -6, 0, 0), 40, -6.1, -4.5},
+        {"médios +6 em 1 kHz", filters(20, 20000, 0, 6, 0), 1000, 5.9, 6.1},
+        {"médios -6 em 1 kHz", filters(20, 20000, 0, -6, 0), 1000, -6.1, -5.9},
+        {"médios +6 em 100 Hz (quase nada)", filters(20, 20000, 0, 6, 0), 100, -0.1, 0.4},
+        {"agudos +6 em 15 kHz", filters(20, 20000, 0, 0, 6), 15000, 5.5, 6.5},
+        {"agudos -6 em 15 kHz", filters(20, 20000, 0, 0, -6), 15000, -6.1, -5.0},
+        {"agudos +6 em 200 Hz (não mexe)", filters(20, 20000, 0, 0, 6), 200, -0.1, 0.1},
+        {"passa-alta 1200 no corte (Q 0,707 dB = +0,71 dB)", filters(1200, 20000, 0, 0, 0), 1200, 0.6, 0.8},
+        {"passa-alta 1200 em 100 Hz", filters(1200, 20000, 0, 0, 0), 100, -60, -40},
+        {"passa-baixa 14 kHz no corte (+0,71 dB)", filters(20, 14000, 0, 0, 0), 14000, 0.6, 0.8},
+        {"passa-baixa 400 em 4 kHz", filters(20, 400, 0, 0, 0), 4000, -60, -30},
+        {"passa-baixa 400 no corte (Q 2,6 dB = +2,6 dB)", filters(20, 400, 0, 0, 0), 400, 2.5, 2.7},
+        {"Nightcore: anti-chiado em 18 kHz", filters(20, 16000, 1, 0.5f, 1.5f), 18000, -12, -2},
+    };
+    for (const auto &c : cases) {
+        const double g = gainDb(c.f, c.hz);
+        CHECK(g >= c.minDb && g <= c.maxDb, "%s: %.2f dB (esperado %.1f a %.1f)", c.name, g, c.minDb, c.maxDb);
+    }
+    // 48 kHz: o corte fica na mesma frequência em Hz
+    const double g48 = gainDb(filters(20, 14000, 0, 0, 0), 14000, 48000.f);
+    CHECK(g48 >= 0.6 && g48 <= 0.8, "passa-baixa 14 kHz a 48 kHz: %.2f dB", g48);
+}
+
+static void testFilterBlocksAndReset() {
+    std::vector<float> in;
+    for (int16_t s : noiseInt16(44100)) in.push_back(s / 32768.f);
+    std::vector<float> stereo;
+    for (size_t i = 0; i + 1 < in.size(); i += 2) {
+        stereo.push_back(in[i]);
+        stereo.push_back(in[i + 1]);
+    }
+    const auto f = filters(120, 4500, 1.5f, 0.5f, -2.5f);
+    const auto whole = runFilters(stereo, f, stereo.size() / 2);
+    for (size_t block : {1u, 7u, 128u, 441u, 1000u}) {
+        const auto got = runFilters(stereo, f, block);
+        CHECK(std::memcmp(got.data(), whole.data(), got.size() * sizeof(float)) == 0, "blocos de %zu mudaram o som", block);
+    }
+    // canais separados: o esquerdo não vaza para o direito
+    std::vector<float> left(stereo.size(), 0.f);
+    for (size_t i = 0; i < left.size(); i += 2) left[i] = stereo[i];
+    const auto onlyLeft = runFilters(left, f, 256);
+    bool silentRight = true;
+    for (size_t i = 1; i < onlyLeft.size(); i += 2) silentRight = silentRight && onlyLeft[i] == 0.f;
+    CHECK(silentRight, "o canal esquerdo vazou para o direito");
+    // reset: depois de zerar, o mesmo trecho sai como se fosse o começo
+    FilterChain chain(44100.f);
+    chain.set(f);
+    std::vector<float> a = stereo;
+    chain.process(a.data(), 300);
+    chain.reset();
+    std::vector<float> b = stereo;
+    chain.process(b.data(), b.size() / 2);
+    CHECK(std::memcmp(b.data(), whole.data(), b.size() * sizeof(float)) == 0, "reset deixou resto");
+    // silêncio depois de som: some de vez (sem números minúsculos que deixam o processador lento)
+    std::vector<float> tail(44100 * 2 * 4, 0.f);
+    std::copy(stereo.begin(), stereo.begin() + 2000, tail.begin());
+    const auto out = runFilters(tail, f, 512);
+    CHECK(out[out.size() - 2] == 0.f && out.back() == 0.f, "o silêncio não voltou a zero: %g", out.back());
+}
+
+// Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
+static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
+    int files = 0, identical = 0;
+    double worst = 0.0;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "filters") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        FilterSettings f;
+        if (std::sscanf(paramsDir.filename().string().c_str(), "hp%f_lp%f_bass%f_mid%f_treble%f", &f.highPassHz,
+                        &f.lowPassHz, &f.bassBoostDb, &f.midGainDb, &f.trebleGainDb) != 5)
+            continue;
+        WavF chrome, input;
+        // Entrada: o mesmo sinal que o Chrome gerou (a renderização em 1x), cortado no tamanho do arquivo.
+        const fs::path inputPath = signalsDir / rateDir / entry.path().filename();
+        const fs::path chromeInput = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inputPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inputPath.string().c_str());
+            continue;
+        }
+        WavF same;
+        if (readWavFloat(chromeInput, same) && same.samples.size() >= input.samples.size()) {
+            same.samples.resize(input.samples.size());
+            input.samples = same.samples;
+        } else {
+            CHECK(false, "falta a renderização em 1x de %s", chromeInput.string().c_str());
+            continue;
+        }
+        ++files;
+        const auto ours = runFilters(input.samples, f, 441, static_cast<float>(input.rate));
+        CHECK(ours.size() == chrome.samples.size(), "%s: %zu amostras, esperado %zu", entry.path().string().c_str(),
+              ours.size(), chrome.samples.size());
+        size_t diffs = 0;
+        double maxDiff = 0.0;
+        for (size_t i = 0; i < chrome.samples.size() && i < ours.size(); ++i) {
+            const double d = std::fabs(static_cast<double>(chrome.samples[i]) - ours[i]);
+            if (d != 0.0) ++diffs;
+            maxDiff = std::max(maxDiff, d);
+        }
+        worst = std::max(worst, maxDiff);
+        if (diffs == 0) ++identical;
+        else std::printf("  quase igual: %s/%s (%zu amostras, máx. %.3g)\n", paramsDir.filename().string().c_str(),
+                         entry.path().filename().string().c_str(), diffs, maxDiff);
+        // seno e cosseno de bibliotecas diferentes podem errar o último bit dos coeficientes
+        CHECK(maxDiff <= 1e-6, "%s: diferença máxima %.3g em %zu amostras", entry.path().string().c_str(), maxDiff, diffs);
+    }
+    std::printf("Chrome (só filtros): %d arquivos, %d idênticos bit a bit, maior diferença %.3g\n", files, identical,
+                worst);
+    return files;
+}
+
 static int testSignalFiles(const fs::path &dir) {
     int files = 0;
     for (const auto &entry : fs::recursive_directory_iterator(dir)) {
@@ -458,6 +638,9 @@ int main(int argc, char **argv) {
     testSpeedBlocksAndLength();
     testDurationAndFrequency();
     testSpeedChangeAndReset();
+    testLowPassQ();
+    testBandGains();
+    testFilterBlocksAndReset();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -473,6 +656,8 @@ int main(int argc, char **argv) {
     if (!stages.empty()) {
         const int files = fs::is_directory(stages) && fs::is_directory(signals) ? testChromeStages(stages, signals) : 0;
         CHECK(files > 0, "nenhuma renderização do Chrome em %s (rode npm run reference:web -- --set stages)", stages.c_str());
+        const int filterFiles = fs::is_directory(stages) && fs::is_directory(signals) ? testChromeFilters(stages, signals) : 0;
+        CHECK(filterFiles > 0, "nenhuma renderização só com filtros em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

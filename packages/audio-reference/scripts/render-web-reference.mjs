@@ -51,6 +51,33 @@ if (set === 'stages') {
   ];
   for (const p of extremes) for (const sig of ['sine-440', 'sweep', 'impulse', 'music']) addStage('speed', sig, 44100, p);
   for (const speed of [0.85, 1.28]) for (const sig of ['sine-1000', 'sweep', 'music']) addStage('speed', sig, 48000, { speed, cents: 0 });
+  // 1x a 48 kHz: é a entrada exata que o Chrome usou (a varredura gerada no Chrome difere do arquivo no último bit)
+  for (const sig of ['sweep', 'impulse', 'music']) addStage('speed', sig, 48000, { speed: 1, cents: 0 });
+
+  // N4.3: só os 5 filtros (passa-alta, graves, médios, agudos e passa-baixa), como o motor web monta
+  const filtersOf = (s) => ({ hp: s.highPassHz, lp: s.lowPassHz, bass: s.bassBoostDb, mid: s.midGainDb, treble: s.trebleGainDb });
+  const seen = new Set();
+  for (const p of OFFICIAL_PRESETS) {
+    if (p.id === 'normal' || !p.settings.highPassHz) continue; // Normal não passa pelos filtros
+    const f = filtersOf(p.settings);
+    const name = JSON.stringify(f);
+    if (seen.has(name)) continue;
+    seen.add(name);
+    for (const sig of ['sine-1000', 'sweep', 'pink-noise', 'impulse', 'music']) addStage('filters', sig, 44100, f);
+  }
+  const neutral = { hp: 20, lp: 20000, bass: 0, mid: 0, treble: 0 };
+  const limits = [
+    neutral,
+    { ...neutral, hp: 1200 }, { ...neutral, lp: 400 }, { ...neutral, lp: 700 },
+    { ...neutral, bass: 10 }, { ...neutral, bass: -6 }, { ...neutral, mid: 6 }, { ...neutral, mid: -6 },
+    { ...neutral, treble: 6 }, { ...neutral, treble: -6 },
+    { hp: 1200, lp: 400, bass: 10, mid: -6, treble: 6 },
+  ];
+  for (const f of limits) for (const sig of ['sweep', 'impulse', 'pink-noise', 'music-hot']) addStage('filters', sig, 44100, f);
+  for (const id of ['slowed-reverb', 'nightcore', 'vintage-radio']) {
+    const p = OFFICIAL_PRESETS.find((x) => x.id === id);
+    for (const sig of ['sweep', 'impulse', 'music']) addStage('filters', sig, 48000, filtersOf(p.settings));
+  }
 } else {
 // 1) Presets oficiais (Normal, velocidades e ambientes puros) × todos os sinais, a 44,1 kHz
 for (const p of OFFICIAL_PRESETS) {
