@@ -78,16 +78,14 @@ android {
 }
 
 dependencies {
-    val youtubedlAndroidVersion = "0.18.1"
     implementation(project(":core:data"))
+    implementation(project(":core:services"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.media:media:1.7.0")
-    implementation("io.github.junkfood02.youtubedl-android:library:$youtubedlAndroidVersion")
-    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedlAndroidVersion")
     testImplementation("junit:junit:4.13.2")
     // org.json real nos testes JVM (o android.jar só traz stubs)
     testImplementation("org.json:json:20240303")
