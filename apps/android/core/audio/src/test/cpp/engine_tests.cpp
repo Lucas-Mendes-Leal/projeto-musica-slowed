@@ -2,6 +2,8 @@
 //  - N4.1b · "sem efeito = original": em 1x e sem efeitos, sai exatamente o que entrou.
 //  - N4.2a · velocidade e tom: a mesma conta do Chromium, em blocos de qualquer tamanho, com a
 //    duração e a frequência certas e igual às renderizações do Chrome (--stages).
+//  - N4.5a · reverb: a resposta ao impulso das 4 salas igual à gerada no Chrome e a mesma escala do
+//    ConvolverNode (normalize = true).
 //  - N4.4 · saturação: igual ao Chrome (WaveShaper 2x), harmônicos ímpares, igual em qualquer bloco
 //    e troca ao vivo sem estalo.
 //  - N4.3b · filtros no motor: ligados desde o começo = filtros puros; trocar ao vivo desliza sem
@@ -24,6 +26,7 @@
 
 #include "engine.h"
 #include "filters.h"
+#include "reverb_ir.h"
 #include "saturation.h"
 
 namespace fs = std::filesystem;
@@ -823,6 +826,98 @@ static int testChromeSaturation(const fs::path &stagesDir) {
     return files;
 }
 
+// ---------------- N4.5a · resposta ao impulso do reverb ----------------
+
+static void testImpulseResponseBasics() {
+    using namespace slowcore;
+    const auto ir = reverb::generate(ReverbRoom::Hall, 44100.f);
+    CHECK(ir.length() == 105840, "hall a 44,1 kHz: %zu amostras (2,4 s)", ir.length());
+    size_t firstNonZero = 0;
+    while (firstNonZero < ir.length() && ir.left[firstNonZero] == 0.f && ir.right[firstNonZero] == 0.f) ++firstNonZero;
+    CHECK(firstNonZero == 970, "pré-atraso do hall: começa em %zu (22 ms = 970)", firstNonZero);
+    float peak = 0;
+    for (size_t i = 0; i < ir.length(); ++i) peak = std::max({peak, std::fabs(ir.left[i]), std::fabs(ir.right[i])});
+    CHECK(std::fabs(peak - 0.5f) < 1e-6f, "pico da resposta %.7f (esperado 0,5)", peak);
+    // a mesma semente dá a mesma resposta; outra semente, outra
+    const auto again = reverb::generate(ReverbRoom::Hall, 44100.f);
+    CHECK(again.left == ir.left && again.right == ir.right, "a resposta mudou com a mesma semente");
+    CHECK(reverb::generate(ReverbRoom::Hall, 44100.f, 1).left != ir.left, "outra semente deu a mesma resposta");
+    CHECK(reverb::generate(ReverbRoom::None, 44100.f).length() == 0, "sala None deveria ser vazia");
+    // a escala do Chromium a 48 kHz é 44100/48000 da escala a 44,1 kHz para a mesma potência
+    auto copy = ir;
+    copy.sampleRate = 48000.f;
+    const double ratio = reverb::normalizationScale(copy) / reverb::normalizationScale(ir);
+    CHECK(std::fabs(ratio - 44100.0 / 48000.0) < 1e-6, "escala por taxa: %.7f", ratio);
+}
+
+static int testChromeImpulseResponses(const fs::path &stagesDir, const fs::path &signalsDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().filename() != "impulse.wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        const std::string stage = paramsDir.parent_path().filename().string();
+        if (stage != "ir" && stage != "convolver") continue;
+        const std::string name = paramsDir.filename().string();
+        const ReverbRoom room = reverb::roomFromName(name.substr(4).c_str());
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        WavF chrome;
+        if (!readWavFloat(entry.path(), chrome)) {
+            CHECK(false, "não consegui ler %s", entry.path().string().c_str());
+            continue;
+        }
+        const auto ir = reverb::generate(room, static_cast<float>(chrome.rate));
+        ++files;
+        if (stage == "ir") {
+            // a resposta gerada no Chrome, amostra a amostra
+            CHECK(chrome.samples.size() == ir.length() * 2, "%s: %zu quadros, esperado %zu", entry.path().string().c_str(),
+                  chrome.samples.size() / 2, ir.length());
+            size_t diffs = 0;
+            double maxDiff = 0;
+            for (size_t i = 0; i < ir.length() && i * 2 + 1 < chrome.samples.size(); ++i) {
+                const double dl = std::fabs(double(chrome.samples[2 * i]) - ir.left[i]);
+                const double dr = std::fabs(double(chrome.samples[2 * i + 1]) - ir.right[i]);
+                diffs += (dl != 0) + (dr != 0);
+                maxDiff = std::max({maxDiff, dl, dr});
+            }
+            if (diffs == 0) ++identical;
+            std::printf("Resposta ao impulso %s %s Hz: %zu amostras, %s (máx. %.3g)\n", name.c_str(), rateDir.c_str(),
+                        ir.length(), diffs == 0 ? "idêntica ao Chrome" : "QUASE igual", maxDiff);
+            CHECK(maxDiff <= 1e-7, "%s: diferença máxima %.3g em %zu amostras", entry.path().string().c_str(), maxDiff, diffs);
+        } else {
+            // ConvolverNode com um impulso de 0,5: sai a própria resposta × 0,5 × escala, a partir do impulso
+            WavF input;
+            if (!readWavFloat(signalsDir / rateDir / "impulse.wav", input)) {
+                CHECK(false, "não consegui ler o impulso de %s", rateDir.c_str());
+                continue;
+            }
+            size_t at = 0;
+            while (at * 2 < input.samples.size() && input.samples[at * 2] == 0.f) ++at;
+            const double amp = input.samples[at * 2];
+            const double want = amp * reverb::normalizationScale(ir);
+            double num = 0, den = 0, peak = 0, err = 0;
+            for (size_t i = 0; i < ir.length() && (at + i) * 2 + 1 < chrome.samples.size(); ++i) {
+                for (int c = 0; c < 2; ++c) {
+                    const double r = c == 0 ? ir.left[i] : ir.right[i];
+                    const double y = chrome.samples[(at + i) * 2 + c];
+                    num += y * r;
+                    den += r * r;
+                    peak = std::max(peak, std::fabs(y));
+                    err = std::max(err, std::fabs(y - want * r));
+                }
+            }
+            const double got = num / den;
+            const double residualDb = 20 * std::log10(err / peak);
+            std::printf("ConvolverNode %s %s Hz: escala %.9g (nossa %.9g, diferença %.2g), resíduo %.1f dB do pico\n",
+                        name.c_str(), rateDir.c_str(), got / amp, want / amp, got / want - 1, residualDb);
+            CHECK(std::fabs(got / want - 1) < 1e-6, "%s: escala do Chrome %.7g, nossa %.7g", entry.path().string().c_str(), got,
+                  want);
+            CHECK(residualDb < -90, "%s: resíduo %.1f dB", entry.path().string().c_str(), residualDb);
+        }
+    }
+    return files;
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -916,6 +1011,7 @@ int main(int argc, char **argv) {
     testEngineLiveChanges();
     testSaturationCurveAndHarmonics();
     testSaturationBlocksAndLive();
+    testImpulseResponseBasics();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -935,6 +1031,8 @@ int main(int argc, char **argv) {
         CHECK(filterFiles > 0, "nenhuma renderização só com filtros em %s", stages.c_str());
         const int satFiles = fs::is_directory(stages) ? testChromeSaturation(stages) : 0;
         CHECK(satFiles > 0, "nenhuma renderização só com saturação em %s", stages.c_str());
+        const int irFiles = fs::is_directory(stages) ? testChromeImpulseResponses(stages, signals) : 0;
+        CHECK(irFiles > 0, "nenhuma resposta ao impulso do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

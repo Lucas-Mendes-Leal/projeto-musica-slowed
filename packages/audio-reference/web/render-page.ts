@@ -6,6 +6,11 @@
  */
 import { renderAudioOffline } from '../../../apps/extension/src/audio/offlineRenderer';
 import { EQ_FREQUENCIES, computeGraphParameters, createSaturationCurve } from '../../../apps/extension/src/audio/audioGraph';
+import {
+  createImpulseResponseBuffer,
+  generateImpulseResponseChannels,
+  type ActiveReverbRoomType,
+} from '../../../apps/extension/src/audio/impulseResponse';
 import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
@@ -16,8 +21,8 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation';
-  params?: Record<string, number>;
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver';
+  params?: Record<string, number | string>;
 }
 
 interface FilterParams {
@@ -32,6 +37,28 @@ interface FilterParams {
  * N4.3: só os 5 BiquadFilterNode do motor web, configurados como o AudioGraphController faz
  * (mesmas constantes e a mesma correção dos ajustes por computeGraphParameters), em 1x.
  */
+/** N4.5a: a resposta ao impulso da sala, gerada aqui no Chrome (sem normalizar). */
+function renderImpulseResponse(sampleRate: number, room: ActiveReverbRoomType): AudioBuffer {
+  const [left, right] = generateImpulseResponseChannels(room, sampleRate);
+  const out = new AudioBuffer({ length: left.length, numberOfChannels: 2, sampleRate });
+  out.getChannelData(0).set(left);
+  out.getChannelData(1).set(right);
+  return out;
+}
+
+/** N4.5: só o ConvolverNode do motor web (mesma resposta ao impulso, normalize = true). */
+async function renderConvolverStage(input: AudioBuffer, room: ActiveReverbRoomType): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const convolver = ctx.createConvolver();
+  convolver.buffer = createImpulseResponseBuffer(ctx, room);
+  source.connect(convolver);
+  convolver.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
+}
+
 /** N4.4: só o WaveShaperNode do motor web (mesma curva, oversample 2x), em 1x. */
 async function renderSaturationStage(input: AudioBuffer, amount: number): Promise<AudioBuffer> {
   const { settings } = computeGraphParameters({ enabled: true, presetId: 'custom', saturation: amount });
@@ -121,11 +148,15 @@ async function run(): Promise<void> {
     const t0 = performance.now();
     const out =
       job.stage === 'speed' && job.params
-        ? await renderSpeedStage(input, job.params.speed ?? 1, job.params.cents ?? 0)
+        ? await renderSpeedStage(input, Number(job.params.speed ?? 1), Number(job.params.cents ?? 0))
         : job.stage === 'filters' && job.params
           ? await renderFiltersStage(input, job.params as unknown as FilterParams)
           : job.stage === 'saturation' && job.params
-            ? await renderSaturationStage(input, job.params.sat ?? 0)
+            ? await renderSaturationStage(input, Number(job.params.sat ?? 0))
+            : job.stage === 'ir' && job.params
+              ? renderImpulseResponse(input.sampleRate, job.params.room as ActiveReverbRoomType)
+              : job.stage === 'convolver' && job.params
+                ? await renderConvolverStage(input, job.params.room as ActiveReverbRoomType)
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

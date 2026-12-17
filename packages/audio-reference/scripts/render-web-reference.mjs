@@ -81,6 +81,13 @@ if (set === 'stages') {
   }
   for (const a of [0.22, 0.45]) for (const sig of ['sweep', 'impulse', 'music']) addStage('saturation', sig, 48000, { sat: a });
 
+  // N4.5: a resposta ao impulso gerada no Chrome e o ConvolverNode sozinho (normalize = true)
+  for (const room of ['room', 'hall', 'cathedral', 'dream']) {
+    for (const rate of [44100, 48000]) addStage('ir', 'impulse', rate, { room });
+    for (const sig of ['impulse', 'impulse-left', 'sweep', 'pink-noise', 'music']) addStage('convolver', sig, 44100, { room });
+    for (const sig of ['impulse', 'music']) addStage('convolver', sig, 48000, { room });
+  }
+
   for (const id of ['slowed-reverb', 'nightcore', 'vintage-radio']) {
     const p = OFFICIAL_PRESETS.find((x) => x.id === id);
     for (const sig of ['sweep', 'impulse', 'music']) addStage('filters', sig, 48000, filtersOf(p.settings));

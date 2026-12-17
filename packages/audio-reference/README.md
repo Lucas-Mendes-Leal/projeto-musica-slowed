@@ -57,6 +57,12 @@ os 7 valores de saturação dos presets, mais 0,7 e 1, em 6 sinais e a 48 kHz. R
 2026-12-17): 60 renderizações, 60 idênticas bit a bit (a soma dos filtros de 128 pontos precisa ser na
 mesma ordem do Chromium).
 
+## Resposta ao impulso do reverb igual ao Chrome (N4.5a)
+`stages/ir` guarda a resposta ao impulso das 4 salas gerada no próprio Chrome (`impulseResponse.ts`, sem
+normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = true`. Resultado (Chrome 159,
+2026-12-17): as 8 respostas (4 salas, 44,1 e 48 kHz) idênticas bit a bit às do motor C++; a escala do
+`ConvolverNode` igual à nossa a 1e-7, com a soma dos quadrados em 8 trilhas como o Chromium no PC.
+
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 
