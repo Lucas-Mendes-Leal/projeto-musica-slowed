@@ -1,0 +1,55 @@
+/**
+ * Página da N1.2: roda o MESMO renderizador offline da extensão (offlineRenderer.ts +
+ * audioGraph.ts) dentro do Chrome sem tela, com os sinais de teste, e devolve cada
+ * resultado para o script do Node por HTTP. Não normaliza: guarda a saída do jeito que o
+ * motor entrega (é o que o player toca).
+ */
+import { renderAudioOffline } from '../../../apps/extension/src/audio/offlineRenderer';
+import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
+import { generateSignal, type TestSignalId } from '../src/signals';
+import type { AudioSettings } from '@slowcore/audio-presets';
+
+interface Job {
+  key: string;
+  signal: TestSignalId;
+  sampleRate: number;
+  settings: Partial<AudioSettings>;
+}
+
+setRainTextureUrlResolver((path) => `/${path}`);
+
+async function run(): Promise<void> {
+  const jobs = (await (await fetch('/jobs')).json()) as Job[];
+  // versão completa do navegador (o userAgent só traz a principal)
+  const uaData = (navigator as unknown as { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ fullVersionList?: { brand: string; version: string }[] }> } }).userAgentData;
+  const list = uaData ? (await uaData.getHighEntropyValues(['fullVersionList'])).fullVersionList ?? [] : [];
+  const brand = list.find((b) => /Chrom|Edge/.test(b.brand) && !/Not/.test(b.brand));
+  await fetch('/hello', { method: 'POST', body: brand ? `${brand.brand} ${brand.version}` : navigator.userAgent });
+  for (const job of jobs) {
+    const s = generateSignal(job.signal, job.sampleRate);
+    const ctx = new OfflineAudioContext(2, s.channels[0].length, job.sampleRate);
+    const input = ctx.createBuffer(2, s.channels[0].length, job.sampleRate);
+    input.copyToChannel(s.channels[0], 0);
+    input.copyToChannel(s.channels[1], 1);
+    const t0 = performance.now();
+    const result = await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false });
+    const ms = performance.now() - t0;
+    const out = result.renderedBuffer;
+    const l = out.getChannelData(0);
+    const r = out.numberOfChannels > 1 ? out.getChannelData(1) : l;
+    const inter = new Float32Array(l.length * 2);
+    for (let i = 0; i < l.length; i++) {
+      inter[2 * i] = l[i] ?? 0;
+      inter[2 * i + 1] = r[i] ?? 0;
+    }
+    await fetch(`/result?key=${encodeURIComponent(job.key)}&ms=${ms.toFixed(1)}&rate=${out.sampleRate}`, {
+      method: 'POST',
+      body: inter.buffer,
+    });
+  }
+  await fetch('/done', { method: 'POST' });
+}
+
+run().catch((e: unknown) => {
+  void fetch('/error', { method: 'POST', body: String(e instanceof Error ? e.stack ?? e.message : e) });
+});

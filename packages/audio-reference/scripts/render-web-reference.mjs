@@ -1,0 +1,156 @@
+// N1.2 — referência "antes": renderiza os sinais de teste no motor web da extensão,
+// dentro do Chrome (ou Edge) sem tela, e grava:
+//  - os WAV (float 32) em data/audio-reference/web/<navegador>/ (fora do Git);
+//  - o resumo (tamanho, pico, RMS, impressão digital) em reference/web-<conjunto>.json (vai para o Git).
+// Uso: npm run reference:web --workspace=@slowcore/audio-reference [-- --set core|full] [--browser caminho]
+import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { OFFICIAL_PRESETS, SPEED_PRESET_IDS, buildPresetCombinations, buildPresetPairCombinations } from '@slowcore/audio-presets';
+import { TEST_SIGNAL_IDS, encodeWavFloat32 } from '../dist/index.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pkg = resolve(here, '..');
+const root = resolve(pkg, '../..');
+const args = process.argv.slice(2);
+const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
+const set = opt('set', 'core');
+const browserPath = opt('browser', [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+].find((p) => existsSync(p)));
+
+// ---------- trabalhos ----------
+const jobs = [];
+const add = (key, signal, sampleRate, settings, saveWav) => jobs.push({ key, signal, sampleRate, settings, saveWav });
+// 1) Presets oficiais (Normal, velocidades e ambientes puros) × todos os sinais, a 44,1 kHz
+for (const p of OFFICIAL_PRESETS) {
+  for (const sig of TEST_SIGNAL_IDS) add(`44100/${p.id}/${sig}`, sig, 44100, p.settings, true);
+}
+// 2) Normal e velocidades × todos os sinais a 48 kHz
+for (const id of ['normal', ...SPEED_PRESET_IDS]) {
+  const p = OFFICIAL_PRESETS.find((x) => x.id === id);
+  for (const sig of TEST_SIGNAL_IDS) add(`48000/${id}/${sig}`, sig, 48000, p.settings, true);
+}
+// 3) Misturas de 1 ambiente (velocidade × ambiente) com música, música +12 dB e impulso
+for (const c of buildPresetCombinations()) {
+  if (c.speedId === 'normal' || !c.ambienceId) continue;
+  for (const sig of ['music', 'music-hot', 'impulse']) add(`44100/${c.speedId}+${c.ambienceId}/${sig}`, sig, 44100, c.settings, true);
+}
+// 4) Conjunto "full": misturas de 2 ambientes com música e música +12 dB (só resumo, sem WAV)
+if (set === 'full') {
+  for (const c of buildPresetPairCombinations()) {
+    for (const sig of ['music', 'music-hot']) {
+      add(`44100/${c.speedId}+${c.ambienceId}+${c.secondAmbienceId}/${sig}`, sig, 44100, c.settings, false);
+    }
+  }
+}
+
+// --only <trecho>: roda só os trabalhos cujo nome contém o trecho (para investigar)
+const only = opt('only', null);
+if (only) jobs.splice(0, jobs.length, ...jobs.filter((j) => j.key.includes(only)));
+
+// ---------- página ----------
+const bundle = await build({
+  entryPoints: [join(pkg, 'web/render-page.ts')],
+  bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error',
+});
+const js = bundle.outputFiles[0].text;
+const html = '<!doctype html><meta charset="utf-8"><title>SlowCore referência web</title><script src="/page.js"></script>';
+const textures = join(root, 'apps/extension/public/textures');
+
+function fnv(bytes) {
+  let h = 0x811c9dc5;
+  for (const b of bytes) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+const db = (x) => (x > 0 ? Math.round(2000 * Math.log10(x)) / 100 : -999);
+
+const summary = {};
+let browser = 'desconhecido';
+let wavDir = null;
+let finished;
+const done = new Promise((ok, fail) => { finished = { ok, fail }; });
+let count = 0;
+const started = Date.now();
+
+const server = createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => {
+    const body = Buffer.concat(chunks);
+    if (url.pathname === '/') { res.setHeader('content-type', 'text/html'); res.end(html); return; }
+    if (url.pathname === '/page.js') { res.setHeader('content-type', 'text/javascript'); res.end(js); return; }
+    if (url.pathname.startsWith('/textures/')) { res.end(readFileSync(join(textures, url.pathname.slice(10)))); return; }
+    if (url.pathname === '/jobs') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(jobs)); return; }
+    if (url.pathname === '/hello') {
+      browser = body.toString().trim();
+      wavDir = join(root, 'data', 'audio-reference', 'web', browser.replace(/[^\w.]+/g, '_'));
+      console.log(`navegador: ${browser} — ${jobs.length} renderizações`);
+      res.end(); return;
+    }
+    if (url.pathname === '/result') {
+      const key = url.searchParams.get('key');
+      const job = jobs.find((j) => j.key === key);
+      const f = new Float32Array(body.buffer, body.byteOffset, body.byteLength / 4);
+      const frames = f.length / 2;
+      let peak = 0, sumL = 0, sumR = 0, bad = 0;
+      for (let i = 0; i < frames; i++) {
+        const l = f[2 * i], r = f[2 * i + 1];
+        if (!Number.isFinite(l) || !Number.isFinite(r)) { bad++; continue; }
+        peak = Math.max(peak, Math.abs(l), Math.abs(r));
+        sumL += l * l; sumR += r * r;
+      }
+      summary[key] = {
+        frames,
+        seconds: Math.round((frames / job.sampleRate) * 1000) / 1000,
+        samplePeakDb: db(peak),
+        rmsDb: [db(Math.sqrt(sumL / frames)), db(Math.sqrt(sumR / frames))],
+        invalidSamples: bad,
+        hash: fnv(body),
+      };
+      if (job.saveWav) {
+        const l = new Float32Array(frames), r = new Float32Array(frames);
+        for (let i = 0; i < frames; i++) { l[i] = f[2 * i]; r[i] = f[2 * i + 1]; }
+        const file = join(wavDir, `${key}.wav`);
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, encodeWavFloat32([l, r], job.sampleRate));
+      }
+      if (++count % 50 === 0) console.log(`  ${count}/${jobs.length} (${Math.round((Date.now() - started) / 1000)} s)`);
+      res.end(); return;
+    }
+    if (url.pathname === '/done') { res.end(); finished.ok(); return; }
+    if (url.pathname === '/error') { res.end(); finished.fail(new Error(body.toString())); return; }
+    res.statusCode = 404; res.end();
+  });
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const port = server.address().port;
+const profile = mkdtempSync(join(tmpdir(), 'slowcore-ref-'));
+const chrome = spawn(browserPath, [
+  '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+  '--autoplay-policy=no-user-gesture-required', `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/`,
+], { stdio: 'ignore' });
+
+try {
+  await done;
+} finally {
+  chrome.kill();
+  server.close();
+  setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { /* o Chrome ainda pode estar fechando */ } }, 1500);
+}
+
+const out = only ? join(root, 'data', 'audio-reference', `web-${set}-only.json`) : join(pkg, 'reference', `web-${set}.json`);
+const sorted = Object.fromEntries(Object.keys(summary).sort().map((k) => [k, summary[k]]));
+writeFileSync(out, JSON.stringify({
+  description: 'Referência "antes" do motor web (N1.2 do app nativo): saída do offlineRenderer da extensão, sem normalizar.',
+  browser,
+  set,
+  renders: sorted,
+}, null, 1) + '\n');
+console.log(`pronto: ${count} renderizações em ${Math.round((Date.now() - started) / 1000)} s → ${out}`);

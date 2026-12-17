@@ -15,6 +15,13 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "signals": "node scripts/write-signals.mjs"
+    "signals": "node scripts/write-signals.mjs",
+    "reference:web": "node scripts/render-web-reference.mjs"
+  },
+  "dependencies": {
+    "@slowcore/audio-presets": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.5"
   }
 }
