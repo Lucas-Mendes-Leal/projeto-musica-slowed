@@ -8,7 +8,7 @@ import java.util.Locale
 /**
  * O preset de velocidade escolhido, do catálogo (fonte única em `packages/audio-presets`), como o
  * motor web faz: o "Normal" fica em 1x sem efeitos (som original); os outros usam a velocidade, o tom
- * (semitons × 100 cents) e, desde a N4.3b, os 5 filtros do preset. Reverb e os demais efeitos entram
+ * (semitons × 100 cents) e, desde a N4.3b/N4.4, os 5 filtros e a saturação do preset. Reverb e os demais efeitos entram
  * nas próximas etapas (N4.4 em diante).
  */
 object SpeedChoice {
@@ -39,6 +39,7 @@ object SpeedChoice {
                         bassBoostDb = s.bassBoostDb.toFloat(),
                         midGainDb = s.midGainDb.toFloat(),
                         trebleGainDb = s.trebleGainDb.toFloat(),
+                        saturation = s.saturation,
                     ),
                 )
             }

@@ -2,6 +2,8 @@
 //  - N4.1b · "sem efeito = original": em 1x e sem efeitos, sai exatamente o que entrou.
 //  - N4.2a · velocidade e tom: a mesma conta do Chromium, em blocos de qualquer tamanho, com a
 //    duração e a frequência certas e igual às renderizações do Chrome (--stages).
+//  - N4.4 · saturação: igual ao Chrome (WaveShaper 2x), harmônicos ímpares, igual em qualquer bloco
+//    e troca ao vivo sem estalo.
 //  - N4.3b · filtros no motor: ligados desde o começo = filtros puros; trocar ao vivo desliza sem
 //    estalo e chega ao preset novo; desligado = original.
 //  - N4.3a · filtros: ganho certo por faixa, igual em blocos de qualquer tamanho e igual às
@@ -22,12 +24,14 @@
 
 #include "engine.h"
 #include "filters.h"
+#include "saturation.h"
 
 namespace fs = std::filesystem;
 using slowcore::Engine;
 using slowcore::EngineConfig;
 using slowcore::FilterChain;
 using slowcore::FilterSettings;
+using slowcore::Saturator;
 using slowcore::Varispeed;
 
 static int g_failures = 0;
@@ -681,6 +685,144 @@ static void testEngineLiveChanges() {
     CHECK(c > natural * 3, "o teste de estalo não enxergou a troca seca (%.4f)", c);
 }
 
+// ---------------- N4.4 · saturação ----------------
+
+static std::vector<float> runSaturation(std::vector<float> data, double amount, size_t block, float rate = 44100.f) {
+    Saturator sat(4096);
+    sat.setAmount(amount, rate);
+    sat.reset();
+    for (size_t at = 0; at < data.size() / 2; at += block)
+        sat.process(data.data() + at * 2, std::min(block, data.size() / 2 - at));
+    return data;
+}
+
+// Amplitude (pico) de um harmônico pela correlação com seno e cosseno, no canal esquerdo.
+static double harmonic(const std::vector<float> &v, double hz, double rate, size_t from, size_t to) {
+    double s = 0, c = 0;
+    for (size_t i = from; i < to; ++i) {
+        const double ph = 2 * 3.141592653589793 * hz * i / rate;
+        s += v[i * 2] * std::sin(ph);
+        c += v[i * 2] * std::cos(ph);
+    }
+    return 2 * std::sqrt(s * s + c * c) / static_cast<double>(to - from);
+}
+
+static void testSaturationCurveAndHarmonics() {
+    float curve[Saturator::kCurveSize];
+    Saturator::makeCurve(0.45, curve);
+    CHECK(curve[0] == -1.0f && curve[Saturator::kCurveSize - 1] == 1.0f, "a curva vai de -1 a 1");
+    CHECK(std::fabs(Saturator::curveValue(0.f, curve)) < 2e-3f, "a curva passa perto do zero no meio");
+    CHECK(Saturator::curveValue(5.f, curve) == 1.0f && Saturator::curveValue(-5.f, curve) == -1.0f, "fora de [-1,1] prende nas pontas");
+    // 1 kHz a 0,5: a saturação cria harmônicos ímpares (3 kHz, 5 kHz) e quase nenhum par
+    std::vector<float> in(44100 * 2);
+    for (size_t i = 0; i < in.size() / 2; ++i) in[2 * i] = in[2 * i + 1] = static_cast<float>(0.5 * std::sin(2 * 3.141592653589793 * 1000 * i / 44100.0));
+    for (double amount : {0.1, 0.45, 1.0}) {
+        const auto out = runSaturation(in, amount, 512);
+        const double h1 = harmonic(out, 1000, 44100, 4410, 44100), h2 = harmonic(out, 2000, 44100, 4410, 44100);
+        const double h3 = harmonic(out, 3000, 44100, 4410, 44100), h5 = harmonic(out, 5000, 44100, 4410, 44100);
+        const double thd3 = 20 * std::log10(h3 / h1), even = 20 * std::log10(h2 / h1 + 1e-12);
+        std::printf("Saturação %.2f em 1 kHz: fundamental %.3f, 3º harmônico %.1f dB, 5º %.1f dB, 2º %.1f dB\n", amount, h1,
+                    thd3, 20 * std::log10(h5 / h1), even);
+        CHECK(thd3 > -60 && even < -80, "saturação %.2f: 3º harmônico %.1f dB, 2º %.1f dB", amount, thd3, even);
+    }
+    // mais saturação, mais harmônico
+    const double a = harmonic(runSaturation(in, 0.1, 512), 3000, 44100, 4410, 44100);
+    const double b = harmonic(runSaturation(in, 1.0, 512), 3000, 44100, 4410, 44100);
+    CHECK(b > a * 3, "mais saturação deveria dar mais 3º harmônico (%.4f → %.4f)", a, b);
+}
+
+static void testSaturationBlocksAndLive() {
+    std::vector<float> noise;
+    for (int16_t s : noiseInt16(30000)) noise.push_back(s / 65536.f);
+    const auto whole = runSaturation(noise, 0.42, noise.size() / 2);
+    for (size_t block : {1u, 7u, 128u, 441u, 4096u}) {
+        const auto got = runSaturation(noise, 0.42, block);
+        CHECK(std::memcmp(got.data(), whole.data(), got.size() * sizeof(float)) == 0, "saturação em blocos de %zu mudou o som", block);
+    }
+    // zero = som intacto
+    const auto off = runSaturation(noise, 0.0, 333);
+    CHECK(std::memcmp(off.data(), noise.data(), off.size() * sizeof(float)) == 0, "saturação 0 mudou o som");
+    // troca ao vivo 0 → 0,45 → 1 → 0 num seno de 1 kHz: sem estalo e termina igual à entrada
+    const size_t sec = 44100;
+    const auto in = sineStereo(1000, sec * 4);
+    const double natural = worstCurvature(in, 1000, 3000);
+    EngineConfig cfg;
+    cfg.maxBlockFrames = 4096;
+    for (size_t block : {64u, 1024u}) {
+        Engine engine(cfg);
+        const auto flat = filters(20, 20000, 0, 0, 0);
+        engine.setEffects(true, flat, 0.0);
+        engine.reset();
+        std::vector<int16_t> out, tmp(block * 2 + 64);
+        const size_t changes[] = {sec + 11, sec * 2 + 37, sec * 3 + 5};
+        const double amounts[] = {0.45, 1.0, 0.0};
+        size_t next = 0;
+        for (size_t at = 0; at < in.size() / 2;) {
+            size_t n = std::min(block, in.size() / 2 - at);
+            if (next < 3 && changes[next] > at) n = std::min(n, changes[next] - at);
+            if (next < 3 && changes[next] == at) {
+                engine.setEffects(true, flat, amounts[next++]);
+                continue;
+            }
+            const size_t w = engine.process(in.data() + at * 2, n, tmp.data(), block + 32);
+            out.insert(out.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(w * 2));
+            at += n;
+        }
+        // referência: a curvatura do próprio som parado depois de cada troca (o seno saturado tem
+        // "cantos" naturais); a troca não pode passar disso (+10 %)
+        for (size_t k = 0; k < 3; ++k) {
+            const size_t at = changes[k];
+            const double steady = std::max(worstCurvature(out, at - 8000, at - 4000), worstCurvature(out, at + 8000, at + 12000));
+            const double atChange = worstCurvature(out, at - 200, at + 4000);
+            CHECK(atChange <= steady * 1.1 + 1e-9, "blocos de %zu, troca para %.2f: curvatura %.4f (parado %.4f) — estalo", block,
+                  amounts[k], atChange, steady);
+            if (block == 1024u)
+                std::printf("Saturação ao vivo → %.2f: curvatura na troca %.4f, parado %.4f (seno puro %.4f)\n", amounts[k], atChange,
+                            steady, natural);
+        }
+    }
+}
+
+// Compara com as renderizações do Chrome só com a saturação (npm run reference:web -- --set stages).
+static int testChromeSaturation(const fs::path &stagesDir) {
+    int files = 0, identical = 0;
+    double worst = 0.0;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "saturation") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const std::string name = paramsDir.filename().string();
+        if (name.rfind("sat", 0) != 0) continue;
+        const double amount = std::stod(name.substr(3));
+        WavF chrome, input;
+        const fs::path chromeInput = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(chromeInput, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), chromeInput.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        ++files;
+        const auto ours = runSaturation(input.samples, amount, 441, static_cast<float>(input.rate));
+        size_t diffs = 0;
+        double maxDiff = 0.0;
+        for (size_t i = 0; i < chrome.samples.size(); ++i) {
+            const double d = std::fabs(static_cast<double>(chrome.samples[i]) - ours[i]);
+            if (d != 0.0) ++diffs;
+            maxDiff = std::max(maxDiff, d);
+        }
+        worst = std::max(worst, maxDiff);
+        if (diffs == 0) ++identical;
+        else std::printf("  quase igual: %s/%s (%zu amostras, máx. %.3g)\n", name.c_str(), entry.path().filename().string().c_str(),
+                         diffs, maxDiff);
+        CHECK(maxDiff <= 1e-6, "%s: diferença máxima %.3g em %zu amostras", entry.path().string().c_str(), maxDiff, diffs);
+    }
+    std::printf("Chrome (só saturação): %d arquivos, %d idênticos bit a bit, maior diferença %.3g\n", files, identical, worst);
+    // a soma tem que ser na ordem do Chromium: fora dela quase nada sai idêntico (só abaixo de 1e-6)
+    CHECK(identical * 10 >= files * 9, "só %d de %d idênticos ao Chrome (a ordem da soma mudou?)", identical, files);
+    return files;
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -730,6 +872,7 @@ static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsD
     }
     std::printf("Chrome (só filtros): %d arquivos, %d idênticos bit a bit, maior diferença %.3g\n", files, identical,
                 worst);
+    CHECK(identical * 10 >= files * 9, "só %d de %d idênticos ao Chrome", identical, files);
     return files;
 }
 
@@ -771,6 +914,8 @@ int main(int argc, char **argv) {
     testFilterBlocksAndReset();
     testEngineFiltersFromStart();
     testEngineLiveChanges();
+    testSaturationCurveAndHarmonics();
+    testSaturationBlocksAndLive();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -788,6 +933,8 @@ int main(int argc, char **argv) {
         CHECK(files > 0, "nenhuma renderização do Chrome em %s (rode npm run reference:web -- --set stages)", stages.c_str());
         const int filterFiles = fs::is_directory(stages) && fs::is_directory(signals) ? testChromeFilters(stages, signals) : 0;
         CHECK(filterFiles > 0, "nenhuma renderização só com filtros em %s", stages.c_str());
+        const int satFiles = fs::is_directory(stages) ? testChromeSaturation(stages) : 0;
+        CHECK(satFiles > 0, "nenhuma renderização só com saturação em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

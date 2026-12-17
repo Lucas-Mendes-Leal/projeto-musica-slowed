@@ -63,6 +63,7 @@ class EngineSpeedTest {
         assertTrue(a.sameEffects(a.copy(speed = 1.28f, detuneCents = -300f)))
         assertFalse(a.sameEffects(a.copy(lowPassHz = 16000f)))
         assertFalse(a.sameEffects(a.copy(effectsOn = false)))
+        assertFalse(a.sameEffects(a.copy(saturation = 0.22)))
         assertEquals(EngineSpeed.rateFor(0.85f, 0f), a.rate, 0.0)
     }
 }

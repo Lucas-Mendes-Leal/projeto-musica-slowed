@@ -51,6 +51,12 @@ renderização em 1x do mesmo sinal, que é exatamente o que o Chrome gerou e fi
 Resultado (Chrome 159, 2026-12-17): 143 renderizações, 143 idênticas bit a bit. Detalhes que fazem
 diferença: o Q do passa-alta e do passa-baixa é em dB; a potência de 10 é feita em float; e o Chrome
 troca resultados minúsculos (denormais) por zero.
+## Saturação igual ao Chrome (N4.4)
+A referência `stages` também renderiza só o `WaveShaperNode` com a curva do motor web e `oversample = '2x'`:
+os 7 valores de saturação dos presets, mais 0,7 e 1, em 6 sinais e a 48 kHz. Resultado (Chrome 159,
+2026-12-17): 60 renderizações, 60 idênticas bit a bit (a soma dos filtros de 128 pontos precisa ser na
+mesma ordem do Chromium).
+
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 

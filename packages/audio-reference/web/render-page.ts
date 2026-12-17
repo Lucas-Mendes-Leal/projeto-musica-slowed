@@ -5,7 +5,7 @@
  * motor entrega (é o que o player toca).
  */
 import { renderAudioOffline } from '../../../apps/extension/src/audio/offlineRenderer';
-import { EQ_FREQUENCIES, computeGraphParameters } from '../../../apps/extension/src/audio/audioGraph';
+import { EQ_FREQUENCIES, computeGraphParameters, createSaturationCurve } from '../../../apps/extension/src/audio/audioGraph';
 import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
@@ -16,7 +16,7 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters';
+  stage?: 'speed' | 'filters' | 'saturation';
   params?: Record<string, number>;
 }
 
@@ -32,6 +32,21 @@ interface FilterParams {
  * N4.3: só os 5 BiquadFilterNode do motor web, configurados como o AudioGraphController faz
  * (mesmas constantes e a mesma correção dos ajustes por computeGraphParameters), em 1x.
  */
+/** N4.4: só o WaveShaperNode do motor web (mesma curva, oversample 2x), em 1x. */
+async function renderSaturationStage(input: AudioBuffer, amount: number): Promise<AudioBuffer> {
+  const { settings } = computeGraphParameters({ enabled: true, presetId: 'custom', saturation: amount });
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = createSaturationCurve(settings.saturation);
+  shaper.oversample = '2x';
+  source.connect(shaper);
+  shaper.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
+}
+
 async function renderFiltersStage(input: AudioBuffer, f: FilterParams): Promise<AudioBuffer> {
   const { settings, lowPassQ } = computeGraphParameters({
     enabled: true,
@@ -109,6 +124,8 @@ async function run(): Promise<void> {
         ? await renderSpeedStage(input, job.params.speed ?? 1, job.params.cents ?? 0)
         : job.stage === 'filters' && job.params
           ? await renderFiltersStage(input, job.params as unknown as FilterParams)
+          : job.stage === 'saturation' && job.params
+            ? await renderSaturationStage(input, job.params.sat ?? 0)
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

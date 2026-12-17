@@ -34,6 +34,8 @@ import org.junit.runner.RunWith
  *  - Ganho por faixa: tons puros saem com o ganho do preset (a conta em si é comparada com o Chrome
  *    no PC, N4.3a; os valores esperados em 1 kHz vêm do mesmo teste do PC).
  *  - Troca ao vivo: Normal → Rádio antigo → Nightcore → Normal no meio de um tom, sem estalo.
+ *  - N4.4 · saturação: harmônicos ímpares (3 kHz num tom de 1 kHz) e quase nenhum par; ligar, mudar
+ *    e desligar com o tom tocando sem estalo.
  * Volume zero: o teste não faz barulho.
  */
 @UnstableApi
@@ -86,6 +88,41 @@ class EngineFiltersDeviceTest {
         // e o fim voltou ao original, igual à entrada
         val tail = out.size / 2 - 22050
         assertTrue("o fim não voltou ao original", (tail * 2 until out.size).all { out[it] == input[it] })
+    }
+
+    @Test
+    fun saturationAddsOddHarmonicsAndChangesWithoutClicks() {
+        val flat = EngineSettings(effectsOn = true)
+        val file = toneWav("tom-1000-2s.wav", 1000.0, seconds = 2)
+        for (amount in listOf(0.1, 0.45, 1.0)) {
+            val out = capture(file, flat.copy(saturation = amount), timeoutMs = 15_000) { _, _ -> }
+            val from = out.size / 2 / 4
+            val to = out.size / 2 - 1000
+            val h1 = harmonic(out, 1000.0, from, to)
+            val h2 = 20 * log10(harmonic(out, 2000.0, from, to) / h1 + 1e-12)
+            val h3 = 20 * log10(harmonic(out, 3000.0, from, to) / h1)
+            println("saturação $amount: 3º harmônico ${"%.1f".format(h3)} dB, 2º ${"%.1f".format(h2)} dB")
+            assertTrue("saturação $amount: 3º harmônico ${"%.1f".format(h3)} dB", h3 in -45.0..-5.0)
+            assertTrue("saturação $amount: 2º harmônico ${"%.1f".format(h2)} dB", h2 < -70)
+        }
+        val long = toneWav("tom-1000-6s.wav", 1000.0, seconds = 6)
+        val out = capture(long, flat, timeoutMs = 20_000) { engine, handler ->
+            handler.postDelayed({ engine.setSettings(flat.copy(saturation = 0.45)) }, 1500)
+            handler.postDelayed({ engine.setSettings(flat.copy(saturation = 1.0)) }, 3000)
+            handler.postDelayed({ engine.setSettings(flat) }, 4500)
+        }
+        // parado, o som saturado tem "cantos" naturais: a troca não pode passar do maior deles (+10 %)
+        val steady = listOf(0.3 to 1.0, 2.2 to 2.8, 3.7 to 4.3, 5.3 to 5.8).maxOf { (a, b) ->
+            worstCurvature(out, (a * 44100).toInt(), (b * 44100).toInt())
+        }
+        val worst = worstCurvature(out, 1000, out.size / 2 - 1000)
+        println("saturação ao vivo: curvatura máx. ${"%.4f".format(worst)}, parado ${"%.4f".format(steady)}")
+        assertTrue("estalo na saturação: ${"%.4f".format(worst)} (parado ${"%.4f".format(steady)})", worst <= steady * 1.1)
+        val h3 = (0 until 12).maxOf { i ->
+            val a = i * 22050
+            20 * log10(harmonic(out, 3000.0, a, a + 22050) / harmonic(out, 1000.0, a, a + 22050))
+        }
+        assertTrue("a saturação não chegou a tocar (3º harmônico ${"%.1f".format(h3)} dB)", h3 > -20)
     }
 
     // ---------- ajudantes ----------
@@ -157,6 +194,18 @@ class EngineFiltersDeviceTest {
         val out = ShortArray(raw.size / 2)
         ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out)
         return out
+    }
+
+    /** Amplitude de uma frequência (correlação com seno e cosseno) no canal esquerdo. */
+    private fun harmonic(stereo: ShortArray, hz: Double, from: Int, to: Int): Double {
+        var s = 0.0
+        var c = 0.0
+        for (i in from until to) {
+            val ph = 2 * PI * hz * i / 44100
+            s += stereo[2 * i] * sin(ph)
+            c += stereo[2 * i] * kotlin.math.cos(ph)
+        }
+        return 2 * kotlin.math.sqrt(s * s + c * c) / (to - from)
     }
 
     private fun rmsDb(stereo: ShortArray, fromFrame: Int, toFrame: Int): Double {

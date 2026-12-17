@@ -74,6 +74,13 @@ if (set === 'stages') {
     { hp: 1200, lp: 400, bass: 10, mid: -6, treble: 6 },
   ];
   for (const f of limits) for (const sig of ['sweep', 'impulse', 'pink-noise', 'music-hot']) addStage('filters', sig, 44100, f);
+  // N4.4: só a saturação (WaveShaperNode com a curva do motor web e oversample 2x)
+  const satAmounts = [...new Set(OFFICIAL_PRESETS.map((p) => p.settings.saturation ?? 0).filter((a) => a > 0))];
+  for (const a of [...satAmounts, 0.7, 1]) {
+    for (const sig of ['sine-1000', 'sweep', 'impulse', 'pink-noise', 'music', 'music-hot']) addStage('saturation', sig, 44100, { sat: a });
+  }
+  for (const a of [0.22, 0.45]) for (const sig of ['sweep', 'impulse', 'music']) addStage('saturation', sig, 48000, { sat: a });
+
   for (const id of ['slowed-reverb', 'nightcore', 'vintage-radio']) {
     const p = OFFICIAL_PRESETS.find((x) => x.id === id);
     for (const sig of ['sweep', 'impulse', 'music']) addStage('filters', sig, 48000, filtersOf(p.settings));

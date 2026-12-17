@@ -22,7 +22,7 @@ internal object NativeEngine {
     /** Velocidade (1 = normal) e tom em cents, aplicados a partir do próximo quadro. */
     external fun setSpeed(handle: Long, speed: Float, detuneCents: Float)
 
-    /** Efeitos ligados/desligados e os 5 filtros; deslizam até o valor novo (sem estalo). */
+    /** Efeitos ligados/desligados, os 5 filtros e a saturação; deslizam até o valor novo (sem estalo). */
     external fun setEffects(
         handle: Long,
         active: Boolean,
@@ -31,6 +31,7 @@ internal object NativeEngine {
         bassBoostDb: Float,
         midGainDb: Float,
         trebleGainDb: Float,
+        saturation: Double,
     )
 
     /** Posição de leitura na entrada, em quadros desde o último reset. */

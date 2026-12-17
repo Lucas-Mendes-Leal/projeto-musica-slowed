@@ -17,7 +17,8 @@ import java.nio.ByteOrder
  * próximo bloco, sem esvaziar nada (as caudas continuam), e o [SpeedMap] diz ao Media3 quanto da
  * música já tocou, para a posição ficar certa mesmo com o som de antes ainda saindo.
  *
- * N4.3b: os filtros do preset ([EngineSettings]); trocar ao vivo desliza no motor, sem estalo.
+ * N4.3b/N4.4: os filtros e a saturação do preset ([EngineSettings]); trocar ao vivo desliza no motor,
+ * sem estalo.
  */
 @UnstableApi
 class EngineProcessor : BaseAudioProcessor() {
@@ -118,7 +119,9 @@ class EngineProcessor : BaseAudioProcessor() {
     }
 
     private fun sendEffects(s: EngineSettings) {
-        NativeEngine.setEffects(handle, s.effectsOn, s.highPassHz, s.lowPassHz, s.bassBoostDb, s.midGainDb, s.trebleGainDb)
+        NativeEngine.setEffects(
+            handle, s.effectsOn, s.highPassHz, s.lowPassHz, s.bassBoostDb, s.midGainDb, s.trebleGainDb, s.saturation,
+        )
     }
 
     private fun ensureOutput(bytes: Int): ByteBuffer {

@@ -41,7 +41,8 @@ float glide(float v, float target, double step) {
 }  // namespace
 
 Engine::Engine(const EngineConfig &config)
-    : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate) {
+    : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
+      saturator_(config_.maxBlockFrames) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -49,15 +50,19 @@ Engine::Engine(const EngineConfig &config)
     dry_.assign(config_.maxBlockFrames * 2, 0.0f);
 }
 
-void Engine::setEffects(bool active, const FilterSettings &filters) {
+void Engine::setEffects(bool active, const FilterSettings &filters, double saturation) {
     const bool wasSilent = !target_.active && activeGain_ == 0.0;
     target_.active = active;
     target_.filters = filters;
+    target_.saturation = saturation;
+    // desligando, a saturação fica como está enquanto o som efeitado some
+    if (active) saturator_.setAmount(saturation, config_.sampleRate);
     if (active && wasSilent) {
-        // os filtros estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
+        // os efeitos estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
         current_ = filters;
         filters_.set(current_);
         filters_.reset();
+        saturator_.reset();
     }
 }
 
@@ -92,6 +97,8 @@ void Engine::applyEffects(float *w, size_t frames) {
         filters_.process(w + at * 2, n);
         at += n;
     }
+    // sempre: parada, a saturação só guarda as últimas amostras (para ligar depois sem estalo)
+    saturator_.process(w, frames);
     if (!crossfade) return;
     // cruza o original com o filtrado, como os ganhos "bypass" e "ativo" do motor web
     double g = activeGain_;
@@ -110,6 +117,8 @@ void Engine::snapToTarget() {
     current_ = target_.filters;
     filters_.set(current_);
     filters_.reset();
+    saturator_.setAmount(target_.active ? target_.saturation : 0.0, config_.sampleRate);
+    saturator_.reset();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }

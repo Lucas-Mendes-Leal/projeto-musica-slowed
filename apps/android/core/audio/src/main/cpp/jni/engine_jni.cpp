@@ -58,7 +58,7 @@ Java_com_slowcore_core_audio_NativeEngine_setSpeed(JNIEnv *, jobject, jlong hand
 extern "C" JNIEXPORT void JNICALL
 Java_com_slowcore_core_audio_NativeEngine_setEffects(JNIEnv *, jobject, jlong handle, jboolean active, jfloat highPassHz,
                                                      jfloat lowPassHz, jfloat bassBoostDb, jfloat midGainDb,
-                                                     jfloat trebleGainDb) {
+                                                     jfloat trebleGainDb, jdouble saturation) {
     auto *engine = reinterpret_cast<Engine *>(handle);
     if (engine == nullptr) return;
     slowcore::FilterSettings f;
@@ -67,7 +67,7 @@ Java_com_slowcore_core_audio_NativeEngine_setEffects(JNIEnv *, jobject, jlong ha
     f.bassBoostDb = bassBoostDb;
     f.midGainDb = midGainDb;
     f.trebleGainDb = trebleGainDb;
-    engine->setEffects(active == JNI_TRUE, f);
+    engine->setEffects(active == JNI_TRUE, f, saturation);
 }
 
 extern "C" JNIEXPORT jdouble JNICALL
