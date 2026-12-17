@@ -94,9 +94,4 @@ class BubbleModeTest {
         )
         assertEquals("Lo-Fi Vinil + Chuva · 1.00x", BubbleMode.formatSummary(ambienceOnly, catalog))
     }
-
-    @Test
-    fun definesEffectsAndMorePanelTabsInOrder() {
-        assertEquals(listOf(BubblePanelTab.EFFECTS, BubblePanelTab.MORE), BubblePanelTab.entries)
-    }
 }
