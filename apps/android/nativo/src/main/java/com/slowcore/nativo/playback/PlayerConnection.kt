@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import com.slowcore.studio.LoopPoint
+import com.slowcore.studio.LoopRange
+import com.slowcore.studio.LoopSection
+import com.slowcore.studio.LoopState
 
 /**
  * A ponte entre as telas em Compose e o [PlaybackService]: um MediaController, que é o mesmo
@@ -28,8 +34,25 @@ class PlayerConnection(context: Context) {
     private val future = MediaController.Builder(
         appContext,
         SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java)),
+    ).setListener(
+        object : MediaController.Listener {
+            // trecho e timer chegam nos "extras" da sessão
+            override fun onExtrasChanged(controller: MediaController, extras: Bundle) = refresh()
+        },
     ).buildAsync()
     private var controller: MediaController? = null
+
+    /**
+     * Pedidos que chegaram antes da conexão com o serviço. Acontece de verdade: com pouca memória o
+     * Android fecha o app enquanto o seletor de arquivos está aberto, e as músicas escolhidas chegam
+     * logo que a tela volta, antes de o tocador conectar.
+     */
+    private val pending = mutableListOf<(MediaController) -> Unit>()
+
+    private fun withController(action: (MediaController) -> Unit) {
+        val c = controller
+        if (c != null) action(c) else pending += action
+    }
 
     var state by mutableStateOf(PlayerUiState())
         private set
@@ -44,6 +67,8 @@ class PlayerConnection(context: Context) {
                 val c = runCatching { future.get() }.getOrNull() ?: return@addListener
                 controller = c
                 c.addListener(listener)
+                pending.forEach { it(c) }
+                pending.clear()
                 refresh()
             },
             ContextCompat.getMainExecutor(appContext),
@@ -60,7 +85,89 @@ class PlayerConnection(context: Context) {
             durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             index = c.currentMediaItemIndex,
             queueTitles = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaMetadata.title?.toString().orEmpty() },
+            repeatTrack = c.repeatMode == Player.REPEAT_MODE_ONE,
+            loop = readLoop(c.sessionExtras),
+            sleepMode = PlayerFormat.sleepMode(c.sessionExtras.getString(PlaybackCommands.EXTRA_SLEEP_MODE)),
+            sleepEndElapsedMs = c.sessionExtras.getLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS),
+            sleepFading = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SLEEP_FADING),
         )
+    }
+
+    private fun readLoop(extras: Bundle): LoopState {
+        val start = extras.getDouble(PlaybackCommands.EXTRA_SECTION_START_S, Double.NaN)
+        val end = extras.getDouble(PlaybackCommands.EXTRA_SECTION_END_S, Double.NaN)
+        val section = if (start.isNaN() || end.isNaN()) null else LoopSection(start, end)
+        return LoopState(section = section, sectionActive = section != null && extras.getBoolean(PlaybackCommands.EXTRA_SECTION_ACTIVE))
+    }
+
+    private fun send(action: String, args: Bundle = Bundle.EMPTY) {
+        controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+    }
+
+    // ---- repetir ----
+
+    fun toggleRepeatTrack() {
+        val c = controller ?: return
+        c.repeatMode = if (c.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+    }
+
+    /** "Marcar início" / "Marcar fim" com a posição atual (regras de `LoopRange`, como no app antigo). */
+    fun markSection(point: LoopPoint) {
+        val c = controller ?: return
+        val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }
+        val next = LoopRange.applyLoopPoint(state.loop, point, c.currentPosition / 1000.0, duration)
+        sendSection(next)
+    }
+
+    fun setSectionActive(active: Boolean) = sendSection(state.loop.copy(sectionActive = active && state.loop.section != null))
+
+    fun clearSection() = send(PlaybackCommands.CLEAR_SECTION)
+
+    private fun sendSection(loop: LoopState) {
+        val section = loop.section ?: return
+        send(
+            PlaybackCommands.SET_SECTION,
+            Bundle().apply {
+                putDouble(PlaybackCommands.ARG_START_S, section.start)
+                putDouble(PlaybackCommands.ARG_END_S, section.end)
+                putBoolean(PlaybackCommands.ARG_ACTIVE, loop.sectionActive)
+            },
+        )
+    }
+
+    // ---- timer para dormir ----
+
+    fun sleepMinutes(minutes: Int) = send(PlaybackCommands.SLEEP_MINUTES, Bundle().apply { putInt(PlaybackCommands.ARG_MINUTES, minutes) })
+
+    fun sleepEndOfTrack() = send(PlaybackCommands.SLEEP_END_OF_TRACK)
+
+    fun cancelSleep() = send(PlaybackCommands.SLEEP_CANCEL)
+
+    // ---- fila ----
+
+    fun addUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val items = uris.map(::toMediaItem)
+        withController { c -> addItems(c, items) }
+    }
+
+    private fun addItems(c: MediaController, items: List<MediaItem>) {
+        val startNow = c.mediaItemCount == 0
+        c.addMediaItems(items)
+        if (startNow) {
+            c.prepare()
+            c.play()
+        }
+    }
+
+    fun removeAt(index: Int) {
+        val c = controller ?: return
+        if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
+    }
+
+    fun move(from: Int, to: Int) {
+        val c = controller ?: return
+        if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)
     }
 
     fun togglePlay() {
@@ -82,20 +189,23 @@ class PlayerConnection(context: Context) {
 
     /** Troca a fila pelas músicas escolhidas no seletor do Android e começa a tocar. */
     fun playUris(uris: List<Uri>) {
-        val c = controller ?: return
         if (uris.isEmpty()) return
-        val items = uris.map { uri ->
-            // guarda o acesso ao arquivo para a retomada (N4.1c)
-            runCatching { appContext.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            MediaItem.Builder()
-                .setUri(uri)
-                .setMediaId(uri.toString())
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(PlayerFormat.titleFromFileName(displayName(uri))).build())
-                .build()
+        val items = uris.map(::toMediaItem)
+        withController { c ->
+            c.setMediaItems(items)
+            c.prepare()
+            c.play()
         }
-        c.setMediaItems(items)
-        c.prepare()
-        c.play()
+    }
+
+    private fun toMediaItem(uri: Uri): MediaItem {
+        // guarda o acesso ao arquivo para continuar de onde parou ao reabrir o app
+        runCatching { appContext.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        return MediaItem.Builder()
+            .setUri(uri)
+            .setMediaId(uri.toString())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(PlayerFormat.titleFromFileName(displayName(uri))).build())
+            .build()
     }
 
     private fun displayName(uri: Uri): String? =
@@ -106,6 +216,7 @@ class PlayerConnection(context: Context) {
         }.getOrNull()
 
     fun release() {
+        pending.clear()
         controller?.removeListener(listener)
         MediaController.releaseFuture(future)
         controller = null

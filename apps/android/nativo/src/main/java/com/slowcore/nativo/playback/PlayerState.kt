@@ -1,5 +1,10 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.studio.LoopRange
+import com.slowcore.studio.LoopState
+import com.slowcore.studio.SleepTimerLogic
+import com.slowcore.studio.SleepTimerMode
+
 /** O que a aba Player mostra, lido do tocador (MediaController). */
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -9,11 +14,27 @@ data class PlayerUiState(
     val durationMs: Long = 0,
     val index: Int = 0,
     val queueTitles: List<String> = emptyList(),
+    val repeatTrack: Boolean = false,
+    val loop: LoopState = LoopState.EMPTY,
+    val sleepMode: SleepTimerMode = SleepTimerMode.OFF,
+    val sleepEndElapsedMs: Long = 0,
+    val sleepFading: Boolean = false,
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 
     /** "2 de 5" quando há fila. */
     val queueLabel: String get() = if (hasQueue) "${index + 1} de ${queueTitles.size}" else ""
+
+    val repeatLabel: String get() = if (repeatTrack) "Repetir: música" else "Repetir: não"
+
+    val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
+
+    /** "Timer", "Timer 14:32", "Timer: fim da música". */
+    fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {
+        SleepTimerMode.OFF -> "Timer"
+        SleepTimerMode.END_OF_TRACK -> "Timer: fim da música"
+        SleepTimerMode.DURATION -> "Timer " + SleepTimerLogic.formatRemaining((sleepEndElapsedMs - nowElapsedMs).coerceAtLeast(0))
+    }
 }
 
 object PlayerFormat {
@@ -33,6 +54,13 @@ object PlayerFormat {
         val dot = clean.lastIndexOf('.')
         val ext = if (dot > 0) clean.substring(dot + 1).lowercase() else ""
         return if (ext in AUDIO_EXTENSIONS) clean.substring(0, dot).trim().ifEmpty { clean } else clean
+    }
+
+    /** Lê o modo do timer que o serviço mandou ("off", "duration", "end-of-track"). */
+    fun sleepMode(wire: String?): SleepTimerMode = when (wire) {
+        "duration" -> SleepTimerMode.DURATION
+        "end-of-track" -> SleepTimerMode.END_OF_TRACK
+        else -> SleepTimerMode.OFF
     }
 
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "opus", "ogg", "oga", "flac", "wav", "webm", "mka", "3gp", "amr", "mid")

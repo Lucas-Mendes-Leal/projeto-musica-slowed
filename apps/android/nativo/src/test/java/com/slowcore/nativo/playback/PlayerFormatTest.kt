@@ -1,5 +1,8 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.studio.LoopSection
+import com.slowcore.studio.LoopState
+import com.slowcore.studio.SleepTimerMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -26,5 +29,27 @@ class PlayerFormatTest {
     fun queueLabel() {
         assertEquals("", PlayerUiState().queueLabel)
         assertEquals("2 de 3", PlayerUiState(index = 1, queueTitles = listOf("a", "b", "c")).queueLabel)
+    }
+
+    @Test
+    fun buttonLabels() {
+        val s = PlayerUiState()
+        assertEquals("Repetir: não", s.repeatLabel)
+        assertEquals("Repetir: música", s.copy(repeatTrack = true).repeatLabel)
+        assertEquals("Trecho: Escolher", s.sectionLabel)
+        assertEquals("Trecho: 0:10–0:30 · ligado", s.copy(loop = LoopState(section = LoopSection(10.0, 30.0), sectionActive = true)).sectionLabel)
+        assertEquals("Timer", s.sleepLabel(0))
+        assertEquals("Timer: fim da música", s.copy(sleepMode = SleepTimerMode.END_OF_TRACK).sleepLabel(0))
+        val running = s.copy(sleepMode = SleepTimerMode.DURATION, sleepEndElapsedMs = 1_000_000)
+        assertEquals("Timer 14:32", running.sleepLabel(1_000_000 - 872_000))
+        assertEquals("Timer 00:00", running.sleepLabel(2_000_000))
+    }
+
+    @Test
+    fun sleepModeFromTheService() {
+        assertEquals(SleepTimerMode.DURATION, PlayerFormat.sleepMode("duration"))
+        assertEquals(SleepTimerMode.END_OF_TRACK, PlayerFormat.sleepMode("end-of-track"))
+        assertEquals(SleepTimerMode.OFF, PlayerFormat.sleepMode("off"))
+        assertEquals(SleepTimerMode.OFF, PlayerFormat.sleepMode(null))
     }
 }

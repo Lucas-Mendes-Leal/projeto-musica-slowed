@@ -17,18 +17,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,12 +51,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.SystemClock
+import com.slowcore.studio.LoopPoint
+import com.slowcore.studio.LoopRange
+import com.slowcore.studio.SleepTimerLogic
+import com.slowcore.studio.SleepTimerMode
 import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
 import kotlinx.coroutines.delay
 
-/** N4.1a: a aba Player com o motor nativo. Escolher músicas do celular, tocar, pular e arrastar. */
+/**
+ * A aba Player com o motor nativo. N4.1a: escolher músicas do celular, tocar, pular e arrastar.
+ * N4.1c: repetir a música ou um trecho, timer para dormir e fila (adicionar, subir, descer, tirar).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(connection: PlayerConnection) {
     val state = connection.state
@@ -56,11 +73,18 @@ fun PlayerScreen(connection: PlayerConnection) {
         connection.playUris(uris)
     }
     val pick = { picker.launch(arrayOf("audio/*")) }
+    val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        connection.addUris(uris)
+    }
+    val add = { adder.launch(arrayOf("audio/*")) }
+    var dialog by remember { mutableStateOf<PlayerDialog?>(null) }
+    var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
 
-    // a posição anda sozinha enquanto toca
-    LaunchedEffect(state.isPlaying) {
-        while (state.isPlaying) {
+    // a posição (e o tempo do timer) andam sozinhos
+    LaunchedEffect(state.isPlaying, state.sleepMode) {
+        while (state.isPlaying || state.sleepMode == SleepTimerMode.DURATION) {
             connection.refresh()
+            now = SystemClock.elapsedRealtime()
             delay(250)
         }
     }
@@ -136,37 +160,190 @@ fun PlayerScreen(connection: PlayerConnection) {
                 Icon(painterResource(R.drawable.ic_skip_next), "Próxima", tint = StudioColors.Text, modifier = Modifier.size(32.dp))
             }
         }
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = pick,
-            border = BorderStroke(1.dp, StudioColors.Border),
+        Spacer(Modifier.height(12.dp))
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = StudioColors.VioletLight)
-            Spacer(Modifier.width(8.dp))
-            Text("Escolher outras músicas", color = StudioColors.Text)
+            ChipButton(
+                icon = if (state.repeatTrack) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                label = state.repeatLabel,
+                on = state.repeatTrack,
+                onClick = { connection.toggleRepeatTrack() },
+            )
+            ChipButton(R.drawable.ic_section, state.sectionLabel, on = state.loop.sectionActive) { dialog = PlayerDialog.Section }
+            ChipButton(R.drawable.ic_bedtime, state.sleepLabel(now), on = state.sleepMode != SleepTimerMode.OFF) { dialog = PlayerDialog.Sleep }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = add, border = BorderStroke(1.dp, StudioColors.Border), modifier = Modifier.weight(1f)) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = StudioColors.VioletLight)
+                Spacer(Modifier.width(6.dp))
+                Text("Adicionar", color = StudioColors.Text, maxLines = 1)
+            }
+            OutlinedButton(onClick = pick, border = BorderStroke(1.dp, StudioColors.Border), modifier = Modifier.weight(1f)) {
+                Text("Trocar a fila", color = StudioColors.Text, maxLines = 1)
+            }
         }
         Spacer(Modifier.height(12.dp))
         Text("Fila", color = StudioColors.Muted, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
         LazyColumn(Modifier.fillMaxWidth()) {
             itemsIndexed(state.queueTitles) { i, title ->
-                val current = i == state.index
-                Text(
-                    text = title,
-                    color = if (current) StudioColors.VioletLight else StudioColors.Text,
-                    fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = 15.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { connection.jumpTo(i) }
-                        .padding(vertical = 12.dp),
+                QueueRow(
+                    title = title,
+                    current = i == state.index,
+                    canMoveUp = i > 0,
+                    canMoveDown = i < state.queueTitles.lastIndex,
+                    onPlay = { connection.jumpTo(i) },
+                    onMoveUp = { connection.move(i, i - 1) },
+                    onMoveDown = { connection.move(i, i + 1) },
+                    onRemove = { connection.removeAt(i) },
                 )
             }
         }
     }
+
+    when (dialog) {
+        PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
+        PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
+        null -> Unit
+    }
+}
+
+private enum class PlayerDialog { Section, Sleep }
+
+@Composable
+private fun ChipButton(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, if (on) StudioColors.Violet else StudioColors.Border),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (on) StudioColors.Violet.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
+        ),
+        modifier = Modifier.height(44.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = if (on) StudioColors.VioletLight else StudioColors.Muted, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = StudioColors.Text, fontSize = 14.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun QueueRow(
+    title: String,
+    current: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onPlay: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = title,
+            color = if (current) StudioColors.VioletLight else StudioColors.Text,
+            fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onPlay)
+                .padding(vertical = 12.dp),
+        )
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "Opções de $title", tint = StudioColors.Muted)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Tocar agora") }, onClick = { menu = false; onPlay() })
+                if (canMoveUp) DropdownMenuItem(text = { Text("Subir na fila") }, onClick = { menu = false; onMoveUp() })
+                if (canMoveDown) DropdownMenuItem(text = { Text("Descer na fila") }, onClick = { menu = false; onMoveDown() })
+                DropdownMenuItem(text = { Text("Tirar da fila") }, onClick = { menu = false; onRemove() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionDialog(loop: com.slowcore.studio.LoopState, connection: PlayerConnection, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioColors.Card,
+        title = { Text("Repetir trecho", color = StudioColors.Text) },
+        text = {
+            Column {
+                Text(
+                    "Marque o início e o fim com a música tocando. O trecho fica repetindo até você desligar.",
+                    color = StudioColors.Muted,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(LoopRange.formatSectionSummary(loop), color = StudioColors.Text, fontSize = 16.sp)
+                Spacer(Modifier.height(12.dp))
+                // um embaixo do outro: lado a lado o texto quebra em 360dp e os botões mudam de lugar
+                OutlinedButton(onClick = { connection.markSection(LoopPoint.START) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Marcar início aqui", color = StudioColors.Text, maxLines = 1)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { connection.markSection(LoopPoint.END) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Marcar fim aqui", color = StudioColors.Text, maxLines = 1)
+                }
+                if (loop.section != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Repetir o trecho", color = StudioColors.Text, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = loop.sectionActive,
+                            onCheckedChange = { connection.setSectionActive(it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Pronto", color = StudioColors.VioletLight) } },
+        dismissButton = {
+            if (loop.section != null) {
+                TextButton(onClick = { connection.clearSection() }) { Text("Apagar trecho", color = StudioColors.Muted) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SleepDialog(active: Boolean, connection: PlayerConnection, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioColors.Card,
+        title = { Text("Timer para dormir", color = StudioColors.Text) },
+        text = {
+            Column {
+                Text(
+                    "A música para sozinha. Nos últimos ${SleepTimerLogic.FADE_DURATION_SECONDS} segundos o volume baixa aos poucos.",
+                    color = StudioColors.Muted,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                SleepTimerLogic.PRESET_MINUTES.forEach { minutes ->
+                    TextButton(onClick = { connection.sleepMinutes(minutes); onDismiss() }) {
+                        Text("Daqui a $minutes minutos", color = StudioColors.Text, fontSize = 16.sp)
+                    }
+                }
+                TextButton(onClick = { connection.sleepEndOfTrack(); onDismiss() }) {
+                    Text("No fim desta música", color = StudioColors.Text, fontSize = 16.sp)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
+        dismissButton = {
+            if (active) TextButton(onClick = { connection.cancelSleep(); onDismiss() }) { Text("Desligar timer", color = StudioColors.Muted) }
+        },
+    )
 }
 
 @Composable

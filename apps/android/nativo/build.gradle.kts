@@ -42,6 +42,8 @@ android {
 dependencies {
     implementation(project(":core:presets"))
     implementation(project(":core:audio"))
+    // regras puras do app antigo: timer para dormir, repetir trecho (N4.1c)
+    implementation(project(":core:data"))
     implementation("androidx.media3:media3-session:1.11.1")
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)
@@ -53,4 +55,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    // org.json real nos testes JVM (o android.jar só traz stubs)
+    testImplementation("org.json:json:20240303")
 }

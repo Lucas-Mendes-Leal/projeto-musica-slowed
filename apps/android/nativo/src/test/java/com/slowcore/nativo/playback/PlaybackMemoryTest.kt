@@ -1,0 +1,49 @@
+package com.slowcore.nativo.playback
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlaybackMemoryTest {
+    private val a = PlaybackMemory.Item("content://x/a", "Faixa A")
+    private val b = PlaybackMemory.Item("content://x/b", "Faixa B")
+    private val c = PlaybackMemory.Item("content://x/c", "Faixa C")
+
+    @Test
+    fun roundTrip() {
+        val m = PlaybackMemory(listOf(a, b, c), index = 1, positionMs = 61_500, repeatTrack = true)
+        assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+    }
+
+    @Test
+    fun anythingStrangeIsNothingSaved() {
+        assertTrue(PlaybackMemory.fromJson(null).isEmpty)
+        assertTrue(PlaybackMemory.fromJson("").isEmpty)
+        assertTrue(PlaybackMemory.fromJson("{não é json").isEmpty)
+        assertTrue(PlaybackMemory.fromJson("""{"version":99,"items":[{"uri":"content://x/a"}]}""").isEmpty)
+        assertTrue(PlaybackMemory.fromJson("""{"version":1,"items":[]}""").isEmpty)
+        // índice e posição fora do lugar são arrumados; título vazio ganha nome
+        val fixed = PlaybackMemory.fromJson("""{"version":1,"index":9,"positionMs":-5,"items":[{"uri":"content://x/a","title":""},{"uri":" "}]}""")
+        assertEquals(listOf(PlaybackMemory.Item("content://x/a", "Música sem nome")), fixed.items)
+        assertEquals(0, fixed.index)
+        assertEquals(0L, fixed.positionMs)
+    }
+
+    @Test
+    fun dropsSongsThatCanNoLongerBeOpened() {
+        val m = PlaybackMemory(listOf(a, b, c), index = 1, positionMs = 30_000)
+        // a música atual continua: mantém a posição
+        val keepCurrent = m.keepOnly { it != a.uri }
+        assertEquals(listOf(b, c), keepCurrent.items)
+        assertEquals(0, keepCurrent.index)
+        assertEquals(30_000L, keepCurrent.positionMs)
+        // a música atual sumiu: vai para a seguinte, do começo
+        val skipCurrent = m.keepOnly { it != b.uri }
+        assertEquals(listOf(a, c), skipCurrent.items)
+        assertEquals(1, skipCurrent.index)
+        assertEquals(0L, skipCurrent.positionMs)
+        // sumiu a última: volta para a primeira
+        assertEquals(0, PlaybackMemory(listOf(a, b, c), index = 2).keepOnly { it != c.uri }.index)
+        assertTrue(m.keepOnly { false }.isEmpty)
+    }
+}
