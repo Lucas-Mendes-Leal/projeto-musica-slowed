@@ -17,6 +17,8 @@ output/
 
 # Banco de dados local, logs e arquivos temporarios
 data/
+# Exceção: módulo de código Kotlin do app nativo (Fase 18, N3.1a), não é banco local
+!/apps/android/core/data/
 *.db
 *.sqlite
 *.sqlite3

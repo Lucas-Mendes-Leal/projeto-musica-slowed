@@ -49,10 +49,10 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Rodar testes unitários Android (JUnit) dos dois apps
-        run: gradle -p apps/android :app:testDebugUnitTest :core:presets:testDebugUnitTest :nativo:testDebugUnitTest --no-daemon
+        run: gradle -p apps/android :app:testDebugUnitTest :core:data:testDebugUnitTest :core:presets:testDebugUnitTest :nativo:testDebugUnitTest --no-daemon
 
       - name: Rodar lint Android dos dois apps
-        run: gradle -p apps/android :app:lintDebug :core:presets:lintDebug :nativo:lintDebug --no-daemon
+        run: gradle -p apps/android :app:lintDebug :core:data:lintDebug :core:presets:lintDebug :nativo:lintDebug --no-daemon
 
       - name: Compilar os APKs Debug (antigo e nativo) e o APK de testes no aparelho
         run: gradle -p apps/android :app:assembleDebug :app:assembleDebugAndroidTest :nativo:assembleDebug --no-daemon
@@ -67,6 +67,8 @@ jobs:
             apps/android/app/build/test-results/
             apps/android/nativo/build/reports/
             apps/android/nativo/build/test-results/
+            apps/android/core/data/build/reports/
+            apps/android/core/data/build/test-results/
             apps/android/core/presets/build/reports/
             apps/android/core/presets/build/test-results/
           if-no-files-found: ignore
