@@ -199,8 +199,10 @@ const SLIDER_FIELDS: readonly SliderConfig[] = [
   },
 ];
 
+const READY_PRESET_COUNT = OFFICIAL_PRESETS.filter((preset) => preset.id !== 'custom').length;
+
 const FAMILY_FILTERS: Array<{ id: FilterFamily; label: string }> = [
-  { id: 'all', label: 'Todos (13)' },
+  { id: 'all', label: 'Todos' },
   { id: 'slowed', label: 'Slowed' },
   { id: 'nightcore', label: 'Acelerados' },
   { id: 'atmospheric', label: 'Ambiente & EQ' },
@@ -571,7 +573,7 @@ export function StudioWorkspace({
 
           {/* Filtros de presets */}
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-white">Presets rápidos (13 oficiais)</h3>
+            <h3 className="text-sm font-semibold text-white">Presets rápidos ({READY_PRESET_COUNT} oficiais + Personalizado)</h3>
             <div className="flex flex-wrap gap-1.5">
               {FAMILY_FILTERS.map((filter) => (
                 <button

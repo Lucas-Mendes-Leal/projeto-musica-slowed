@@ -53,7 +53,7 @@ projeto-musica-slowed/
 │       ├── tsconfig.json
 │       ├── src/
 │       │   ├── types.ts                  # PresetId, ReverbRoomType, AudioSettings, AutoBpmRecommendation
-│       │   ├── presets.ts                # Catálogo oficial de presets (13 presets calibrados)
+│       │   ├── presets.ts                # Catálogo oficial de presets (19 presets calibrados)
 │       │   ├── autoBpm.ts                # computeAutoSettings(), clampAudioSettings(), limites seguros
 │       │   ├── validation.ts             # Validação de import/export JSON para V1/V2/V3
 │       │   └── index.ts

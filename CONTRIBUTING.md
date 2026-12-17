@@ -11,7 +11,7 @@ Antes de escrever código ou abrir um *Pull Request*, confira os pilares do repo
 1. **Custo zero e 100% local:** nenhuma API paga, login obrigatório ou envio de áudio para nuvem.
 2. **Zero contorno de DRM:** nunca adicione ferramentas para contornar DRM (*Widevine/EME*, como Spotify Web, Apple Music, TIDAL ou Deezer). A extensão opera apenas sobre as APIs padrão do navegador (*Web Audio API*), e o Estúdio processa somente arquivos locais do próprio usuário (veja [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md)).
 3. **Qualidade e proteção auditiva:** toda cadeia DSP deve preservar *limiter* contra distorção (*clipping*), normalização segura e respeito aos limites de velocidade/tom em `packages/audio-presets/`.
-4. **Fonte única de presets (paridade TypeScript × Python):** o catálogo dos **13 presets oficiais**, limites seguros e fórmulas do **Modo Automático** moram em [`packages/audio-presets/`](packages/audio-presets/). Qualquer mudança ali exige atualização espelhada e teste de paridade no backend Python.
+4. **Fonte única de presets (paridade TypeScript × Python):** o catálogo dos **19 presets oficiais** (mais o Personalizado), limites seguros e fórmulas do **Modo Automático** moram em [`packages/audio-presets/`](packages/audio-presets/). Qualquer mudança ali exige atualização espelhada e teste de paridade no backend Python.
 5. **Português simples e acessibilidade:** rótulos de interface e textos voltados ao usuário final devem ser escritos em português claro (com explicação curta caso algum termo técnico como *BPM*, *reverb* ou *limiter* apareça), e cor nunca deve ser a única forma de transmitir um estado.
 6. **Higiene rigorosa de repositório público:** nunca faça commit de arquivos de áudio/vídeo reais (`*.mp3`, `*.wav`, `*.flac`, `*.mp4`, etc.), bancos SQLite locais (`data/`), `.env`, chaves privadas (`.pem`/`.keystore`), e-mails pessoais ou caminhos absolutos do Windows com nome de usuário (prefira `%LOCALAPPDATA%` ou caminhos relativos).
 
@@ -59,7 +59,7 @@ py start_app.py --mode dev
 
 | Pacote / Pasta | Responsabilidade |
 |---|---|
-| [`packages/audio-presets/`](packages/audio-presets/) | Fonte única de verdade: tipos, schema JSON, 13 presets oficiais, `clampAudioSettings`, `computeAutoSettings` e adaptação espectral. |
+| [`packages/audio-presets/`](packages/audio-presets/) | Fonte única de verdade: tipos, schema JSON, 19 presets oficiais, `clampAudioSettings`, `computeAutoSettings` e adaptação espectral. |
 | [`apps/extension/`](apps/extension/) | Extensão Manifest V3 (Chrome, Edge, Firefox Android `.xpi` e `.crx`), grafo *Web Audio API*, detector de BPM/FFT, popup, gaveta *Shadow DOM* e aba **Arquivo Local**. |
 | [`apps/android/`](apps/android/) | Wrapper nativo Kotlin para Android (`Arquivo Local` offline em segundo plano via `ForegroundService` + abas WebView YouTube / YT Music). |
 | [`apps/studio/backend/`](apps/studio/backend/) | API FastAPI, SQLite + Alembic, motor DSP (`FFmpeg + Rubberband + pedalboard + librosa`), fila em lote, exportador MP4 1080p e Modo Produtor (`Demucs` + `ACE-Step 1.5`). |
