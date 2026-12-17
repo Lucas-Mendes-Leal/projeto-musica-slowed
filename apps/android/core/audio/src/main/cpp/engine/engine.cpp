@@ -17,24 +17,48 @@ int16_t toInt16(float x) {
     return static_cast<int16_t>(y);
 }
 
-Engine::Engine(const EngineConfig &config) : config_(config) {
-    if (config_.inputChannels < 1) config_.inputChannels = 1;
-    if (config_.inputChannels > 2) config_.inputChannels = 2;
-    if (config_.maxBlockFrames == 0) config_.maxBlockFrames = 8192;
+static EngineConfig sanitize(EngineConfig c) {
+    if (c.inputChannels < 1) c.inputChannels = 1;
+    if (c.inputChannels > 2) c.inputChannels = 2;
+    if (c.maxBlockFrames == 0) c.maxBlockFrames = 8192;
+    return c;
+}
+
+Engine::Engine(const EngineConfig &config)
+    : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8) {
     work_.assign(config_.maxBlockFrames * 2, 0.0f);
 }
 
-size_t Engine::maxOutputFrames(size_t inputFrames) const { return inputFrames; }
+void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }
+
+size_t Engine::maxOutputFrames(size_t inputFrames) const { return speed_.pendingOutputFrames(inputFrames) + 1; }
+
+size_t Engine::drain(int16_t *out, size_t outCapacityFrames, bool endOfStream) {
+    size_t written = 0;
+    while (written < outCapacityFrames) {
+        float *w = work_.data();
+        const size_t n = speed_.render(w, std::min(outCapacityFrames - written, config_.maxBlockFrames), endOfStream);
+        if (n == 0) break;
+        // 2) demais efeitos da cadeia (N4.3 em diante), no bloco w[0 .. n)
+        int16_t *dst = out + written * 2;
+        for (size_t i = 0; i < n * 2; ++i) dst[i] = toInt16(w[i]);
+        written += n;
+    }
+    return written;
+}
 
 size_t Engine::process(const int16_t *in, size_t inputFrames, int16_t *out, size_t outCapacityFrames) {
     const size_t channels = static_cast<size_t>(config_.inputChannels);
-    const size_t total = std::min(inputFrames, outCapacityFrames);
-    size_t done = 0;
-    while (done < total) {
-        const size_t frames = std::min(total - done, config_.maxBlockFrames);
-        const int16_t *src = in + done * channels;
-        float *w = work_.data();
-        // 1) entrada → float estéreo
+    size_t consumed = 0;
+    size_t written = 0;
+    for (;;) {
+        written += drain(out + written * 2, outCapacityFrames - written, false);
+        if (consumed == inputFrames) break;
+        const size_t frames = std::min({inputFrames - consumed, speed_.freeFrames(), config_.maxBlockFrames});
+        if (frames == 0) break;  // saída cheia e entrada guardada no limite
+        // 1) entrada → float estéreo, direto na fila da velocidade
+        const int16_t *src = in + consumed * channels;
+        float *w = speed_.inputSlot(frames);
         if (channels == 2) {
             for (size_t i = 0; i < frames * 2; ++i) w[i] = toFloat(src[i]);
         } else {
@@ -44,16 +68,18 @@ size_t Engine::process(const int16_t *in, size_t inputFrames, int16_t *out, size
                 w[2 * i + 1] = v;
             }
         }
-        // 2) cadeia de efeitos (N4.2 em diante)
-        // 3) float → 16 bits
-        int16_t *dst = out + done * 2;
-        for (size_t i = 0; i < frames * 2; ++i) dst[i] = toInt16(w[i]);
-        done += frames;
+        speed_.commit(frames);
+        consumed += frames;
     }
-    return done;
+    return written;
 }
 
-void Engine::reset() { std::fill(work_.begin(), work_.end(), 0.0f); }
+size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drain(out, outCapacityFrames, true); }
+
+void Engine::reset() {
+    speed_.reset();
+    std::fill(work_.begin(), work_.end(), 0.0f);
+}
 
 ScopedFlushToZero::ScopedFlushToZero() {
 #if defined(__aarch64__)

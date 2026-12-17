@@ -28,6 +28,20 @@ adb push data/audio-reference/signals-pcm16 /data/local/tmp/slowcore-signals
 adb shell am instrument -w -e signalsDir /data/local/tmp/slowcore-signals com.slowcore.core.audio.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
+## Velocidade e tom igual ao Chrome (N4.2a)
+A referência `stages` renderiza no Chrome só o `AudioBufferSourceNode` (velocidade + tom, sem o resto da
+cadeia): as velocidades de todos os presets, os limites (0,5x e 1,5x), tons de −7 a +7 semitons e 48 kHz.
+O resumo fica em `reference/web-stages.json`; os WAV ficam em `data/` (fora do Git).
+```
+npm run reference:web --workspace=@slowcore/audio-reference -- --set stages
+build-engine-tests/Release/engine_tests data/audio-reference/signals-pcm16 --stages data/audio-reference/web/<navegador>/stages --signals data/audio-reference/signals
+```
+Resultado (Chrome 159, 2026-12-17): 106 renderizações, 101 idênticas bit a bit e 5 com diferença de no
+máximo 9,3e-10. As 5 são todas da varredura (sweep), uma delas em 1x, em que o Chrome só copia a entrada:
+a diferença vem da varredura gerada pelo Chrome e pelo Node (`Math.exp` arredonda diferente no último bit),
+não da velocidade. O teste aceita até 1e-6 (o último bit de um float). O CI roda a mesma comparação com o
+Chrome do Linux.
+
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 

@@ -1,0 +1,1279 @@
+{
+ "description": "Etapas isoladas do motor web (N4.2 em diante): cada nó do Web Audio sozinho, para comparar com o motor nativo.",
+ "browser": "Google Chrome 159.0.8154.108",
+ "set": "stages",
+ "renders": {
+  "stages/44100/speed/speed0.5_cents-700/impulse": {
+   "frames": 661010,
+   "seconds": 14.989,
+   "samplePeakDb": -6.22,
+   "truePeakDb": -6.22,
+   "rmsDb": [
+    -61.07,
+    -61.07
+   ],
+   "invalidSamples": 0,
+   "hash": "e2a0df05"
+  },
+  "stages/44100/speed/speed0.5_cents-700/music": {
+   "frames": 1586065,
+   "seconds": 35.965,
+   "samplePeakDb": -3.06,
+   "truePeakDb": -3.06,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "869e8763"
+  },
+  "stages/44100/speed/speed0.5_cents-700/sine-440": {
+   "frames": 396709,
+   "seconds": 8.996,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "73e1a235"
+  },
+  "stages/44100/speed/speed0.5_cents-700/sweep": {
+   "frames": 1321763,
+   "seconds": 29.972,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "1bf50699"
+  },
+  "stages/44100/speed/speed0.5_cents0/impulse": {
+   "frames": 441256,
+   "seconds": 10.006,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -60.71,
+    -60.71
+   ],
+   "invalidSamples": 0,
+   "hash": "ed52e8f5"
+  },
+  "stages/44100/speed/speed0.5_cents0/music": {
+   "frames": 1058656,
+   "seconds": 24.006,
+   "samplePeakDb": -3,
+   "truePeakDb": -3,
+   "rmsDb": [
+    -16.63,
+    -16.54
+   ],
+   "invalidSamples": 0,
+   "hash": "df1d229b"
+  },
+  "stages/44100/speed/speed0.5_cents0/sine-440": {
+   "frames": 264856,
+   "seconds": 6.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "ae4b59ad"
+  },
+  "stages/44100/speed/speed0.5_cents0/sweep": {
+   "frames": 882256,
+   "seconds": 20.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.29,
+    -15.29
+   ],
+   "invalidSamples": 0,
+   "hash": "d7463129"
+  },
+  "stages/44100/speed/speed0.68_cents0/music": {
+   "frames": 778492,
+   "seconds": 17.653,
+   "samplePeakDb": -3.27,
+   "truePeakDb": -3.14,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "46ed10c7"
+  },
+  "stages/44100/speed/speed0.68_cents0/sine-440": {
+   "frames": 194815,
+   "seconds": 4.418,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "0a253af5"
+  },
+  "stages/44100/speed/speed0.68_cents0/sweep": {
+   "frames": 648786,
+   "seconds": 14.712,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "2976237d"
+  },
+  "stages/44100/speed/speed0.76_cents0/music": {
+   "frames": 696572,
+   "seconds": 15.795,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.13,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "200b38f9"
+  },
+  "stages/44100/speed/speed0.76_cents0/sine-440": {
+   "frames": 174335,
+   "seconds": 3.953,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "ddaaf681"
+  },
+  "stages/44100/speed/speed0.76_cents0/sweep": {
+   "frames": 580520,
+   "seconds": 13.164,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "a6d16c89"
+  },
+  "stages/44100/speed/speed0.81_cents0/music": {
+   "frames": 653590,
+   "seconds": 14.821,
+   "samplePeakDb": -3.1,
+   "truePeakDb": -3.08,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "b417923f"
+  },
+  "stages/44100/speed/speed0.81_cents0/sine-440": {
+   "frames": 163590,
+   "seconds": 3.71,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "a4f4f8c1"
+  },
+  "stages/44100/speed/speed0.81_cents0/sweep": {
+   "frames": 544701,
+   "seconds": 12.351,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "42295bf9"
+  },
+  "stages/44100/speed/speed0.85_cents0/chord": {
+   "frames": 207786,
+   "seconds": 4.712,
+   "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
+   "rmsDb": [
+    -15.94,
+    -15.94
+   ],
+   "invalidSamples": 0,
+   "hash": "9f443e6d"
+  },
+  "stages/44100/speed/speed0.85_cents0/drums": {
+   "frames": 415315,
+   "seconds": 9.418,
+   "samplePeakDb": -3.98,
+   "truePeakDb": -3.98,
+   "rmsDb": [
+    -19.99,
+    -20.07
+   ],
+   "invalidSamples": 0,
+   "hash": "cc3817dd"
+  },
+  "stages/44100/speed/speed0.85_cents0/impulse": {
+   "frames": 259668,
+   "seconds": 5.888,
+   "samplePeakDb": -7.96,
+   "truePeakDb": -7.69,
+   "rmsDb": [
+    -61.34,
+    -61.34
+   ],
+   "invalidSamples": 0,
+   "hash": "dcaf4fcd"
+  },
+  "stages/44100/speed/speed0.85_cents0/impulse-left": {
+   "frames": 259668,
+   "seconds": 5.888,
+   "samplePeakDb": -7.96,
+   "truePeakDb": -7.69,
+   "rmsDb": [
+    -61.34,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "4c7ed10c"
+  },
+  "stages/44100/speed/speed0.85_cents0/music": {
+   "frames": 622845,
+   "seconds": 14.123,
+   "samplePeakDb": -3.13,
+   "truePeakDb": -3.12,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "4d45ccde"
+  },
+  "stages/44100/speed/speed0.85_cents0/music-hot": {
+   "frames": 622845,
+   "seconds": 14.123,
+   "samplePeakDb": 8.91,
+   "truePeakDb": 8.92,
+   "rmsDb": [
+    -4.59,
+    -4.51
+   ],
+   "invalidSamples": 0,
+   "hash": "5d53f9d0"
+  },
+  "stages/44100/speed/speed0.85_cents0/pink-noise": {
+   "frames": 259668,
+   "seconds": 5.888,
+   "samplePeakDb": -8.06,
+   "truePeakDb": -7.83,
+   "rmsDb": [
+    -20.27,
+    -20.29
+   ],
+   "invalidSamples": 0,
+   "hash": "9a639c81"
+  },
+  "stages/44100/speed/speed0.85_cents0/sine-100": {
+   "frames": 155904,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "66397fa9"
+  },
+  "stages/44100/speed/speed0.85_cents0/sine-1000": {
+   "frames": 155904,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "21ace9d1"
+  },
+  "stages/44100/speed/speed0.85_cents0/sine-10000": {
+   "frames": 155904,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -16.53,
+    -16.53
+   ],
+   "invalidSamples": 0,
+   "hash": "2a623e39"
+  },
+  "stages/44100/speed/speed0.85_cents0/sine-440": {
+   "frames": 155904,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "a314d47d"
+  },
+  "stages/44100/speed/speed0.85_cents0/sine-5000": {
+   "frames": 155904,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.44,
+    -15.44
+   ],
+   "invalidSamples": 0,
+   "hash": "149cd8dd"
+  },
+  "stages/44100/speed/speed0.85_cents0/sweep": {
+   "frames": 519080,
+   "seconds": 11.771,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "58758f25"
+  },
+  "stages/44100/speed/speed0.8_cents-200/impulse": {
+   "frames": 309635,
+   "seconds": 7.021,
+   "samplePeakDb": -9.18,
+   "truePeakDb": -7.75,
+   "rmsDb": [
+    -61.72,
+    -61.72
+   ],
+   "invalidSamples": 0,
+   "hash": "307e5901"
+  },
+  "stages/44100/speed/speed0.8_cents-200/music": {
+   "frames": 742765,
+   "seconds": 16.843,
+   "samplePeakDb": -3.35,
+   "truePeakDb": -3.15,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "d8466c45"
+  },
+  "stages/44100/speed/speed0.8_cents-200/sine-440": {
+   "frames": 185884,
+   "seconds": 4.215,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "5a81f9ad"
+  },
+  "stages/44100/speed/speed0.8_cents-200/sweep": {
+   "frames": 619014,
+   "seconds": 14.037,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "1b9c3f0d"
+  },
+  "stages/44100/speed/speed0.92_cents0/music": {
+   "frames": 575474,
+   "seconds": 13.049,
+   "samplePeakDb": -3.17,
+   "truePeakDb": -3.17,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "523f9dc7"
+  },
+  "stages/44100/speed/speed0.92_cents0/sine-440": {
+   "frames": 144061,
+   "seconds": 3.267,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "02295bdd"
+  },
+  "stages/44100/speed/speed0.92_cents0/sweep": {
+   "frames": 479604,
+   "seconds": 10.875,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "dc5aed65"
+  },
+  "stages/44100/speed/speed0.95_cents0/music": {
+   "frames": 557309,
+   "seconds": 12.637,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.23,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "a46f054a"
+  },
+  "stages/44100/speed/speed0.95_cents0/sine-440": {
+   "frames": 139520,
+   "seconds": 3.164,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "06f4fdb1"
+  },
+  "stages/44100/speed/speed0.95_cents0/sweep": {
+   "frames": 464467,
+   "seconds": 10.532,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "6e9ec3c5"
+  },
+  "stages/44100/speed/speed0.98_cents0/music": {
+   "frames": 540256,
+   "seconds": 12.251,
+   "samplePeakDb": -3.17,
+   "truePeakDb": -3.14,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "818f617d"
+  },
+  "stages/44100/speed/speed0.98_cents0/sine-440": {
+   "frames": 135256,
+   "seconds": 3.067,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "be006965"
+  },
+  "stages/44100/speed/speed0.98_cents0/sweep": {
+   "frames": 450256,
+   "seconds": 10.21,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "3d25dce9"
+  },
+  "stages/44100/speed/speed1.15_cents0/music": {
+   "frames": 460430,
+   "seconds": 10.441,
+   "samplePeakDb": -3.32,
+   "truePeakDb": -3.32,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "33406ed4"
+  },
+  "stages/44100/speed/speed1.15_cents0/sine-440": {
+   "frames": 115300,
+   "seconds": 2.615,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "6634e059"
+  },
+  "stages/44100/speed/speed1.15_cents0/sweep": {
+   "frames": 383735,
+   "seconds": 8.701,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "3548a961"
+  },
+  "stages/44100/speed/speed1.28_cents0/chord": {
+   "frames": 138069,
+   "seconds": 3.131,
+   "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
+   "rmsDb": [
+    -15.94,
+    -15.94
+   ],
+   "invalidSamples": 0,
+   "hash": "329c6239"
+  },
+  "stages/44100/speed/speed1.28_cents0/drums": {
+   "frames": 275881,
+   "seconds": 6.256,
+   "samplePeakDb": -3.98,
+   "truePeakDb": -3.94,
+   "rmsDb": [
+    -19.99,
+    -20.07
+   ],
+   "invalidSamples": 0,
+   "hash": "2d2a39ed"
+  },
+  "stages/44100/speed/speed1.28_cents0/impulse": {
+   "frames": 172522,
+   "seconds": 3.912,
+   "samplePeakDb": -10.46,
+   "truePeakDb": -10.46,
+   "rmsDb": [
+    -62.66,
+    -62.66
+   ],
+   "invalidSamples": 0,
+   "hash": "9f971df9"
+  },
+  "stages/44100/speed/speed1.28_cents0/impulse-left": {
+   "frames": 172522,
+   "seconds": 3.912,
+   "samplePeakDb": -10.46,
+   "truePeakDb": -10.46,
+   "rmsDb": [
+    -62.66,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "ceecacd3"
+  },
+  "stages/44100/speed/speed1.28_cents0/music": {
+   "frames": 413694,
+   "seconds": 9.381,
+   "samplePeakDb": -3.14,
+   "truePeakDb": -3.09,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "f2a637b5"
+  },
+  "stages/44100/speed/speed1.28_cents0/music-hot": {
+   "frames": 413694,
+   "seconds": 9.381,
+   "samplePeakDb": 8.9,
+   "truePeakDb": 8.95,
+   "rmsDb": [
+    -4.59,
+    -4.51
+   ],
+   "invalidSamples": 0,
+   "hash": "95ff4783"
+  },
+  "stages/44100/speed/speed1.28_cents0/pink-noise": {
+   "frames": 172522,
+   "seconds": 3.912,
+   "samplePeakDb": -7.9,
+   "truePeakDb": -7.71,
+   "rmsDb": [
+    -20.27,
+    -20.29
+   ],
+   "invalidSamples": 0,
+   "hash": "bd73e751"
+  },
+  "stages/44100/speed/speed1.28_cents0/sine-100": {
+   "frames": 103616,
+   "seconds": 2.35,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "feaf72f5"
+  },
+  "stages/44100/speed/speed1.28_cents0/sine-1000": {
+   "frames": 103616,
+   "seconds": 2.35,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.1,
+    -15.1
+   ],
+   "invalidSamples": 0,
+   "hash": "05332aa1"
+  },
+  "stages/44100/speed/speed1.28_cents0/sine-10000": {
+   "frames": 103616,
+   "seconds": 2.35,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -16.53,
+    -16.53
+   ],
+   "invalidSamples": 0,
+   "hash": "a7b23e09"
+  },
+  "stages/44100/speed/speed1.28_cents0/sine-440": {
+   "frames": 103616,
+   "seconds": 2.35,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "14642fed"
+  },
+  "stages/44100/speed/speed1.28_cents0/sine-5000": {
+   "frames": 103616,
+   "seconds": 2.35,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.45,
+    -15.45
+   ],
+   "invalidSamples": 0,
+   "hash": "5b007a1d"
+  },
+  "stages/44100/speed/speed1.28_cents0/sweep": {
+   "frames": 344788,
+   "seconds": 7.818,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "65df258d"
+  },
+  "stages/44100/speed/speed1.5_cents0/impulse": {
+   "frames": 147256,
+   "seconds": 3.339,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -57.7,
+    -57.7
+   ],
+   "invalidSamples": 0,
+   "hash": "576e27f5"
+  },
+  "stages/44100/speed/speed1.5_cents0/music": {
+   "frames": 353056,
+   "seconds": 8.006,
+   "samplePeakDb": -3.23,
+   "truePeakDb": -3.11,
+   "rmsDb": [
+    -16.63,
+    -16.54
+   ],
+   "invalidSamples": 0,
+   "hash": "62e4cae3"
+  },
+  "stages/44100/speed/speed1.5_cents0/sine-440": {
+   "frames": 88456,
+   "seconds": 2.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "fa8955c1"
+  },
+  "stages/44100/speed/speed1.5_cents0/sweep": {
+   "frames": 294256,
+   "seconds": 6.672,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.3,
+    -15.3
+   ],
+   "invalidSamples": 0,
+   "hash": "e4c81751"
+  },
+  "stages/44100/speed/speed1.5_cents700/impulse": {
+   "frames": 98367,
+   "seconds": 2.231,
+   "samplePeakDb": -11.74,
+   "truePeakDb": -11.74,
+   "rmsDb": [
+    -61.67,
+    -61.67
+   ],
+   "invalidSamples": 0,
+   "hash": "99a13449"
+  },
+  "stages/44100/speed/speed1.5_cents700/music": {
+   "frames": 235722,
+   "seconds": 5.345,
+   "samplePeakDb": -3.38,
+   "truePeakDb": -3.32,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "5060c377"
+  },
+  "stages/44100/speed/speed1.5_cents700/sine-440": {
+   "frames": 59123,
+   "seconds": 1.341,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "fdd63911"
+  },
+  "stages/44100/speed/speed1.5_cents700/sweep": {
+   "frames": 196478,
+   "seconds": 4.455,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.38,
+    -15.38
+   ],
+   "invalidSamples": 0,
+   "hash": "0d210381"
+  },
+  "stages/44100/speed/speed1_cents-100/impulse": {
+   "frames": 233868,
+   "seconds": 5.303,
+   "samplePeakDb": -8.17,
+   "truePeakDb": -8.12,
+   "rmsDb": [
+    -61.35,
+    -61.35
+   ],
+   "invalidSamples": 0,
+   "hash": "cd0e0b7d"
+  },
+  "stages/44100/speed/speed1_cents-100/music": {
+   "frames": 560924,
+   "seconds": 12.719,
+   "samplePeakDb": -3.01,
+   "truePeakDb": -3.01,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "2dca86b0"
+  },
+  "stages/44100/speed/speed1_cents-100/sine-440": {
+   "frames": 140423,
+   "seconds": 3.184,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "b0103831"
+  },
+  "stages/44100/speed/speed1_cents-100/sweep": {
+   "frames": 467480,
+   "seconds": 10.6,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "288f066d"
+  },
+  "stages/44100/speed/speed1_cents-300/impulse": {
+   "frames": 262477,
+   "seconds": 5.952,
+   "samplePeakDb": -9.62,
+   "truePeakDb": -8.58,
+   "rmsDb": [
+    -61.85,
+    -61.85
+   ],
+   "invalidSamples": 0,
+   "hash": "7e4b4f09"
+  },
+  "stages/44100/speed/speed1_cents-300/music": {
+   "frames": 629585,
+   "seconds": 14.276,
+   "samplePeakDb": -3.29,
+   "truePeakDb": -3.2,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "d72937c1"
+  },
+  "stages/44100/speed/speed1_cents-300/sine-440": {
+   "frames": 157589,
+   "seconds": 3.573,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "cb8cc485"
+  },
+  "stages/44100/speed/speed1_cents-300/sweep": {
+   "frames": 524697,
+   "seconds": 11.898,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "053c5bf5"
+  },
+  "stages/44100/speed/speed1_cents-700/impulse": {
+   "frames": 330633,
+   "seconds": 7.497,
+   "samplePeakDb": -9.26,
+   "truePeakDb": -7.5,
+   "rmsDb": [
+    -61.72,
+    -61.72
+   ],
+   "invalidSamples": 0,
+   "hash": "2ef23545"
+  },
+  "stages/44100/speed/speed1_cents-700/music": {
+   "frames": 793161,
+   "seconds": 17.986,
+   "samplePeakDb": -3.06,
+   "truePeakDb": -3.06,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "5ef92164"
+  },
+  "stages/44100/speed/speed1_cents-700/sine-440": {
+   "frames": 198483,
+   "seconds": 4.501,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "a41df1d9"
+  },
+  "stages/44100/speed/speed1_cents-700/sweep": {
+   "frames": 661010,
+   "seconds": 14.989,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "7074dc65"
+  },
+  "stages/44100/speed/speed1_cents0/chord": {
+   "frames": 176656,
+   "seconds": 4.006,
+   "samplePeakDb": -6.57,
+   "truePeakDb": -6.57,
+   "rmsDb": [
+    -15.94,
+    -15.94
+   ],
+   "invalidSamples": 0,
+   "hash": "6ba49945"
+  },
+  "stages/44100/speed/speed1_cents0/drums": {
+   "frames": 353056,
+   "seconds": 8.006,
+   "samplePeakDb": -3.83,
+   "truePeakDb": -3.02,
+   "rmsDb": [
+    -19.83,
+    -19.94
+   ],
+   "invalidSamples": 0,
+   "hash": "f7ae10f6"
+  },
+  "stages/44100/speed/speed1_cents0/impulse": {
+   "frames": 220756,
+   "seconds": 5.006,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -59.46,
+    -59.46
+   ],
+   "invalidSamples": 0,
+   "hash": "97fc4975"
+  },
+  "stages/44100/speed/speed1_cents0/impulse-left": {
+   "frames": 220756,
+   "seconds": 5.006,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -59.46,
+    -999
+   ],
+   "invalidSamples": 0,
+   "hash": "e9348dd8"
+  },
+  "stages/44100/speed/speed1_cents0/music": {
+   "frames": 529456,
+   "seconds": 12.006,
+   "samplePeakDb": -3,
+   "truePeakDb": -2.79,
+   "rmsDb": [
+    -16.61,
+    -16.53
+   ],
+   "invalidSamples": 0,
+   "hash": "1f5ea954"
+  },
+  "stages/44100/speed/speed1_cents0/music-hot": {
+   "frames": 529456,
+   "seconds": 12.006,
+   "samplePeakDb": 9.04,
+   "truePeakDb": 9.25,
+   "rmsDb": [
+    -4.57,
+    -4.49
+   ],
+   "invalidSamples": 0,
+   "hash": "ff8e80c2"
+  },
+  "stages/44100/speed/speed1_cents0/pink-noise": {
+   "frames": 220756,
+   "seconds": 5.006,
+   "samplePeakDb": -7.79,
+   "truePeakDb": -7.49,
+   "rmsDb": [
+    -20.01,
+    -20.02
+   ],
+   "invalidSamples": 0,
+   "hash": "fd143cd3"
+  },
+  "stages/44100/speed/speed1_cents0/sine-100": {
+   "frames": 132556,
+   "seconds": 3.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "caa4bf4d"
+  },
+  "stages/44100/speed/speed1_cents0/sine-1000": {
+   "frames": 132556,
+   "seconds": 3.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "e3ffef25"
+  },
+  "stages/44100/speed/speed1_cents0/sine-10000": {
+   "frames": 132556,
+   "seconds": 3.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "c2ba9d49"
+  },
+  "stages/44100/speed/speed1_cents0/sine-440": {
+   "frames": 132556,
+   "seconds": 3.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "3cd18bc1"
+  },
+  "stages/44100/speed/speed1_cents0/sine-5000": {
+   "frames": 132556,
+   "seconds": 3.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "cdeed505"
+  },
+  "stages/44100/speed/speed1_cents0/sweep": {
+   "frames": 441256,
+   "seconds": 10.006,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.06,
+    -15.06
+   ],
+   "invalidSamples": 0,
+   "hash": "34987341"
+  },
+  "stages/44100/speed/speed1_cents100/impulse": {
+   "frames": 208381,
+   "seconds": 4.725,
+   "samplePeakDb": -12.3,
+   "truePeakDb": -10.48,
+   "rmsDb": [
+    -62.75,
+    -62.75
+   ],
+   "invalidSamples": 0,
+   "hash": "67edecc9"
+  },
+  "stages/44100/speed/speed1_cents100/music": {
+   "frames": 499755,
+   "seconds": 11.332,
+   "samplePeakDb": -3.32,
+   "truePeakDb": -3.26,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "930b7999"
+  },
+  "stages/44100/speed/speed1_cents100/sine-440": {
+   "frames": 125131,
+   "seconds": 2.837,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "a0220455"
+  },
+  "stages/44100/speed/speed1_cents100/sweep": {
+   "frames": 416505,
+   "seconds": 9.445,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "6810c6a5"
+  },
+  "stages/44100/speed/speed1_cents700/impulse": {
+   "frames": 147423,
+   "seconds": 3.343,
+   "samplePeakDb": -11.74,
+   "truePeakDb": -11.74,
+   "rmsDb": [
+    -63.43,
+    -63.43
+   ],
+   "invalidSamples": 0,
+   "hash": "a369e549"
+  },
+  "stages/44100/speed/speed1_cents700/music": {
+   "frames": 353455,
+   "seconds": 8.015,
+   "samplePeakDb": -3.38,
+   "truePeakDb": -3.33,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "c0ef6453"
+  },
+  "stages/44100/speed/speed1_cents700/sine-440": {
+   "frames": 88556,
+   "seconds": 2.008,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "b1d30f1d"
+  },
+  "stages/44100/speed/speed1_cents700/sweep": {
+   "frames": 294589,
+   "seconds": 6.68,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "3d50abe5"
+  },
+  "stages/48000/speed/speed0.85_cents0/music": {
+   "frames": 677904,
+   "seconds": 14.123,
+   "samplePeakDb": -3.24,
+   "truePeakDb": -3.14,
+   "rmsDb": [
+    -16.56,
+    -16.47
+   ],
+   "invalidSamples": 0,
+   "hash": "e207b020"
+  },
+  "stages/48000/speed/speed0.85_cents0/sine-1000": {
+   "frames": 169668,
+   "seconds": 3.535,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "7fa37fb1"
+  },
+  "stages/48000/speed/speed0.85_cents0/sweep": {
+   "frames": 564962,
+   "seconds": 11.77,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.34,
+    -15.34
+   ],
+   "invalidSamples": 0,
+   "hash": "d81a2ec1"
+  },
+  "stages/48000/speed/speed1.28_cents0/music": {
+   "frames": 450256,
+   "seconds": 9.38,
+   "samplePeakDb": -3.27,
+   "truePeakDb": -3.27,
+   "rmsDb": [
+    -16.56,
+    -16.47
+   ],
+   "invalidSamples": 0,
+   "hash": "695bb82f"
+  },
+  "stages/48000/speed/speed1.28_cents0/sine-1000": {
+   "frames": 112756,
+   "seconds": 2.349,
+   "samplePeakDb": -12.05,
+   "truePeakDb": -12.05,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "18932755"
+  },
+  "stages/48000/speed/speed1.28_cents0/sweep": {
+   "frames": 375256,
+   "seconds": 7.818,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.34,
+    -15.34
+   ],
+   "invalidSamples": 0,
+   "hash": "7521b09d"
+  }
+ }
+}

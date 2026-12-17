@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "varispeed.h"
+
 namespace slowcore {
 
 struct EngineConfig {
@@ -18,9 +20,10 @@ struct EngineConfig {
 };
 
 /**
- * N4.1a: a cadeia ainda não tem efeitos. A entrada em 16 bits vira float, passa pela cadeia e
- * volta a 16 bits; sem efeito, a saída é igual à entrada, amostra por amostra (mono vira
- * estéreo com o mesmo som nos dois lados, como no Web Audio). Os efeitos entram a partir da N4.2.
+ * A cadeia do motor, na ordem do motor web (ADR 014). Por enquanto:
+ *  1. velocidade e tom (N4.2a, igual ao Chromium; em 1x a saída é a própria entrada).
+ * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
+ * mesmo som nos dois lados, como no Web Audio.
  */
 class Engine {
 public:
@@ -28,20 +31,34 @@ public:
 
     const EngineConfig &config() const { return config_; }
 
-    /** Quadros de saída que cabem com segurança para `inputFrames` de entrada. */
+    /** Velocidade (1 = normal) e tom em cents, como o playbackRate e o detune do motor web. */
+    void setSpeed(float speed, float detuneCents);
+    double rate() const { return speed_.rate(); }
+
+    /** Quadros de saída que cabem com segurança para `inputFrames` de entrada (no ritmo atual). */
     size_t maxOutputFrames(size_t inputFrames) const;
 
     /**
      * Processa PCM 16 bits intercalado. Escreve estéreo intercalado em `out` e devolve os quadros
-     * escritos (no máximo `outCapacityFrames`).
+     * escritos (no máximo `outCapacityFrames`). Com a capacidade de `maxOutputFrames`, nada se perde;
+     * se faltar espaço, o que não coube sai na próxima chamada (até o limite do que o motor guarda).
      */
     size_t process(const int16_t *in, size_t inputFrames, int16_t *out, size_t outCapacityFrames);
 
-    /** Ao pular para outro ponto da música: zera caudas e linhas de atraso. */
+    /** Fim do fluxo: entrega as últimas amostras que esperavam a próxima entrada. */
+    size_t finish(int16_t *out, size_t outCapacityFrames);
+
+    /** Posição de leitura na entrada, em quadros desde o último reset (para o mapa de posição). */
+    double readPosition() const { return speed_.readPosition(); }
+
+    /** Ao pular para outro ponto da música: zera caudas, linhas de atraso e a leitura. */
     void reset();
 
 private:
+    size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
+
     EngineConfig config_;
+    Varispeed speed_;
     std::vector<float> work_;  // estéreo intercalado, alocado uma vez
 };
 

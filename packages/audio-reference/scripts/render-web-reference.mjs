@@ -2,7 +2,7 @@
 // dentro do Chrome (ou Edge) sem tela, e grava:
 //  - os WAV (float 32) em data/audio-reference/web/<navegador>/ (fora do Git);
 //  - o resumo (tamanho, pico, RMS, impressão digital) em reference/web-<conjunto>.json (vai para o Git).
-// Uso: npm run reference:web --workspace=@slowcore/audio-reference [-- --set core|full] [--browser caminho]
+// Uso: npm run reference:web --workspace=@slowcore/audio-reference [-- --set core|full|stages] [--browser caminho]
 //      [--device]  → roda no WebView do celular ligado no cabo (N1.4), pela bancada
 //                    tools/native-bench (WebReferenceActivity) e `adb reverse`.
 import { createServer } from 'node:http';
@@ -31,6 +31,27 @@ const browserPath = opt('browser', [
 // ---------- trabalhos ----------
 const jobs = [];
 const add = (key, signal, sampleRate, settings, saveWav) => jobs.push({ key, signal, sampleRate, settings, saveWav });
+// Etapas isoladas (N4.2 em diante): um nó do Web Audio sozinho, para provar cada parte do motor nativo.
+const addStage = (stage, signal, sampleRate, params) => {
+  const name = Object.entries(params).map(([k, v]) => `${k}${v}`).join('_');
+  jobs.push({ key: `stages/${sampleRate}/${stage}/${name}/${signal}`, signal, sampleRate, stage, params, saveWav: true });
+};
+if (set === 'stages') {
+  // N4.2: velocidade e tom = AudioBufferSourceNode com playbackRate + detune (sem o resto da cadeia)
+  const presetSpeeds = [...new Set(OFFICIAL_PRESETS.map((p) => p.settings.speed).filter((v) => v !== 1))];
+  for (const speed of [1, ...presetSpeeds]) {
+    const all = speed === 1 || speed === 0.85 || speed === 1.28; // Normal, Slowed e Nightcore: todos os sinais
+    for (const sig of all ? TEST_SIGNAL_IDS : ['sine-440', 'sweep', 'music']) addStage('speed', sig, 44100, { speed, cents: 0 });
+  }
+  const extremes = [
+    { speed: 0.5, cents: 0 }, { speed: 1.5, cents: 0 },
+    { speed: 1, cents: -700 }, { speed: 1, cents: -300 }, { speed: 1, cents: -100 },
+    { speed: 1, cents: 100 }, { speed: 1, cents: 700 },
+    { speed: 0.8, cents: -200 }, { speed: 0.5, cents: -700 }, { speed: 1.5, cents: 700 },
+  ];
+  for (const p of extremes) for (const sig of ['sine-440', 'sweep', 'impulse', 'music']) addStage('speed', sig, 44100, p);
+  for (const speed of [0.85, 1.28]) for (const sig of ['sine-1000', 'sweep', 'music']) addStage('speed', sig, 48000, { speed, cents: 0 });
+} else {
 // 1) Presets oficiais (Normal, velocidades e ambientes puros) × todos os sinais, a 44,1 kHz
 for (const p of OFFICIAL_PRESETS) {
   for (const sig of TEST_SIGNAL_IDS) add(`44100/${p.id}/${sig}`, sig, 44100, p.settings, true);
@@ -52,6 +73,7 @@ if (set === 'full') {
       add(`44100/${c.speedId}+${c.ambienceId}+${c.secondAmbienceId}/${sig}`, sig, 44100, c.settings, false);
     }
   }
+}
 }
 
 // --only <trecho>: roda só os trabalhos cujo nome contém o trecho (para investigar)
@@ -168,9 +190,11 @@ const prefix = onDevice ? 'webview' : 'web';
 const out = only ? join(root, 'data', 'audio-reference', `${prefix}-${set}-only.json`) : join(pkg, 'reference', `${prefix}-${set}.json`);
 const sorted = Object.fromEntries(Object.keys(summary).sort().map((k) => [k, summary[k]]));
 writeFileSync(out, JSON.stringify({
-  description: onDevice
-    ? 'Referência do motor web no WebView do celular (N1.4): mesma página da N1.2, saída do offlineRenderer sem normalizar.'
-    : 'Referência "antes" do motor web (N1.2 do app nativo): saída do offlineRenderer da extensão, sem normalizar.',
+  description: set === 'stages'
+    ? 'Etapas isoladas do motor web (N4.2 em diante): cada nó do Web Audio sozinho, para comparar com o motor nativo.'
+    : onDevice
+      ? 'Referência do motor web no WebView do celular (N1.4): mesma página da N1.2, saída do offlineRenderer sem normalizar.'
+      : 'Referência "antes" do motor web (N1.2 do app nativo): saída do offlineRenderer da extensão, sem normalizar.',
   browser,
   set,
   renders: sorted,

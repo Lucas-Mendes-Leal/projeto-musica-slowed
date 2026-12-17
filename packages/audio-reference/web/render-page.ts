@@ -13,7 +13,27 @@ interface Job {
   key: string;
   signal: TestSignalId;
   sampleRate: number;
-  settings: Partial<AudioSettings>;
+  settings?: Partial<AudioSettings>;
+  /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
+  stage?: 'speed';
+  params?: { speed: number; cents: number };
+}
+
+/**
+ * N4.2: só o AudioBufferSourceNode, com playbackRate + detune como o motor web usa (velocidade e
+ * tom juntos, "varispeed"). A saída tem espaço de sobra no fim, para mostrar onde o som acaba.
+ */
+async function renderSpeedStage(input: AudioBuffer, speed: number, cents: number): Promise<AudioBuffer> {
+  const rate = speed * Math.pow(2, cents / 1200);
+  const frames = Math.ceil(input.length / rate) + 256;
+  const ctx = new OfflineAudioContext(2, frames, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  source.playbackRate.value = speed;
+  source.detune.value = cents;
+  source.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 setRainTextureUrlResolver((path) => `/${path}`);
@@ -33,9 +53,11 @@ async function run(): Promise<void> {
     input.copyToChannel(s.channels[0], 0);
     input.copyToChannel(s.channels[1], 1);
     const t0 = performance.now();
-    const result = await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false });
+    const out =
+      job.stage === 'speed' && job.params
+        ? await renderSpeedStage(input, job.params.speed, job.params.cents)
+        : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
-    const out = result.renderedBuffer;
     const l = out.getChannelData(0);
     const r = out.numberOfChannels > 1 ? out.getChannelData(1) : l;
     const inter = new Float32Array(l.length * 2);

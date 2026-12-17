@@ -34,12 +34,15 @@ jobs:
       - name: Rodar build, typecheck e testes JS/TS
         run: npm run check
 
-      - name: Testar o núcleo do motor nativo no PC ("sem efeito = original", N4.1b)
+      - name: Testar o núcleo do motor nativo no PC (N4.1b "sem efeito = original"; N4.2a igual ao Chrome)
         run: |
           npm run signals --workspace=@slowcore/audio-reference
+          npm run reference:web --workspace=@slowcore/audio-reference -- --set stages --browser "$(command -v google-chrome)"
+          git diff --stat -- packages/audio-reference/reference/web-stages.json
           cmake -S apps/android/core/audio/src/test/cpp -B build-engine-tests -DCMAKE_BUILD_TYPE=Release
           cmake --build build-engine-tests
-          ./build-engine-tests/engine_tests data/audio-reference/signals-pcm16
+          ./build-engine-tests/engine_tests data/audio-reference/signals-pcm16 \
+            --stages "$(ls -d data/audio-reference/web/*/stages | head -1)" --signals data/audio-reference/signals
 
       - name: Gerar assets WebView e ícones Android
         run: npm run build:android-assets
