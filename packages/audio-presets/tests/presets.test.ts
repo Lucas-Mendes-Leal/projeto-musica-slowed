@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import officialPresetsJson from '../schema/official-presets.json';
+import audioLimitsJson from '../schema/audio-limits.json';
+import { buildAudioLimitsExport } from '../src/limitsExport.js';
 import presetCombinationsJson from '../schema/preset-combinations.json';
 import {
   DEFAULT_AUDIO_SETTINGS,
@@ -146,5 +148,9 @@ describe('OFFICIAL_PRESETS', () => {
 
   it('mantem official-presets.json identico a OFFICIAL_PRESETS para o backend Python', () => {
     expect(officialPresetsJson).toEqual(OFFICIAL_PRESETS);
+  });
+
+  it('mantem audio-limits.json identico aos limites e regras para o app nativo (Fase 18, N2.2)', () => {
+    expect(audioLimitsJson).toEqual(JSON.parse(JSON.stringify(buildAudioLimitsExport())));
   });
 });

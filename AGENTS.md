@@ -42,10 +42,10 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 
 ## Estrutura de pastas
 - `docs/`: manual para criar estilos novos na troca de estilo por IA ([`manual-novo-estilo.md`](docs/manual-novo-estilo.md)), especificação ([`spec.md`](docs/spec.md)), arquitetura técnica ([`arquitetura-v1.md`](docs/arquitetura-v1.md)), plano por micro-etapas ([`plano.md`](docs/plano.md)), plano Android Caminho C ([`plano-android-v2-5.md`](docs/plano-android-v2-5.md)), players web/DRM ([`players-web-e-drm.md`](docs/players-web-e-drm.md)), processo de trabalho e testes ([`processo.md`](docs/processo.md)), diretrizes visuais ([`design.md`](docs/design.md)) e ADRs em [`docs/decisoes/`](docs/decisoes/).
-- `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (fonte única entre Extensão, Mobile e Estúdio).
+- `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (fonte única entre Extensão, Mobile, Estúdio e app nativo; `schema/*.json` são as cópias que o Python e o Kotlin leem).
 - `packages/audio-reference/`: sinais de teste gerados por código e medidas para comparar o som do motor web com o nativo (Fase 18).
 - `apps/extension/`: código-fonte da Extensão Desktop/Mobile MV3 + aba Arquivo Local + Modo Compatibilidade `tabCapture`/Offscreen (`src/offscreen/`, `src/compat/`) + empacotamento `.crx`/`.xpi` + ponte WebView (`src/android/`).
-- `apps/android/`: build Gradle dos apps Android, compilados localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml): `:app` (app atual, casca Kotlin em volta do WebView: `MainActivity`, `MediaPlaybackService`, `LocalWavSaver`) e `:nativo` (app nativo em Kotlin + Compose da Fase 18, `com.slowcore.nativo`, instalado ao lado).
+- `apps/android/`: build Gradle dos apps Android, compilados localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml): `:app` (app atual, casca Kotlin em volta do WebView: `MainActivity`, `MediaPlaybackService`, `LocalWavSaver`) `:nativo` (app nativo em Kotlin + Compose da Fase 18, `com.slowcore.nativo`, instalado ao lado) e `:core:presets` (catálogo Kotlin gerado a cada build de `packages/audio-presets/schema`).
 - `apps/studio/`: código-fonte do Estúdio Web Local — backend Python e frontend React (V3/V4).
 - `data/`: banco SQLite local, logs e cache temporário (100% ignorado no Git).
 

@@ -19,4 +19,10 @@ class AppTabTest {
             assertTrue(tab.name, tab.label.length <= 10)
         }
     }
+
+    @Test
+    fun studioShowsTheGeneratedCatalog() {
+        // 19 = Normal + 6 de velocidade + 12 de ambiente (packages/audio-presets)
+        assertEquals("19 presets prontos: 6 de velocidade e 12 de ambiente", studioCatalogLine())
+    }
 }

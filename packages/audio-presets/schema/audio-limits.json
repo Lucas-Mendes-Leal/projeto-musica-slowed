@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "limits": {
+    "speed": {
+      "min": 0.5,
+      "max": 1.5,
+      "default": 1
+    },
+    "pitchSemitones": {
+      "min": -7,
+      "max": 7,
+      "default": 0
+    },
+    "reverbWet": {
+      "min": 0,
+      "max": 0.8,
+      "default": 0
+    },
+    "bassBoostDb": {
+      "min": -6,
+      "max": 10,
+      "default": 0
+    },
+    "midGainDb": {
+      "min": -6,
+      "max": 6,
+      "default": 0
+    },
+    "trebleGainDb": {
+      "min": -6,
+      "max": 6,
+      "default": 0
+    },
+    "highPassHz": {
+      "min": 20,
+      "max": 1200,
+      "default": 20
+    },
+    "lowPassHz": {
+      "min": 400,
+      "max": 20000,
+      "default": 20000
+    },
+    "saturation": {
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    "pan8dRateHz": {
+      "min": 0.05,
+      "max": 0.4,
+      "default": 0.14
+    },
+    "wowFlutter": {
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    "tapeHiss": {
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    "rainLevel": {
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    "stormLevel": {
+      "min": 0,
+      "max": 1,
+      "default": 0
+    },
+    "bpm": {
+      "min": 40,
+      "max": 240
+    }
+  },
+  "combinationLimits": {
+    "maxReverbWet": 0.6,
+    "maxBassBoostDb": 7,
+    "maxSaturation": 0.45
+  },
+  "defaultSettings": {
+    "presetId": "normal",
+    "enabled": false,
+    "speed": 1,
+    "preservePitch": true,
+    "pitchSemitones": 0,
+    "reverbRoom": "none",
+    "reverbWet": 0,
+    "bassBoostDb": 0,
+    "midGainDb": 0,
+    "trebleGainDb": 0,
+    "highPassHz": 20,
+    "lowPassHz": 20000,
+    "saturation": 0,
+    "pan8dEnabled": false,
+    "pan8dRateHz": 0.14
+  },
+  "speedPresetIds": [
+    "slowed-reverb",
+    "super-slowed",
+    "ultra-slowed",
+    "daycore",
+    "nightcore",
+    "sped-up"
+  ],
+  "ambiencePresetIds": [
+    "lofi",
+    "muffled",
+    "underwater",
+    "vintage-radio",
+    "bass-boost",
+    "8d-audio",
+    "empty-mall",
+    "concert-hall",
+    "phonk-drive",
+    "cassette",
+    "rain",
+    "storm"
+  ],
+  "ambienceGroups": {
+    "timbre": [
+      "lofi",
+      "muffled",
+      "underwater",
+      "vintage-radio"
+    ],
+    "place": [
+      "empty-mall",
+      "concert-hall",
+      "8d-audio"
+    ],
+    "bass": [
+      "bass-boost",
+      "phonk-drive"
+    ],
+    "tape": [
+      "cassette"
+    ],
+    "rain": [
+      "rain",
+      "storm"
+    ]
+  },
+  "ambienceGroupOrder": [
+    "timbre",
+    "place",
+    "bass",
+    "tape",
+    "rain"
+  ],
+  "blockedAmbiencePairs": [
+    {
+      "a": "vintage-radio",
+      "b": "bass-boost",
+      "reason": "o Rádio Antigo corta os graves que o Bass Boosted aumenta"
+    },
+    {
+      "a": "vintage-radio",
+      "b": "phonk-drive",
+      "reason": "o Rádio Antigo corta os graves e os dois juntos distorcem demais"
+    },
+    {
+      "a": "underwater",
+      "b": "rain",
+      "reason": "debaixo d’água a chuva ficaria nítida por cima da música abafada"
+    },
+    {
+      "a": "underwater",
+      "b": "storm",
+      "reason": "debaixo d’água a tempestade ficaria nítida por cima da música abafada"
+    }
+  ],
+  "reverbRoomTypes": [
+    "none",
+    "room",
+    "hall",
+    "cathedral",
+    "dream"
+  ],
+  "presetFamilies": [
+    "neutral",
+    "slowed",
+    "nightcore",
+    "atmospheric"
+  ]
+}
