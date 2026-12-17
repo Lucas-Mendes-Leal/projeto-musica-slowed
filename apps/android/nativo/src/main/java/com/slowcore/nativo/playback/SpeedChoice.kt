@@ -1,29 +1,46 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.core.audio.EngineSettings
 import com.slowcore.core.audio.EngineSpeed
 import com.slowcore.core.presets.PresetCatalog
 import java.util.Locale
 
 /**
- * N4.2b: a velocidade escolhida pelo preset de velocidade do catálogo (fonte única em
- * `packages/audio-presets`), como o motor web faz: o "Normal" fica em 1x sem mudar o tom; os outros
- * usam a velocidade e o tom (semitons × 100 cents) do preset. Por enquanto só a velocidade; os
- * efeitos de cada preset entram nas próximas etapas (N4.3 em diante).
+ * O preset de velocidade escolhido, do catálogo (fonte única em `packages/audio-presets`), como o
+ * motor web faz: o "Normal" fica em 1x sem efeitos (som original); os outros usam a velocidade, o tom
+ * (semitons × 100 cents) e, desde a N4.3b, os 5 filtros do preset. Reverb e os demais efeitos entram
+ * nas próximas etapas (N4.4 em diante).
  */
 object SpeedChoice {
     const val NORMAL = "normal"
 
-    data class Option(val id: String, val label: String, val speed: Float, val detuneCents: Float) {
+    data class Option(val id: String, val label: String, val engine: EngineSettings) {
+        val speed: Float get() = engine.speed
+        val detuneCents: Float get() = engine.detuneCents
         val rate: Double get() = EngineSpeed.rateFor(speed, detuneCents)
         val rateLabel: String get() = rateLabel(rate)
     }
 
     val options: List<Option> by lazy {
         (listOf(NORMAL) + PresetCatalog.speedPresetIds).distinct().mapNotNull { id -> PresetCatalog.byId(id) }.map { p ->
-            if (p.id == NORMAL) {
-                Option(p.id, p.label, 1f, 0f)
+            val s = p.settings
+            if (p.id == NORMAL || !s.enabled) {
+                Option(p.id, p.label, EngineSettings()) // Normal: sem efeitos, como o "bypass" do motor web
             } else {
-                Option(p.id, p.label, p.settings.speed.toFloat(), (p.settings.pitchSemitones * 100).toFloat())
+                Option(
+                    p.id,
+                    p.label,
+                    EngineSettings(
+                        speed = s.speed.toFloat(),
+                        detuneCents = (s.pitchSemitones * 100).toFloat(),
+                        effectsOn = true,
+                        highPassHz = s.highPassHz.toFloat(),
+                        lowPassHz = s.lowPassHz.toFloat(),
+                        bassBoostDb = s.bassBoostDb.toFloat(),
+                        midGainDb = s.midGainDb.toFloat(),
+                        trebleGainDb = s.trebleGainDb.toFloat(),
+                    ),
+                )
             }
         }
     }

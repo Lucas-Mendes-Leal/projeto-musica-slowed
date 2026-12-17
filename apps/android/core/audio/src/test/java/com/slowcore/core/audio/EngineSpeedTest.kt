@@ -1,6 +1,8 @@
 package com.slowcore.core.audio
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class EngineSpeedTest {
@@ -53,5 +55,14 @@ class EngineSpeedTest {
         }
         assertEquals(101, map.segments)
         assertEquals(input + 500 * 1.0, map.inputFramesAt(100_500), 1e-6) // a última troca (100, par) foi para 1x
+    }
+
+    @Test
+    fun settingsCompareEffectsWithoutSpeed() {
+        val a = EngineSettings(speed = 0.85f, effectsOn = true, lowPassHz = 14000f)
+        assertTrue(a.sameEffects(a.copy(speed = 1.28f, detuneCents = -300f)))
+        assertFalse(a.sameEffects(a.copy(lowPassHz = 16000f)))
+        assertFalse(a.sameEffects(a.copy(effectsOn = false)))
+        assertEquals(EngineSpeed.rateFor(0.85f, 0f), a.rate, 0.0)
     }
 }

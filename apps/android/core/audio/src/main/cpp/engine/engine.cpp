@@ -24,9 +24,92 @@ static EngineConfig sanitize(EngineConfig c) {
     return c;
 }
 
+namespace {
+// Os filtros deslizam recalculando os coeficientes a cada 16 quadros (o ganho, a cada quadro).
+constexpr size_t kGlideFrames = 16;
+// Perto o bastante do alvo: pula para o valor exato (o Chromium faz o mesmo no setTargetAtTime),
+// e daí em diante o som é igual ao do filtro parado.
+constexpr double kSnapRelative = 1e-5;
+constexpr double kSnapGain = 1e-5;
+
+bool near(double v, double target) { return std::fabs(v - target) <= kSnapRelative * std::max(1.0, std::fabs(target)); }
+
+float glide(float v, float target, double step) {
+    const double next = v + (static_cast<double>(target) - v) * step;
+    return near(next, target) ? target : static_cast<float>(next);
+}
+}  // namespace
+
 Engine::Engine(const EngineConfig &config)
-    : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8) {
+    : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate) {
+    const double tau = kSmoothSeconds * config_.sampleRate;
+    gainStep_ = 1.0 - std::exp(-1.0 / tau);
+    filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
     work_.assign(config_.maxBlockFrames * 2, 0.0f);
+    dry_.assign(config_.maxBlockFrames * 2, 0.0f);
+}
+
+void Engine::setEffects(bool active, const FilterSettings &filters) {
+    const bool wasSilent = !target_.active && activeGain_ == 0.0;
+    target_.active = active;
+    target_.filters = filters;
+    if (active && wasSilent) {
+        // os filtros estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
+        current_ = filters;
+        filters_.set(current_);
+        filters_.reset();
+    }
+}
+
+bool Engine::filtersSettled() const {
+    const FilterSettings &a = current_, &b = target_.filters;
+    return a.highPassHz == b.highPassHz && a.lowPassHz == b.lowPassHz && a.bassBoostDb == b.bassBoostDb &&
+           a.midGainDb == b.midGainDb && a.trebleGainDb == b.trebleGainDb;
+}
+
+void Engine::glideFilters() {
+    const FilterSettings &t = target_.filters;
+    current_.highPassHz = glide(current_.highPassHz, t.highPassHz, filterStep_);
+    current_.lowPassHz = glide(current_.lowPassHz, t.lowPassHz, filterStep_);
+    current_.bassBoostDb = glide(current_.bassBoostDb, t.bassBoostDb, filterStep_);
+    current_.midGainDb = glide(current_.midGainDb, t.midGainDb, filterStep_);
+    current_.trebleGainDb = glide(current_.trebleGainDb, t.trebleGainDb, filterStep_);
+    filters_.set(current_);
+}
+
+void Engine::applyEffects(float *w, size_t frames) {
+    const double wantGain = target_.active ? 1.0 : 0.0;
+    if (activeGain_ == 0.0 && wantGain == 0.0) return;  // desligado: o som passa intacto
+    const bool crossfade = activeGain_ != wantGain;
+    if (crossfade) std::copy(w, w + frames * 2, dry_.data());
+    // filtros, deslizando em sub-blocos enquanto não chegam ao alvo
+    for (size_t at = 0; at < frames;) {
+        size_t n = frames - at;
+        if (!filtersSettled()) {
+            glideFilters();
+            n = std::min(n, kGlideFrames);
+        }
+        filters_.process(w + at * 2, n);
+        at += n;
+    }
+    if (!crossfade) return;
+    // cruza o original com o filtrado, como os ganhos "bypass" e "ativo" do motor web
+    double g = activeGain_;
+    for (size_t i = 0; i < frames; ++i) {
+        g += (wantGain - g) * gainStep_;
+        if (std::fabs(g - wantGain) < kSnapGain) g = wantGain;
+        const float wet = static_cast<float>(g), dryGain = static_cast<float>(1.0 - g);
+        w[2 * i] = dry_[2 * i] * dryGain + w[2 * i] * wet;
+        w[2 * i + 1] = dry_[2 * i + 1] * dryGain + w[2 * i + 1] * wet;
+    }
+    activeGain_ = g;
+}
+
+void Engine::snapToTarget() {
+    activeGain_ = target_.active ? 1.0 : 0.0;
+    current_ = target_.filters;
+    filters_.set(current_);
+    filters_.reset();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }
@@ -39,7 +122,8 @@ size_t Engine::drain(int16_t *out, size_t outCapacityFrames, bool endOfStream) {
         float *w = work_.data();
         const size_t n = speed_.render(w, std::min(outCapacityFrames - written, config_.maxBlockFrames), endOfStream);
         if (n == 0) break;
-        // 2) demais efeitos da cadeia (N4.3 em diante), no bloco w[0 .. n)
+        // 2) filtros (N4.3) e, depois, os demais efeitos da cadeia, no bloco w[0 .. n)
+        applyEffects(w, n);
         int16_t *dst = out + written * 2;
         for (size_t i = 0; i < n * 2; ++i) dst[i] = toInt16(w[i]);
         written += n;
@@ -78,6 +162,7 @@ size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drain(out
 
 void Engine::reset() {
     speed_.reset();
+    snapToTarget();  // pulou: começa direto nos ajustes atuais, sem deslizar
     std::fill(work_.begin(), work_.end(), 0.0f);
 }
 

@@ -315,7 +315,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun applySpeed(choice: SpeedChoice.Option) {
         speed = choice
-        processor.setSpeed(choice.speed, choice.detuneCents)
+        processor.setSettings(choice.engine) // velocidade, tom e filtros do preset (N4.3b)
         reporting.setRate(choice.rate)
         publishExtras()
     }

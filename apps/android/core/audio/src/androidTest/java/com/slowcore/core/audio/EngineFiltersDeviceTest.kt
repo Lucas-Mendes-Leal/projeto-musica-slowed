@@ -1,0 +1,198 @@
+package com.slowcore.core.audio
+
+import android.net.Uri
+import android.os.Handler
+import android.os.HandlerThread
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.log10
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * N4.3b · os filtros no celular, tocando de verdade pelo ExoPlayer com a cadeia do app.
+ *  - Ganho por faixa: tons puros saem com o ganho do preset (a conta em si é comparada com o Chrome
+ *    no PC, N4.3a; os valores esperados em 1 kHz vêm do mesmo teste do PC).
+ *  - Troca ao vivo: Normal → Rádio antigo → Nightcore → Normal no meio de um tom, sem estalo.
+ * Volume zero: o teste não faz barulho.
+ */
+@UnstableApi
+@RunWith(AndroidJUnit4::class)
+class EngineFiltersDeviceTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val radio = EngineSettings(effectsOn = true, highPassHz = 380f, lowPassHz = 3000f, bassBoostDb = -5.5f, midGainDb = 4f, trebleGainDb = -4.5f)
+    private val nightcore = EngineSettings(effectsOn = true, highPassHz = 20f, lowPassHz = 16000f, bassBoostDb = 1f, midGainDb = 0.5f, trebleGainDb = 1.5f)
+
+    @Test
+    fun bandGainsFollowThePreset() {
+        data class Case(val name: String, val settings: EngineSettings, val hz: Double, val min: Double, val max: Double)
+        val cases = listOf(
+            Case("Normal em 1 kHz", EngineSettings(), 1000.0, -0.01, 0.01),
+            Case("Rádio em 1 kHz", radio, 1000.0, 5.10, 5.30),
+            Case("Rádio em 100 Hz", radio, 100.0, -60.0, -15.0),
+            Case("Rádio em 10 kHz", radio, 10000.0, -60.0, -20.0),
+            Case("Nightcore em 1 kHz", nightcore, 1000.0, 0.41, 0.61),
+            Case("Nightcore em 19 kHz (anti-chiado)", nightcore, 19000.0, -30.0, -3.0),
+        )
+        for (c in cases) {
+            val file = toneWav("tom-${c.hz.toInt()}.wav", c.hz, seconds = 2)
+            val input = readTone(file)
+            val out = capture(file, c.settings, timeoutMs = 15_000) { _, _ -> }
+            assertEquals("${c.name}: quadros", input.size, out.size)
+            val gain = rmsDb(out, out.size / 4, out.size / 2) - rmsDb(input, input.size / 4, input.size / 2)
+            println("${c.name}: ${"%.2f".format(gain)} dB")
+            assertTrue("${c.name}: ${"%.2f".format(gain)} dB (esperado ${c.min} a ${c.max})", gain in c.min..c.max)
+        }
+    }
+
+    @Test
+    fun liveChangesHaveNoClicks() {
+        val file = toneWav("tom-1000-6s.wav", 1000.0, seconds = 6)
+        val input = readTone(file)
+        val out = capture(file, EngineSettings(), timeoutMs = 20_000) { engine, handler ->
+            handler.postDelayed({ engine.setSettings(radio) }, 1500)
+            handler.postDelayed({ engine.setSettings(nightcore) }, 3000)
+            handler.postDelayed({ engine.setSettings(EngineSettings()) }, 4500)
+        }
+        assertEquals("quadros", input.size, out.size)
+        val natural = worstCurvature(input, 1000, 40_000)
+        val worst = worstCurvature(out, 1000, out.size / 2 - 1000)
+        println("curvatura máx. ${"%.4f".format(worst)} (seno puro ${"%.4f".format(natural)})")
+        assertTrue("estalo: curvatura ${"%.4f".format(worst)} (seno ${"%.4f".format(natural)})", worst <= natural * 1.5)
+        // as trocas aconteceram mesmo: em algum trecho o volume subiu ~5 dB (Rádio em 1 kHz)
+        val loudest = (0 until 12).maxOf { i -> rmsDb(out, i * 22050, (i + 1) * 22050) } - rmsDb(input, 0, 22050)
+        assertTrue("o Rádio antigo não chegou a tocar (${"%.2f".format(loudest)} dB)", loudest > 4.5)
+        // e o fim voltou ao original, igual à entrada
+        val tail = out.size / 2 - 22050
+        assertTrue("o fim não voltou ao original", (tail * 2 until out.size).all { out[it] == input[it] })
+    }
+
+    // ---------- ajudantes ----------
+
+    private fun capture(
+        file: File,
+        settings: EngineSettings,
+        timeoutMs: Long,
+        during: (EngineProcessor, Handler) -> Unit,
+    ): ShortArray {
+        val bytes = ByteArrayOutputStream()
+        val tap = TeeAudioProcessor(
+            object : TeeAudioProcessor.AudioBufferSink {
+                override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
+                    check(encoding == C.ENCODING_PCM_16BIT && channelCount == 2) { "saída do motor não é estéreo 16 bits" }
+                }
+
+                override fun handleBuffer(buffer: ByteBuffer) {
+                    val copy = ByteArray(buffer.remaining())
+                    buffer.duplicate().get(copy)
+                    bytes.write(copy)
+                }
+            },
+        )
+        val engine = EngineProcessor().apply { setSettings(settings) }
+        val thread = HandlerThread("teste-filtros").apply { start() }
+        val handler = Handler(thread.looper)
+        val ended = CountDownLatch(1)
+        var error: PlaybackException? = null
+        var player: ExoPlayer? = null
+        handler.post {
+            player = ExoPlayer.Builder(context, SlowCoreAudio.renderersFactory(context, engine, listOf(tap)))
+                .setLooper(thread.looper)
+                .build()
+                .apply {
+                    volume = 0f
+                    addListener(
+                        object : Player.Listener {
+                            override fun onPlaybackStateChanged(state: Int) {
+                                if (state == Player.STATE_ENDED) ended.countDown()
+                            }
+
+                            override fun onPlayerError(e: PlaybackException) {
+                                error = e
+                                ended.countDown()
+                            }
+                        },
+                    )
+                    setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+                    prepare()
+                    play()
+                }
+            during(engine, handler)
+        }
+        val finished = ended.await(timeoutMs, TimeUnit.MILLISECONDS)
+        val done = CountDownLatch(1)
+        handler.post {
+            player?.release()
+            done.countDown()
+        }
+        done.await(5, TimeUnit.SECONDS)
+        thread.quitSafely()
+        error?.let { throw AssertionError("erro ao tocar", it) }
+        assertTrue("não terminou de tocar a tempo", finished)
+        return toShorts(bytes.toByteArray())
+    }
+
+    private fun toShorts(raw: ByteArray): ShortArray {
+        val out = ShortArray(raw.size / 2)
+        ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(out)
+        return out
+    }
+
+    private fun rmsDb(stereo: ShortArray, fromFrame: Int, toFrame: Int): Double {
+        var e = 0.0
+        for (i in fromFrame until toFrame) e += stereo[2 * i].toDouble() * stereo[2 * i]
+        return 10 * log10(e / (toFrame - fromFrame) + 1e-30)
+    }
+
+    /** Segunda diferença ÷ pico local: fixa num seno, dispara num estalo (como no teste do PC). */
+    private fun worstCurvature(stereo: ShortArray, from: Int, to: Int): Double {
+        val frames = stereo.size / 2
+        val left = IntArray(frames) { stereo[2 * it].toInt() }
+        var worst = 0.0
+        for (i in max(from, 1) until minOf(to, frames - 1)) {
+            var peak = 1
+            for (k in max(0, i - 220) until minOf(frames, i + 220)) peak = max(peak, abs(left[k]))
+            val d2 = abs(left[i + 1] - 2 * left[i] + left[i - 1]).toDouble()
+            worst = max(worst, d2 / peak)
+        }
+        return worst
+    }
+
+    private fun readTone(file: File): ShortArray = toShorts(file.readBytes().copyOfRange(44, file.length().toInt()))
+
+    private fun toneWav(name: String, hz: Double, seconds: Int): File {
+        val frames = 44100 * seconds
+        val data = frames * 4
+        val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
+        b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(44100)
+        b.putInt(44100 * 4).putShort(4).putShort(16)
+        b.put("data".toByteArray()).putInt(data)
+        for (i in 0 until frames) {
+            val s = (0.4 * 32767 * sin(2 * PI * hz * i / 44100)).roundToInt().toShort()
+            b.putShort(s).putShort(s)
+        }
+        return File(context.cacheDir, name).apply { writeBytes(b.array()) }
+    }
+}

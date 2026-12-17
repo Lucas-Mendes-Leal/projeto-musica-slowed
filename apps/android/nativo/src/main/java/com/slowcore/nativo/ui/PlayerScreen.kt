@@ -330,7 +330,7 @@ private fun SpeedDialog(selected: String, connection: PlayerConnection, onDismis
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "Por enquanto muda só a velocidade (e o tom junto, como num toca-discos). Os efeitos de cada preset chegam nas próximas etapas.",
+                    "Por enquanto: velocidade, tom e equalização (graves, médios, agudos e o corte do chiado) de cada preset. O eco (reverb) e os outros efeitos chegam nas próximas etapas.",
                     color = StudioColors.Muted,
                     fontSize = 14.sp,
                 )

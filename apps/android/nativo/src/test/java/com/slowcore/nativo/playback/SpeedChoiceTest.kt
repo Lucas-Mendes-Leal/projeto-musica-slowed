@@ -2,6 +2,7 @@ package com.slowcore.nativo.playback
 
 import com.slowcore.core.presets.PresetCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,6 +19,23 @@ class SpeedChoiceTest {
         // cada opção fica dentro dos limites do catálogo
         val limit = PresetCatalog.limit("speed")
         assertTrue(SpeedChoice.options.all { it.speed >= limit.min && it.speed <= limit.max })
+    }
+
+    @Test
+    fun presetsBringTheirFiltersAndNormalHasNone() {
+        assertFalse(SpeedChoice.byId("normal").engine.effectsOn)
+        for (option in SpeedChoice.options.filter { it.id != "normal" }) {
+            val s = PresetCatalog.byId(option.id)!!.settings
+            val e = option.engine
+            assertTrue(option.id, e.effectsOn)
+            assertEquals(option.id, s.highPassHz.toFloat(), e.highPassHz)
+            assertEquals(option.id, s.lowPassHz.toFloat(), e.lowPassHz)
+            assertEquals(option.id, s.bassBoostDb.toFloat(), e.bassBoostDb)
+            assertEquals(option.id, s.midGainDb.toFloat(), e.midGainDb)
+            assertEquals(option.id, s.trebleGainDb.toFloat(), e.trebleGainDb)
+        }
+        // o Nightcore traz o corte anti-chiado (passa-baixa abaixo de 20 kHz)
+        assertTrue(SpeedChoice.byId("nightcore").engine.lowPassHz < 20000f)
     }
 
     @Test

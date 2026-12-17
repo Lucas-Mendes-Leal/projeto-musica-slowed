@@ -16,18 +16,16 @@ import java.nio.ByteOrder
  * N4.2b: a velocidade e o tom são deste processador, não do Media3. Trocar no meio vale a partir do
  * próximo bloco, sem esvaziar nada (as caudas continuam), e o [SpeedMap] diz ao Media3 quanto da
  * música já tocou, para a posição ficar certa mesmo com o som de antes ainda saindo.
+ *
+ * N4.3b: os filtros do preset ([EngineSettings]); trocar ao vivo desliza no motor, sem estalo.
  */
 @UnstableApi
 class EngineProcessor : BaseAudioProcessor() {
-    private class Speed(val speed: Float, val detuneCents: Float) {
-        val rate: Double = EngineSpeed.rateFor(speed, detuneCents)
-    }
-
     private var handle = 0L
     private var configured: AudioProcessor.AudioFormat? = null
     private var input: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var output: ByteBuffer = ByteBuffer.allocateDirect(0)
-    @Volatile private var requested = Speed(1f, 0f)
+    @Volatile private var requested = EngineSettings()
     private var applied = requested
     private val map = SpeedMap()
     private var outFrames = 0L
@@ -39,9 +37,17 @@ class EngineProcessor : BaseAudioProcessor() {
     /** Ritmo pedido (velocidade × tom), o que a música anda por segundo de som. */
     val rate: Double get() = requested.rate
 
+    /** Ajustes pedidos agora (os que valem a partir do próximo bloco). */
+    val settings: EngineSettings get() = requested
+
     /** Pode ser chamado de qualquer linha de execução; vale a partir do próximo bloco. */
+    fun setSettings(settings: EngineSettings) {
+        requested = settings
+    }
+
+    /** Só a velocidade e o tom, mantendo os efeitos. */
     fun setSpeed(speed: Float, detuneCents: Float) {
-        requested = Speed(speed, detuneCents)
+        requested = requested.copy(speed = speed, detuneCents = detuneCents)
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -53,9 +59,7 @@ class EngineProcessor : BaseAudioProcessor() {
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         val format = inputAudioFormat
-        if (format == configured && handle != 0L) {
-            NativeEngine.reset(handle) // pulou para outro ponto: zera caudas e a leitura
-        } else {
+        if (format != configured || handle == 0L) {
             releaseEngine()
             handle = NativeEngine.create(format.sampleRate.toFloat(), format.channelCount, MAX_BLOCK_FRAMES)
             configured = format
@@ -64,6 +68,8 @@ class EngineProcessor : BaseAudioProcessor() {
         }
         applied = requested
         NativeEngine.setSpeed(handle, applied.speed, applied.detuneCents)
+        sendEffects(applied)
+        NativeEngine.reset(handle) // começo ou pulo: zera caudas e a leitura, e entra direto nos ajustes
         map.reset(applied.rate)
         outFrames = 0
     }
@@ -103,9 +109,16 @@ class EngineProcessor : BaseAudioProcessor() {
     private fun applyRequestedSpeed() {
         val wanted = requested
         if (wanted === applied) return
-        map.change(outFrames, NativeEngine.readPosition(handle), wanted.rate)
-        NativeEngine.setSpeed(handle, wanted.speed, wanted.detuneCents)
+        if (wanted.rate != applied.rate) {
+            map.change(outFrames, NativeEngine.readPosition(handle), wanted.rate)
+            NativeEngine.setSpeed(handle, wanted.speed, wanted.detuneCents)
+        }
+        if (!wanted.sameEffects(applied)) sendEffects(wanted)
         applied = wanted
+    }
+
+    private fun sendEffects(s: EngineSettings) {
+        NativeEngine.setEffects(handle, s.effectsOn, s.highPassHz, s.lowPassHz, s.bassBoostDb, s.midGainDb, s.trebleGainDb)
     }
 
     private fun ensureOutput(bytes: Int): ByteBuffer {

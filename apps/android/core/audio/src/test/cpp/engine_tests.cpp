@@ -2,6 +2,8 @@
 //  - N4.1b · "sem efeito = original": em 1x e sem efeitos, sai exatamente o que entrou.
 //  - N4.2a · velocidade e tom: a mesma conta do Chromium, em blocos de qualquer tamanho, com a
 //    duração e a frequência certas e igual às renderizações do Chrome (--stages).
+//  - N4.3b · filtros no motor: ligados desde o começo = filtros puros; trocar ao vivo desliza sem
+//    estalo e chega ao preset novo; desligado = original.
 //  - N4.3a · filtros: ganho certo por faixa, igual em blocos de qualquer tamanho e igual às
 //    renderizações do Chrome só com os 5 BiquadFilterNode (--stages).
 // Uso: engine_tests [pasta com WAV PCM 16 bits] [--stages <pasta stages do Chrome> --signals <pasta
@@ -553,6 +555,132 @@ static void testFilterBlocksAndReset() {
     CHECK(out[out.size() - 2] == 0.f && out.back() == 0.f, "o silêncio não voltou a zero: %g", out.back());
 }
 
+// ---------------- N4.3b · filtros ao vivo no motor ----------------
+
+// Seno estéreo em 16 bits, passando pelo motor em blocos; `at` troca os efeitos no quadro dado.
+struct EffectChange {
+    size_t frame;
+    bool active;
+    FilterSettings f;
+};
+
+static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, const std::vector<EffectChange> &changes,
+                                             size_t block, float rate = 44100.f) {
+    EngineConfig cfg;
+    cfg.sampleRate = rate;
+    cfg.inputChannels = 2;
+    cfg.maxBlockFrames = 4096;
+    Engine engine(cfg);
+    size_t next = 0;
+    if (!changes.empty() && changes[0].frame == 0) {
+        engine.setEffects(changes[0].active, changes[0].f);
+        engine.reset();  // como o processador faz ao abrir o fluxo: começa direto nos ajustes
+        next = 1;
+    }
+    std::vector<int16_t> out;
+    std::vector<int16_t> tmp(block * 2 + 64);
+    const size_t frames = in.size() / 2;
+    for (size_t at = 0; at < frames;) {
+        size_t n = std::min(block, frames - at);
+        if (next < changes.size() && changes[next].frame > at) n = std::min(n, changes[next].frame - at);
+        if (next < changes.size() && changes[next].frame == at) {
+            engine.setEffects(changes[next].active, changes[next].f);
+            ++next;
+            continue;
+        }
+        const size_t w = engine.process(in.data() + at * 2, n, tmp.data(), block + 32);
+        out.insert(out.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(w * 2));
+        at += n;
+    }
+    return out;
+}
+
+static std::vector<int16_t> sineStereo(double hz, size_t frames, double amp = 0.5) {
+    return sineInt16(hz, frames, 44100.0, amp);  // já estéreo (o direito com o sinal invertido)
+}
+
+static double rmsDb(const std::vector<int16_t> &v, size_t fromFrame, size_t toFrame) {
+    double e = 0;
+    for (size_t i = fromFrame; i < toFrame; ++i) e += static_cast<double>(v[i * 2]) * v[i * 2];
+    return 10 * std::log10(e / static_cast<double>(toFrame - fromFrame) + 1e-30);
+}
+
+static void testEngineFiltersFromStart() {
+    std::vector<int16_t> noise = noiseInt16(44100);
+    const auto f = filters(120, 4500, 1.5f, 0.5f, -2.5f);
+    const auto got = runEngineEffects(noise, {{0, true, f}}, 1000);
+    std::vector<float> fl(noise.size());
+    for (size_t i = 0; i < noise.size(); ++i) fl[i] = slowcore::toFloat(noise[i]);
+    const auto filtered = runFilters(fl, f, 333);
+    std::vector<int16_t> want(filtered.size());
+    for (size_t i = 0; i < filtered.size(); ++i) want[i] = slowcore::toInt16(filtered[i]);
+    CHECK(firstDiff(got, want) == SIZE_MAX, "ligado desde o começo não deu igual aos filtros puros (amostra %zu)",
+          firstDiff(got, want));
+    // desligado desde o começo: igual à entrada
+    const auto off = runEngineEffects(noise, {{0, false, f}}, 1000);
+    CHECK(firstDiff(off, noise) == SIZE_MAX, "desligado mudou o som");
+}
+
+// "Curvatura" (segunda diferença) dividida pelo pico local: num seno de 1 kHz é (2π·1000/44100)² ≈ 0,0203
+// em qualquer volume; um estalo (salto ou quebra) faz ela disparar.
+static double worstCurvature(const std::vector<int16_t> &v, size_t from, size_t to) {
+    const size_t frames = v.size() / 2;
+    to = std::min(to, frames - 1);
+    double worst = 0;
+    for (size_t i = std::max<size_t>(from, 1); i < to; ++i) {
+        int peak = 1;
+        for (size_t k = i > 220 ? i - 220 : 0; k < std::min(frames, i + 220); ++k) peak = std::max(peak, std::abs(int(v[k * 2])));
+        const double d2 = std::fabs(double(v[(i + 1) * 2]) - 2.0 * v[i * 2] + v[(i - 1) * 2]);
+        worst = std::max(worst, d2 / peak);
+    }
+    return worst;
+}
+
+static void testEngineLiveChanges() {
+    const size_t sec = 44100;
+    const auto in = sineStereo(1000, sec * 4);
+    const double natural = worstCurvature(in, 1000, 3000);
+    const auto nightcore = filters(20, 16000, 1, 0.5f, 1.5f);
+    const auto radio = filters(380, 3000, -5.5f, 4, -4.5f);
+    const std::vector<EffectChange> changes = {
+        {sec + 11, true, nightcore}, {sec * 2 + 37, true, radio}, {sec * 3 + 5, false, radio}};
+    const size_t around[] = {sec + 11, sec * 2 + 37, sec * 3 + 5};
+    for (size_t block : {64u, 1024u, 4096u}) {
+        const auto out = runEngineEffects(in, changes, block);
+        CHECK(out.size() == in.size(), "blocos de %zu: tamanho mudou", block);
+        for (size_t at : around) {
+            const double c = worstCurvature(out, at - 200, at + 4000);
+            CHECK(c <= natural * 1.5, "blocos de %zu, troca em %zu: curvatura %.4f (seno: %.4f) — estalo", block, at, c,
+                  natural);
+        }
+        // chega aos ganhos do preset novo (medido no fim de cada trecho) e volta ao original
+        const double ref = rmsDb(in, 0, sec);
+        const double nc = rmsDb(out, sec + sec / 2, sec * 2) - ref;
+        const double rd = rmsDb(out, sec * 2 + sec / 2, sec * 3) - ref;
+        CHECK(std::fabs(nc - gainDb(nightcore, 1000)) < 0.05, "Nightcore em 1 kHz: %.2f dB, esperado %.2f", nc,
+              gainDb(nightcore, 1000));
+        CHECK(std::fabs(rd - gainDb(radio, 1000)) < 0.05, "Rádio em 1 kHz: %.2f dB, esperado %.2f", rd, gainDb(radio, 1000));
+        const size_t back = sec * 3 + sec / 2;
+        CHECK(firstDiff(std::vector<int16_t>(out.begin() + back * 2, out.end()),
+                        std::vector<int16_t>(in.begin() + back * 2, in.end())) == SIZE_MAX,
+              "blocos de %zu: depois de desligar não voltou ao original", block);
+        if (block == 1024u)
+            std::printf("Trocas ao vivo: curvatura máx. %.4f (seno puro %.4f); Nightcore %.2f dB e Rádio %.2f dB em 1 kHz\n",
+                        std::max({worstCurvature(out, around[0] - 200, around[0] + 4000),
+                                  worstCurvature(out, around[1] - 200, around[1] + 4000),
+                                  worstCurvature(out, around[2] - 200, around[2] + 4000)}),
+                        natural, nc, rd);
+    }
+    // troca seca (sem deslizar), do original para o Rádio já filtrando: o teste tem que acusar
+    std::vector<float> fl(in.size());
+    for (size_t i = 0; i < in.size(); ++i) fl[i] = slowcore::toFloat(in[i]);
+    const auto filtered = runFilters(fl, radio, 512);
+    std::vector<int16_t> abrupt(in.begin(), in.begin() + (sec + 11) * 2);
+    for (size_t i = (sec + 11) * 2; i < in.size(); ++i) abrupt.push_back(slowcore::toInt16(filtered[i]));
+    const double c = worstCurvature(abrupt, sec - 200, sec + 4000);
+    CHECK(c > natural * 3, "o teste de estalo não enxergou a troca seca (%.4f)", c);
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -641,6 +769,8 @@ int main(int argc, char **argv) {
     testLowPassQ();
     testBandGains();
     testFilterBlocksAndReset();
+    testEngineFiltersFromStart();
+    testEngineLiveChanges();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];

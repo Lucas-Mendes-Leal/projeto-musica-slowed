@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "filters.h"
 #include "varispeed.h"
 
 namespace slowcore {
@@ -21,7 +22,9 @@ struct EngineConfig {
 
 /**
  * A cadeia do motor, na ordem do motor web (ADR 014). Por enquanto:
- *  1. velocidade e tom (N4.2a, igual ao Chromium; em 1x a saída é a própria entrada).
+ *  1. velocidade e tom (N4.2a, igual ao Chromium; em 1x a saída é a própria entrada);
+ *  2. os 5 filtros (N4.3), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
+ *     (preset Normal), o som passa sem tocar nos filtros.
  * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
  * mesmo som nos dois lados, como no Web Audio.
  */
@@ -34,6 +37,14 @@ public:
     /** Velocidade (1 = normal) e tom em cents, como o playbackRate e o detune do motor web. */
     void setSpeed(float speed, float detuneCents);
     double rate() const { return speed_.rate(); }
+
+    /**
+     * Efeitos ligados (um preset) ou desligados (Normal) e os ajustes dos filtros. Como o
+     * `setTargetAtTime` do motor web, tudo desliza até o novo valor (constante de 15 ms): ligar e
+     * desligar cruzam o som original com o filtrado, sem estalo.
+     */
+    void setEffects(bool active, const FilterSettings &filters);
+    bool effectsActive() const { return target_.active; }
 
     /** Quadros de saída que cabem com segurança para `inputFrames` de entrada (no ritmo atual). */
     size_t maxOutputFrames(size_t inputFrames) const;
@@ -54,12 +65,31 @@ public:
     /** Ao pular para outro ponto da música: zera caudas, linhas de atraso e a leitura. */
     void reset();
 
+    /** Constante de tempo das trocas ao vivo (LIVE_PARAM_SMOOTH_TIME_CONSTANT do motor web). */
+    static constexpr double kSmoothSeconds = 0.015;
+
 private:
+    struct Effects {
+        bool active = false;
+        FilterSettings filters;
+    };
+
     size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
+    void applyEffects(float *w, size_t frames);
+    void snapToTarget();
+    bool filtersSettled() const;
+    void glideFilters();
 
     EngineConfig config_;
     Varispeed speed_;
+    FilterChain filters_;
+    Effects target_;
+    FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
+    double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado
+    double gainStep_;          // por quadro
+    double filterStep_;        // por sub-bloco de kGlideFrames
     std::vector<float> work_;  // estéreo intercalado, alocado uma vez
+    std::vector<float> dry_;   // cópia do som original durante a troca liga/desliga
 };
 
 /** 16 bits → float em [-1, 1). */
