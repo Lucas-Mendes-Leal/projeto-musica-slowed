@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp com zona segura de 66dp no centro: onda lenta (violeta) + ponto (ciano) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:pathData="M30,54 C36,38 42,38 48,54 C54,70 60,70 66,54 C70,44 74,42 78,46"
+        android:strokeColor="#8B5CF6" android:strokeWidth="7"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path
+        android:pathData="M78,64 m-5,0 a5,5 0,1 1,10 0 a5,5 0,1 1,-10 0"
+        android:fillColor="#06B6D4" />
+</vector>

@@ -110,7 +110,7 @@ object KuGouLyricsFetcher {
         return runCatching { String(Base64.getDecoder().decode(base64.trim()), Charsets.UTF_8) }
             .getOrNull()
             ?.take(MAX_LRC_CHARS)
-            ?.removePrefix("﻿")
+            ?.removePrefix("\uFEFF")
     }
 
     /**

@@ -1,4 +1,4 @@
-name: Android APK (V2 Etapa 2.4 + Fase 5)
+name: Android APK (app antigo + app nativo da Fase 18)
 
 on:
   workflow_dispatch:
@@ -48,14 +48,14 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Rodar testes unitários Android (JUnit)
-        run: gradle -p apps/android :app:testDebugUnitTest --no-daemon
+      - name: Rodar testes unitários Android (JUnit) dos dois apps
+        run: gradle -p apps/android :app:testDebugUnitTest :nativo:testDebugUnitTest --no-daemon
 
-      - name: Rodar lint Android
-        run: gradle -p apps/android :app:lintDebug --no-daemon
+      - name: Rodar lint Android dos dois apps
+        run: gradle -p apps/android :app:lintDebug :nativo:lintDebug --no-daemon
 
-      - name: Compilar APK Debug e APK de testes no aparelho
-        run: gradle -p apps/android :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+      - name: Compilar os APKs Debug (antigo e nativo) e o APK de testes no aparelho
+        run: gradle -p apps/android :app:assembleDebug :app:assembleDebugAndroidTest :nativo:assembleDebug --no-daemon
 
       - name: Publicar relatórios de testes e lint (em caso de falha)
         if: failure()
@@ -65,6 +65,8 @@ jobs:
           path: |
             apps/android/app/build/reports/
             apps/android/app/build/test-results/
+            apps/android/nativo/build/reports/
+            apps/android/nativo/build/test-results/
           if-no-files-found: ignore
 
       - name: Publicar artifact do APK Debug
@@ -72,4 +74,11 @@ jobs:
         with:
           name: SlowCoreStudio-debug-apk
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Publicar artifact do APK Debug do app nativo (Fase 18)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlowCoreNativo-debug-apk
+          path: apps/android/nativo/build/outputs/apk/debug/nativo-debug.apk
           if-no-files-found: error

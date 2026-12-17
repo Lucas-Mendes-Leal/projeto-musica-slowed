@@ -32,8 +32,10 @@ class AmbienceMixRulesTest {
         val order = rules.getJSONArray("groupOrder")
         assertEquals((0 until order.length()).map { order.getString(it) }, AmbienceMixRules.GROUP_ORDER)
         val groups = rules.getJSONObject("groups")
-        assertEquals(groups.keySet(), AmbienceMixRules.GROUPS.keys)
-        for (id in groups.keySet()) {
+        // keys() existe também no org.json do android.jar (o Kotlin 2.2 compila contra ele)
+        val groupIds = groups.keys().asSequence().toSet()
+        assertEquals(groupIds, AmbienceMixRules.GROUPS.keys)
+        for (id in groupIds) {
             assertEquals(id, groups.getString(id), AmbienceMixRules.groupOf(id))
         }
     }

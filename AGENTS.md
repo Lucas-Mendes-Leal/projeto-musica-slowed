@@ -45,7 +45,7 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 - `packages/audio-presets/`: definições de presets, limites seguros e cálculos do modo Automático (fonte única entre Extensão, Mobile e Estúdio).
 - `packages/audio-reference/`: sinais de teste gerados por código e medidas para comparar o som do motor web com o nativo (Fase 18).
 - `apps/extension/`: código-fonte da Extensão Desktop/Mobile MV3 + aba Arquivo Local + Modo Compatibilidade `tabCapture`/Offscreen (`src/offscreen/`, `src/compat/`) + empacotamento `.crx`/`.xpi` + ponte WebView (`src/android/`).
-- `apps/android/`: aplicativo Android nativo em Kotlin (`MainActivity`, `MediaPlaybackService`, `LocalWavSaver`), compilado localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml).
+- `apps/android/`: build Gradle dos apps Android, compilados localmente ou via CI [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml): `:app` (app atual, casca Kotlin em volta do WebView: `MainActivity`, `MediaPlaybackService`, `LocalWavSaver`) e `:nativo` (app nativo em Kotlin + Compose da Fase 18, `com.slowcore.nativo`, instalado ao lado).
 - `apps/studio/`: código-fonte do Estúdio Web Local — backend Python e frontend React (V3/V4).
 - `data/`: banco SQLite local, logs e cache temporário (100% ignorado no Git).
 

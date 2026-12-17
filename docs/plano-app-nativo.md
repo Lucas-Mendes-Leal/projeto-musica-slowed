@@ -62,7 +62,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
 - [x] **N1.4 — Conferência no celular** (2026-12-17): a bancada (`tools/native-bench`, `WebReferenceActivity`) abre a mesma página no WebView do moto g05 pelo cabo (`adb reverse`), com `npm run reference:web -- --device` (554 renderizações em 29 min). `npm run reference:compare` compara com o PC: o mesmo tamanho em tudo, resíduo ≤ −82,5 dB, tom/volume/espectro/RT60 praticamente iguais. **Nenhum limite da ADR 014 precisou abrir** (anotado na ADR).
 
 ### N2 — Esqueleto do app novo
-- [ ] **N2.1 — Projeto:** módulo novo no Gradle de `apps/android`, Compose, tema Dark Studio do `docs/design.md`, 4 abas (Player, Playlists, Estúdio, Online), ícone e nome próprios, instala ao lado do antigo. CI gera os dois APKs.
+- [x] **N2.1 — Projeto** (2026-12-17): módulo `:nativo` em `apps/android` (Kotlin 2.2.10 no build todo, Compose BOM 2025.06.01, compileSdk 36, alvo 35), tema Dark Studio com os tokens do `design.md`, 4 abas (Player, Playlists, Estúdio, Online) com telas vazias no padrão §9.3, nome **SlowCore Nativo**, id `com.slowcore.nativo` e ícone próprio. Instalado no moto g05 ao lado do app antigo: abre em ~4 s (primeira vez, debug), troca de aba, cabe com fonte 1,35, sem erro no logcat. O app antigo continua com 222 testes verdes; o CI gera os dois APKs e voltou a passar no lint (um caractere BOM no código do KuGou quebrava o lint desde a 15.5).
 - [ ] **N2.2 — Presets gerados:** tarefa do Gradle que lê `packages/audio-presets` e gera o catálogo Kotlin; teste que confere que os dois lados têm os mesmos presets e limites.
 
 ### N3 — Código Kotlin compartilhado

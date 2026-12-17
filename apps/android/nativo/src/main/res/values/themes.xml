@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Só a janela antes do Compose desenhar: fundo Dark Studio, sem barra de título. -->
+    <style name="Theme.SlowCoreNativo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/studio_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="studio_bg">#0E1016</color>
+    <color name="studio_violet">#8B5CF6</color>
+    <color name="studio_cyan">#06B6D4</color>
+</resources>

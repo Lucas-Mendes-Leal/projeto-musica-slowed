@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "SlowCoreStudio"
 include(":app")
+// Fase 18: app nativo em Kotlin + Compose, instalado ao lado do app antigo
+include(":nativo")

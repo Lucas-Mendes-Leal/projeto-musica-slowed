@@ -10,7 +10,11 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - **Arrastar na barra de picos do Player:** dá para arrastar o dedo na barra para voltar ou avançar a música. O tempo acompanha o dedo e a música só pula ao soltar; encostar no canto esquerdo volta para 0:00. Rolar a tela começando em cima da barra não muda a música.
 - **Letra do Player mais destacada:** sai o título "Letra"; a frase atual fica grande, em negrito, com brilho suave, e entra com uma animação curta quando muda. A próxima frase fica menor e apagada embaixo.
 
+### Adicionado
+- **SlowCore Nativo (Fase 18, começo):** esqueleto do app Android nativo em Kotlin + Compose, com as 4 abas e o visual Dark Studio. Ele instala ao lado do app atual, que continua igual. As telas de verdade e o motor de som nativo vêm nas próximas etapas.
+
 ### Corrigido
+- **CI do Android voltou a passar:** um caractere invisível (BOM) escrito no código da busca de letra do KuGou fazia o lint falhar desde a Fase 15.5.
 - **Proteção contra estouro de verdade (pendência 18.P1):** o limitador do fim da cadeia deixava o som passar do máximo em muitas misturas, até +1,9 dBFS, o que o celular corta como distorção. Ele era um compressor que somava ganho por conta própria e não segurava picos rápidos. Agora, no app e na extensão: o compressor começa a segurar em −4 dBFS, com força máxima, sem o ganho extra; depois dele vem uma trava fixa, que deixa o som abaixo de −3 dBFS passar idêntico, arredonda suave acima disso e nunca passa de −1,5 dBFS. Na soma do crossfade do Arquivo Local, uma segunda trava só age quando as duas faixas juntas passam do ponto. Conferido com o motor rodando no Chrome em 1.166 renderizações, inclusive com música 12 dB alta demais.
 
 ---
