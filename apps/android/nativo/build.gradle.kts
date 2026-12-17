@@ -15,8 +15,8 @@ android {
         applicationId = "com.slowcore.nativo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -41,6 +41,8 @@ android {
 
 dependencies {
     implementation(project(":core:presets"))
+    implementation(project(":core:audio"))
+    implementation("androidx.media3:media3-session:1.11.1")
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")
