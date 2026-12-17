@@ -22,6 +22,7 @@ import type { LoopPoint, LoopState } from '../../shared/loopRange';
 import type { SleepTimerState } from '../sleepTimer';
 import { SleepTimerControl } from './SleepTimerControl';
 import { EmptyState } from './EmptyState';
+import { PlayerBackdrop } from './PlayerBackdrop';
 
 type PlayerSheetTab = 'lyrics' | 'queue' | 'more' | null;
 
@@ -162,7 +163,9 @@ export function MobilePlayerView({
   const hasMoreIndicator = sleepTimer.active || loop.sectionActive;
 
   return (
-    <div className="bg-gradient-to-b from-violet-500/20 via-studio-bg to-studio-bg">
+    <div className="relative isolate">
+      {/* Fundo do Player (Fase 17): fica atrás de tudo e não recebe toques */}
+      <PlayerBackdrop thumbnailUrl={thumbFailed ? null : thumbnailUrl} isPlaying={isPlaying} />
       <div className="mx-auto max-w-md space-y-5 px-4 pb-8 pt-5">
         {/* Bloco Hero: capa, nome e atalho do efeito */}
         <div className="flex flex-col items-center gap-3 text-center">
