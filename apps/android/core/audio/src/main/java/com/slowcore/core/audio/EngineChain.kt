@@ -6,8 +6,9 @@ import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.util.UnstableApi
 
 /**
- * Cadeia própria do Media3 com um processador só (ADR 014). A velocidade vai ser do nosso
- * processador (N4.2), então o Media3 nunca muda velocidade nem tom por conta própria.
+ * Cadeia própria do Media3 com um processador só (ADR 014). A velocidade é do nosso processador
+ * (N4.2b), então o Media3 nunca muda velocidade nem tom por conta própria; a posição vem do mapa
+ * do processador.
  */
 @UnstableApi
 class EngineChain(
@@ -22,8 +23,7 @@ class EngineChain(
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false
 
-    // Sem mudança de velocidade, o tempo tocado é o tempo da música
-    override fun getMediaDuration(playoutDuration: Long): Long = playoutDuration
+    override fun getMediaDuration(playoutDuration: Long): Long = processor.mediaDurationUs(playoutDuration)
 
     override fun getSkippedOutputFrameCount(): Long = 0
 }

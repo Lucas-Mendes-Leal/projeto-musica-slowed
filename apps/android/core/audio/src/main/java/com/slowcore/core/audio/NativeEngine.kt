@@ -13,6 +13,18 @@ internal object NativeEngine {
     /** Processa `inputBytes` de PCM 16 bits (buffers diretos); devolve os bytes escritos (estéreo). */
     external fun process(handle: Long, input: ByteBuffer, inputBytes: Int, output: ByteBuffer, outputCapacityBytes: Int): Int
 
+    /** Fim do fluxo: as últimas amostras, que esperavam a próxima entrada. Devolve os bytes escritos. */
+    external fun finish(handle: Long, output: ByteBuffer, outputCapacityBytes: Int): Int
+
+    /** Bytes de saída que cabem com segurança para `inputBytes` de entrada, no ritmo atual. */
+    external fun maxOutputBytes(handle: Long, inputBytes: Int): Int
+
+    /** Velocidade (1 = normal) e tom em cents, aplicados a partir do próximo quadro. */
+    external fun setSpeed(handle: Long, speed: Float, detuneCents: Float)
+
+    /** Posição de leitura na entrada, em quadros desde o último reset. */
+    external fun readPosition(handle: Long): Double
+
     external fun reset(handle: Long)
 
     external fun release(handle: Long)

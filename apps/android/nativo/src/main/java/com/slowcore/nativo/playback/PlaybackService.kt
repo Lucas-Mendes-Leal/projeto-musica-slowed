@@ -41,11 +41,15 @@ import com.slowcore.studio.SleepTimerTickAction
  * sessão de mídia, de onde saem a notificação, a tela bloqueada e os botões do fone (N4.1a).
  * N4.1c: lembra a fila e a posição para continuar ao reabrir, repete um trecho (A–B) e tem o
  * timer para dormir com o volume baixando aos poucos (regras de `:core:data`).
+ * N4.2b: velocidade do motor pelo preset de velocidade, com a sessão contando a velocidade real.
  */
 @UnstableApi
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private lateinit var player: ExoPlayer
+    private lateinit var processor: EngineProcessor
+    private lateinit var reporting: SpeedReportingPlayer
+    private var speed = SpeedChoice.byId(SpeedChoice.NORMAL)
     private val handler = Handler(Looper.getMainLooper())
 
     private var loop = LoopState.EMPTY
@@ -57,7 +61,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val processor = EngineProcessor()
+        processor = EngineProcessor()
         player = ExoPlayer.Builder(this, SlowCoreAudio.renderersFactory(this, processor))
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -76,7 +80,8 @@ class PlaybackService : MediaSessionService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player)
+        reporting = SpeedReportingPlayer(player)
+        session = MediaSession.Builder(this, reporting)
             .setSessionActivity(openApp)
             .setCallback(callback)
             .build()
@@ -132,6 +137,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SLEEP_MINUTES -> startSleepMinutes(args.getInt(PlaybackCommands.ARG_MINUTES))
                 PlaybackCommands.SLEEP_END_OF_TRACK -> startSleepEndOfTrack().let { true }
                 PlaybackCommands.SLEEP_CANCEL -> cancelSleep().let { true }
+                PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -298,6 +304,22 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    // ---- velocidade (N4.2b) ----
+
+    private fun setSpeed(presetId: String?): Boolean {
+        if (SpeedChoice.options.none { it.id == presetId }) return false
+        applySpeed(SpeedChoice.byId(presetId))
+        save()
+        return true
+    }
+
+    private fun applySpeed(choice: SpeedChoice.Option) {
+        speed = choice
+        processor.setSpeed(choice.speed, choice.detuneCents)
+        reporting.setRate(choice.rate)
+        publishExtras()
+    }
+
     // ---- estado para a tela ----
 
     private fun publishExtras() {
@@ -310,6 +332,7 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_SLEEP_MODE, sleep.modeWireValue())
             putLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS, sleep.endAtElapsedMs)
             putBoolean(PlaybackCommands.EXTRA_SLEEP_FADING, sleep.fadeStarted)
+            putString(PlaybackCommands.EXTRA_SPEED_PRESET, speed.id)
         }
         session?.setSessionExtras(extras)
     }
@@ -328,13 +351,16 @@ class PlaybackService : MediaSessionService() {
             index = player.currentMediaItemIndex,
             positionMs = player.currentPosition,
             repeatTrack = player.repeatMode == Player.REPEAT_MODE_ONE,
+            speedPresetId = speed.id,
         )
         prefs.edit().putString(KEY_MEMORY, memory.toJson()).apply()
     }
 
     private fun restore() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
-        val memory = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null)).keepOnly { it in allowed }
+        val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
+        applySpeed(SpeedChoice.byId(saved.speedPresetId)) // a velocidade volta mesmo sem fila
+        val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
         player.setMediaItems(memory.items.map { it.toMediaItem() }, memory.index, memory.positionMs)
         player.repeatMode = if (memory.repeatTrack) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF

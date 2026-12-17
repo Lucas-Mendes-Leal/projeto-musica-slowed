@@ -11,8 +11,19 @@ class PlaybackMemoryTest {
 
     @Test
     fun roundTrip() {
-        val m = PlaybackMemory(listOf(a, b, c), index = 1, positionMs = 61_500, repeatTrack = true)
+        val m = PlaybackMemory(listOf(a, b, c), index = 1, positionMs = 61_500, repeatTrack = true, speedPresetId = "slowed-reverb")
         assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+    }
+
+    @Test
+    fun speedIsRememberedEvenWithoutQueue() {
+        val empty = PlaybackMemory(speedPresetId = "nightcore")
+        assertEquals("nightcore", PlaybackMemory.fromJson(empty.toJson()).speedPresetId)
+        val gone = PlaybackMemory(listOf(a), speedPresetId = "slowed-reverb").keepOnly { false }
+        assertTrue(gone.isEmpty)
+        assertEquals("slowed-reverb", gone.speedPresetId)
+        // memória antiga (N4.1c), sem velocidade: Normal
+        assertEquals(SpeedChoice.NORMAL, PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").speedPresetId)
     }
 
     @Test

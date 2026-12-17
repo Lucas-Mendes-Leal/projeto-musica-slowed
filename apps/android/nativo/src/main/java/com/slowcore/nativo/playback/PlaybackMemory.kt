@@ -13,6 +13,8 @@ data class PlaybackMemory(
     val index: Int = 0,
     val positionMs: Long = 0,
     val repeatTrack: Boolean = false,
+    /** N4.2b: o preset de velocidade escolhido (vale para todas as músicas). */
+    val speedPresetId: String = SpeedChoice.NORMAL,
 ) {
     data class Item(val uri: String, val title: String)
 
@@ -23,6 +25,7 @@ data class PlaybackMemory(
         put("index", index)
         put("positionMs", positionMs)
         put("repeatTrack", repeatTrack)
+        put("speedPresetId", speedPresetId)
         put("items", JSONArray().apply { items.forEach { put(JSONObject().put("uri", it.uri).put("title", it.title)) } })
     }.toString()
 
@@ -32,7 +35,7 @@ data class PlaybackMemory(
      */
     fun keepOnly(canOpen: (String) -> Boolean): PlaybackMemory {
         val kept = items.withIndex().filter { canOpen(it.value.uri) }
-        if (kept.isEmpty()) return EMPTY
+        if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId)
         val sameIndex = kept.indexOfFirst { it.index == index }
         if (sameIndex >= 0) return copy(items = kept.map { it.value }, index = sameIndex)
         val next = kept.indexOfFirst { it.index > index }.takeIf { it >= 0 } ?: 0
@@ -49,18 +52,20 @@ data class PlaybackMemory(
             return runCatching {
                 val o = JSONObject(json)
                 if (o.optInt("version") != VERSION) return EMPTY
-                val array = o.optJSONArray("items") ?: return EMPTY
+                val speedPresetId = o.optString("speedPresetId").ifBlank { SpeedChoice.NORMAL }
+                val array = o.optJSONArray("items") ?: return EMPTY.copy(speedPresetId = speedPresetId)
                 val items = (0 until array.length()).mapNotNull { i ->
                     val item = array.optJSONObject(i) ?: return@mapNotNull null
                     val uri = item.optString("uri").trim()
                     if (uri.isEmpty()) null else Item(uri, item.optString("title").ifBlank { PlayerFormat.titleFromFileName(null) })
                 }
-                if (items.isEmpty()) return EMPTY
+                if (items.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId)
                 PlaybackMemory(
                     items = items,
                     index = o.optInt("index").coerceIn(0, items.lastIndex),
                     positionMs = o.optLong("positionMs").coerceAtLeast(0),
                     repeatTrack = o.optBoolean("repeatTrack"),
+                    speedPresetId = speedPresetId,
                 )
             }.getOrDefault(EMPTY)
         }

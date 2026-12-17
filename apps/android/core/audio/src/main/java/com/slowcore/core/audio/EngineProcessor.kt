@@ -12,17 +12,37 @@ import java.nio.ByteOrder
  * O único processador da cadeia do Media3 (ADR 014): entrega cada bloco ao motor C++ numa chamada
  * só. Aceita PCM 16 bits mono ou estéreo e devolve sempre estéreo 16 bits na mesma taxa.
  * Outros formatos passam direto (processador inativo), sem efeito.
+ *
+ * N4.2b: a velocidade e o tom são deste processador, não do Media3. Trocar no meio vale a partir do
+ * próximo bloco, sem esvaziar nada (as caudas continuam), e o [SpeedMap] diz ao Media3 quanto da
+ * música já tocou, para a posição ficar certa mesmo com o som de antes ainda saindo.
  */
 @UnstableApi
 class EngineProcessor : BaseAudioProcessor() {
+    private class Speed(val speed: Float, val detuneCents: Float) {
+        val rate: Double = EngineSpeed.rateFor(speed, detuneCents)
+    }
+
     private var handle = 0L
     private var configured: AudioProcessor.AudioFormat? = null
     private var input: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var output: ByteBuffer = ByteBuffer.allocateDirect(0)
+    @Volatile private var requested = Speed(1f, 0f)
+    private var applied = requested
+    private val map = SpeedMap()
+    private var outFrames = 0L
 
     /** Blocos processados desde que o fluxo abriu (para diagnóstico e testes). */
     @Volatile var processedBlocks: Long = 0L
         private set
+
+    /** Ritmo pedido (velocidade × tom), o que a música anda por segundo de som. */
+    val rate: Double get() = requested.rate
+
+    /** Pode ser chamado de qualquer linha de execução; vale a partir do próximo bloco. */
+    fun setSpeed(speed: Float, detuneCents: Float) {
+        requested = Speed(speed, detuneCents)
+    }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (!EngineFormats.isSupported(inputAudioFormat.encoding, inputAudioFormat.channelCount)) {
@@ -34,38 +54,73 @@ class EngineProcessor : BaseAudioProcessor() {
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         val format = inputAudioFormat
         if (format == configured && handle != 0L) {
-            NativeEngine.reset(handle) // pulou para outro ponto: zera caudas
-            return
+            NativeEngine.reset(handle) // pulou para outro ponto: zera caudas e a leitura
+        } else {
+            releaseEngine()
+            handle = NativeEngine.create(format.sampleRate.toFloat(), format.channelCount, MAX_BLOCK_FRAMES)
+            configured = format
+            processedBlocks = 0
+            Log.i(TAG, "motor ligado: ${format.sampleRate} Hz, ${format.channelCount} canal(is) → estéreo 16 bits")
         }
-        releaseEngine()
-        handle = NativeEngine.create(format.sampleRate.toFloat(), format.channelCount, MAX_BLOCK_FRAMES)
-        configured = format
-        processedBlocks = 0
-        Log.i(TAG, "motor ligado: ${format.sampleRate} Hz, ${format.channelCount} canal(is) → estéreo 16 bits")
+        applied = requested
+        NativeEngine.setSpeed(handle, applied.speed, applied.detuneCents)
+        map.reset(applied.rate)
+        outFrames = 0
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return
-        val channels = inputAudioFormat.channelCount
-        val outBytes = bytes / channels * 2
+        applyRequestedSpeed()
         if (input.capacity() < bytes) input = ByteBuffer.allocateDirect(bytes * 2).order(ByteOrder.nativeOrder())
-        if (output.capacity() < outBytes) output = ByteBuffer.allocateDirect(outBytes * 2).order(ByteOrder.nativeOrder())
         input.clear()
         input.put(inputBuffer)
         input.flip()
-        val written = NativeEngine.process(handle, input, bytes, output, output.capacity())
-        val out = replaceOutputBuffer(written)
-        output.position(0)
-        output.limit(written)
-        out.put(output)
-        out.flip()
+        val written = NativeEngine.process(handle, input, bytes, ensureOutput(NativeEngine.maxOutputBytes(handle, bytes)), output.capacity())
+        emit(written)
         processedBlocks++
+    }
+
+    override fun onQueueEndOfStream() {
+        if (handle == 0L) return
+        val written = NativeEngine.finish(handle, ensureOutput(FINISH_BYTES), output.capacity())
+        if (written > 0) emit(written)
+    }
+
+    /** Quanto da música (em µs) corresponde a `playoutUs` de som já saído desde o último flush. */
+    fun mediaDurationUs(playoutUs: Long): Long {
+        if (!isActive) return playoutUs
+        val rate = inputAudioFormat.sampleRate.toLong()
+        val frames = playoutUs * rate / 1_000_000L
+        return (map.inputFramesAt(frames) * 1_000_000.0 / rate).toLong()
     }
 
     override fun onReset() {
         releaseEngine()
         configured = null
+    }
+
+    private fun applyRequestedSpeed() {
+        val wanted = requested
+        if (wanted === applied) return
+        map.change(outFrames, NativeEngine.readPosition(handle), wanted.rate)
+        NativeEngine.setSpeed(handle, wanted.speed, wanted.detuneCents)
+        applied = wanted
+    }
+
+    private fun ensureOutput(bytes: Int): ByteBuffer {
+        if (output.capacity() < bytes) output = ByteBuffer.allocateDirect(bytes * 2).order(ByteOrder.nativeOrder())
+        return output
+    }
+
+    private fun emit(written: Int) {
+        val out = replaceOutputBuffer(written)
+        output.position(0)
+        output.limit(written)
+        out.put(output)
+        out.flip()
+        output.clear()
+        outFrames += written / 4
     }
 
     private fun releaseEngine() {
@@ -75,6 +130,7 @@ class EngineProcessor : BaseAudioProcessor() {
 
     private companion object {
         const val MAX_BLOCK_FRAMES = 8192
+        const val FINISH_BYTES = 64 * 4
         const val TAG = "SlowCoreEngine"
     }
 }

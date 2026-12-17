@@ -31,6 +31,36 @@ Java_com_slowcore_core_audio_NativeEngine_process(JNIEnv *env, jobject, jlong ha
     return static_cast<jint>(written * 4);
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_finish(JNIEnv *env, jobject, jlong handle, jobject output,
+                                                 jint outputCapacityBytes) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    auto *out = static_cast<int16_t *>(env->GetDirectBufferAddress(output));
+    if (engine == nullptr || out == nullptr) return 0;
+    slowcore::ScopedFlushToZero ftz;
+    return static_cast<jint>(engine->finish(out, static_cast<size_t>(outputCapacityBytes) / 4) * 4);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_maxOutputBytes(JNIEnv *, jobject, jlong handle, jint inputBytes) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    if (engine == nullptr) return 0;
+    const size_t channels = static_cast<size_t>(engine->config().inputChannels);
+    return static_cast<jint>(engine->maxOutputFrames(static_cast<size_t>(inputBytes) / (2 * channels)) * 4);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_setSpeed(JNIEnv *, jobject, jlong handle, jfloat speed, jfloat detuneCents) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    if (engine != nullptr) engine->setSpeed(speed, detuneCents);
+}
+
+extern "C" JNIEXPORT jdouble JNICALL
+Java_com_slowcore_core_audio_NativeEngine_readPosition(JNIEnv *, jobject, jlong handle) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    return engine != nullptr ? engine->readPosition() : 0.0;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_slowcore_core_audio_NativeEngine_reset(JNIEnv *, jobject, jlong handle) {
     auto *engine = reinterpret_cast<Engine *>(handle);

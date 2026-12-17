@@ -60,6 +60,9 @@ import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.slowcore.nativo.playback.SpeedChoice
 
 /**
  * A aba Player com o motor nativo. N4.1a: escolher músicas do celular, tocar, pular e arrastar.
@@ -174,6 +177,7 @@ fun PlayerScreen(connection: PlayerConnection) {
             )
             ChipButton(R.drawable.ic_section, state.sectionLabel, on = state.loop.sectionActive) { dialog = PlayerDialog.Section }
             ChipButton(R.drawable.ic_bedtime, state.sleepLabel(now), on = state.sleepMode != SleepTimerMode.OFF) { dialog = PlayerDialog.Sleep }
+            ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL) { dialog = PlayerDialog.Speed }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,11 +212,12 @@ fun PlayerScreen(connection: PlayerConnection) {
     when (dialog) {
         PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
+        PlayerDialog.Speed -> SpeedDialog(state.speedPresetId, connection) { dialog = null }
         null -> Unit
     }
 }
 
-private enum class PlayerDialog { Section, Sleep }
+private enum class PlayerDialog { Section, Sleep, Speed }
 
 @Composable
 private fun ChipButton(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
@@ -312,6 +317,39 @@ private fun SectionDialog(loop: com.slowcore.studio.LoopState, connection: Playe
                 TextButton(onClick = { connection.clearSection() }) { Text("Apagar trecho", color = StudioColors.Muted) }
             }
         },
+    )
+}
+
+/** N4.2b: provisório até o Estúdio (N5.3). Só a velocidade e o tom de cada preset. */
+@Composable
+private fun SpeedDialog(selected: String, connection: PlayerConnection, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioColors.Card,
+        title = { Text("Velocidade", color = StudioColors.Text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Por enquanto muda só a velocidade (e o tom junto, como num toca-discos). Os efeitos de cada preset chegam nas próximas etapas.",
+                    color = StudioColors.Muted,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                SpeedChoice.options.forEach { option ->
+                    val on = option.id == selected
+                    TextButton(onClick = { connection.setSpeed(option.id); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            option.label,
+                            color = if (on) StudioColors.VioletLight else StudioColors.Text,
+                            fontSize = 16.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(option.rateLabel, color = if (on) StudioColors.VioletLight else StudioColors.Muted, fontSize = 16.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
     )
 }
 

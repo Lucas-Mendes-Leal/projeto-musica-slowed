@@ -90,6 +90,7 @@ class PlayerConnection(context: Context) {
             sleepMode = PlayerFormat.sleepMode(c.sessionExtras.getString(PlaybackCommands.EXTRA_SLEEP_MODE)),
             sleepEndElapsedMs = c.sessionExtras.getLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS),
             sleepFading = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SLEEP_FADING),
+            speedPresetId = c.sessionExtras.getString(PlaybackCommands.EXTRA_SPEED_PRESET) ?: SpeedChoice.NORMAL,
         )
     }
 
@@ -134,6 +135,10 @@ class PlayerConnection(context: Context) {
             },
         )
     }
+
+    // ---- velocidade (N4.2b) ----
+
+    fun setSpeed(presetId: String) = send(PlaybackCommands.SET_SPEED, Bundle().apply { putString(PlaybackCommands.ARG_PRESET, presetId) })
 
     // ---- timer para dormir ----
 

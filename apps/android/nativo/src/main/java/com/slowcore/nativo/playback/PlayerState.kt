@@ -19,6 +19,7 @@ data class PlayerUiState(
     val sleepMode: SleepTimerMode = SleepTimerMode.OFF,
     val sleepEndElapsedMs: Long = 0,
     val sleepFading: Boolean = false,
+    val speedPresetId: String = SpeedChoice.NORMAL,
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 
@@ -28,6 +29,9 @@ data class PlayerUiState(
     val repeatLabel: String get() = if (repeatTrack) "Repetir: música" else "Repetir: não"
 
     val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
+
+    /** "Velocidade 1x", "Velocidade 0,85x". */
+    val speedLabel: String get() = "Velocidade " + SpeedChoice.byId(speedPresetId).rateLabel
 
     /** "Timer", "Timer 14:32", "Timer: fim da música". */
     fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {
