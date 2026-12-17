@@ -15,6 +15,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val rawAbiFilter = (findProperty("abiFilter") as? String)?.trim().orEmpty()
         val configuredAbis =
             if (rawAbiFilter.isEmpty()) listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -28,6 +29,14 @@ android {
                 arguments += listOf("-DCMAKE_BUILD_TYPE=Release")
             }
         }
+    }
+
+    // O APK de testes no aparelho mira o mesmo Android dos apps (sem isso o Play Protect bloqueia)
+    testOptions {
+        targetSdk = 35
+    }
+    lint {
+        targetSdk = 35
     }
 
     ndkVersion = "27.3.13750724"
@@ -50,4 +59,6 @@ android {
 dependencies {
     api("androidx.media3:media3-exoplayer:$media3Version")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

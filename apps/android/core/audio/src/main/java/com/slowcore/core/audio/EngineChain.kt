@@ -10,8 +10,12 @@ import androidx.media3.common.util.UnstableApi
  * processador (N4.2), então o Media3 nunca muda velocidade nem tom por conta própria.
  */
 @UnstableApi
-class EngineChain(private val processor: EngineProcessor) : AudioProcessorChain {
-    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(processor)
+class EngineChain(
+    private val processor: EngineProcessor,
+    /** Escutas depois do motor (testes e diagnóstico): recebem o que o motor entrega, sem mudar nada. */
+    private val taps: List<AudioProcessor> = emptyList(),
+) : AudioProcessorChain {
+    override fun getAudioProcessors(): Array<AudioProcessor> = arrayOf(processor, *taps.toTypedArray())
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters =
         PlaybackParameters.DEFAULT

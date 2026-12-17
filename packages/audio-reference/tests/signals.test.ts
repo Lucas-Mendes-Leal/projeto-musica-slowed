@@ -4,11 +4,13 @@ import {
   createRng,
   decodeWavFloat32,
   encodeWavFloat32,
+  encodeWavPcm16,
   generateAllSignals,
   generateSignal,
   HOT_GAIN,
   IMPULSE_AMPLITUDE,
   IMPULSE_AT_SECONDS,
+  quantizeToInt16,
   signalFingerprint,
   sweepFrequencyAt,
   TEST_SIGNAL_IDS,
@@ -212,5 +214,32 @@ describe('gerador de sinais de teste (N1.1)', () => {
     const back = decodeWavFloat32(bytes);
     expect(back.sampleRate).toBe(48000);
     expect(signalFingerprint({ channels: back.channels, sampleRate: 48000 })).toBe(signalFingerprint(s));
+  });
+
+  it('16 bits igual ao motor nativo: arredonda, empate para o par e trava (N4.1b)', () => {
+    expect(quantizeToInt16(0)).toBe(0);
+    expect(quantizeToInt16(1)).toBe(32767);
+    expect(quantizeToInt16(-1)).toBe(-32768);
+    expect(quantizeToInt16(4)).toBe(32767);
+    expect(quantizeToInt16(-4)).toBe(-32768);
+    expect(quantizeToInt16(0.5 / 32768)).toBe(0);
+    expect(quantizeToInt16(1.5 / 32768)).toBe(2);
+    expect(quantizeToInt16(-1.5 / 32768)).toBe(-2);
+    expect(quantizeToInt16(1.4 / 32768)).toBe(1);
+    // ida e volta: todo valor de 16 bits sobrevive a /32768 e quantizeToInt16
+    for (let n = -32768; n <= 32767; n++) expect(quantizeToInt16(Math.fround(n / 32768))).toBe(n);
+  });
+
+  it('WAV PCM 16 bits estéreo com cabeçalho certo (N4.1b)', () => {
+    const s = generateSignal('impulse-left', 44100);
+    const bytes = encodeWavPcm16(s.channels, 44100);
+    const v = new DataView(bytes.buffer);
+    expect(v.getUint16(20, true)).toBe(1);
+    expect(v.getUint16(22, true)).toBe(2);
+    expect(v.getUint16(34, true)).toBe(16);
+    expect(v.getUint32(40, true)).toBe(s.channels[0].length * 4);
+    const at = Math.round(IMPULSE_AT_SECONDS * 44100);
+    expect(v.getInt16(44 + at * 4, true)).toBe(quantizeToInt16(s.channels[0][at]!));
+    expect(v.getInt16(44 + at * 4 + 2, true)).toBe(0);
   });
 });

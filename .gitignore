@@ -70,3 +70,6 @@ apps/android/release/
 Thumbs.db
 .idea/
 .vscode/settings.json
+
+# Testes do núcleo do motor nativo compilados no PC (N4.1b)
+/build-engine-tests/

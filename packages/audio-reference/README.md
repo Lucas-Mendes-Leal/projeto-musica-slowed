@@ -9,6 +9,25 @@ Ferramentas para provar que o som do app nativo é igual ao do motor web (Fase 1
 npm run signals --workspace=@slowcore/audio-reference            # grava WAV em data/audio-reference/signals/
 ```
 
+O mesmo comando grava os sinais também em PCM 16 bits em `data/audio-reference/signals-pcm16/<taxa>/` (`encodeWavPcm16`, com o mesmo arredondamento do motor nativo). É o que o app nativo recebe do decodificador.
+
+## Motor nativo "sem efeito = original" (N4.1b)
+Sem efeito, o motor do app nativo tem que devolver as mesmas amostras que recebeu.
+
+No PC (Windows: CMake do Android SDK + Visual Studio Build Tools; no CI: g++):
+```
+cmake -S apps/android/core/audio/src/test/cpp -B build-engine-tests -DCMAKE_BUILD_TYPE=Release
+cmake --build build-engine-tests --config Release
+build-engine-tests/Release/engine_tests data/audio-reference/signals-pcm16   # no Windows (no Linux, sem Release/)
+```
+
+No celular (sem `connectedAndroidTest`, que desinstala apps):
+```
+adb install -r apps/android/core/audio/build/outputs/apk/androidTest/debug/audio-debug-androidTest.apk
+adb push data/audio-reference/signals-pcm16 /data/local/tmp/slowcore-signals
+adb shell am instrument -w -e signalsDir /data/local/tmp/slowcore-signals com.slowcore.core.audio.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 
