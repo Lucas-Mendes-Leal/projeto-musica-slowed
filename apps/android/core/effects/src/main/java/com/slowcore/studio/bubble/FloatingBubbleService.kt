@@ -37,11 +37,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import com.slowcore.studio.EffectState
-import com.slowcore.studio.MainActivity
-import com.slowcore.studio.MediaCommandScript
-import com.slowcore.studio.MediaControlBridge
-import com.slowcore.studio.MediaPlaybackService
-import com.slowcore.studio.R
+import com.slowcore.core.effects.R
 import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.SleepTimerSnapshot
@@ -91,6 +87,9 @@ class FloatingBubbleService : Service() {
     private lateinit var catalog: List<NativePresetSettings>
     private lateinit var appSpeedChips: List<BubbleChip>
     private lateinit var appAmbienceChips: List<BubbleChip>
+    /** N3.2b: o tocador do app que hospeda a Bolha (WebView no app antigo, motor nativo no novo). */
+    private val host: BubbleHost get() = BubbleHost.current
+
     private val effectStateListener: (EffectState) -> Unit = {
         mainHandler.post { if (ready) applyEffects() }
     }
@@ -101,18 +100,18 @@ class FloatingBubbleService : Service() {
         mainHandler.post {
             if (!ready) return@post
             if (panelView != null && panelMode == BubbleMode.SLOWCORE) {
-                refreshAppPanel(panelView!!, MediaControlBridge.effectState, relayout = true)
+                refreshAppPanel(panelView!!, host.effectState, relayout = true)
             }
             scheduleSleepTicker()
         }
     }
     private val sleepTicker = object : Runnable {
         override fun run() {
-            val state = MediaPlaybackService.getSleepTimerState()
+            val state = host.getSleepTimerState()
             if (!ready || panelView == null || panelMode != BubbleMode.SLOWCORE || state.mode != SleepTimerMode.DURATION) {
                 return
             }
-            refreshAppPanel(panelView!!, MediaControlBridge.effectState, relayout = false)
+            refreshAppPanel(panelView!!, host.effectState, relayout = false)
             mainHandler.postDelayed(this, LATENCY_TICK_MS)
         }
     }
@@ -134,7 +133,8 @@ class FloatingBubbleService : Service() {
     }
 
     private val themedContext: Context by lazy {
-        ContextThemeWrapper(this, R.style.Theme_SlowCoreStudio)
+        // N3.2b: o tema do app que hospeda a Bolha (no app antigo, Theme.SlowCoreStudio)
+        ContextThemeWrapper(this, applicationInfo.theme.takeIf { it != 0 } ?: android.R.style.Theme_DeviceDefault)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -171,9 +171,9 @@ class FloatingBubbleService : Service() {
         ready = true
         isRunning = true
         StudioMode.addListener(studioListener)
-        MediaControlBridge.addEffectStateListener(effectStateListener)
-        MediaPlaybackService.addPlaybackStateListener(playbackStateListener)
-        MediaPlaybackService.addSleepTimerListener(sleepTimerListener)
+        host.addEffectStateListener(effectStateListener)
+        host.addPlaybackStateListener(playbackStateListener)
+        host.addSleepTimerListener(sleepTimerListener)
         monitor.start()
         mediaWatcher.start(mainHandler)
         startAdvancedPollingIfGranted()
@@ -214,9 +214,9 @@ class FloatingBubbleService : Service() {
             mediaWatcher.stop()
             rainPlayer.release()
             StudioMode.removeListener(studioListener)
-            MediaControlBridge.removeEffectStateListener(effectStateListener)
-            MediaPlaybackService.removePlaybackStateListener(playbackStateListener)
-            MediaPlaybackService.removeSleepTimerListener(sleepTimerListener)
+            host.removeEffectStateListener(effectStateListener)
+            host.removePlaybackStateListener(playbackStateListener)
+            host.removeSleepTimerListener(sleepTimerListener)
             StudioMode.stop(this) // fechar a Bolha desliga tudo
         }
         engine.release()
@@ -261,14 +261,14 @@ class FloatingBubbleService : Service() {
 
     private fun currentMode(): BubbleMode =
         BubbleMode.choose(
-            appSessionActive = MediaPlaybackService.hasAppSession,
-            appPlaying = MediaPlaybackService.isAppPlaying,
+            appSessionActive = host.hasAppSession,
+            appPlaying = host.isAppPlaying,
             otherAppPlaying = otherMediaPlaying(),
         )
 
     private fun applyEffects() {
         if (!ready) return
-        if (BubbleAutoShow.shouldCloseOnPlaybackEnded(isAutoOpened, MediaPlaybackService.hasAppSession)) {
+        if (BubbleAutoShow.shouldCloseOnPlaybackEnded(isAutoOpened, host.hasAppSession)) {
             stopSelf()
             return
         }
@@ -326,7 +326,7 @@ class FloatingBubbleService : Service() {
     }
 
     private fun otherMediaPlaying(): Boolean =
-        RainLoop.otherMediaPlaying(activeMediaPlayers, MediaPlaybackService.isAppPlaying)
+        RainLoop.otherMediaPlaying(activeMediaPlayers, host.isAppPlaying)
 
     private fun updateRain() {
         if (!ready) return
@@ -695,19 +695,19 @@ class FloatingBubbleService : Service() {
         populateTwoColumnGrid(view.findViewById(R.id.appSpeedGrid), appSpeedChips, ::createAppSpeedChip)
         populateTwoColumnGrid(view.findViewById(R.id.appAmbienceGrid), appAmbienceChips, ::createAppAmbienceChip)
         view.findViewById<TextView>(R.id.appSleepBtn15).setOnClickListener {
-            MediaPlaybackService.startSleepTimerMinutes(15)
+            host.startSleepTimerMinutes(15)
         }
         view.findViewById<TextView>(R.id.appSleepBtn30).setOnClickListener {
-            MediaPlaybackService.startSleepTimerMinutes(30)
+            host.startSleepTimerMinutes(30)
         }
         view.findViewById<TextView>(R.id.appSleepBtn60).setOnClickListener {
-            MediaPlaybackService.startSleepTimerMinutes(60)
+            host.startSleepTimerMinutes(60)
         }
         view.findViewById<TextView>(R.id.appSleepBtnEnd).setOnClickListener {
-            MediaPlaybackService.startSleepTimerEndOfTrack()
+            host.startSleepTimerEndOfTrack()
         }
         view.findViewById<TextView>(R.id.appBtnSleepOff).setOnClickListener {
-            MediaPlaybackService.cancelSleepTimer()
+            host.cancelSleepTimer()
         }
         view.findViewById<TextView>(R.id.appBtnMinimize).setOnClickListener { collapse() }
         view.findViewById<TextView>(R.id.appBtnClose).setOnClickListener { stopSelf() }
@@ -719,8 +719,8 @@ class FloatingBubbleService : Service() {
             tag = APP_SPEED_TAG_PREFIX + chip.presetId,
             label = chip.label,
         ) {
-            val cmd = MediaCommandScript.setPresetCommand(chip.presetId) ?: return@createChipView
-            if (!MediaControlBridge.dispatch(cmd)) {
+            if (!EffectState.isOfficialPresetId(chip.presetId)) return@createChipView
+            if (!host.setPreset(chip.presetId)) {
                 showAppHintReason(getString(R.string.bubble_app_unavailable))
             }
         }
@@ -731,13 +731,13 @@ class FloatingBubbleService : Service() {
             tag = APP_AMBIENCE_TAG_PREFIX + chip.presetId,
             label = chip.label,
         ) {
-            val blocked = MediaControlBridge.effectState.blockedReason(chip.presetId)
+            val blocked = host.effectState.blockedReason(chip.presetId)
             if (blocked != null) {
                 showAppHintReason(blocked)
                 return@createChipView
             }
-            val cmd = MediaCommandScript.toggleAmbienceCommand(chip.presetId) ?: return@createChipView
-            if (!MediaControlBridge.dispatch(cmd)) {
+            if (!EffectState.isAmbiencePresetId(chip.presetId)) return@createChipView
+            if (!host.toggleAmbience(chip.presetId)) {
                 showAppHintReason(getString(R.string.bubble_app_unavailable))
             }
         }
@@ -795,7 +795,7 @@ class FloatingBubbleService : Service() {
 
     private val restoreAppHint = Runnable {
         appHintReasonActive = false
-        updateAppAmbienceHint(panelView, MediaControlBridge.effectState)
+        updateAppAmbienceHint(panelView, host.effectState)
     }
 
     private fun updateAppAmbienceHint(panel: View?, effect: EffectState) {
@@ -1016,21 +1016,8 @@ class FloatingBubbleService : Service() {
         val fullLabel = (listOf(label) + listOfNotNull(handoff.ambienceId, handoff.secondAmbienceId)
             .map { state.chipLabel(it) }).joinToString(" + ")
         NowPlayingReader.pause(this, nowPlaying?.first)
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_WEB_HANDOFF)
-            putExtra(MainActivity.EXTRA_HANDOFF_URL, handoff.url)
-            putExtra(MainActivity.EXTRA_HANDOFF_PRESET, handoff.presetId)
-            putExtra(MainActivity.EXTRA_HANDOFF_LABEL, fullLabel)
-            handoff.ambienceId?.let { putExtra(MainActivity.EXTRA_HANDOFF_AMBIENCE, it) }
-            handoff.secondAmbienceId?.let { putExtra(MainActivity.EXTRA_HANDOFF_SECOND_AMBIENCE, it) }
-            putExtra(MainActivity.EXTRA_HANDOFF_QUERY, handoff.query)
-            putExtra(MainActivity.EXTRA_HANDOFF_AUTOPLAY, handoff.autoplayFirstResult)
-            handoff.resumeAtMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_RESUME_MS, it) }
-            handoff.expectedDurationMs?.let { putExtra(MainActivity.EXTRA_HANDOFF_DURATION_MS, it) }
-        }
         collapse()
-        runCatching { startActivity(intent) }
+        runCatching { host.openWebHandoff(this, handoff, fullLabel) }
             .onFailure { Log.w(TAG, "Não foi possível abrir o SlowCore", it) }
     }
 
@@ -1039,7 +1026,7 @@ class FloatingBubbleService : Service() {
     private fun refreshUi(relayout: Boolean = true) {
         if (!ready) return
         val mode = lastMode
-        val effect = MediaControlBridge.effectState
+        val effect = host.effectState
         val bubbleActive = if (mode == BubbleMode.SLOWCORE) effect.enabled else state.enabled
         bubbleView?.let { bubble ->
             bubble.background = ContextCompat.getDrawable(
@@ -1146,7 +1133,7 @@ class FloatingBubbleService : Service() {
             setText(
                 when {
                     rainPlayer.isPlaying -> R.string.bubble_rain_playing
-                    MediaPlaybackService.isAppPlaying -> R.string.bubble_rain_in_app
+                    host.isAppPlaying -> R.string.bubble_rain_in_app
                     else -> R.string.bubble_rain_waiting
                 },
             )
@@ -1215,7 +1202,7 @@ class FloatingBubbleService : Service() {
 
     private fun refreshAppPanel(panel: View, effect: EffectState, relayout: Boolean) {
         panel.findViewById<TextView>(R.id.appPanelTitle).text =
-            BubbleMode.formatHeader(MediaPlaybackService.currentTrackTitle)
+            BubbleMode.formatHeader(host.currentTrackTitle)
         panel.findViewById<TextView>(R.id.appEffectSummary).apply {
             text = BubbleMode.formatSummary(effect, catalog)
             setTextColor(
@@ -1272,7 +1259,7 @@ class FloatingBubbleService : Service() {
     }
 
     private fun refreshAppSleepSection(panel: View) {
-        val sleep = MediaPlaybackService.getSleepTimerState()
+        val sleep = host.getSleepTimerState()
         val nowMs = android.os.SystemClock.elapsedRealtime()
         val statusView = panel.findViewById<TextView>(R.id.appSleepStatus) ?: return
         val statusText = when (sleep.mode) {
@@ -1306,7 +1293,7 @@ class FloatingBubbleService : Service() {
 
     private fun scheduleSleepTicker() {
         mainHandler.removeCallbacks(sleepTicker)
-        val state = MediaPlaybackService.getSleepTimerState()
+        val state = host.getSleepTimerState()
         if (ready && panelView != null && panelMode == BubbleMode.SLOWCORE && state.mode == SleepTimerMode.DURATION) {
             mainHandler.postDelayed(sleepTicker, LATENCY_TICK_MS)
         }
@@ -1360,7 +1347,7 @@ class FloatingBubbleService : Service() {
 
     private fun updateNotification() {
         val label = if (lastMode == BubbleMode.SLOWCORE) {
-            BubbleMode.formatNotificationEffect(MediaControlBridge.effectState, catalog)
+            BubbleMode.formatNotificationEffect(host.effectState, catalog)
         } else if (state.enabled && state.plan().active) {
             state.currentLabel()
         } else {

@@ -10,7 +10,7 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
-import com.slowcore.studio.R
+import com.slowcore.core.effects.R
 import kotlin.math.roundToInt
 
 /** Abas internas dos painéis flutuantes da Bolha (Opção A). */

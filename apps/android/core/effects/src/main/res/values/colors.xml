@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta Dark Studio (cópia idêntica à do app antigo, que também a usa) e cores só da Bolha -->
+    <color name="studio_amber">#F59E0B</color>
+    <color name="studio_bubble_bg">#EB0E1016</color>
+    <color name="studio_emerald">#10B981</color>
+    <color name="studio_rose">#FDA4AF</color>
+    <color name="studio_rose_border">#4DF43F5E</color>
+    <color name="studio_rose_soft">#1AF43F5E</color>
+    <color name="studio_bg">#0E1016</color>
+    <color name="studio_border">#262B3A</color>
+    <color name="studio_card">#161A24</color>
+    <color name="studio_cyan">#06B6D4</color>
+    <color name="studio_muted">#9CA3AF</color>
+    <color name="studio_text">#F3F4F6</color>
+    <color name="studio_violet">#8B5CF6</color>
+    <color name="studio_violet_light">#A78BFA</color>
+    <color name="studio_violet_soft">#338B5CF6</color>
+</resources>
