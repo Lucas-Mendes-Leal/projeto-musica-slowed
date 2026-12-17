@@ -56,3 +56,18 @@ O resultado vai para `reference/web-measures.json`. O `tests/webMeasures.test.ts
 - **RT60:** é medido na saída inteira (som direto + reverb). Serve para comparar os dois motores, não como número de sala.
 - **Fita Cassete, Chuva e Tempestade:** o chiado e a chuva continuam tocando, então não há queda de reverb a medir.
 - **Tons graves (até 440 Hz) com muito reverb ou 8D:** o volume sobe e desce dentro da janela de medida, o que entorta a leitura do tom em até ~7 cents.
+
+## Conferência no celular (N1.4)
+A mesma página roda no WebView do celular ligado no cabo. A bancada `tools/native-bench` precisa estar instalada; ela tem a tela `WebReferenceActivity`.
+
+```
+npm run reference:web --workspace=@slowcore/audio-reference -- --device   # ~30 min no moto g05
+npm run reference:compare --workspace=@slowcore/audio-reference           # celular × PC, amostra a amostra e pelas medidas
+```
+
+**Resultado (WebView 159 no moto g05 × Chrome 159 no PC):**
+- Todos os 554 resultados têm o mesmo tamanho, e 101 saem iguais bit a bit.
+- O resíduo é de −82,5 dB ou menos.
+- Tom, volume, espectro e RT60 ficam praticamente iguais.
+
+Ou seja: o PC serve de referência para o celular, e nenhum limite da ADR 014 precisou abrir. O resumo fica em `reference/webview-vs-web.json`, e o teste `webviewCompare.test.ts` guarda essa conclusão.

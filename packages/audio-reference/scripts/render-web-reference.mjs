@@ -3,8 +3,10 @@
 //  - os WAV (float 32) em data/audio-reference/web/<navegador>/ (fora do Git);
 //  - o resumo (tamanho, pico, RMS, impressão digital) em reference/web-<conjunto>.json (vai para o Git).
 // Uso: npm run reference:web --workspace=@slowcore/audio-reference [-- --set core|full] [--browser caminho]
+//      [--device]  → roda no WebView do celular ligado no cabo (N1.4), pela bancada
+//                    tools/native-bench (WebReferenceActivity) e `adb reverse`.
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -19,6 +21,8 @@ const root = resolve(pkg, '../..');
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 const set = opt('set', 'core');
+const onDevice = args.includes('--device');
+const adb = join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk', 'platform-tools', 'adb.exe');
 const browserPath = opt('browser', [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -132,24 +136,41 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const port = server.address().port;
-const profile = mkdtempSync(join(tmpdir(), 'slowcore-ref-'));
-const chrome = spawn(browserPath, [
-  '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
-  '--autoplay-policy=no-user-gesture-required', `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/`,
-], { stdio: 'ignore' });
+let stop;
+if (onDevice) {
+  const run = (...a) => execFileSync(adb, a, { encoding: 'utf8' });
+  run('reverse', `tcp:${port}`, `tcp:${port}`);
+  run('shell', 'am', 'force-stop', 'com.slowcore.bench');
+  run('shell', 'am', 'start', '-n', 'com.slowcore.bench/.WebReferenceActivity', '--es', 'url', `http://127.0.0.1:${port}/`);
+  stop = () => {
+    try { run('shell', 'am', 'force-stop', 'com.slowcore.bench'); run('reverse', '--remove', `tcp:${port}`); } catch { /* cabo solto */ }
+  };
+} else {
+  const profile = mkdtempSync(join(tmpdir(), 'slowcore-ref-'));
+  const chrome = spawn(browserPath, [
+    '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio',
+    '--autoplay-policy=no-user-gesture-required', `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/`,
+  ], { stdio: 'ignore' });
+  stop = () => {
+    chrome.kill();
+    setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { /* o Chrome ainda pode estar fechando */ } }, 1500);
+  };
+}
 
 try {
   await done;
 } finally {
-  chrome.kill();
+  stop();
   server.close();
-  setTimeout(() => { try { rmSync(profile, { recursive: true, force: true }); } catch { /* o Chrome ainda pode estar fechando */ } }, 1500);
 }
 
-const out = only ? join(root, 'data', 'audio-reference', `web-${set}-only.json`) : join(pkg, 'reference', `web-${set}.json`);
+const prefix = onDevice ? 'webview' : 'web';
+const out = only ? join(root, 'data', 'audio-reference', `${prefix}-${set}-only.json`) : join(pkg, 'reference', `${prefix}-${set}.json`);
 const sorted = Object.fromEntries(Object.keys(summary).sort().map((k) => [k, summary[k]]));
 writeFileSync(out, JSON.stringify({
-  description: 'Referência "antes" do motor web (N1.2 do app nativo): saída do offlineRenderer da extensão, sem normalizar.',
+  description: onDevice
+    ? 'Referência do motor web no WebView do celular (N1.4): mesma página da N1.2, saída do offlineRenderer sem normalizar.'
+    : 'Referência "antes" do motor web (N1.2 do app nativo): saída do offlineRenderer da extensão, sem normalizar.',
   browser,
   set,
   renders: sorted,

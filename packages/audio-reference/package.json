@@ -17,7 +17,8 @@
     "build": "tsc -p tsconfig.build.json",
     "signals": "node scripts/write-signals.mjs",
     "reference:web": "node scripts/render-web-reference.mjs",
-    "reference:measure": "node scripts/measure-reference.mjs"
+    "reference:measure": "node scripts/measure-reference.mjs",
+    "reference:compare": "node scripts/compare-references.mjs"
   },
   "dependencies": {
     "@slowcore/audio-presets": "*"

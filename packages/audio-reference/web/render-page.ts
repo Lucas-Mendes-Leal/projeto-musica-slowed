@@ -23,7 +23,8 @@ async function run(): Promise<void> {
   // versão completa do navegador (o userAgent só traz a principal)
   const uaData = (navigator as unknown as { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ fullVersionList?: { brand: string; version: string }[] }> } }).userAgentData;
   const list = uaData ? (await uaData.getHighEntropyValues(['fullVersionList'])).fullVersionList ?? [] : [];
-  const brand = list.find((b) => /Chrom|Edge/.test(b.brand) && !/Not/.test(b.brand));
+  const brand =
+    list.find((b) => /WebView/.test(b.brand)) ?? list.find((b) => /Chrom|Edge/.test(b.brand) && !/Not/.test(b.brand));
   await fetch('/hello', { method: 'POST', body: brand ? `${brand.brand} ${brand.version}` : navigator.userAgent });
   for (const job of jobs) {
     const s = generateSignal(job.signal, job.sampleRate);

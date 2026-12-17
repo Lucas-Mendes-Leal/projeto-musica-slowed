@@ -64,6 +64,12 @@ O mesmo código C++ também compilou e rodou no PC com o compilador da Microsoft
 **Referências:**
 - **Principal:** o motor web renderizado no Chromium sem tela no PC (N1.2), que roda nos testes automáticos.
 - **Piso:** o WebView do moto g05 (N1.4). Se o Chromium do PC e o do celular diferirem mais que um limite, o limite passa a ser essa diferença, e isso fica anotado.
+  - **Medido em 2026-12-17** (Chrome 159.0.8154.60 no PC × Android WebView 159.0.8154.58 no moto g05, 554 renderizações): **nenhum limite precisou abrir**.
+    - Todos os resultados têm o mesmo tamanho, e 101 saem iguais bit a bit.
+    - O resíduo fica em −82,5 dB ou menos em todos.
+    - Tom: 0 cent; volume: 0,001 LU; espectro: 0,004 dB; RT60: 0%.
+    - Por amostra, só 18 casos passam de 0,0001, todos com fita, reverb grande ou compressor segurando +12 dB, e sempre abaixo de 0,002.
+  - **Efeito de fita:** o próprio Chrome do PC varia até −79 dB entre duas rodadas. Esse é o piso natural desse efeito.
 
 Texturas e ruídos usam os **mesmos geradores com a mesma semente** do motor web, para poderem ser comparados.
 

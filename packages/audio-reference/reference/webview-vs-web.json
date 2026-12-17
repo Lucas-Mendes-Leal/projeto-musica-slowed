@@ -1,0 +1,4975 @@
+{
+ "description": "N1.4: diferença entre o WebView do celular e o Chrome do PC rodando o mesmo motor web (referência core).",
+ "pc": "Google Chrome 159.0.8154.60",
+ "phone": "Android WebView 159.0.8154.58",
+ "allSameLength": true,
+ "compared": 554,
+ "worst": {
+  "maxAbsDiff": {
+   "value": 0.001522,
+   "key": "44100/daycore+cassette/music-hot"
+  },
+  "residualDb": {
+   "value": -82.502,
+   "key": "44100/nightcore+underwater/impulse"
+  },
+  "cents": {
+   "value": 0,
+   "key": null
+  },
+  "harmonicsDb": {
+   "value": 0.001,
+   "key": "44100/cassette/sine-1000"
+  },
+  "lufs": {
+   "value": 0.001,
+   "key": "44100/ultra-slowed+empty-mall/music"
+  },
+  "thirdOctaveDb": {
+   "value": 0.004,
+   "key": "44100/nightcore+underwater/impulse"
+  },
+  "rt60Percent": {
+   "value": 0,
+   "key": null
+  },
+  "truePeakDb": {
+   "value": 0.001,
+   "key": "44100/cassette/sine-440"
+  }
+ },
+ "byPreset": {
+  "8d-audio": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -92.366,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "bass-boost": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -146.667,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "cassette": {
+   "maxAbsDiff": 0.000437,
+   "residualDb": -84.656,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "concert-hall": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -92.023,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "daycore": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -153.414,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+8d-audio": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -93.649,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "daycore+bass-boost": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -156.029,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+cassette": {
+   "maxAbsDiff": 0.001522,
+   "residualDb": -84.348,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+concert-hall": {
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -92.076,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "daycore+empty-mall": {
+   "maxAbsDiff": 0.00003815,
+   "residualDb": -89.411,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "daycore+lofi": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -105.817,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+muffled": {
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -97.809,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+phonk-drive": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -109.82,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+rain": {
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -101.461,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+storm": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -104.335,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "daycore+underwater": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -85.192,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "daycore+vintage-radio": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -157.416,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "empty-mall": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -88.7,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "lofi": {
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -105.207,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "muffled": {
+   "maxAbsDiff": 0.000002623,
+   "residualDb": -97.223,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "nightcore": {
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -105.952,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+8d-audio": {
+   "maxAbsDiff": 0.00005913,
+   "residualDb": -90.844,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "nightcore+bass-boost": {
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -107.755,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+cassette": {
+   "maxAbsDiff": 0.0002246,
+   "residualDb": -93.155,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+concert-hall": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -89.662,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+empty-mall": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -86.913,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "nightcore+lofi": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -102.299,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+muffled": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -94.362,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "nightcore+phonk-drive": {
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -109.646,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+rain": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -99.616,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+storm": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -102.445,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "nightcore+underwater": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -82.502,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.004,
+   "rt60Percent": 0
+  },
+  "nightcore+vintage-radio": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -110.078,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "normal": {
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "phonk-drive": {
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -108.93,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "rain": {
+   "maxAbsDiff": 0.000006676,
+   "residualDb": -100.446,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -93.307,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+8d-audio": {
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -93.891,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+bass-boost": {
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -96.22,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+cassette": {
+   "maxAbsDiff": 0.000169,
+   "residualDb": -92.819,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+concert-hall": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -92.3,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+empty-mall": {
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -89.148,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+lofi": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -95.586,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+muffled": {
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -89.722,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+phonk-drive": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -97.527,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+rain": {
+   "maxAbsDiff": 0.000003576,
+   "residualDb": -98.457,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+storm": {
+   "maxAbsDiff": 0.001085,
+   "residualDb": -89.868,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+underwater": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -84.662,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "slowed-reverb+vintage-radio": {
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -97.656,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -152.347,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+8d-audio": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -92.192,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "sped-up+bass-boost": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -162.066,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+cassette": {
+   "maxAbsDiff": 0.000227,
+   "residualDb": -92.895,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+concert-hall": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -90.8,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+empty-mall": {
+   "maxAbsDiff": 0.00008583,
+   "residualDb": -87.768,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+lofi": {
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -103.74,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+muffled": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -94.759,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "sped-up+phonk-drive": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -110.367,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+rain": {
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -100.103,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+storm": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -103.268,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "sped-up+underwater": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -83.16,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "sped-up+vintage-radio": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -158.648,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "storm": {
+   "maxAbsDiff": 0.00004244,
+   "residualDb": -103.502,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "super-slowed": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -92.165,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+8d-audio": {
+   "maxAbsDiff": 0.000004053,
+   "residualDb": -93.459,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+bass-boost": {
+   "maxAbsDiff": 0.00001717,
+   "residualDb": -95.416,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "super-slowed+cassette": {
+   "maxAbsDiff": 0.0009341,
+   "residualDb": -88.671,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "super-slowed+concert-hall": {
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -92.678,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "super-slowed+empty-mall": {
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -89.568,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+lofi": {
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -95.368,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+muffled": {
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -89.125,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+phonk-drive": {
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -97.651,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+rain": {
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -98.427,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+storm": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -100.847,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+underwater": {
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -85.563,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "super-slowed+vintage-radio": {
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -97.369,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "ultra-slowed": {
+   "maxAbsDiff": 0.00004292,
+   "residualDb": -86.244,
+   "cents": 0,
+   "lufs": 0.001,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+8d-audio": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -90.475,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+bass-boost": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -92.267,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+cassette": {
+   "maxAbsDiff": 0.0001817,
+   "residualDb": -91.335,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+concert-hall": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -89.591,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+empty-mall": {
+   "maxAbsDiff": 0.001512,
+   "residualDb": -86.887,
+   "cents": 0,
+   "lufs": 0.001,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+lofi": {
+   "maxAbsDiff": 0.000005484,
+   "residualDb": -92.541,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+muffled": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -87.137,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+phonk-drive": {
+   "maxAbsDiff": 0.000006199,
+   "residualDb": -94.47,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+rain": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -96.246,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+storm": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -98.33,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+underwater": {
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -84.491,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "ultra-slowed+vintage-radio": {
+   "maxAbsDiff": 0.0001063,
+   "residualDb": -94.79,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "underwater": {
+   "maxAbsDiff": 0.0001516,
+   "residualDb": -83.708,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "vintage-radio": {
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -159.778,
+   "cents": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  }
+ },
+ "renders": {
+  "44100/8d-audio/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -105.343,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/8d-audio/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001192,
+   "residualDb": -115.655,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.288,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/8d-audio/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.366,
+   "truePeakDb": 0
+  },
+  "44100/8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -111.196,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.826,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/8d-audio/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -109.628,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/8d-audio/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.568,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/8d-audio/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -99.044,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/8d-audio/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -116.927,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/8d-audio/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -106.636,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/8d-audio/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -115.296,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/8d-audio/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -113.176,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/bass-boost/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -155.236,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/bass-boost/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/bass-boost/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "44100/bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -161.291,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/bass-boost/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -154.233,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/bass-boost/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -146.667,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/bass-boost/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/bass-boost/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/bass-boost/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/bass-boost/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/bass-boost/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/cassette/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00004029,
+   "residualDb": -93.485,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/cassette/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0003157,
+   "residualDb": -92.628,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -104.963,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/cassette/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.209,
+   "truePeakDb": 0
+  },
+  "44100/cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00008893,
+   "residualDb": -93.52,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0002589,
+   "residualDb": -92.76,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/cassette/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00008225,
+   "residualDb": -88.416,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/cassette/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000437,
+   "residualDb": -86.771,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/cassette/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00005078,
+   "residualDb": -94.18,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0.001
+  },
+  "44100/cassette/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000205,
+   "residualDb": -84.656,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/cassette/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00004506,
+   "residualDb": -91.843,
+   "truePeakDb": 0.001,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/cassette/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001204,
+   "residualDb": -92.406,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/cassette/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001841,
+   "residualDb": -91.511,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/concert-hall/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -104.661,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/concert-hall/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -114.652,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.134,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/concert-hall/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.023,
+   "truePeakDb": 0
+  },
+  "44100/concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -110.352,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -110.313,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/concert-hall/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -108.274,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/concert-hall/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -121.721,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/concert-hall/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -98.87,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/concert-hall/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -111.046,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/concert-hall/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -108.305,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/concert-hall/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -110.093,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/concert-hall/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -109.579,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/daycore+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.649,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -112.022,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/daycore+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -111.073,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -156.029,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -167.615,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -105.846,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0007634,
+   "residualDb": -86.874,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.001522,
+   "residualDb": -84.348,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.076,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/daycore+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -111.334,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/daycore+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -111.24,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.411,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/daycore+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00003815,
+   "residualDb": -106.554,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/daycore+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -107.631,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -105.817,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -122.764,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -122.186,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.809,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -122.94,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -123.213,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -109.82,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -130.004,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -128.401,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -101.461,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -122.166,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -124.288,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -104.335,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -123.53,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002623,
+   "residualDb": -125.397,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -85.192,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/daycore+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -108.567,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -108.787,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -157.416,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/daycore/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "44100/daycore/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -153.414,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/daycore/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/daycore/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/daycore/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/daycore/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/daycore/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/daycore/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/daycore/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/empty-mall/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -105.985,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/empty-mall/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -109.37,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -88.793,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/empty-mall/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -88.7,
+   "truePeakDb": 0
+  },
+  "44100/empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -105.271,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -106.748,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/empty-mall/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -103.97,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/empty-mall/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -119.641,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/empty-mall/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -97.861,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/empty-mall/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -104.119,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/empty-mall/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -104.408,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0.001
+  },
+  "44100/empty-mall/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -106.323,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/empty-mall/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -107.381,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/lofi/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -119.576,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/lofi/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -120.718,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -105.207,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/lofi/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -105.625,
+   "truePeakDb": 0
+  },
+  "44100/lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -123.332,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -122.414,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/lofi/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 7.153e-7,
+   "residualDb": -120.588,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/lofi/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -135.24,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/lofi/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001669,
+   "residualDb": -123.812,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/lofi/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -117.147,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/lofi/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -124.495,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/lofi/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -122.049,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/lofi/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -121.661,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/muffled/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -116.878,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/muffled/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -125.479,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.366,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/muffled/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.223,
+   "truePeakDb": 0
+  },
+  "44100/muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -121.492,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002623,
+   "residualDb": -122.056,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/muffled/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -117.949,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/muffled/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -131.685,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/muffled/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -120.648,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/muffled/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -99.064,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/muffled/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -114.508,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/muffled/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -106.475,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/muffled/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -122.229,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -90.844,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00005913,
+   "residualDb": -108.051,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/nightcore+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -112.481,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -107.755,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -129.954,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -130.589,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -102.373,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00008535,
+   "residualDb": -93.434,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0002246,
+   "residualDb": -93.155,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.662,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -111.021,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -111.495,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -86.913,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -106.012,
+   "truePeakDb": 0.001,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/nightcore+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -107.266,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -102.299,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -124.219,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -123.448,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.362,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -121.769,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -122.38,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -109.646,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -128.731,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -128.194,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -99.616,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -120.821,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -123.699,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -102.445,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -122.137,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -125.175,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -82.502,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.004,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -109.421,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/nightcore+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.308,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -110.078,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -127.312,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -127.877,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -125.3,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -127.801,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -105.952,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/nightcore/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -106.731,
+   "truePeakDb": 0
+  },
+  "44100/nightcore/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -126.733,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -128.512,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/nightcore/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.505,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/nightcore/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -131.725,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/nightcore/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -125.795,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/nightcore/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.443,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/nightcore/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.292,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/nightcore/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -129.613,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/nightcore/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -127.907,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/normal/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/normal/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/normal/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/normal/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "44100/normal/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/normal/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/normal/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/normal/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/normal/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/normal/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/normal/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/normal/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/normal/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/phonk-drive/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -124.292,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/phonk-drive/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -129.589,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -109.867,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/phonk-drive/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -108.93,
+   "truePeakDb": 0
+  },
+  "44100/phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -129.4,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -128.463,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/phonk-drive/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.048,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/phonk-drive/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -135.066,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/phonk-drive/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.467,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/phonk-drive/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.477,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/phonk-drive/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -127.564,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/phonk-drive/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.994,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/phonk-drive/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -127.794,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/rain/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -118.772,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/rain/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -123.904,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -100.497,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/rain/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -100.446,
+   "truePeakDb": 0
+  },
+  "44100/rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -121.064,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002623,
+   "residualDb": -122.974,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/rain/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -116.26,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/rain/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -126.616,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/rain/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000006676,
+   "residualDb": -114.089,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/rain/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -117.764,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/rain/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -120.016,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/rain/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -119.807,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/rain/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000006199,
+   "residualDb": -120.099,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.891,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -114.964,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -114.003,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -96.22,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -115.799,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -112.755,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.848,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00007534,
+   "residualDb": -94.114,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/slowed-reverb+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000169,
+   "residualDb": -92.819,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.3,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -112.222,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -111.25,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.148,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -107.252,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -107.239,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -95.586,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -110.946,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/slowed-reverb+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -109.289,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.722,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -114.072,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -112.175,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.527,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -113.937,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -111.324,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -98.457,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -113.627,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003576,
+   "residualDb": -113.012,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -101.371,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00000453,
+   "residualDb": -113.525,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.001085,
+   "residualDb": -89.868,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -84.662,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -110.539,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.996,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.656,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -107.813,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -107.821,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -107.177,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -118.137,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.352,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/slowed-reverb/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.307,
+   "truePeakDb": 0
+  },
+  "44100/slowed-reverb/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -113.373,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -112.7,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/slowed-reverb/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -110.261,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/slowed-reverb/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.766,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/slowed-reverb/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -109.654,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/slowed-reverb/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -115.605,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/slowed-reverb/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -105.399,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/slowed-reverb/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -111.442,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/slowed-reverb/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -111.679,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.192,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -111.842,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -111.537,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -162.066,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.636,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00007319,
+   "residualDb": -94.005,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000227,
+   "residualDb": -92.895,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -90.8,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -109.204,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -108.771,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -87.768,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00008583,
+   "residualDb": -105.15,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -107.605,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.74,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -123.446,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -122.483,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.759,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -121.1,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -121.706,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -110.367,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -129.092,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -127.86,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -100.103,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -120.475,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -122.953,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.268,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -121.98,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -125.177,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -83.16,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002623,
+   "residualDb": -108.553,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.609,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -158.648,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/sped-up/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "44100/sped-up/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -152.347,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/sped-up/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/sped-up/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/sped-up/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/sped-up/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/sped-up/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/sped-up/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/sped-up/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/storm/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -120.287,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/storm/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -125.463,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.532,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/storm/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -103.502,
+   "truePeakDb": 0
+  },
+  "44100/storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -122.585,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -125.283,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/storm/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -120.227,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/storm/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -125.751,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/storm/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00004244,
+   "residualDb": -106.194,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/storm/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -122.642,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/storm/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -121.265,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/storm/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -123.966,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/storm/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -123.797,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.459,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -114.728,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004053,
+   "residualDb": -113.871,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -95.416,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00001717,
+   "residualDb": -115.189,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -111.89,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.488,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001993,
+   "residualDb": -94.198,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0009341,
+   "residualDb": -88.671,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.678,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -113.791,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -113.338,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.568,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003576,
+   "residualDb": -107.637,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -107.52,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -95.368,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -110.365,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -108.94,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.125,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -114.176,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -112.038,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.651,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -113.195,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -110.614,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -98.427,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -113.705,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -113.365,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -100.847,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -113.647,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -113.199,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -85.563,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -110.633,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.159,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -97.369,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -107.231,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005245,
+   "residualDb": -107.877,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -107.305,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -118.653,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.479,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/super-slowed/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.68,
+   "truePeakDb": 0
+  },
+  "44100/super-slowed/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -113.534,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/super-slowed/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -113.097,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/super-slowed/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001192,
+   "residualDb": -109.575,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/super-slowed/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.304,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/super-slowed/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -110.855,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/super-slowed/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -110.202,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/super-slowed/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -112.148,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/super-slowed/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -111.716,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/super-slowed/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -110.77,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+8d-audio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -90.475,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+8d-audio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -111.067,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+8d-audio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -110.506,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+bass-boost/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.267,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+bass-boost/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -111.028,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+bass-boost/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -108.217,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+cassette/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.558,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+cassette/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00006056,
+   "residualDb": -93.976,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+cassette/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001817,
+   "residualDb": -91.335,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+concert-hall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.591,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+concert-hall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -109.851,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+concert-hall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -109.793,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+empty-mall/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -90.207,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+empty-mall/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00007486,
+   "residualDb": -107.909,
+   "truePeakDb": 0,
+   "lufs": 0.001,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+empty-mall/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.001512,
+   "residualDb": -86.887,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+lofi/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.541,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+lofi/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -107.909,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+lofi/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005484,
+   "residualDb": -107.365,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+muffled/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -87.137,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+muffled/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -110.032,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+muffled/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -108.441,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+phonk-drive/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.47,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+phonk-drive/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00000453,
+   "residualDb": -109.316,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+phonk-drive/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000006199,
+   "residualDb": -107.31,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+rain/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -96.246,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+rain/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -109.784,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+rain/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -109.774,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+storm/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -98.33,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+storm/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -109.742,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+storm/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -109.672,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -84.491,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -109.109,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/ultra-slowed+underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -109.269,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed+vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -94.79,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed+vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001063,
+   "residualDb": -104.117,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed+vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -107.692,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003099,
+   "residualDb": -104.58,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -116.346,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.304,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/ultra-slowed/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -89.306,
+   "truePeakDb": 0
+  },
+  "44100/ultra-slowed/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -109.655,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000005722,
+   "residualDb": -109.643,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/ultra-slowed/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -105.776,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/ultra-slowed/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -126.264,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/ultra-slowed/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -104.568,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/ultra-slowed/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -102.095,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/ultra-slowed/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -106.434,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/ultra-slowed/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -110.083,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/ultra-slowed/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00004292,
+   "residualDb": -106.197,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/underwater/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.0001516,
+   "residualDb": -104.513,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/underwater/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -115.123,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/underwater/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -84.448,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "44100/underwater/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -84.138,
+   "truePeakDb": 0
+  },
+  "44100/underwater/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -108.026,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/underwater/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00000453,
+   "residualDb": -109.563,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/underwater/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -107.063,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "44100/underwater/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -120.561,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0.001
+  },
+  "44100/underwater/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -103.723,
+   "truePeakDb": 0.001,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/underwater/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -83.708,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/underwater/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -106.863,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/underwater/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.098,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/underwater/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -109.297,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/vintage-radio/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/vintage-radio/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/vintage-radio/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "44100/vintage-radio/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "44100/vintage-radio/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/vintage-radio/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -159.778,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "44100/vintage-radio/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "44100/vintage-radio/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/vintage-radio/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/vintage-radio/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/vintage-radio/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/vintage-radio/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "44100/vintage-radio/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -163.705,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/daycore/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/daycore/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/daycore/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "48000/daycore/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "48000/daycore/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/daycore/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -154.767,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/daycore/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/daycore/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/daycore/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/daycore/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/daycore/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/daycore/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/daycore/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/nightcore/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.761,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/nightcore/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.121,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/nightcore/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -109.771,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "48000/nightcore/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -110.315,
+   "truePeakDb": 0
+  },
+  "48000/nightcore/music": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -126.878,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/nightcore/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -127.561,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/nightcore/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.983,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/nightcore/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -133.498,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/nightcore/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -124.989,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/nightcore/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.441,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/nightcore/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -125.288,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/nightcore/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -125.939,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/nightcore/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.52,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/normal/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/normal/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/normal/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/normal/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "48000/normal/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/normal/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/normal/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/normal/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/normal/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/normal/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/normal/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/normal/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/normal/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/slowed-reverb/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -108.541,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/slowed-reverb/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 7.153e-7,
+   "residualDb": -117.951,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/slowed-reverb/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.674,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "48000/slowed-reverb/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -93.74,
+   "truePeakDb": 0
+  },
+  "48000/slowed-reverb/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001669,
+   "residualDb": -111.96,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/slowed-reverb/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.992,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/slowed-reverb/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -110.042,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/slowed-reverb/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -129.422,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/slowed-reverb/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -113.567,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/slowed-reverb/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -114.134,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/slowed-reverb/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -112.456,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/slowed-reverb/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -110.926,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/slowed-reverb/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003338,
+   "residualDb": -111.373,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/sped-up/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/sped-up/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/sped-up/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "48000/sped-up/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0
+  },
+  "48000/sped-up/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/sped-up/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -153.916,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/sped-up/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/sped-up/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/sped-up/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/sped-up/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/sped-up/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/sped-up/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/sped-up/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0,
+   "residualDb": -999,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/super-slowed/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002861,
+   "residualDb": -105.416,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/super-slowed/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -118.582,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/super-slowed/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.166,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0,
+   "rt60Percent": 0
+  },
+  "48000/super-slowed/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -92.165,
+   "truePeakDb": 0
+  },
+  "48000/super-slowed/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -112.495,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "48000/super-slowed/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003815,
+   "residualDb": -112.625,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/super-slowed/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -109.343,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "48000/super-slowed/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -128.263,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/super-slowed/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002146,
+   "residualDb": -106.166,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/super-slowed/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 9.537e-7,
+   "residualDb": -112.961,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/super-slowed/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -103.302,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/super-slowed/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001907,
+   "residualDb": -108.829,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/super-slowed/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004292,
+   "residualDb": -110.451,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0
+  },
+  "48000/ultra-slowed/chord": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00001001,
+   "residualDb": -97.487,
+   "truePeakDb": 0,
+   "lufs": 0.001
+  },
+  "48000/ultra-slowed/drums": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000001431,
+   "residualDb": -113.302,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/ultra-slowed/impulse": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -86.324,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001,
+   "rt60Percent": 0
+  },
+  "48000/ultra-slowed/impulse-left": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -86.244,
+   "truePeakDb": 0
+  },
+  "48000/ultra-slowed/music": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00000453,
+   "residualDb": -103.741,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "48000/ultra-slowed/music-hot": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00001025,
+   "residualDb": -102.832,
+   "truePeakDb": 0,
+   "lufs": 0
+  },
+  "48000/ultra-slowed/pink-noise": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000003576,
+   "residualDb": -100.846,
+   "truePeakDb": 0,
+   "lufs": 0,
+   "thirdOctaveDb": 0.001
+  },
+  "48000/ultra-slowed/sine-100": {
+   "sameLength": true,
+   "maxAbsDiff": 4.768e-7,
+   "residualDb": -122.026,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/ultra-slowed/sine-1000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -99.558,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/ultra-slowed/sine-10000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000002384,
+   "residualDb": -100,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/ultra-slowed/sine-440": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000007629,
+   "residualDb": -98.648,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/ultra-slowed/sine-5000": {
+   "sameLength": true,
+   "maxAbsDiff": 0.000004768,
+   "residualDb": -96.041,
+   "truePeakDb": 0,
+   "cents": 0,
+   "harmonicsDb": 0
+  },
+  "48000/ultra-slowed/sweep": {
+   "sameLength": true,
+   "maxAbsDiff": 0.00003982,
+   "residualDb": -100.978,
+   "truePeakDb": 0,
+   "thirdOctaveDb": 0.001
+  }
+ }
+}
