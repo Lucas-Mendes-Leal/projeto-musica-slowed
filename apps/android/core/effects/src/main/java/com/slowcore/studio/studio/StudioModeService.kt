@@ -21,7 +21,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
-import com.slowcore.studio.R
+import com.slowcore.core.effects.R
 
 /**
  * Serviço do Modo Estúdio (Etapa 5C.4.1): mantém a captura viva em primeiro plano, com

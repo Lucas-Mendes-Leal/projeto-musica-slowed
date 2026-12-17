@@ -60,7 +60,7 @@ apps/android/.gradle/
 apps/android/build/
 apps/android/app/build/
 # Compilação nativa (CMake/NDK): contém caminhos absolutos da máquina
-apps/android/app/.cxx/
+apps/android/**/.cxx/
 apps/android/local.properties
 apps/android/app/src/main/assets/
 apps/android/release/

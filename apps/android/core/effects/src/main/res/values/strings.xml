@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modo Estúdio (N3.2a: vieram do app antigo) -->
+    <string name="studio_notif_channel">Modo Estúdio</string>
+    <string name="studio_notif_stop">Desligar</string>
+    <string name="studio_notif_text">O SlowCore está tocando o som do app de música com o tom mudado. Nada é gravado.</string>
+    <string name="studio_notif_title">Modo Estúdio ligado</string>
+    <string name="studio_permission_reason">Para mudar o tom ao vivo, o SlowCore precisa copiar o som do app de música. O microfone não é usado e nada é gravado.</string>
+</resources>

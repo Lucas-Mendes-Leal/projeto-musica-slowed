@@ -38,14 +38,7 @@ android {
         }
     }
 
-    // NDK r27 (suporte longo); CMake 3.22.1 é o padrão do plugin Android
-    ndkVersion = "27.3.13750724"
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
+    // O C++ (Modo Estúdio) foi para :core:effects (N3.2a); as ABIs acima filtram o APK.
 
     buildTypes {
         release {
@@ -80,6 +73,7 @@ android {
 dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:services"))
+    implementation(project(":core:effects"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")

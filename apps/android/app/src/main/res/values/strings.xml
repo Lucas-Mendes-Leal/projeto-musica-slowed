@@ -82,11 +82,6 @@
     <string name="studio_status_following_waiting">Mude a velocidade no app para acompanhar.</string>
     <string name="studio_status_following_no_access">Permita ver a música nas opções da Bolha.</string>
     <string name="studio_chip_a11y">Tom ao vivo: %1$s</string>
-    <string name="studio_permission_reason">Para mudar o tom ao vivo, o SlowCore precisa copiar o som do app de música. O microfone não é usado e nada é gravado.</string>
-    <string name="studio_notif_channel">Modo Estúdio</string>
-    <string name="studio_notif_title">Modo Estúdio ligado</string>
-    <string name="studio_notif_text">O SlowCore está tocando o som do app de música com o tom mudado. Nada é gravado.</string>
-    <string name="studio_notif_stop">Desligar</string>
     <string name="bubble_minimize">Minimizar</string>
     <string name="bubble_close">Fechar Bolha</string>
     <string name="bubble_effect_refused">Este app não aceitou o efeito. Tente “Aplicar em todo o celular” nas opções da Bolha.</string>

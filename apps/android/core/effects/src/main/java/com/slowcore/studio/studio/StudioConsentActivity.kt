@@ -11,7 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import com.slowcore.studio.R
+import com.slowcore.core.effects.R
 
 /**
  * Pedido do Modo Estúdio (Etapa 5C.4.1), sem tela própria: permissão de áudio (só na primeira
