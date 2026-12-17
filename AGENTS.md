@@ -10,7 +10,7 @@ Ecossistema pessoal gratuito, 100% local e open-source para criar versões *Slow
 ---
 
 ## Retomada de contexto em nova sessão
-1. Ler [`docs/processo.md`](docs/processo.md), [`docs/spec.md`](docs/spec.md), [`docs/arquitetura-v1.md`](docs/arquitetura-v1.md), [`docs/plano.md`](docs/plano.md), [`docs/plano-fases-11-14.md`](docs/plano-fases-11-14.md) (próximas fases, já planejadas), [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) e (para trabalho no app móvel/telas) [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md) + [`docs/design.md`](docs/design.md).
+1. Ler [`docs/processo.md`](docs/processo.md), [`docs/spec.md`](docs/spec.md), [`docs/arquitetura-v1.md`](docs/arquitetura-v1.md), [`docs/plano.md`](docs/plano.md), [`docs/plano-fases-11-14.md`](docs/plano-fases-11-14.md) (próximas fases, já planejadas), [`docs/plano-app-nativo.md`](docs/plano-app-nativo.md) (app Android nativo em Kotlin, Fase 18), [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) e (para trabalho no app móvel/telas) [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md) + [`docs/design.md`](docs/design.md).
 2. Consultar o `ai-memory` passando **sempre** `workspace = "default"` e `project = "projeto-musica-slowed"` (nunca depender de projeto implícito), checando se há handoff pendente (`memory_handoff_list` / `memory_handoff_accept`) e decisões recentes (`memory_recent`).
 3. Não criar `memoria.md` nem `handoff.md`; persistir histórico, decisões e passagem de bastão no `ai-memory` e no Git.
 

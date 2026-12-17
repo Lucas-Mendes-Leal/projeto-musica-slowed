@@ -1,0 +1,96 @@
+# Plano — App nativo em Kotlin (Fase 18)
+
+> Decisão do usuário em 2026-12-17, registrada na [ADR 013](decisoes/013-app-android-nativo-kotlin.md). O app atual (casca Kotlin + telas em WebView) **continua instalado e funcionando** até o novo ter tudo; o novo é construído ao lado, do zero, reaproveitando o que já existe.
+
+## Por que
+No app atual, as telas Player, Playlists e Estúdio e o motor de som rodam dentro de um WebView (o "Chrome embutido" do Android). Isso deixou a extensão do PC e o app com um código só, mas cobra caro no celular: na medição da Etapa 17.2, no moto g05, qualquer animação faz o WebView redesenhar a tela inteira (um quadradinho de 4 px mudando 10 vezes por segundo já somou ~55% de processador). Um app nativo desenha só o que muda, usa a placa de vídeo direto e toca o som sem passar pelo navegador.
+
+## Como fica a divisão
+| Parte | App atual | App nativo |
+|---|---|---|
+| Telas (Player, Playlists, Estúdio, Letra, Mais) | React no WebView | **Kotlin + Jetpack Compose** |
+| Motor de som (velocidade, tom, filtros, saturação, reverb, texturas, chuva, limitador) | Web Audio API no WebView | **Nativo** (Kotlin ou C++, decidido na N0) sobre **Media3/ExoPlayer** |
+| Presets e modo Automático | `packages/audio-presets` | **o mesmo pacote**: o código Kotlin é gerado dele na compilação (continua uma fonte só) |
+| Downloads, letras, ponte com o PC, Bolha, notificação, backup | Kotlin | **o mesmo Kotlin**, movido para módulos compartilhados pelos dois apps |
+| Aba Online (YouTube) | WebView | **continua WebView**: é o próprio site do YouTube, com os efeitos ao vivo de hoje |
+| Extensão do PC | Web Audio | **sem mudança** (o motor web continua sendo a referência) |
+
+O app novo tem outro identificador (`com.slowcore.studio.nativo`), outro nome na tela ("SlowCore Nativo") e outro ícone, para os dois ficarem instalados juntos.
+
+## Regra dos testes "antes e depois"
+Toda parte que existe no app atual só é aceita no novo quando um teste prova que ela faz o mesmo. Para o **som**, a prova é medida, não "de ouvido":
+
+1. **Sinais de teste gerados por código** (nada de música comercial no repositório): senos puros, varredura de 20 Hz a 20 kHz, ruído rosa, impulso, acorde, bateria sintética e um trecho musical sintético.
+2. **"Antes"**: cada sinal passa por cada preset e por combinações de ambiente no motor web atual (Chromium sem tela no PC, com o mesmo `offlineRenderer.ts` da extensão; e uma rodada no WebView do moto g05). Do resultado saem as **impressões digitais** em JSON (pequenas, vão para o Git). Os WAV ficam só no PC (regra de higiene do repositório) e são gerados de novo quando precisar.
+3. **"Depois"**: os mesmos sinais passam pelo motor nativo, com as mesmas medidas.
+4. **Comparação automática** com limites definidos na N0, por exemplo:
+   - duração e velocidade: diferença de até 0,1%;
+   - tom (frequência do seno): até 1 cent;
+   - resposta dos filtros por faixa de 1/3 de oitava: até 0,5 dB;
+   - saturação: mesmos harmônicos (até 1 dB);
+   - reverb: resposta ao impulso igual amostra a amostra (é gerada com a mesma semente), tempo de queda (RT60) até 5%;
+   - volume: LUFS integrado até 0,5 LU; pico verdadeiro nunca acima de −1 dBTP (proteção auditiva);
+   - mistura completa por preset: espectro por 1/3 de oitava até 1 dB.
+5. **Relatório local** antes × depois (HTML no PC) e **teste cego ABX** com o usuário, com músicas dele, só no aparelho dele (nada é enviado nem commitado).
+6. Os testes de comparação rodam **sempre** (no `npm run check`/Gradle e no CI), para o motor web e o nativo nunca se separarem.
+
+As telas têm o mesmo cuidado: testes de interface do Compose e uma lista de conferência lado a lado com o app atual (cada botão, cada texto, cada caso vazio).
+
+---
+
+## Etapas
+
+Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, commit e push, e pelo menos um teste real no moto g05.
+
+### N0 — Pesquisa e decisões
+- [ ] **N0.1 — Pesquisa aprofundada:** arquitetura de apps de música nativos de código aberto (ex.: players com Media3 + Compose), como o Media3 deixa encaixar processamento próprio (`AudioProcessor`), opções de motor (Kotlin puro x C++ com NDK, que o app já usa para o Signalsmith Stretch), e como reproduzir fielmente cada peça do Web Audio: filtros biquad (fórmulas públicas do *Audio EQ Cookbook*, as mesmas do navegador), `ConvolverNode`, `WaveShaperNode`, `DynamicsCompressorNode` (implementação do Chromium, licença BSD: dá para portar com atribuição), `playbackRate` + `detune`.
+- [ ] **N0.2 — Inventário de funções:** lista de tudo o que o app atual faz (telas, botões, opções, mensagens, casos vazios, integrações), tirada do código, do CHANGELOG e do uso. Vira a lista de conferência da N7.
+- [ ] **N0.3 — Teste de desempenho do motor:** protótipo mínimo da cadeia mais pesada (reverb longo + texturas + limitador) em Kotlin e em C++ no moto g05; escolher pela medida (processador e atraso), não por gosto.
+- [ ] **N0.4 — ADR e limites dos testes:** decisão final do motor, da organização em módulos e dos limites de comparação de som.
+
+### N1 — Referência "antes" do som
+- [ ] **N1.1 — Gerador de sinais de teste:** código que cria os sinais (sempre iguais, com semente fixa).
+- [ ] **N1.2 — Gravação de referência no motor web:** página de teste que roda o `offlineRenderer` da extensão num Chromium sem tela no PC, para todos os presets e uma grade de combinações de ambiente; salva as impressões digitais.
+- [ ] **N1.3 — Medidor:** código que calcula as medidas (duração, frequência, espectro por 1/3 de oitava, harmônicos, RT60, LUFS, pico verdadeiro) igual para os dois motores, com testes próprios.
+- [ ] **N1.4 — Conferência no celular:** mesma referência no WebView do moto g05, para saber o quanto o navegador do celular difere do PC.
+
+### N2 — Esqueleto do app novo
+- [ ] **N2.1 — Projeto:** módulo novo no Gradle de `apps/android`, Compose, tema Dark Studio do `docs/design.md`, 4 abas (Player, Playlists, Estúdio, Online), ícone e nome próprios, instala ao lado do antigo. CI gera os dois APKs.
+- [ ] **N2.2 — Presets gerados:** tarefa do Gradle que lê `packages/audio-presets` e gera o catálogo Kotlin; teste que confere que os dois lados têm os mesmos presets e limites.
+
+### N3 — Código Kotlin compartilhado
+- [ ] **N3.1 — Módulos comuns:** mover para módulos de biblioteca, sem mudar o comportamento: playlists e armazenamento, downloads do YouTube, letras (cadeia de fontes, KuGou, Letras, legendas), ponte com o PC, histórico, rádio, backup. O app antigo passa a usar os módulos e **todos os testes dele continuam verdes** (hoje 189 no JUnit), mais uma conferência no moto g05.
+- [ ] **N3.2 — Bolha e efeitos de outros apps:** o mesmo para a Bolha e o `AudioEffect`, preparando a Bolha para falar com o motor nativo.
+
+### N4 — Motor de som nativo (cada bloco com teste antes × depois)
+- [ ] **N4.1 — Tocador base:** Media3 com fila, segundo plano, notificação e tela bloqueada, foco de áudio, retomada, timer para dormir, repetir música e trecho. Teste: sem efeito, a saída é a música original (teste de "nulo").
+- [ ] **N4.2 — Velocidade e tom:** igual ao `playbackRate` + `detune` do motor web. Teste: duração e frequência.
+- [ ] **N4.3 — Filtros:** passa-alta, graves, médios, agudos e o passa-baixa anti-chiado do Nightcore. Teste: resposta por faixa.
+- [ ] **N4.4 — Saturação:** mesma curva. Teste: harmônicos.
+- [ ] **N4.5 — Reverb:** mesma resposta ao impulso gerada por código (`impulseResponse.ts`) e convolução. Teste: impulso amostra a amostra, RT60, proporção seco/molhado.
+- [ ] **N4.6 — Movimento e texturas:** estéreo com LFO, wow/flutter, chiado de fita, chuva e tempestade (mesmas texturas geradas). Teste: parâmetros e espectro.
+- [ ] **N4.7 — Limitador, normalização de volume e crossfade:** Teste: LUFS, pico verdadeiro ≤ −1 dBTP, sem distorção.
+- [ ] **N4.8 — Cadeia completa:** todos os presets e combinações contra a referência da N1; relatório antes × depois; teste cego ABX com o usuário.
+- [ ] **N4.9 — Desempenho:** processador e bateria tocando, no moto g05, contra o app antigo (meta: menos da metade).
+- [ ] **N4.10 — Análise e exportação:** BPM e modo Automático (mesmo preset sugerido nos sinais de teste) e exportar WAV (mesmo conteúdo que o motor web gera).
+
+### N5 — Telas em Compose (cada uma com testes e conferência lado a lado)
+- [ ] **N5.1 — Player:** capa, onda com toque e arraste, controles, linha da letra, Letra / Fila / Mais, timer, trecho.
+- [ ] **N5.2 — Playlists:** várias playlists, baixar do YouTube, importar do celular, capas, fila.
+- [ ] **N5.3 — Estúdio:** presets, até 2 ambientes, personalizados, Automático, comparar com o original, exportar.
+- [ ] **N5.4 — Letra:** busca em cadeia, "Procurar no Letras", IA no PC, acompanhar.
+- [ ] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.
+- [ ] **N5.6 — Online:** aba do YouTube em WebView, com os efeitos ao vivo de hoje e o aviso ao sair.
+- [ ] **N5.7 — Bolha com o motor nativo:** trocar efeito fora do app, aparecer sozinha (Fase 11).
+
+### N6 — Trazer os dados do app antigo
+- [ ] **N6.1 — Importar backup:** o app novo lê o backup do antigo (músicas, capas, letras, playlists, histórico, presets personalizados). Teste: mesma contagem de tudo e músicas tocando.
+
+### N7 — Paridade e fundos
+- [ ] **N7.1 — Lista de conferência completa:** cada item do inventário da N0.2 marcado como igual, melhor ou de propósito diferente (com o OK do usuário).
+- [ ] **N7.2 — Fundos animados (retoma a Fase 17):** os fundos escolhidos (1, 2, 4, 6, 7, 10, 11, 12, 13, 14, 16, 17 e 20) feitos no nativo, com a mesma medição de processador da 17.2.
+
+### N8 — Fechamento
+- [ ] **N8.1 — Uso lado a lado:** o usuário usa os dois apps por um período; correções.
+- [ ] **N8.2 — Documentos e versão:** `docs/arquitetura`, `docs/design.md`, CHANGELOG, release com o APK novo.
+- [ ] **N8.3 — Aposentar o app antigo:** só com o OK do usuário.

@@ -410,7 +410,9 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 - [x] **Etapa 16.1 — Linha atual no Player:** (`useTrackLyrics.ts`, `LyricsNowLine.tsx`, `MobilePlayerView.tsx`, `LyricsPanel.tsx`, `LocalStudioApp.tsx`) linha que está tocando (e a próxima, mais apagada) logo acima da barra Letra / Fila / Mais; toque abre a aba Letra. A letra é carregada uma vez (hook `useTrackLyrics`) e usada nos dois lugares; a faixa só re-renderiza quando a linha muda e some sem letra sincronizada.
 - [x] **Etapa 16.2 — Aba Letra em tempo real:** botão **"Acompanhar"** (ligado ao abrir) mantém a linha atual no centro com rolagem suave só dentro da caixa; rolar a letra (dedo, roda ou barra) desliga sozinho, e tocar no botão volta para a linha atual. A rolagem do app é marcada para não desligar o botão. Extensão 0.14.0, APK 0.21.0 (versionCode 25); conferido no moto g05.
 
-## Fase 17 — Player mais vivo
+## Fase 17 — Player mais vivo (pendente: retomada no app nativo)
+
+> **Pausada em 2026-12-17.** A medição da 17.2 mostrou que, no WebView, qualquer animação redesenha a tela inteira. O usuário decidiu construir o app nativo em Kotlin (Fase 18) e fazer os fundos lá (micro-etapa N7.2 de [`plano-app-nativo.md`](plano-app-nativo.md)). O que foi feito na 17.2 fica no app atual com o fundo de antes como padrão.
 
 **Objetivo:** deixar a tela do Player menos parada. Quem dá vida é o **fundo**, feito a partir da capa (cores ou imagem); em alguns, a capa também entra no efeito. Cada efeito pode ser escolhido ou desligado em **Mais → Visual do Player**. Só um fundo roda por vez, e todos param com a tela apagada, o app minimizado ou "Remover animações" ligado no Android.
 
@@ -431,3 +433,9 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 - [ ] **Etapa 17.7 — Vinil girando (6) e Modo palco (7):** vinil com a velocidade do efeito e parando com a música pausada; modo palco ao tocar na letra, com a letra grande sobre o fundo escolhido.
 - [ ] **Etapa 17.8 — Trecho do clipe em loop (10)** (avisar o usuário antes de começar, para ele decidir; as músicas baixadas guardam o link e o `videoId` de origem): pesquisa curta de como baixar só 8–15 s do clipe, sem som e em qualidade baixa, com o baixador que o app já usa; só para Favoritas, desligado no começo, mostrando o espaço usado e com um botão para apagar todos.
 - [ ] **Etapa 17.9 — Fechamento:** `docs/design.md`, CHANGELOG, versões da extensão e do APK, release e teste final no moto g05.
+
+## Fase 18 — App nativo em Kotlin
+
+**Objetivo:** um app Android nativo (Kotlin + Jetpack Compose, som nativo sobre Media3), construído ao lado do app atual e reaproveitando o que já existe, com testes de comparação antes × depois em cada parte, principalmente no som. Plano completo em [`plano-app-nativo.md`](plano-app-nativo.md); decisão na [ADR 013](decisoes/013-app-android-nativo-kotlin.md).
+
+- [ ] **N0 — Pesquisa e decisões** · [ ] **N1 — Referência "antes" do som** · [ ] **N2 — Esqueleto do app novo** · [ ] **N3 — Código Kotlin compartilhado** · [ ] **N4 — Motor de som nativo** · [ ] **N5 — Telas em Compose** · [ ] **N6 — Trazer os dados do app antigo** · [ ] **N7 — Paridade e fundos** · [ ] **N8 — Fechamento**
