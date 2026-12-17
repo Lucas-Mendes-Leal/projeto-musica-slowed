@@ -6,7 +6,9 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 
 ## [Unreleased]
 
-_Nada ainda._
+### Alterado
+- **Arrastar na barra de picos do Player:** dá para arrastar o dedo na barra para voltar ou avançar a música. O tempo acompanha o dedo e a música só pula ao soltar; encostar no canto esquerdo volta para 0:00. Rolar a tela começando em cima da barra não muda a música.
+- **Letra do Player mais destacada:** sai o título "Letra"; a frase atual fica grande, em negrito, com brilho suave, e entra com uma animação curta quando muda. A próxima frase fica menor e apagada embaixo.
 
 ---
 

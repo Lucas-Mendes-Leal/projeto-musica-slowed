@@ -162,6 +162,10 @@ describe('LyricsNowLine (Etapa 16.1)', () => {
     );
     expect(screen.getByText('Segunda linha')).toBeInTheDocument();
     expect(screen.getByText('Terceira linha')).toBeInTheDocument();
+    // Sem o título "Letra": a frase atual é o destaque (texto grande)
+    const now = screen.getByTestId('lyrics-now-line');
+    expect(now).not.toHaveTextContent(/^Letra/i);
+    expect(screen.getByText('Segunda linha')).toHaveClass('text-lg', 'font-bold');
 
     act(() => store.setCurrentTime(31));
     expect(screen.getByText('Terceira linha')).toBeInTheDocument();

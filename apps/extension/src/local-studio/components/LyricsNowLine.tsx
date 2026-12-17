@@ -1,4 +1,3 @@
-import { FileText } from 'lucide-react';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ParsedLyrics, StoredLyricsRecord } from '../lyrics';
 import type { PlayerProgressStore } from '../playerProgressStore';
@@ -14,7 +13,7 @@ export interface LyricsNowLineProps {
 
 /**
  * Etapa 16.1: linha da letra que está tocando agora (e a próxima, mais apagada),
- * logo acima da barra Letra / Fila / Mais. Só re-renderiza quando a linha muda,
+ * logo acima da barra Letra / Fila / Mais. Sem título: a frase grande já diz que é a letra. Só re-renderiza quando a linha muda,
  * não a cada atualização de tempo. Sem letra sincronizada, não aparece.
  */
 export function LyricsNowLine({
@@ -51,17 +50,20 @@ export function LyricsNowLine({
       onClick={onOpen}
       aria-label={`Abrir letra. Tocando agora: ${currentText}`}
       data-testid="lyrics-now-line"
-      className="block min-h-[44px] w-full rounded-2xl border border-violet-400/25 bg-violet-500/10 px-4 py-2.5 text-left transition hover:border-violet-400/50 hover:bg-violet-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+      className="block min-h-[44px] w-full rounded-l-lg rounded-r-2xl border-l-4 border-violet-400 bg-gradient-to-r from-violet-500/20 via-violet-500/10 to-transparent px-4 py-3 text-left transition hover:from-violet-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
     >
-      <span className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
-        <FileText className="h-3 w-3" aria-hidden="true" />
-        Letra
-      </span>
-      <span className="line-clamp-2 block text-sm font-semibold leading-snug text-white">
-        {currentText}
+      {/* Pedido 2: sem o título "Letra"; a frase atual em destaque e a próxima apagada. */}
+      {/* O brilho fica no invólucro: no próprio texto ele seria cortado pelo limite de 2 linhas. */}
+      <span className="block drop-shadow-[0_0_10px_rgba(167,139,250,0.55)]">
+        <span
+          key={activeIndex}
+          className="line-clamp-2 block animate-lyric-in text-lg font-bold leading-snug text-white motion-reduce:animate-none"
+        >
+          {currentText}
+        </span>
       </span>
       {nextText && (
-        <span className="mt-0.5 block truncate text-xs text-gray-400">{nextText}</span>
+        <span className="mt-1 block truncate text-sm text-gray-400">{nextText}</span>
       )}
     </button>
   );

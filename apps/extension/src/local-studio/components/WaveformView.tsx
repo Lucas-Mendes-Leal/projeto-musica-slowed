@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { formatMinutesSeconds } from '../../shared/textFormat';
 
 interface WaveformViewProps {
@@ -15,6 +15,25 @@ export function formatTime(seconds: number): string {
   return formatMinutesSeconds(seconds);
 }
 
+/** Margem interna da barra (`px-3`): as barrinhas começam e terminam aqui. */
+const WAVEFORM_INNER_PADDING_PX = 12;
+/** Encostar a até 8 px do começo das barrinhas (ou na margem) volta para 0:00. */
+const SNAP_TO_START_PX = 8;
+
+/**
+ * Posição (0–1) do dedo sobre as barrinhas. Mede só a área das barrinhas, sem a
+ * margem, e tocar perto do começo volta exatamente para o início da música.
+ */
+export function waveformRatioFromX(clientX: number, rectLeft: number, rectWidth: number): number {
+  const innerLeft = rectLeft + WAVEFORM_INNER_PADDING_PX;
+  const innerWidth = rectWidth - WAVEFORM_INNER_PADDING_PX * 2;
+  if (innerWidth <= 0) {
+    return rectWidth > 0 ? Math.min(1, Math.max(0, (clientX - rectLeft) / rectWidth)) : 0;
+  }
+  if (clientX - innerLeft <= SNAP_TO_START_PX) return 0;
+  return Math.min(1, Math.max(0, (clientX - innerLeft) / innerWidth));
+}
+
 export function WaveformView({
   peaks,
   currentTime,
@@ -23,7 +42,12 @@ export function WaveformView({
   onSeek,
   loopRegion = null,
 }: WaveformViewProps) {
-  const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+  // Enquanto o dedo arrasta, a barra e o tempo acompanham o dedo; a música só pula ao soltar.
+  const [dragTime, setDragTime] = useState<number | null>(null);
+  const draggingPointerRef = useRef<number | null>(null);
+  const ignoreNextClickRef = useRef(false);
+  const shownTime = dragTime ?? currentTime;
+  const progress = duration > 0 ? Math.min(1, Math.max(0, shownTime / duration)) : 0;
   const bars = peaks.length > 0 ? peaks : new Array<number>(60).fill(0.15);
   const region =
     loopRegion && duration > 0
@@ -34,12 +58,54 @@ export function WaveformView({
         }
       : null;
 
+  function timeFromPointer(clientX: number, target: HTMLDivElement): number | null {
+    if (duration <= 0) return null;
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    return waveformRatioFromX(clientX, rect.left, rect.width) * duration;
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button > 0) return;
+    const time = timeFromPointer(event.clientX, event.currentTarget);
+    if (time === null) return;
+    draggingPointerRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDragTime(time);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (draggingPointerRef.current !== event.pointerId) return;
+    const time = timeFromPointer(event.clientX, event.currentTarget);
+    if (time !== null) setDragTime(time);
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (draggingPointerRef.current !== event.pointerId) return;
+    draggingPointerRef.current = null;
+    const time = timeFromPointer(event.clientX, event.currentTarget) ?? dragTime;
+    setDragTime(null);
+    if (time !== null) {
+      ignoreNextClickRef.current = true;
+      onSeek(time);
+    }
+  }
+
+  /** O navegador tomou o gesto (ex.: rolar a tela para cima): desiste sem mudar a música. */
+  function handlePointerCancel(event: PointerEvent<HTMLDivElement>) {
+    if (draggingPointerRef.current !== event.pointerId) return;
+    draggingPointerRef.current = null;
+    setDragTime(null);
+  }
+
   function handleClick(event: MouseEvent<HTMLDivElement>) {
-    if (duration <= 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    onSeek(ratio * duration);
+    // O toque já foi tratado no soltar do dedo; o clique que vem logo depois é ignorado.
+    if (ignoreNextClickRef.current) {
+      ignoreNextClickRef.current = false;
+      return;
+    }
+    const time = timeFromPointer(event.clientX, event.currentTarget);
+    if (time !== null) onSeek(time);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -67,11 +133,16 @@ export function WaveformView({
         aria-label="Posição da música"
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
-        aria-valuenow={Math.round(currentTime)}
-        aria-valuetext={`${formatTime(currentTime)} de ${formatTime(duration)}`}
+        aria-valuenow={Math.round(shownTime)}
+        aria-valuetext={`${formatTime(shownTime)} de ${formatTime(duration)}`}
+        data-dragging={dragTime !== null ? 'true' : 'false'}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className="relative flex h-20 w-full cursor-pointer items-end gap-[2px] rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+        className="relative flex h-20 w-full cursor-pointer touch-pan-y select-none items-end gap-[2px] rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
       >
         {region && region.right > region.left && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-1 left-3 right-3">
@@ -107,7 +178,7 @@ export function WaveformView({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
         <span className="font-mono text-gray-200">
-          {formatTime(currentTime)} / {formatTime(duration)}
+          {formatTime(shownTime)} / {formatTime(duration)}
         </span>
         {loopRegion && (
           <span className={loopRegion.active ? 'text-amber-200' : 'text-gray-400'}>
