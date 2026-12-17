@@ -9,7 +9,7 @@ No app atual, as telas Player, Playlists e Estúdio e o motor de som rodam dentr
 | Parte | App atual | App nativo |
 |---|---|---|
 | Telas (Player, Playlists, Estúdio, Letra, Mais) | React no WebView | **Kotlin + Jetpack Compose** |
-| Motor de som (velocidade, tom, filtros, saturação, reverb, texturas, chuva, limitador) | Web Audio API no WebView | **Nativo** (Kotlin ou C++, decidido na N0) sobre **Media3/ExoPlayer** |
+| Motor de som (velocidade, tom, filtros, saturação, reverb, texturas, chuva, limitador) | Web Audio API no WebView | **Nativo em C++** sobre **Media3/ExoPlayer** ([ADR 014](decisoes/014-motor-nativo-cpp-e-limites-de-teste.md)) |
 | Presets e modo Automático | `packages/audio-presets` | **o mesmo pacote**: o código Kotlin é gerado dele na compilação (continua uma fonte só) |
 | Downloads, letras, ponte com o PC, Bolha, notificação, backup | Kotlin | **o mesmo Kotlin**, movido para módulos compartilhados pelos dois apps |
 | Aba Online (YouTube) | WebView | **continua WebView**: é o próprio site do YouTube, com os efeitos ao vivo de hoje |
@@ -23,7 +23,7 @@ Toda parte que existe no app atual só é aceita no novo quando um teste prova q
 1. **Sinais de teste gerados por código** (nada de música comercial no repositório): senos puros, varredura de 20 Hz a 20 kHz, ruído rosa, impulso, acorde, bateria sintética e um trecho musical sintético.
 2. **"Antes"**: cada sinal passa por cada preset e por combinações de ambiente no motor web atual (Chromium sem tela no PC, com o mesmo `offlineRenderer.ts` da extensão; e uma rodada no WebView do moto g05). Do resultado saem as **impressões digitais** em JSON (pequenas, vão para o Git). Os WAV ficam só no PC (regra de higiene do repositório) e são gerados de novo quando precisar.
 3. **"Depois"**: os mesmos sinais passam pelo motor nativo, com as mesmas medidas.
-4. **Comparação automática** com limites definidos na N0, por exemplo:
+4. **Comparação automática** com os limites fechados na [ADR 014](decisoes/014-motor-nativo-cpp-e-limites-de-teste.md) (classes idêntico, equivalente, perceptual e segurança), por exemplo:
    - duração e velocidade: diferença de até 0,1%;
    - tom (frequência do seno): até 1 cent;
    - resposta dos filtros por faixa de 1/3 de oitava: até 0,5 dB;
@@ -53,7 +53,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
   - **Desempenho:** offload (chip dedicado com a CPU dormindo) não vale com efeitos; usar buffers grandes; o buffer padrão de 500 ms do Media3 atrasa a resposta dos controles (testar 150–250 ms). Na Motorola, ensinar a deixar o app "Sem restrições" na bateria.
 - [x] **N0.2 — Inventário de funções** (2026-12-17, [`inventario-app-atual.md`](inventario-app-atual.md): 11 áreas, ~100 itens, cada um com onde roda hoje): lista de tudo o que o app atual faz (telas, botões, opções, mensagens, casos vazios, integrações), tirada do código, do CHANGELOG e do uso. Vira a lista de conferência da N7.
 - [x] **N0.3 — Teste de desempenho do motor** (2026-12-17, bancada em [`tools/native-bench`](../tools/native-bench/), números em [`RESULTADOS-N0.3.md`](../tools/native-bench/RESULTADOS-N0.3.md)). Resumo: **C++** (Kotlin empata na média mas tem picos 2x maiores); **velocidade primeiro** pelo nosso processador funciona no Media3 1.11.1 com posição certa e troca ao vivo sem falha; o **reverb é ~80% do custo** e precisa de partição não uniforme (com blocos de 2048 a cadeia toda usa ~35% do app com a tela apagada, contra ~15% sem efeito e ~58% do app atual); buffer de 250 ms sem falhas; o moto g05 não tem offload; denormais não pesaram; limitador da bancada segurou +12 dB em −1 dBFS (pico verdadeiro fica para a N1.3).
-- [ ] **N0.4 — ADR e limites dos testes:** decisão final do motor, da organização em módulos e dos limites de comparação de som.
+- [x] **N0.4 — ADR e limites dos testes** (2026-12-17, [ADR 014](decisoes/014-motor-nativo-cpp-e-limites-de-teste.md)): núcleo C++17 testável no PC (MSVC), processador único no Media3 com velocidade primeiro e controle próprio, buffer de 250 ms, reverb não uniforme, limitador de pico verdadeiro a −1 dBTP; app novo como módulo `:nativo` no build de `apps/android` (Kotlin 2.2.10, Media3 1.11.1, compileSdk 36 só no novo); quatro classes de limite (idêntico, equivalente, perceptual, segurança) e ABX 16/12.
 
 ### N1 — Referência "antes" do som
 - [ ] **N1.1 — Gerador de sinais de teste:** código que cria os sinais (sempre iguais, com semente fixa).
