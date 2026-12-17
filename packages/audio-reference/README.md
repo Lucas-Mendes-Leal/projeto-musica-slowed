@@ -26,5 +26,33 @@ npm run reference:web --workspace=@slowcore/audio-reference -- --only cassette  
 - **Limitador (antes da correção):** com música normal (pico −3 dBFS), 54 de 98 presets e misturas de 1 ambiente passavam de −1 dBFS, e o pior chegava a +0,75 dBFS. Nas 306 misturas de 2 ambientes, 277 passavam de −1 dBFS e 173 passavam de 0 dBFS (pior: +1,9 dBFS). Com a música +12 dB, quase todas passavam de 0 dBFS.
 - **Limitador (depois da correção, pendência 18.P1):** o compressor passou a começar em −4 dBFS (joelho 0, razão 20, sem o ganho automático, cuja conta foi conferida no próprio Chrome), seguido de uma trava fixa (`apps/extension/src/audio/peakGuard.ts`). Nenhuma das 1.140 renderizações com efeito passa de −1 dBTP: o pior caso é −1,13 dBTP, com 8D e música +12 dB; com música normal, o pior é −2,2 dBTP. Sinais baixos saem 0,4 dB mais baixos que antes (era o ganho automático), e o preset Normal continua igual bit a bit. O teste `webReference.test.ts` confere isso em toda a referência.
 
-## Medidor (N1.3, em andamento)
-`src/meter.ts`: pico verdadeiro (sobreamostragem 4x com filtro sinc de janela Kaiser, 128 pontos). As outras medidas da N1.3 entram aqui.
+## Medidor (N1.3)
+`src/meter.ts` mede qualquer saída (do motor web ou do nativo) do mesmo jeito:
+
+| Medida | Função | Como |
+|---|---|---|
+| Duração | `durationSeconds`, `soundEndSeconds` | pelas amostras; fim real = última amostra acima de −80 dB |
+| Tom | `dominantFrequency`, `cents` | pico da FFT refinado na transformada contínua (erro < 0,05 cent em seno puro) |
+| Harmônicos | `harmonics` | 2º ao 5º em dB relativo à fundamental, e a THD |
+| Espectro | `thirdOctaveBandsDb` | 30 bandas de 1/3 de oitava (25 Hz a 20 kHz), nível RMS por banda |
+| Reverb | `reverbTime` | integração de Schroeder: T20, T30 e EDT |
+| Volume | `integratedLoudness` | LUFS integrado (BS.1770-4); a 48 kHz os filtros batem com a tabela da norma |
+| Pico verdadeiro | `truePeakDb` | 4x com filtro sinc de janela Kaiser (128 pontos) |
+| Comparação | `nullTest` | maior diferença por amostra e resíduo em dB |
+
+Cada medida é testada com sinais de valor conhecido (`tests/meter.test.ts`).
+
+```
+npm run reference:measure --workspace=@slowcore/audio-reference   # mede os WAV da referência (~2 min)
+```
+
+O resultado vai para `reference/web-measures.json`. O `tests/webMeasures.test.ts` confere essas medidas contra o que cada preset promete:
+- o tom é velocidade × tom escolhido, com erro < 1 cent;
+- a duração cresce na proporção da velocidade;
+- as salas grandes passam de 3 s de reverb e os presets secos ficam abaixo de 0,5 s;
+- o Normal sai intacto.
+
+**Limites conhecidos da medida:**
+- **RT60:** é medido na saída inteira (som direto + reverb). Serve para comparar os dois motores, não como número de sala.
+- **Fita Cassete, Chuva e Tempestade:** o chiado e a chuva continuam tocando, então não há queda de reverb a medir.
+- **Tons graves (até 440 Hz) com muito reverb ou 8D:** o volume sobe e desce dentro da janela de medida, o que entorta a leitura do tom em até ~7 cents.
