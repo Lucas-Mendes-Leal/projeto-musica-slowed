@@ -9,6 +9,7 @@
 
 #include "filters.h"
 #include "pan8d.h"
+#include "tape.h"
 #include "reverb.h"
 #include "saturation.h"
 #include "varispeed.h"
@@ -26,11 +27,13 @@ struct EngineConfig {
 /**
  * A cadeia do motor, na ordem do motor web (ADR 014). Por enquanto:
  *  1. velocidade e tom (N4.2a, igual ao Chromium; em 1x a saída é a própria entrada);
- *  2. os 5 filtros (N4.3) e
- *  3. a saturação (N4.4) e
- *  4. o reverb (N4.5) e
- *  5. o 8D (N4.6a), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
- *     (preset Normal), o som passa sem tocar neles; só a cauda do reverb que ainda soa continua até o fim.
+ *  2. o wow/flutter da fita (N4.6b),
+ *  3. os 5 filtros (N4.3),
+ *  4. a saturação (N4.4),
+ *  5. o reverb (N4.5) e
+ *  6. o 8D (N4.6a), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
+ *     (preset Normal), o som passa sem tocar neles; só a cauda do reverb que ainda soa continua até o fim;
+ *  7. o chiado de fita (N4.6b), somado no fim, como no motor web.
  * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
  * mesmo som nos dois lados, como no Web Audio.
  */
@@ -51,7 +54,7 @@ public:
      */
     void setEffects(bool active, const FilterSettings &filters, double saturation = 0.0,
                     ReverbRoom reverbRoom = ReverbRoom::None, double reverbWet = 0.0, bool pan8d = false,
-                    double pan8dRateHz = 0.14);
+                    double pan8dRateHz = 0.14, double wowFlutter = 0.0, double tapeHiss = 0.0);
     bool effectsActive() const { return target_.active; }
 
     /** Quadros de saída que cabem com segurança para `inputFrames` de entrada (no ritmo atual). */
@@ -85,6 +88,8 @@ private:
         double reverbWet = 0.0;
         bool pan8d = false;
         double pan8dRateHz = 0.14;
+        double wowFlutter = 0.0;
+        double tapeHiss = 0.0;
         /** Como `reverbActive` do motor web: efeitos ligados, com sala e quantidade. */
         bool reverbOn() const { return active && reverbRoom != ReverbRoom::None && reverbWet > 0; }
         /** pan8dDepth do motor web: 0,85 com os efeitos e o 8D ligados, senão 0. */
@@ -93,6 +98,7 @@ private:
 
     size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
     void applyEffects(float *w, size_t frames);
+    void applyEffectsPath(float *w, size_t frames);
     void snapToTarget();
     bool filtersSettled() const;
     void glideFilters();
@@ -103,6 +109,8 @@ private:
     Saturator saturator_;
     Reverb reverb_;
     Pan8D pan_;
+    Tape tape_;
+    TapeHiss hiss_;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
     double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado

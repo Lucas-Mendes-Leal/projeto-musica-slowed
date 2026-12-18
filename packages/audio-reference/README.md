@@ -69,6 +69,13 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Fita igual ao Chrome (N4.6b)
+`stages/tape` renderiza só o wow/flutter do motor web (`DelayNode` de 12 ms com os dois osciladores,
+wow/flutter 0, 0,25, 0,5 e 1) e `stages/hiss` só o chiado (loop de 8 s com semente fixa, passa-alta,
+passa-baixa e ganho, níveis 0,45 e 1). Resultado (Chrome 159, 2026-12-18): o chiado do motor C++ é
+idêntico bit a bit; o wow/flutter tem o mesmo erro do Chrome contra a conta exata (o Chrome acha a
+posição de leitura em float), a −60,6 dB do pico ou menos.
+
 ## 8D igual ao Chrome (N4.6a)
 `stages/pan8d` renderiza só o 8D do motor web: oscilador senoidal (0,05, 0,14 e 0,4 Hz) × 0,85 no `pan`
 de um `StereoPannerNode`. Resultado (Chrome 159, 2026-12-17): 14 renderizações; o motor C++ fica a

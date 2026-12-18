@@ -87,6 +87,16 @@ if (set === 'stages') {
     for (const sig of ['impulse', 'impulse-left', 'sweep', 'pink-noise', 'music']) addStage('convolver', sig, 44100, { room });
     for (const sig of ['impulse', 'music']) addStage('convolver', sig, 48000, { room });
   }
+  // N4.6b: a fita — o atraso que ondula (wow/flutter) e o chiado sozinho (o sinal só dá a duração)
+  for (const wow of [0, 0.25, 0.5, 1]) {
+    for (const sig of ['sine-1000', 'sweep', 'music']) addStage('tape', sig, 44100, { wow });
+  }
+  for (const sig of ['sweep', 'music']) addStage('tape', sig, 48000, { wow: 0.5 });
+  for (const level of [0.45, 1]) {
+    addStage('hiss', 'music', 44100, { level });
+    addStage('hiss', 'music', 48000, { level });
+  }
+
   // N4.6a: só o 8D (StereoPannerNode com o oscilador lento × 0,85 no pan), nos ritmos do catálogo
   for (const rate of [0.05, 0.14, 0.4]) {
     for (const sig of ['sine-1000', 'pink-noise', 'music', 'impulse-left']) addStage('pan8d', sig, 44100, { rate });

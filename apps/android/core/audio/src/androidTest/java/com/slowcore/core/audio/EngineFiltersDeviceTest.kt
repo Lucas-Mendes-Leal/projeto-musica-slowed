@@ -162,12 +162,35 @@ class EngineFiltersDeviceTest {
     }
 
     @Test
+    fun tapeWowFlutterBendsThePitchThroughThePlayer() {
+        // tom de 1 kHz com wow/flutter 1: a afinação ondula até ±1,89 % (conta) e a média fica em 1 kHz
+        val file = toneWav("tom-1000-6s.wav", 1000.0, seconds = 6)
+        val out = capture(file, EngineSettings(effectsOn = true, wowFlutter = 1.0), timeoutMs = 20_000) { _, _ -> }
+        val ups = ArrayList<Double>()
+        for (i in 2205 until out.size / 2 - 1) {
+            val a = out[2 * i].toDouble()
+            val b = out[2 * i + 2].toDouble()
+            if (a < 0 && b >= 0) ups.add(i + a / (a - b))
+        }
+        var most = -1.0
+        var least = 1.0
+        for (k in 1 until ups.size) {
+            val dev = 44100.0 / (ups[k] - ups[k - 1]) / 1000 - 1
+            most = maxOf(most, dev)
+            least = minOf(least, dev)
+        }
+        println("fita pelo ExoPlayer: afinação de ${"%.2f".format(least * 100)} % a ${"%.2f".format(most * 100)} %")
+        assertTrue("fita: subiu ${"%.2f".format(most * 100)} %", most in 0.0159..0.0200)
+        assertTrue("fita: desceu ${"%.2f".format(least * 100)} %", least in -0.0200..-0.0159)
+    }
+
+    @Test
     fun reverbCostOnThisPhone() {
         val rate = 44100
         val handle = NativeEngine.create(rate.toFloat(), 2, 8192)
         try {
             val t0 = System.nanoTime()
-            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52, true, 0.14) // catedral e 8D
+            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52, true, 0.14, 0.5, 0.45) // catedral, 8D e fita
             val buildMs = (System.nanoTime() - t0) / 1e6
             NativeEngine.reset(handle)
             val block = 1024
@@ -190,7 +213,7 @@ class EngineFiltersDeviceTest {
             val avg = ms.average()
             val budget = block * 1000.0 / rate
             println(
-                "custo no aparelho (motor inteiro com catedral e 8D, blocos de $block = ${"%.1f".format(budget)} ms): " +
+                "custo no aparelho (motor inteiro com catedral, 8D e fita, blocos de $block = ${"%.1f".format(budget)} ms): " +
                     "média ${"%.2f".format(avg)} ms, 99% até ${"%.2f".format(sorted[blocks * 99 / 100])} ms, " +
                     "pior ${"%.2f".format(sorted.last())} ms (${"%.1f".format(avg / budget * 100)}% do tempo); " +
                     "preparar a catedral: ${"%.1f".format(buildMs)} ms",

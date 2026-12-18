@@ -43,7 +43,7 @@ float glide(float v, float target, double step) {
 Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
       saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames),
-      pan_(config_.sampleRate) {
+      pan_(config_.sampleRate), tape_(config_.sampleRate), hiss_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -52,7 +52,7 @@ Engine::Engine(const EngineConfig &config)
 }
 
 void Engine::setEffects(bool active, const FilterSettings &filters, double saturation, ReverbRoom reverbRoom,
-                        double reverbWet, bool pan8d, double pan8dRateHz) {
+                        double reverbWet, bool pan8d, double pan8dRateHz, double wowFlutter, double tapeHiss) {
     const bool wasSilent = !target_.active && activeGain_ == 0.0;
     target_.active = active;
     target_.filters = filters;
@@ -61,7 +61,12 @@ void Engine::setEffects(bool active, const FilterSettings &filters, double satur
     target_.reverbWet = reverbWet;
     target_.pan8d = pan8d;
     target_.pan8dRateHz = pan8dRateHz;
+    target_.wowFlutter = wowFlutter;
+    target_.tapeHiss = tapeHiss;
     pan_.set(pan8dRateHz, target_.panDepth());
+    // o chiado some (deslizando) com os efeitos desligados; a fita fica como está enquanto o som some
+    hiss_.setLevel(active ? tapeHiss : 0.0);
+    if (active) tape_.setAmount(wowFlutter);
     // desligando, a saturação fica como está enquanto o som efeitado some
     if (active) saturator_.setAmount(saturation, config_.sampleRate);
     // o reverb faz como o motor web: sem reverb, seco a 1 e molhado a 0 (a cauda que já soa continua)
@@ -70,6 +75,7 @@ void Engine::setEffects(bool active, const FilterSettings &filters, double satur
     if (active && wasSilent) {
         reverb_.snap();
         pan_.snap();
+        tape_.snap();
     }
     if (active && wasSilent) {
         // os efeitos estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
@@ -97,9 +103,16 @@ void Engine::glideFilters() {
 }
 
 void Engine::applyEffects(float *w, size_t frames) {
+    applyEffectsPath(w, frames);
+    // o chiado de fita entra no fim, como no motor web (direto no limitador, fora do liga/desliga)
+    hiss_.add(w, frames);
+}
+
+void Engine::applyEffectsPath(float *w, size_t frames) {
     const double wantGain = target_.active ? 1.0 : 0.0;
     if (activeGain_ == 0.0 && wantGain == 0.0) {
-        // desligado: o som passa intacto, mais a cauda do reverb que ainda soa
+        // desligado: o som passa intacto, mais a cauda do reverb que ainda soa; a fita só guarda o som
+        tape_.feed(w, frames);
         if (!reverb_.idle()) {
             std::fill(dry_.begin(), dry_.begin() + static_cast<std::ptrdiff_t>(frames * 2), 0.0f);
             reverb_.process(dry_.data(), frames);
@@ -112,6 +125,8 @@ void Engine::applyEffects(float *w, size_t frames) {
     }
     const bool crossfade = activeGain_ != wantGain;
     if (crossfade) std::copy(w, w + frames * 2, dry_.data());
+    // fita (wow/flutter): o atraso que ondula, antes dos filtros
+    tape_.process(w, frames);
     // filtros, deslizando em sub-blocos enquanto não chegam ao alvo
     for (size_t at = 0; at < frames;) {
         size_t n = frames - at;
@@ -166,6 +181,11 @@ void Engine::snapToTarget() {
     pan_.set(target_.pan8dRateHz, target_.panDepth());
     pan_.snap();
     pan_.reset();
+    tape_.setAmount(target_.active ? target_.wowFlutter : 0.0);
+    tape_.snap();
+    tape_.reset();
+    hiss_.setLevel(target_.active ? target_.tapeHiss : 0.0);
+    hiss_.snap();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }

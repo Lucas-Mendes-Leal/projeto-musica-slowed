@@ -44,6 +44,8 @@ object SpeedChoice {
                         reverbWet = s.reverbWet,
                         pan8d = s.pan8dEnabled,
                         pan8dRateHz = s.pan8dRateHz,
+                        wowFlutter = s.wowFlutter,
+                        tapeHiss = s.tapeHiss,
                     ),
                 )
             }

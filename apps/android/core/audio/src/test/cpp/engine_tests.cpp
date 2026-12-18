@@ -6,6 +6,8 @@
 //    ConvolverNode (normalize = true).
 //  - N4.5b · reverb: a convolução sem atraso igual à conta direta em qualquer tamanho de bloco; contra o
 //    ConvolverNode e o caminho do reverb do Chrome, resíduo ≤ −60 dB, RT60 ±5% e seco/molhado ±0,1 dB.
+//  - N4.6b · fita: wow/flutter e chiado contra o Chrome; desvio de afinação e nível do chiado medidos;
+//    liga e desliga sem estalo e, desligada, igual ao som sem fita.
 //  - N4.6a · 8D: contra o StereoPanner + oscilador do Chrome; ritmo e lado medidos no som; liga e
 //    desliga sem estalo e, desligado, o som igual ao sem 8D.
 //  - N4.5c · reverb no motor: igual às peças separadas; trocar de sala deixa a cauda antiga terminar;
@@ -20,6 +22,7 @@
 //      dos sinais em float>]  (ex.: data/audio-reference/signals-pcm16,
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -34,6 +37,7 @@
 #include "engine.h"
 #include "filters.h"
 #include "pan8d.h"
+#include "tape.h"
 #include "reverb.h"
 #include "reverb_ir.h"
 #include "saturation.h"
@@ -583,6 +587,8 @@ struct EffectChange {
     double wet = 0.0;
     bool pan8d = false;
     double panRate = 0.14;
+    double wow = 0.0;
+    double hiss = 0.0;
 };
 
 static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, const std::vector<EffectChange> &changes,
@@ -595,7 +601,7 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
     size_t next = 0;
     if (!changes.empty() && changes[0].frame == 0) {
         engine.setEffects(changes[0].active, changes[0].f, changes[0].sat, changes[0].room, changes[0].wet, changes[0].pan8d,
-                         changes[0].panRate);
+                         changes[0].panRate, changes[0].wow, changes[0].hiss);
         engine.reset();  // como o processador faz ao abrir o fluxo: começa direto nos ajustes
         next = 1;
     }
@@ -607,7 +613,7 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
         if (next < changes.size() && changes[next].frame > at) n = std::min(n, changes[next].frame - at);
         if (next < changes.size() && changes[next].frame == at) {
             const auto &ch = changes[next];
-            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet, ch.pan8d, ch.panRate);
+            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet, ch.pan8d, ch.panRate, ch.wow, ch.hiss);
             ++next;
             continue;
         }
@@ -1319,6 +1325,202 @@ static void testEngine8dLive() {
     }
 }
 
+// ---------------- N4.6b · fita ----------------
+
+/** "wow0.25" → 0.25 (o nome da pasta dos parâmetros de uma etapa). */
+static double paramValue(const std::string &dir) {
+    size_t at = 0;
+    while (at < dir.size() && std::isalpha(static_cast<unsigned char>(dir[at]))) ++at;
+    return std::stod(dir.substr(at));
+}
+
+/** O wow/flutter com a conta exata (double, seno direto, sem arredondar a posição de leitura). */
+static std::vector<float> exactTape(const std::vector<float> &x, double sr, double wow) {
+    using slowcore::Tape;
+    const size_t frames = x.size() / 2;
+    std::vector<float> out(x.size());
+    for (size_t i = 0; i < frames; ++i) {
+        const double t = i / sr;
+        const double d = Tape::kBaseDelaySeconds + std::sin(2 * 3.141592653589793 * Tape::kWowHz * t) * wow * Tape::kWowDepthSeconds +
+                         std::sin(2 * 3.141592653589793 * Tape::kFlutterHz * t) * wow * Tape::kFlutterDepthSeconds;
+        const double pos = static_cast<double>(i) - d * sr;
+        const double k = std::floor(pos), f = pos - k;
+        for (size_t c = 0; c < 2; ++c) {
+            const long a = static_cast<long>(k);
+            const double s1 = a >= 0 ? x[a * 2 + c] : 0.0, s2 = a + 1 >= 0 ? x[(a + 1) * 2 + c] : 0.0;
+            out[i * 2 + c] = static_cast<float>(s1 + f * (s2 - s1));
+        }
+    }
+    return out;
+}
+
+static int testChromeTape(const fs::path &stagesDir) {
+    using namespace slowcore;
+    int files = 0, hissFiles = 0, hissIdentical = 0;
+    double worst = -400, hissWorst = 0, chromeOwn = -400, oursExact = -400;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        const std::string stage = paramsDir.parent_path().filename().string();
+        if (stage != "tape" && stage != "hiss") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const double value = paramValue(paramsDir.filename().string());
+        WavF chrome, input;
+        const fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        const size_t frames = chrome.samples.size() / 2;
+        if (stage == "tape") {
+            ++files;
+            Tape tape(static_cast<float>(input.rate));
+            tape.setAmount(value, true);
+            tape.snap();
+            auto ours = input.samples;
+            for (size_t at = 0; at < frames; at += 300) tape.process(ours.data() + at * 2, std::min<size_t>(300, frames - at));
+            const auto cmp = compareTo(chrome.samples, ours);
+            worst = std::max(worst, cmp.residualDb);
+            if (value == 0) {
+                // atraso parado em 12 ms: a mesma conta do Chromium, só arredondamentos
+                CHECK(cmp.residualDb <= -90, "%s: resíduo %.1f dB do pico", entry.path().string().c_str(), cmp.residualDb);
+            } else {
+                // ondulando, o Chromium lê o seno de uma tabela em float e acha a posição em float (passos de
+                // 2,4e-4 amostra); a diferença tem de ficar no tamanho do erro do próprio Chrome contra a conta exata
+                // (dois arredondamentos do mesmo tamanho somados dão +3 dB; o nosso erro contra a conta exata não pode
+                // passar o do Chrome)
+                const auto exact = exactTape(input.samples, input.rate, value);
+                const double own = compareTo(chrome.samples, exact).residualDb;
+                const double mine = compareTo(exact, ours).residualDb;
+                chromeOwn = std::max(chromeOwn, own);
+                oursExact = std::max(oursExact, mine - own);
+                CHECK(cmp.residualDb <= own + 4 && mine <= own + 0.5 && cmp.residualDb <= -60,
+                      "%s: resíduo %.1f dB do pico; contra a conta exata, o Chrome %.1f dB e nós %.1f dB",
+                      entry.path().string().c_str(), cmp.residualDb, own, mine);
+            }
+        } else {
+            ++hissFiles;
+            TapeHiss hiss(static_cast<float>(input.rate));
+            hiss.setLevel(value);
+            hiss.snap();
+            std::vector<float> ours(chrome.samples.size(), 0.0f);
+            for (size_t at = 0; at < frames; at += 300) hiss.add(ours.data() + at * 2, std::min<size_t>(300, frames - at));
+            double diff = 0;
+            for (size_t i = 0; i < ours.size(); ++i) diff = std::max(diff, double(std::fabs(ours[i] - chrome.samples[i])));
+            if (diff == 0) ++hissIdentical;
+            hissWorst = std::max(hissWorst, diff);
+            CHECK(diff <= 1e-7, "%s: chiado diferente do Chrome (máx. %.3g)", entry.path().string().c_str(), diff);
+            CHECK(frames > static_cast<size_t>(input.rate * TapeHiss::kLoopSeconds), "%s: curto demais para passar pelo fim do loop",
+                  entry.path().string().c_str());
+        }
+    }
+    std::printf("Chrome (fita): %d arquivos de wow/flutter, resíduo máx. %.1f dB do pico (o Chrome contra a conta exata: até "
+                "%.1f dB; nós, no pior caso %+.1f dB do erro do Chrome); %d de chiado, %d idênticos bit a bit (máx. %.3g)\n",
+                files, worst, chromeOwn, oursExact, hissFiles, hissIdentical, hissWorst);
+    return files + hissFiles;
+}
+
+static void testTapePitchAndHiss() {
+    using namespace slowcore;
+    const double sr = 44100;
+    const size_t frames = static_cast<size_t>(sr * 4);
+    std::vector<float> x(frames * 2);
+    for (size_t i = 0; i < frames; ++i) x[2 * i] = x[2 * i + 1] = static_cast<float>(0.5 * std::sin(2 * 3.141592653589793 * 1000 * i / sr));
+    Tape tape(static_cast<float>(sr));
+    tape.setAmount(1.0);
+    tape.snap();
+    for (size_t at = 0; at < frames; at += 512) tape.process(x.data() + at * 2, std::min<size_t>(512, frames - at));
+    // frequência de cada ciclo (entre subidas pelo zero), depois de a linha de atraso encher
+    std::vector<double> ups;
+    for (size_t i = static_cast<size_t>(sr * 0.05); i + 1 < frames; ++i) {
+        const double a = x[2 * i], b = x[2 * i + 2];
+        if (a < 0 && b >= 0) ups.push_back(static_cast<double>(i) + a / (a - b));
+    }
+    double most = -1, least = 1;
+    for (size_t k = 1; k < ups.size(); ++k) {
+        const double dev = sr / (ups[k] - ups[k - 1]) / 1000 - 1;
+        most = std::max(most, dev);
+        least = std::min(least, dev);
+    }
+    // média em 2 voltas inteiras do wow (o atraso volta ao mesmo ponto)
+    size_t last = 0;
+    while (last + 1 < ups.size() && ups[last + 1] - ups.front() <= 2 / Tape::kWowHz * sr) ++last;
+    const double mean = last * sr / (ups[last] - ups.front());
+    // conta: wow 2π·0,55·4,6 ms = 1,59 %, flutter 2π·6,5·0,073 ms = 0,30 %
+    CHECK(most > 0.0159 && most < 0.0195 && least < -0.0159 && least > -0.0195,
+          "fita: afinação de %+.2f %% a %+.2f %% (esperado ±1,59 %% a ±1,89 %%)", least * 100, most * 100);
+    CHECK(std::fabs(mean - 1000) < 0.5, "fita: frequência média %.3f Hz (esperado 1000)", mean);
+    std::printf("Fita com wow/flutter 1: afinação de %+.2f %% a %+.2f %% (conta: até ±1,89 %%), média %.3f Hz\n", least * 100,
+                most * 100, mean);
+
+    // chiado do preset Fita Cassete (0,45): baixinho, só nos agudos
+    TapeHiss hiss(static_cast<float>(sr));
+    hiss.setLevel(0.45);
+    hiss.snap();
+    std::vector<float> h(frames * 2, 0.0f);
+    hiss.add(h.data(), frames);
+    double power = 0, low = 0;
+    Biquad lp[2];
+    const auto c = biquad::lowpass(biquad::normalize(500.f, sr / 2), 0.0);
+    auto l = h;
+    lp[0].process(c, l.data(), frames, 2);
+    lp[1].process(c, l.data() + 1, frames, 2);
+    for (size_t i = 0; i < frames * 2; ++i) {
+        power += double(h[i]) * h[i];
+        low += double(l[i]) * l[i];
+    }
+    const double rmsDb = 10 * std::log10(power / (frames * 2)), lowDb = 10 * std::log10(low / power);
+    CHECK(rmsDb > -63 && rmsDb < -58, "chiado 0,45: %.1f dBFS (esperado perto de −60)", rmsDb);
+    CHECK(lowDb < -20, "chiado 0,45: graves abaixo de 500 Hz a %.1f dB do total (devia ser quase nada)", lowDb);
+    std::printf("Chiado 0,45: %.1f dBFS; abaixo de 500 Hz, %.1f dB do total\n", rmsDb, lowDb);
+}
+
+static void testEngineTapeLive() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const auto in = sineStereo(440, sec * 5, 0.4);
+    const auto f = filters(20, 18000, 0, 0, 0);
+    const auto plain = runEngineEffects(in, {{0, true, f}}, 1024);
+    EffectChange tapeOn{sec + 11, true, f};
+    tapeOn.wow = 1.0;
+    const std::vector<EffectChange> changes = {{0, true, f}, tapeOn, {sec * 3 + 5, true, f}};
+    for (size_t block : {64u, 1024u, 4096u}) {
+        const auto out = runEngineEffects(in, changes, block);
+        for (size_t at : {sec + 11, sec * 3 + 5}) {
+            const double c = worstCurvature(out, at - 200, at + 3000), after = worstCurvature(out, at + 4000, at + 15000);
+            CHECK(c <= after * 1.5, "fita, blocos de %zu, troca em %zu: curvatura %.4f, logo depois %.4f — estalo", block, at, c, after);
+        }
+        CHECK(firstDiff(out, plain) < (sec + 11 + 2000) * 2, "fita, blocos de %zu: o wow/flutter não mexeu no som", block);
+        // desligada, o som volta a ser o sem fita: os filtros (estado em float, como no Chromium) lembram o
+        // som de antes só no arredondamento, perto de 1e-5, então no máximo 1 no último bit dos 16
+        int most = 0;
+        for (size_t i = (sec * 3 + sec / 4) * 2; i < out.size(); ++i) most = std::max(most, std::abs(int(out[i]) - int(plain[i])));
+        CHECK(most <= 1, "fita, blocos de %zu: desligada não voltou ao som sem fita (diferença de %d)", block, most);
+    }
+    // chiado: entra com o preset, some (deslizando) no Normal
+    EffectChange hissOn{sec, true, f};
+    hissOn.hiss = 1.0;
+    EffectChange hissBypassed{sec * 3, false, f};  // efeitos desligados: o chiado some mesmo com o valor guardado
+    hissBypassed.hiss = 1.0;
+    const auto withHiss = runEngineEffects(in, {{0, true, f}, hissOn, hissBypassed}, 1024);
+    const auto noHiss = runEngineEffects(in, {{0, true, f}, {sec * 3, false, f}}, 1024);
+    CHECK(firstDiff(std::vector<int16_t>(withHiss.begin(), withHiss.begin() + sec * 2),
+                    std::vector<int16_t>(noHiss.begin(), noHiss.begin() + sec * 2)) == SIZE_MAX,
+          "chiado: mudou o som antes de ligar");
+    double power = 0;
+    for (size_t i = sec * 2 * 3 / 2; i < sec * 2 * 2; ++i) {
+        const double d = (double(withHiss[i]) - noHiss[i]) / 32768.0;
+        power += d * d;
+    }
+    const double hissDb = 10 * std::log10(power / (sec));
+    CHECK(hissDb > -56 && hissDb < -51, "chiado 1 no motor: %.1f dBFS (esperado perto de −53)", hissDb);
+    CHECK(firstDiff(std::vector<int16_t>(withHiss.begin() + sec * 4 * 2, withHiss.end()),
+                    std::vector<int16_t>(noHiss.begin() + sec * 4 * 2, noHiss.end())) == SIZE_MAX,
+          "chiado: continuou depois do Normal");
+    std::printf("Chiado 1 no motor: %.1f dBFS; some no Normal\n", hissDb);
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -1419,6 +1621,8 @@ int main(int argc, char **argv) {
     testEngineReverbLive();
     testPan8dMovement();
     testEngine8dLive();
+    testTapePitchAndHiss();
+    testEngineTapeLive();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -1445,6 +1649,8 @@ int main(int argc, char **argv) {
         CHECK(reverbFiles > 0, "nenhuma renderização do reverb do Chrome em %s", stages.c_str());
         const int panFiles = fs::is_directory(stages) ? testChromePan8d(stages) : 0;
         CHECK(panFiles > 0, "nenhuma renderização do 8D do Chrome em %s", stages.c_str());
+        const int tapeFiles = fs::is_directory(stages) ? testChromeTape(stages) : 0;
+        CHECK(tapeFiles > 0, "nenhuma renderização da fita do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

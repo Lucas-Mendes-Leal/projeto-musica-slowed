@@ -24,7 +24,7 @@ internal object NativeEngine {
 
     /**
      * Efeitos ligados/desligados, os 5 filtros, a saturação e o reverb (sala em `EngineSettings.reverbRoomCode`
-     * e quantidade de 0 a 1) e o 8D (liga/desliga e ritmo em Hz); deslizam até o valor novo (sem estalo). A primeira vez que uma sala é usada,
+     * e quantidade de 0 a 1) o 8D (liga/desliga e ritmo em Hz) e a fita (wow/flutter e chiado, de 0 a 1); deslizam até o valor novo (sem estalo). A primeira vez que uma sala é usada,
      * o motor prepara a convolução dela (alguns milissegundos).
      */
     external fun setEffects(
@@ -40,6 +40,8 @@ internal object NativeEngine {
         reverbWet: Double,
         pan8d: Boolean,
         pan8dRateHz: Double,
+        wowFlutter: Double,
+        tapeHiss: Double,
     )
 
     /** Posição de leitura na entrada, em quadros desde o último reset. */

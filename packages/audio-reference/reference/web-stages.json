@@ -1851,6 +1851,30 @@
    "invalidSamples": 0,
    "hash": "44288511"
   },
+  "stages/44100/hiss/level0.45/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -48.29,
+   "truePeakDb": -48.08,
+   "rmsDb": [
+    -60.21,
+    -60.21
+   ],
+   "invalidSamples": 0,
+   "hash": "680274a7"
+  },
+  "stages/44100/hiss/level1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -41.35,
+   "truePeakDb": -41.15,
+   "rmsDb": [
+    -53.27,
+    -53.27
+   ],
+   "invalidSamples": 0,
+   "hash": "a704d0ca"
+  },
   "stages/44100/ir/roomcathedral/impulse": {
    "frames": 167580,
    "seconds": 3.8,
@@ -4143,6 +4167,150 @@
    "invalidSamples": 0,
    "hash": "3d50abe5"
   },
+  "stages/44100/tape/wow0.25/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.37,
+   "truePeakDb": -3.33,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "818a7def"
+  },
+  "stages/44100/tape/wow0.25/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -11.98,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "10b44129"
+  },
+  "stages/44100/tape/wow0.25/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.38,
+    -15.38
+   ],
+   "invalidSamples": 0,
+   "hash": "7e93094d"
+  },
+  "stages/44100/tape/wow0.5/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.37,
+   "truePeakDb": -3.33,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "b4599fa4"
+  },
+  "stages/44100/tape/wow0.5/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -11.86,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "7ecbe211"
+  },
+  "stages/44100/tape/wow0.5/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "606c093d"
+  },
+  "stages/44100/tape/wow0/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.22,
+   "truePeakDb": -3.22,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "04942a0f"
+  },
+  "stages/44100/tape/wow0/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.06,
+   "truePeakDb": -12.05,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "672d5d2d"
+  },
+  "stages/44100/tape/wow0/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.36,
+    -15.36
+   ],
+   "invalidSamples": 0,
+   "hash": "a317b47d"
+  },
+  "stages/44100/tape/wow1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.17,
+   "truePeakDb": -3.17,
+   "rmsDb": [
+    -16.63,
+    -16.55
+   ],
+   "invalidSamples": 0,
+   "hash": "49d55cb9"
+  },
+  "stages/44100/tape/wow1/sine-1000": {
+   "frames": 132300,
+   "seconds": 3,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.09,
+    -15.09
+   ],
+   "invalidSamples": 0,
+   "hash": "ab461255"
+  },
+  "stages/44100/tape/wow1/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.37,
+    -15.37
+   ],
+   "invalidSamples": 0,
+   "hash": "b3f9ae21"
+  },
   "stages/48000/convolver/roomcathedral/impulse": {
    "frames": 240000,
    "seconds": 5,
@@ -4346,6 +4514,30 @@
    ],
    "invalidSamples": 0,
    "hash": "129f39dd"
+  },
+  "stages/48000/hiss/level0.45/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -48.5,
+   "truePeakDb": -48.23,
+   "rmsDb": [
+    -60.53,
+    -60.52
+   ],
+   "invalidSamples": 0,
+   "hash": "1de3f9ce"
+  },
+  "stages/48000/hiss/level1/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -41.56,
+   "truePeakDb": -41.3,
+   "rmsDb": [
+    -53.6,
+    -53.59
+   ],
+   "invalidSamples": 0,
+   "hash": "decd98a5"
   },
   "stages/48000/ir/roomcathedral/impulse": {
    "frames": 182400,
@@ -4622,6 +4814,30 @@
    ],
    "invalidSamples": 0,
    "hash": "48884175"
+  },
+  "stages/48000/tape/wow0.5/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -3.12,
+   "truePeakDb": -3.02,
+   "rmsDb": [
+    -16.56,
+    -16.47
+   ],
+   "invalidSamples": 0,
+   "hash": "88e92a50"
+  },
+  "stages/48000/tape/wow0.5/sweep": {
+   "frames": 480000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -11.82,
+   "rmsDb": [
+    -15.34,
+    -15.34
+   ],
+   "invalidSamples": 0,
+   "hash": "f5eca259"
   }
  }
 }

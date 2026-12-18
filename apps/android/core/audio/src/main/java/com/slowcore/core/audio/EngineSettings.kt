@@ -3,7 +3,7 @@ package com.slowcore.core.audio
 /**
  * Tudo o que muda ao vivo no motor (N4.2b a N4.5c), na mesma linguagem do `AudioSettings` do motor
  * web: velocidade e tom; e, com os efeitos ligados (um preset, não o Normal), os 5 filtros, a
- * saturação (0 a 1), o reverb (sala e quantidade) e o 8D. Desligado, o som passa intacto, como o caminho
+ * saturação (0 a 1), o reverb (sala e quantidade), o 8D e a fita. Desligado, o som passa intacto, como o caminho
  * "bypass" do motor web (só a cauda do reverb que ainda soa termina).
  */
 data class EngineSettings(
@@ -24,6 +24,9 @@ data class EngineSettings(
     /** 8D: o som passeia de um lado para o outro (`pan8dEnabled`), no ritmo `pan8dRateHz`. */
     val pan8d: Boolean = false,
     val pan8dRateHz: Double = 0.14,
+    /** Fita: o som ondula (`wowFlutter`, 0 a 1) e chia (`tapeHiss`, 0 a 1). */
+    val wowFlutter: Double = 0.0,
+    val tapeHiss: Double = 0.0,
 ) {
     /** A sala como o motor C++ entende: 0 = sem reverb, 1 = sala, 2 = salão, 3 = catedral, 4 = sonho. */
     val reverbRoomCode: Int get() = ROOMS.indexOf(reverbRoom).coerceAtLeast(0)
@@ -31,12 +34,13 @@ data class EngineSettings(
     /** Ritmo (velocidade × tom): o quanto a música anda por segundo de som. */
     val rate: Double get() = EngineSpeed.rateFor(speed, detuneCents)
 
-    /** Mesmos filtros, saturação, reverb, 8D e liga/desliga (a velocidade não conta). */
+    /** Mesmos filtros, saturação, reverb, 8D, fita e liga/desliga (a velocidade não conta). */
     fun sameEffects(other: EngineSettings): Boolean =
         effectsOn == other.effectsOn && highPassHz == other.highPassHz && lowPassHz == other.lowPassHz &&
             bassBoostDb == other.bassBoostDb && midGainDb == other.midGainDb && trebleGainDb == other.trebleGainDb &&
             saturation == other.saturation && reverbRoom == other.reverbRoom && reverbWet == other.reverbWet &&
-            pan8d == other.pan8d && pan8dRateHz == other.pan8dRateHz
+            pan8d == other.pan8d && pan8dRateHz == other.pan8dRateHz &&
+            wowFlutter == other.wowFlutter && tapeHiss == other.tapeHiss
 
     private companion object {
         val ROOMS = listOf("none", "room", "hall", "cathedral", "dream")
