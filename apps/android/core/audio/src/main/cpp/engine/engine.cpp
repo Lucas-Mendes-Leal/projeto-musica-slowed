@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #if defined(__SSE__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1)
 #include <xmmintrin.h>
@@ -43,7 +44,8 @@ float glide(float v, float target, double step) {
 Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
       saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames),
-      pan_(config_.sampleRate), tape_(config_.sampleRate), hiss_(config_.sampleRate) {
+      pan_(config_.sampleRate), tape_(config_.sampleRate), hiss_(config_.sampleRate),
+      meter_(config_.sampleRate), rain_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -52,7 +54,8 @@ Engine::Engine(const EngineConfig &config)
 }
 
 void Engine::setEffects(bool active, const FilterSettings &filters, double saturation, ReverbRoom reverbRoom,
-                        double reverbWet, bool pan8d, double pan8dRateHz, double wowFlutter, double tapeHiss) {
+                        double reverbWet, bool pan8d, double pan8dRateHz, double wowFlutter, double tapeHiss,
+                        double rainLevel, double stormLevel) {
     const bool wasSilent = !target_.active && activeGain_ == 0.0;
     target_.active = active;
     target_.filters = filters;
@@ -67,6 +70,11 @@ void Engine::setEffects(bool active, const FilterSettings &filters, double satur
     // o chiado some (deslizando) com os efeitos desligados; a fita fica como está enquanto o som some
     hiss_.setLevel(active ? tapeHiss : 0.0);
     if (active) tape_.setAmount(wowFlutter);
+    // a chuva some (deslizando) com os efeitos desligados, como no motor web
+    target_.rainLevel = rainLevel;
+    target_.stormLevel = stormLevel;
+    rain_.setLevels(active ? rainLevel : 0.0, active ? stormLevel : 0.0);
+    rain_.follow(meter_);
     // desligando, a saturação fica como está enquanto o som efeitado some
     if (active) saturator_.setAmount(saturation, config_.sampleRate);
     // o reverb faz como o motor web: sem reverb, seco a 1 e molhado a 0 (a cauda que já soa continua)
@@ -104,8 +112,31 @@ void Engine::glideFilters() {
 
 void Engine::applyEffects(float *w, size_t frames) {
     applyEffectsPath(w, frames);
-    // o chiado de fita entra no fim, como no motor web (direto no limitador, fora do liga/desliga)
-    hiss_.add(w, frames);
+    // o chiado de fita e a chuva entram no fim, como no motor web (direto no limitador, fora do liga/desliga);
+    // o medidor ouve a música antes deles, e a chuva muda exatamente no quadro de cada medida
+    for (size_t at = 0; at < frames;) {
+        float *part = w + at * 2;
+        size_t n = frames - at;
+        const bool metering = rain_.wanted();
+        if (metering) {
+            n = std::min(n, meter_.framesToNextMeasure());
+            meter_.process(part, n);
+        }
+        hiss_.add(part, n);
+        rain_.add(part, n);
+        // a medida feita no fim deste trecho vale a partir do próximo quadro
+        if (metering && meter_.takeUpdate()) rain_.follow(meter_);
+        at += n;
+    }
+}
+
+void Engine::setRainTexture(RainKind kind, std::shared_ptr<const RainTexture> texture) {
+    rain_.setTexture(kind, std::move(texture));
+    rain_.follow(meter_);
+}
+
+double Engine::musicLoudness() const {
+    return meter_.measured() ? meter_.lufs() : std::numeric_limits<double>::quiet_NaN();
 }
 
 void Engine::applyEffectsPath(float *w, size_t frames) {
@@ -186,6 +217,9 @@ void Engine::snapToTarget() {
     tape_.reset();
     hiss_.setLevel(target_.active ? target_.tapeHiss : 0.0);
     hiss_.snap();
+    rain_.setLevels(target_.active ? target_.rainLevel : 0.0, target_.active ? target_.stormLevel : 0.0);
+    rain_.follow(meter_);
+    rain_.snap();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }

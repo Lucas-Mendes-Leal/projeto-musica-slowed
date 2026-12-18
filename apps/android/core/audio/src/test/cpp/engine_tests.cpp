@@ -6,6 +6,9 @@
 //    ConvolverNode (normalize = true).
 //  - N4.5b · reverb: a convolução sem atraso igual à conta direta em qualquer tamanho de bloco; contra o
 //    ConvolverNode e o caminho do reverb do Chrome, resíduo ≤ −60 dB, RT60 ±5% e seco/molhado ±0,1 dB.
+//  - N4.6c · chuva: volume igual ao do motor web (valores do próprio rainTextures.ts), filtros do medidor
+//    contra o Chrome, medida a cada 200 ms, conversão de taxa do loop, chuva no motor (entra depois da
+//    primeira medida, segue a música, some no Normal).
 //  - N4.6b · fita: wow/flutter e chiado contra o Chrome; desvio de afinação e nível do chiado medidos;
 //    liga e desliga sem estalo e, desligada, igual ao som sem fita.
 //  - N4.6a · 8D: contra o StereoPanner + oscilador do Chrome; ritmo e lado medidos no som; liga e
@@ -38,6 +41,7 @@
 #include "filters.h"
 #include "pan8d.h"
 #include "tape.h"
+#include "rain.h"
 #include "reverb.h"
 #include "reverb_ir.h"
 #include "saturation.h"
@@ -589,6 +593,7 @@ struct EffectChange {
     double panRate = 0.14;
     double wow = 0.0;
     double hiss = 0.0;
+    double rain = 0.0;
 };
 
 static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, const std::vector<EffectChange> &changes,
@@ -601,7 +606,8 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
     size_t next = 0;
     if (!changes.empty() && changes[0].frame == 0) {
         engine.setEffects(changes[0].active, changes[0].f, changes[0].sat, changes[0].room, changes[0].wet, changes[0].pan8d,
-                         changes[0].panRate, changes[0].wow, changes[0].hiss);
+                         changes[0].panRate, changes[0].wow, changes[0].hiss,
+                         changes[0].rain);
         engine.reset();  // como o processador faz ao abrir o fluxo: começa direto nos ajustes
         next = 1;
     }
@@ -613,7 +619,7 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
         if (next < changes.size() && changes[next].frame > at) n = std::min(n, changes[next].frame - at);
         if (next < changes.size() && changes[next].frame == at) {
             const auto &ch = changes[next];
-            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet, ch.pan8d, ch.panRate, ch.wow, ch.hiss);
+            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet, ch.pan8d, ch.panRate, ch.wow, ch.hiss, ch.rain);
             ++next;
             continue;
         }
@@ -1325,6 +1331,190 @@ static void testEngine8dLive() {
     }
 }
 
+// ---------------- N4.6c · chuva ----------------
+
+static void testRainGainEqualsWeb() {
+    using namespace slowcore;
+    // computeRainGain e smoothMusicLoudness do motor web, rodados no próprio rainTextures.ts (vite-node)
+    struct Case {
+        double textureLufs, level, music, gain;
+    };
+    const Case cases[] = {
+        {-20.0, 0.5, -16, 0.31622776601683794}, {-20.0, 1, -10, 1.0},
+        {-20.0, 0.25, -30, 0.031547867224009658}, {-24.0, 0.5, -14, 0.63095734448019325},
+        {-24.0, 1, -6, 1.0},  {-24.0, 1, -2, 1.0},
+        {-20.0, 0.5, -50, 0.019952623149688799}, {-20.0, 0, -14, 0.0},
+        {-24.0, 0.7, std::nan(""), 0.70166212707818110},
+    };
+    double worst = 0;
+    for (const auto &c : cases) {
+        const double g = rain::computeGain(c.textureLufs, c.level, c.music);
+        const double err = std::fabs(g - c.gain) / std::max(1e-12, c.gain);
+        worst = std::max(worst, err);
+        CHECK(err < 1e-14 || (c.gain == 0 && g == 0), "chuva: ganho %.17g, o motor web dá %.17g (nível %g, música %g)", g, c.gain,
+              c.level, c.music);
+    }
+    CHECK(std::fabs(rain::smooth(true, -16, -10, 0.2) - -15.538698078319815) < 1e-12, "chuva: média ao subir diferente do motor web");
+    CHECK(std::fabs(rain::smooth(true, -16, -25, 0.2) - -17.990792952357356) < 1e-12, "chuva: média ao descer diferente do motor web");
+    CHECK(rain::smooth(false, 0, -9, 0.2) == -9, "chuva: a primeira medida devia valer direto");
+    std::printf("Chuva: ganho igual ao do motor web em %zu casos (erro máx. %.1e)\n", std::size(cases), worst);
+}
+
+static int testChromeMeter(const fs::path &stagesDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0;
+    double worst = 0;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "meter") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        WavF chrome, input;
+        const fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        ++files;
+        const size_t frames = chrome.samples.size() / 2;
+        input.samples.resize(frames * 2);
+        LoudnessMeter meter(static_cast<float>(input.rate));
+        std::vector<float> mono(frames);
+        for (size_t at = 0; at < frames; at += 300) meter.filter(input.samples.data() + at * 2, std::min<size_t>(300, frames - at), mono.data() + at);
+        double diff = 0;
+        for (size_t i = 0; i < frames; ++i) diff = std::max(diff, double(std::fabs(mono[i] - chrome.samples[2 * i])));
+        if (diff == 0) ++identical;
+        worst = std::max(worst, diff);
+        CHECK(diff <= 1e-7, "%s: medidor diferente do Chrome (máx. %.3g)", entry.path().string().c_str(), diff);
+    }
+    std::printf("Chrome (medidor da chuva): %d arquivos, %d idênticos bit a bit (máx. %.3g)\n", files, identical, worst);
+    return files;
+}
+
+static void testLoudnessMeter() {
+    using namespace slowcore;
+    const float sr = 44100;
+    const size_t interval = 8820;
+    // tom de 1 kHz: a primeira medida sai em 200 ms exatos, com a janela meio vazia (como o AnalyserNode)
+    const size_t frames = static_cast<size_t>(sr * 12);
+    std::vector<float> x(frames * 2);
+    auto amp = [&](size_t i) { return i < sr * 6 ? 0.1 : (i < sr * 9 ? 0.4 : 0.1); };  // +12 dB e volta
+    for (size_t i = 0; i < frames; ++i) x[2 * i] = x[2 * i + 1] = static_cast<float>(amp(i) * std::sin(2 * 3.141592653589793 * 1000 * i / sr));
+    LoudnessMeter meter(sr), reference(sr);
+    std::vector<float> mono(frames);
+    reference.filter(x.data(), frames, mono.data());
+    auto windowLufs = [&](size_t end) {
+        double sum = 0;
+        for (size_t i = end >= 16384 ? end - 16384 : 0; i < end; ++i) sum += double(mono[i]) * mono[i];
+        return -0.691 + 10 * std::log10(2 * sum / 16384);
+    };
+    meter.process(x.data(), interval - 1);
+    CHECK(!meter.measured(), "medidor: mediu antes de 200 ms");
+    meter.process(x.data() + (interval - 1) * 2, 1);
+    CHECK(meter.measured() && std::fabs(meter.lufs() - windowLufs(interval)) < 1e-9, "medidor: primeira medida %.4f, esperado %.4f",
+          meter.lufs(), windowLufs(interval));
+    double expected = windowLufs(interval);
+    std::vector<double> track;  // valor a cada medida
+    for (size_t at = interval; at + interval <= frames; at += interval) {
+        meter.process(x.data() + at * 2, interval);
+        expected = rain::smooth(true, expected, windowLufs(at + interval), 0.2);
+        track.push_back(meter.lufs());
+    }
+    CHECK(std::fabs(meter.lufs() - expected) < 1e-9, "medidor: valor %.4f, a conta dá %.4f", meter.lufs(), expected);
+    // sobe devagar (2,5 s: 1 s depois do degrau de +12 dB, ~1/3 do caminho) e desce rápido (0,8 s: ~70 % em 1 s)
+    const double step = 20 * std::log10(4.0);
+    const double quiet = track[static_cast<size_t>(5.8 / 0.2)], loud = track[static_cast<size_t>(8.8 / 0.2)];
+    const double up1s = track[static_cast<size_t>(7.0 / 0.2) - 1] - quiet, down1s = loud - track[static_cast<size_t>(10.0 / 0.2) - 1];
+    CHECK(up1s > 0.25 * step && up1s < 0.45 * step, "medidor: subiu %.1f de %.1f dB em 1 s (devia ser ~1/3)", up1s, step);
+    CHECK(down1s > 0.6 * (loud - quiet), "medidor: desceu %.1f de %.1f dB em 1 s (devia ser ~70 %%)", down1s, loud - quiet);
+    std::printf("Medidor: tom em %.1f e %.1f LUFS; em 1 s sobe %.1f dB e desce %.1f dB\n", quiet, loud, up1s, down1s);
+}
+
+static void testRainTextureResample() {
+    using namespace slowcore;
+    // 1 s de tom de 1 kHz a 48 kHz (loop exato) → 44,1 kHz: mesma frequência, mesmo nível, emenda contínua
+    std::vector<int16_t> in(48000 * 2);
+    for (size_t i = 0; i < 48000; ++i) in[2 * i] = in[2 * i + 1] = static_cast<int16_t>(std::lround(16000 * std::sin(2 * 3.141592653589793 * 1000 * i / 48000.0)));
+    const auto t = rain::makeTexture(in.data(), 48000, 2, 48000, 44100, -20);
+    CHECK(t->frames == 44100, "chuva 48→44,1 kHz: %zu quadros (esperado 44100)", t->frames);
+    double err = 0;
+    for (size_t n = 0; n < t->frames; ++n) {
+        const double ideal = 16000 * std::sin(2 * 3.141592653589793 * 1000 * n / 44100.0);
+        err = std::max(err, std::fabs(t->pcm[2 * n] - ideal));
+        CHECK(t->pcm[2 * n] == t->pcm[2 * n + 1], "chuva: os lados ficaram diferentes no quadro %zu", n);
+        if (t->pcm[2 * n] != t->pcm[2 * n + 1]) break;
+    }
+    const double errDb = 20 * std::log10(err / 16000);
+    CHECK(errDb < -70, "chuva 48→44,1 kHz: erro %.1f dB do pico (devia ficar abaixo de −70)", errDb);
+    // mesma taxa: cópia; mono vira os dois lados
+    std::vector<int16_t> mono = {1, -2, 3, -4};
+    const auto same = rain::makeTexture(mono.data(), 4, 1, 44100, 44100, -24);
+    CHECK(same->frames == 4 && same->pcm[0] == 1 && same->pcm[1] == 1 && same->pcm[7] == -4, "chuva: cópia na mesma taxa errada");
+    std::printf("Chuva 48→44,1 kHz: tom de 1 kHz com erro de %.1f dB do pico, emenda do loop contínua\n", errDb);
+}
+
+static void testEngineRain() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    // loop de "chuva" de teste: ruído fixo de 1,5 s (passa pela emenda várias vezes)
+    std::vector<int16_t> noise(sec * 3 / 2 * 2);
+    uint32_t seed = 12345;
+    for (auto &v : noise) v = static_cast<int16_t>(static_cast<int>(TapeHiss::nextRandom(seed) * 20000) - 10000);
+    const auto texture = rain::makeTexture(noise.data(), noise.size() / 2, 2, 44100, 44100, rain::kRainLufs);
+    // os dois lados iguais: o medidor mistura os lados em mono, como o AnalyserNode (lados em oposição de
+    // fase se cancelam e contam como silêncio, lá e aqui)
+    std::vector<int16_t> in(sec * 8 * 2);
+    for (size_t i = 0; i < sec * 8; ++i) in[2 * i] = in[2 * i + 1] = static_cast<int16_t>(std::lround(0.3 * 32767 * std::sin(2 * 3.141592653589793 * 440 * i / 44100.0)));
+    const auto f = filters(20, 18000, 0, 0, 0);
+    std::vector<double> gains, lufs;  // por bloco de 1024
+    auto run = [&](bool withRain, bool record) {
+        EngineConfig config;
+        config.sampleRate = 44100;
+        config.inputChannels = 2;
+        config.maxBlockFrames = 1024;
+        Engine engine(config);
+        engine.setEffects(true, f, 0, ReverbRoom::None, 0, false, 0.14, 0, 0, withRain ? 0.5 : 0.0);
+        engine.setRainTexture(RainKind::Rain, texture);
+        engine.reset();
+        std::vector<int16_t> out(in.size() + 4096 * 2);
+        size_t written = 0;
+        for (size_t at = 0; at < sec * 8; at += 1024) {
+            if (at >= sec * 5 && at < sec * 5 + 1024) engine.setEffects(false, f, 0, ReverbRoom::None, 0, false, 0.14, 0, 0, 0.5);
+            written += engine.process(in.data() + at * 2, std::min<size_t>(1024, sec * 8 - at), out.data() + written * 2, 4096);
+            if (record) {
+                gains.push_back(engine.rainGain(RainKind::Rain));
+                lufs.push_back(engine.musicLoudness());
+            }
+        }
+        out.resize(written * 2);
+        return out;
+    };
+    const auto wet = run(true, true), dry = run(false, false);
+    // antes da primeira medida (200 ms), sem chuva
+    const size_t early = firstDiff(std::vector<int16_t>(wet.begin(), wet.begin() + 8820 * 2), std::vector<int16_t>(dry.begin(), dry.begin() + 8820 * 2));
+    CHECK(early == SIZE_MAX, "chuva no motor: entrou antes da primeira medida (quadro %zu)", early / 2);
+    // aos 4 s, o ganho é o do motor web para o volume medido
+    const size_t at4 = sec * 4 / 1024;
+    const double music = lufs[at4], g = gains[at4], want = rain::computeGain(rain::kRainLufs, 0.5, music);
+    CHECK(std::isfinite(music) && std::fabs(g - want) < want * 0.02, "chuva no motor: ganho %.4f com a música em %.1f LUFS (esperado %.4f)", g,
+          music, want);
+    // a chuva soma ruído de verdade: entre 1 e 4 s a diferença tem o nível do loop × ganho
+    double power = 0, loopPower = 0;
+    for (size_t i = sec * 2 * 2; i < sec * 4 * 2; ++i) {
+        const double d = (double(wet[i]) - dry[i]) / 32768.0;
+        power += d * d;
+    }
+    for (const int16_t v : texture->pcm) loopPower += (v / 32768.0) * (v / 32768.0);
+    const double gotDb = 10 * std::log10(power / (sec * 2 * 2)), loopDb = 10 * std::log10(loopPower / texture->pcm.size());
+    CHECK(std::fabs(gotDb - (loopDb + 20 * std::log10(want))) < 0.5, "chuva no motor: nível %.1f dB, esperado %.1f dB", gotDb,
+          loopDb + 20 * std::log10(want));
+    // no Normal (efeitos desligados) a chuva some: 1 s depois, o som é o mesmo sem chuva
+    CHECK(firstDiff(std::vector<int16_t>(wet.begin() + sec * 6 * 2, wet.end()), std::vector<int16_t>(dry.begin() + sec * 6 * 2, dry.end())) ==
+              SIZE_MAX,
+          "chuva no motor: continuou depois do Normal");
+    std::printf("Chuva no motor: música em %.1f LUFS, ganho %.4f (motor web: %.4f), nível %.1f dB; some no Normal\n", music, g, want, gotDb);
+}
+
 // ---------------- N4.6b · fita ----------------
 
 /** "wow0.25" → 0.25 (o nome da pasta dos parâmetros de uma etapa). */
@@ -1599,6 +1789,7 @@ static int testSignalFiles(const fs::path &dir) {
 }
 
 int main(int argc, char **argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     testEveryValueStereo();
     testEveryValueMono();
     testResetAndSmallBuffers();
@@ -1623,6 +1814,10 @@ int main(int argc, char **argv) {
     testEngine8dLive();
     testTapePitchAndHiss();
     testEngineTapeLive();
+    testRainGainEqualsWeb();
+    testLoudnessMeter();
+    testRainTextureResample();
+    testEngineRain();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -1651,6 +1846,8 @@ int main(int argc, char **argv) {
         CHECK(panFiles > 0, "nenhuma renderização do 8D do Chrome em %s", stages.c_str());
         const int tapeFiles = fs::is_directory(stages) ? testChromeTape(stages) : 0;
         CHECK(tapeFiles > 0, "nenhuma renderização da fita do Chrome em %s", stages.c_str());
+        const int meterFiles = fs::is_directory(stages) ? testChromeMeter(stages) : 0;
+        CHECK(meterFiles > 0, "nenhuma renderização do medidor da chuva do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

@@ -23,9 +23,10 @@ internal object NativeEngine {
     external fun setSpeed(handle: Long, speed: Float, detuneCents: Float)
 
     /**
-     * Efeitos ligados/desligados, os 5 filtros, a saturação e o reverb (sala em `EngineSettings.reverbRoomCode`
-     * e quantidade de 0 a 1) o 8D (liga/desliga e ritmo em Hz) e a fita (wow/flutter e chiado, de 0 a 1); deslizam até o valor novo (sem estalo). A primeira vez que uma sala é usada,
-     * o motor prepara a convolução dela (alguns milissegundos).
+     * Efeitos ligados/desligados, os 5 filtros, a saturação, o reverb (sala em `EngineSettings.reverbRoomCode`
+     * e quantidade de 0 a 1), o 8D (liga/desliga e ritmo em Hz), a fita (wow/flutter e chiado, de 0 a 1) e a
+     * chuva e a tempestade (níveis de 0 a 1); deslizam até o valor novo (sem estalo). A primeira vez que uma
+     * sala é usada, o motor prepara a convolução dela (alguns milissegundos).
      */
     external fun setEffects(
         handle: Long,
@@ -42,6 +43,8 @@ internal object NativeEngine {
         pan8dRateHz: Double,
         wowFlutter: Double,
         tapeHiss: Double,
+        rainLevel: Double,
+        stormLevel: Double,
     )
 
     /** Posição de leitura na entrada, em quadros desde o último reset. */
@@ -50,4 +53,25 @@ internal object NativeEngine {
     external fun reset(handle: Long)
 
     external fun release(handle: Long)
+
+    /**
+     * Prepara um loop de chuva (PCM 16 bits decodificado, 1 ou 2 canais) na taxa do motor. Demora (converte a
+     * taxa): chamar fora da linha do áudio. Devolve um ponteiro para [setRainTexture] e [releaseRainTexture].
+     */
+    external fun createRainTexture(pcm: ShortArray, channels: Int, inRate: Int, outRate: Int, lufs: Double): Long
+
+    /** Quadros do loop já convertido (testes). */
+    external fun rainTextureFrames(texture: Long): Int
+
+    /** Solta o loop (o motor que ainda o usa fica com a própria cópia do ponteiro até trocar). */
+    external fun releaseRainTexture(texture: Long)
+
+    /** Liga o loop a uma camada (0 = chuva, 1 = tempestade; 0L = nenhum). Barato: pode ser na linha do áudio. */
+    external fun setRainTexture(handle: Long, kind: Int, texture: Long)
+
+    /** Volume da música medido para a chuva (LUFS aproximado), NaN antes da primeira medida. */
+    external fun musicLoudness(handle: Long): Double
+
+    /** Ganho atual de uma camada de chuva (0 = chuva, 1 = tempestade). */
+    external fun rainGain(handle: Long, kind: Int): Double
 }

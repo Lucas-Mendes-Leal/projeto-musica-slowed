@@ -19,9 +19,12 @@ import java.nio.ByteOrder
  *
  * N4.3b/N4.4: os filtros e a saturação do preset ([EngineSettings]); trocar ao vivo desliza no motor,
  * sem estalo.
+ *
+ * N4.6c: com [rain], os loops de chuva e tempestade entram quando o ajuste pede e o loop fica pronto
+ * (preparado fora do áudio por [RainTextures]); sem ele, o motor toca sem chuva.
  */
 @UnstableApi
-class EngineProcessor : BaseAudioProcessor() {
+class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcessor() {
     private var handle = 0L
     private var configured: AudioProcessor.AudioFormat? = null
     private var input: ByteBuffer = ByteBuffer.allocateDirect(0)
@@ -30,6 +33,7 @@ class EngineProcessor : BaseAudioProcessor() {
     private var applied = requested
     private val map = SpeedMap()
     private var outFrames = 0L
+    private val rainAttached = BooleanArray(2)
 
     /** Blocos processados desde que o fluxo abriu (para diagnóstico e testes). */
     @Volatile var processedBlocks: Long = 0L
@@ -45,6 +49,12 @@ class EngineProcessor : BaseAudioProcessor() {
     fun setSettings(settings: EngineSettings) {
         requested = settings
     }
+
+    /** Volume da música medido para a chuva (LUFS aproximado), NaN antes da primeira medida (diagnóstico). */
+    val musicLoudness: Double get() = if (handle != 0L) NativeEngine.musicLoudness(handle) else Double.NaN
+
+    /** Ganho atual da chuva (0) ou da tempestade (1), para diagnóstico. */
+    fun rainGain(kind: Int): Double = if (handle != 0L) NativeEngine.rainGain(handle, kind) else 0.0
 
     /** Só a velocidade e o tom, mantendo os efeitos. */
     fun setSpeed(speed: Float, detuneCents: Float) {
@@ -65,11 +75,13 @@ class EngineProcessor : BaseAudioProcessor() {
             handle = NativeEngine.create(format.sampleRate.toFloat(), format.channelCount, MAX_BLOCK_FRAMES)
             configured = format
             processedBlocks = 0
+            rainAttached.fill(false)
             Log.i(TAG, "motor ligado: ${format.sampleRate} Hz, ${format.channelCount} canal(is) → estéreo 16 bits")
         }
         applied = requested
         NativeEngine.setSpeed(handle, applied.speed, applied.detuneCents)
         sendEffects(applied)
+        attachRain()
         NativeEngine.reset(handle) // começo ou pulo: zera caudas e a leitura, e entra direto nos ajustes
         map.reset(applied.rate)
         outFrames = 0
@@ -79,6 +91,7 @@ class EngineProcessor : BaseAudioProcessor() {
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return
         applyRequestedSpeed()
+        attachRain()
         if (input.capacity() < bytes) input = ByteBuffer.allocateDirect(bytes * 2).order(ByteOrder.nativeOrder())
         input.clear()
         input.put(inputBuffer)
@@ -118,10 +131,27 @@ class EngineProcessor : BaseAudioProcessor() {
         applied = wanted
     }
 
+    /** Liga ao motor o loop de chuva que o ajuste pede, assim que ele fica pronto. */
+    private fun attachRain() {
+        val source = rain ?: return
+        val s = applied
+        for (kind in RainTextures.Kind.entries) {
+            if (rainAttached[kind.code]) continue
+            val level = if (kind == RainTextures.Kind.RAIN) s.rainLevel else s.stormLevel
+            if (!s.effectsOn || level <= 0.0) continue
+            val texture = source.textureFor(kind, inputAudioFormat.sampleRate)
+            if (texture != 0L) {
+                NativeEngine.setRainTexture(handle, kind.code, texture)
+                rainAttached[kind.code] = true
+            }
+        }
+    }
+
     private fun sendEffects(s: EngineSettings) {
         NativeEngine.setEffects(
             handle, s.effectsOn, s.highPassHz, s.lowPassHz, s.bassBoostDb, s.midGainDb, s.trebleGainDb, s.saturation,
             s.reverbRoomCode, s.reverbWet, s.pan8d, s.pan8dRateHz, s.wowFlutter, s.tapeHiss,
+            s.rainLevel, s.stormLevel,
         )
     }
 

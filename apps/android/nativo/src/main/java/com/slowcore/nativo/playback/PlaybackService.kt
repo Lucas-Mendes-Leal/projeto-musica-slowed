@@ -26,6 +26,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.slowcore.core.audio.EngineProcessor
+import com.slowcore.core.audio.RainTextures
 import com.slowcore.core.audio.SlowCoreAudio
 import com.slowcore.nativo.MainActivity
 import com.slowcore.studio.LoopRange
@@ -61,7 +62,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        processor = EngineProcessor()
+        processor = EngineProcessor(RainTextures(assets, cacheDir))
         player = ExoPlayer.Builder(this, SlowCoreAudio.renderersFactory(this, processor))
             .setAudioAttributes(
                 AudioAttributes.Builder()

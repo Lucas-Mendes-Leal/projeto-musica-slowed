@@ -56,6 +56,18 @@ android {
     }
 }
 
+// N4.6c: os loops de chuva CC0 vêm da extensão (fonte única), copiados para os assets deste módulo
+val rainAssetsDir = layout.buildDirectory.dir("generated/rainAssets")
+val copyRainTextures by tasks.registering(Copy::class) {
+    from(rootProject.file("../extension/public/textures")) {
+        include("*.ogg", "CREDITOS.md")
+    }
+    into(rainAssetsDir.map { it.dir("textures") })
+}
+android.sourceSets["main"].assets.srcDir(rainAssetsDir)
+tasks.matching { it.name != copyRainTextures.name && (it.name.contains("Assets") || it.name.contains("lint", ignoreCase = true)) }
+    .configureEach { dependsOn(copyRainTextures) }
+
 dependencies {
     api("androidx.media3:media3-exoplayer:$media3Version")
     testImplementation("junit:junit:4.13.2")

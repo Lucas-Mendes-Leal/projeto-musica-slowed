@@ -31,7 +31,7 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss';
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss' | 'meter';
   params?: Record<string, number | string>;
 }
 
@@ -54,6 +54,30 @@ function renderImpulseResponse(sampleRate: number, room: ActiveReverbRoomType): 
   out.getChannelData(0).set(left);
   out.getChannelData(1).set(right);
   return out;
+}
+
+/**
+ * N4.6c: o que o AnalyserNode do medidor de chuva recebe (ensureLoudnessMeter): passa-alta 38 Hz (Q 0,5),
+ * prateleira de agudos +4 dB em 1,5 kHz e a mistura dos 2 lados em mono (o destino de 1 canal faz a
+ * mesma mistura "speakers" que o analisador).
+ */
+async function renderMeterStage(input: AudioBuffer): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(1, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const highPass = ctx.createBiquadFilter();
+  highPass.type = 'highpass';
+  highPass.frequency.value = 38;
+  highPass.Q.value = 0.5;
+  const shelf = ctx.createBiquadFilter();
+  shelf.type = 'highshelf';
+  shelf.frequency.value = 1500;
+  shelf.gain.value = 4;
+  source.connect(highPass);
+  highPass.connect(shelf);
+  shelf.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 /** N4.6b: o wow/flutter do motor web (createTextureNodes): DelayNode de 12 ms ondulando com 2 osciladores. */
@@ -265,6 +289,8 @@ async function run(): Promise<void> {
                       ? await renderTapeStage(input, Number(job.params.wow))
                       : job.stage === 'hiss' && job.params
                         ? await renderHissStage(input.length, input.sampleRate, Number(job.params.level))
+                        : job.stage === 'meter'
+                          ? await renderMeterStage(input)
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

@@ -185,12 +185,87 @@ class EngineFiltersDeviceTest {
     }
 
     @Test
+    fun rainLoopsDecodeAtTheirLoudness() {
+        // os loops CC0 do motor web, decodificados pelo Android: duração, canais e volume (BS.1770) do arquivo
+        for ((kind, seconds) in listOf(RainTextures.Kind.RAIN to 43.0, RainTextures.Kind.STORM to 38.0)) {
+            val started = System.nanoTime()
+            val d = RainTextures.decode(context.assets, kind.assetPath)
+            val ms = (System.nanoTime() - started) / 1_000_000
+            val left = DoubleArray(d.frames) { d.pcm[it * d.channels] / 32768.0 }
+            val right = DoubleArray(d.frames) { d.pcm[it * d.channels + d.channels - 1] / 32768.0 }
+            val lufs = kWeightedLufs(listOf(left, right), d.sampleRate)
+            val peak = d.pcm.maxOf { abs(it.toInt()) } / 32768.0
+            println(
+                "chuva ${kind.name.lowercase()}: ${d.channels} canais, ${d.sampleRate} Hz, ${"%.2f".format(d.frames / d.sampleRate.toDouble())} s, " +
+                    "${"%.1f".format(lufs)} LUFS (arquivo: ${kind.lufs}), pico ${"%.2f".format(peak)}, decodificada em $ms ms",
+            )
+            assertEquals(2, d.channels)
+            assertEquals(48000, d.sampleRate)
+            assertEquals(seconds, d.frames / 48000.0, 0.05)
+            assertEquals(kind.lufs, lufs, 0.7)
+            assertTrue("pico ${"%.2f".format(peak)}", peak <= 0.72)
+        }
+    }
+
+    @Test
+    fun rainFollowsTheMusicThroughThePlayer() {
+        // tom de 1 kHz com chuva 0,5 e depois 1: tirando o tom, sobra a chuva, 14 LU abaixo da música no 0,5 e
+        // 6 dB acima disso no 1 (como o motor web)
+        // a primeira vez decodifica e guarda; uma segunda (como o app aberto de novo) lê o que ficou guardado
+        val cache = File(context.cacheDir, "teste-chuva").apply { deleteRecursively() }
+        val first = System.nanoTime()
+        val warm = RainTextures(context.assets, cache)
+        while (warm.textureFor(RainTextures.Kind.RAIN, 48000) == 0L) Thread.sleep(20)
+        val firstMs = (System.nanoTime() - first) / 1_000_000
+        val second = System.nanoTime()
+        val rain = RainTextures(context.assets, cache)
+        val deadline = System.currentTimeMillis() + 20_000
+        while (rain.textureFor(RainTextures.Kind.RAIN, 44100) == 0L) {
+            assertTrue("o loop de chuva não ficou pronto", System.currentTimeMillis() < deadline)
+            Thread.sleep(50)
+        }
+        // tom baixo (−20 dBFS de pico): com chuva 1 o ganho fica abaixo do teto (1) do motor web
+        val secondMs = (System.nanoTime() - second) / 1_000_000
+        println("chuva pronta: a primeira vez em $firstMs ms, com o cache em $secondMs ms")
+        assertTrue("com o cache a chuva devia ficar pronta bem mais rápido ($secondMs ms)", secondMs < firstMs / 2)
+        cache.deleteRecursively()
+        val file = toneWav("tom-1000-6s-baixo.wav", 1000.0, seconds = 6, amplitude = 0.1)
+        val outs = listOf(0.0, 0.5, 1.0).map { level ->
+            capture(file, EngineSettings(effectsOn = true, rainLevel = level), timeoutMs = 20_000, rain = rain) { _, _ -> }
+        }
+        val from = (4.5 * 44100).toInt()
+        val to = (5.8 * 44100).toInt()
+        fun window(out: ShortArray) = List(2) { c -> DoubleArray(to - from) { out[2 * (from + it) + c] / 32768.0 } }
+        val music = kWeightedLufs(window(outs[0]), 44100)
+        val rainHalf = kWeightedLufs(window(outs[1]).map { removeTone(it, 1000.0, 44100) }, 44100)
+        val rainFull = kWeightedLufs(window(outs[2]).map { removeTone(it, 1000.0, 44100) }, 44100)
+        // antes da primeira medida (200 ms = 8820 quadros) o som é o mesmo sem chuva
+        var early = 0
+        for (i in 0 until 8820 * 2) early = maxOf(early, abs(outs[1][i] - outs[0][i]))
+        var later = 0
+        for (i in 9000 * 2 until 12000 * 2) later = maxOf(later, abs(outs[1][i] - outs[0][i]))
+        println(
+            "chuva pelo ExoPlayer: música ${"%.1f".format(music)} LUFS, chuva 0,5 a ${"%.1f".format(rainHalf - music)} LU, " +
+                "chuva 1 +${"%.2f".format(rainFull - rainHalf)} dB; diferença antes da primeira medida $early, logo depois $later",
+        )
+        assertEquals("chuva 0,5 em relação à música", -14.0, rainHalf - music, 1.5)
+        assertEquals("chuva 1 contra 0,5", 6.02, rainFull - rainHalf, 0.3)
+        assertEquals("chuva antes da primeira medida", 0, early)
+        assertTrue("a chuva não entrou depois da primeira medida", later > 0)
+    }
+
+    @Test
     fun reverbCostOnThisPhone() {
         val rate = 44100
         val handle = NativeEngine.create(rate.toFloat(), 2, 8192)
+        val decoded = RainTextures.decode(context.assets, RainTextures.Kind.RAIN.assetPath)
+        val tr = System.nanoTime()
+        val texture = NativeEngine.createRainTexture(decoded.pcm, decoded.channels, decoded.sampleRate, rate, -20.0)
+        val textureMs = (System.nanoTime() - tr) / 1e6
+        NativeEngine.setRainTexture(handle, 0, texture)
         try {
             val t0 = System.nanoTime()
-            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52, true, 0.14, 0.5, 0.45) // catedral, 8D e fita
+            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52, true, 0.14, 0.5, 0.45, 0.5, 0.0) // catedral, 8D, fita e chuva
             val buildMs = (System.nanoTime() - t0) / 1e6
             NativeEngine.reset(handle)
             val block = 1024
@@ -213,14 +288,15 @@ class EngineFiltersDeviceTest {
             val avg = ms.average()
             val budget = block * 1000.0 / rate
             println(
-                "custo no aparelho (motor inteiro com catedral, 8D e fita, blocos de $block = ${"%.1f".format(budget)} ms): " +
+                "custo no aparelho (motor inteiro com catedral, 8D, fita e chuva, blocos de $block = ${"%.1f".format(budget)} ms): " +
                     "média ${"%.2f".format(avg)} ms, 99% até ${"%.2f".format(sorted[blocks * 99 / 100])} ms, " +
                     "pior ${"%.2f".format(sorted.last())} ms (${"%.1f".format(avg / budget * 100)}% do tempo); " +
-                    "preparar a catedral: ${"%.1f".format(buildMs)} ms",
+                    "preparar a catedral: ${"%.1f".format(buildMs)} ms; converter a chuva para $rate Hz: ${"%.0f".format(textureMs)} ms",
             )
             assertTrue("reverb pesado demais: ${"%.2f".format(avg)} ms por bloco", avg < budget * 0.3)
         } finally {
             NativeEngine.release(handle)
+            NativeEngine.releaseRainTexture(texture)
         }
     }
 
@@ -230,6 +306,7 @@ class EngineFiltersDeviceTest {
         file: File,
         settings: EngineSettings,
         timeoutMs: Long,
+        rain: RainTextures? = null,
         during: (EngineProcessor, Handler) -> Unit,
     ): ShortArray {
         val bytes = ByteArrayOutputStream()
@@ -246,7 +323,7 @@ class EngineFiltersDeviceTest {
                 }
             },
         )
-        val engine = EngineProcessor().apply { setSettings(settings) }
+        val engine = EngineProcessor(rain).apply { setSettings(settings) }
         val thread = HandlerThread("teste-filtros").apply { start() }
         val handler = Handler(thread.looper)
         val ended = CountDownLatch(1)
@@ -287,6 +364,58 @@ class EngineFiltersDeviceTest {
         error?.let { throw AssertionError("erro ao tocar", it) }
         assertTrue("não terminou de tocar a tempo", finished)
         return toShorts(bytes.toByteArray())
+    }
+
+    /** Tira um tom puro (ajuste de seno e cosseno em janelas de 0,1 s); sobra o resto do som. */
+    private fun removeTone(x: DoubleArray, hz: Double, rate: Int): DoubleArray {
+        val out = x.copyOf()
+        val win = rate / 10
+        var start = 0
+        while (start < x.size) {
+            val end = minOf(x.size, start + win)
+            var ss = 0.0
+            var cc = 0.0
+            var sc = 0.0
+            var xs = 0.0
+            var xc = 0.0
+            for (i in start until end) {
+                val sn = sin(2 * PI * hz * i / rate)
+                val cs = kotlin.math.cos(2 * PI * hz * i / rate)
+                ss += sn * sn
+                cc += cs * cs
+                sc += sn * cs
+                xs += x[i] * sn
+                xc += x[i] * cs
+            }
+            val det = ss * cc - sc * sc
+            val a = (xs * cc - xc * sc) / det
+            val b = (xc * ss - xs * sc) / det
+            for (i in start until end) out[i] = x[i] - a * sin(2 * PI * hz * i / rate) - b * kotlin.math.cos(2 * PI * hz * i / rate)
+            start = end
+        }
+        return out
+    }
+
+    /** Volume BS.1770 (ponderação K, sem portas: os sinais aqui não têm silêncio), como `measureLoudnessAndPeak`. */
+    private fun kWeightedLufs(channels: List<DoubleArray>, rate: Int): Double {
+        // coeficientes do BS.1770 para 48 kHz (o motor web usa os mesmos em 44,1 kHz; erro < 0,5 dB)
+        val b1 = doubleArrayOf(1.53512485958697, -2.69169618940638, 1.19839281085285)
+        val a1 = doubleArrayOf(-1.69065929318241, 0.73248077421585)
+        val a2 = doubleArrayOf(-1.99004745483398, 0.99007225036621)
+        var total = 0.0
+        for (data in channels) {
+            var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0; var u1 = 0.0; var u2 = 0.0; var z1 = 0.0; var z2 = 0.0
+            var sum = 0.0
+            for (x in data) {
+                val y = b1[0] * x + b1[1] * x1 + b1[2] * x2 - a1[0] * y1 - a1[1] * y2
+                x2 = x1; x1 = x; y2 = y1; y1 = y
+                val z = y - 2 * u1 + u2 - a2[0] * z1 - a2[1] * z2
+                u2 = u1; u1 = y; z2 = z1; z1 = z
+                sum += z * z
+            }
+            total += sum / data.size
+        }
+        return -0.691 + 10 * log10(total)
     }
 
     private fun toShorts(raw: ByteArray): ShortArray {
@@ -367,7 +496,7 @@ class EngineFiltersDeviceTest {
 
     private fun readTone(file: File): ShortArray = toShorts(file.readBytes().copyOfRange(44, file.length().toInt()))
 
-    private fun toneWav(name: String, hz: Double, seconds: Int): File {
+    private fun toneWav(name: String, hz: Double, seconds: Int, amplitude: Double = 0.4): File {
         val frames = 44100 * seconds
         val data = frames * 4
         val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
@@ -376,7 +505,7 @@ class EngineFiltersDeviceTest {
         b.putInt(44100 * 4).putShort(4).putShort(16)
         b.put("data".toByteArray()).putInt(data)
         for (i in 0 until frames) {
-            val s = (0.4 * 32767 * sin(2 * PI * hz * i / 44100)).roundToInt().toShort()
+            val s = (amplitude * 32767 * sin(2 * PI * hz * i / 44100)).roundToInt().toShort()
             b.putShort(s).putShort(s)
         }
         return File(context.cacheDir, name).apply { writeBytes(b.array()) }

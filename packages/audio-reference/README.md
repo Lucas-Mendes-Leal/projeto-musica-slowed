@@ -69,6 +69,11 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Medidor da chuva igual ao Chrome (N4.6c)
+`stages/meter` renderiza só o filtro do medidor que guia o volume da chuva no motor web (passa-alta
+38 Hz e prateleira +4 dB em 1,5 kHz, com os lados somados em mono). Resultado (Chrome 159,
+2026-12-18): 6 renderizações, o medidor do motor C++ é idêntico bit a bit.
+
 ## Fita igual ao Chrome (N4.6b)
 `stages/tape` renderiza só o wow/flutter do motor web (`DelayNode` de 12 ms com os dois osciladores,
 wow/flutter 0, 0,25, 0,5 e 1) e `stages/hiss` só o chiado (loop de 8 s com semente fixa, passa-alta,

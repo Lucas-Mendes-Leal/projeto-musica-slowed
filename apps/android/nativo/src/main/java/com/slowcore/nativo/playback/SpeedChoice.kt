@@ -46,6 +46,8 @@ object SpeedChoice {
                         pan8dRateHz = s.pan8dRateHz,
                         wowFlutter = s.wowFlutter,
                         tapeHiss = s.tapeHiss,
+                        rainLevel = s.rainLevel,
+                        stormLevel = s.stormLevel,
                     ),
                 )
             }

@@ -9,6 +9,7 @@
 
 #include "filters.h"
 #include "pan8d.h"
+#include "rain.h"
 #include "tape.h"
 #include "reverb.h"
 #include "saturation.h"
@@ -33,7 +34,9 @@ struct EngineConfig {
  *  5. o reverb (N4.5) e
  *  6. o 8D (N4.6a), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
  *     (preset Normal), o som passa sem tocar neles; só a cauda do reverb que ainda soa continua até o fim;
- *  7. o chiado de fita (N4.6b), somado no fim, como no motor web.
+ *  7. o chiado de fita (N4.6b) e
+ *  8. a chuva e a tempestade (N4.6c), somados no fim, como no motor web; o volume da chuva segue o
+ *     da música medido na saída dos efeitos.
  * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
  * mesmo som nos dois lados, como no Web Audio.
  */
@@ -54,7 +57,16 @@ public:
      */
     void setEffects(bool active, const FilterSettings &filters, double saturation = 0.0,
                     ReverbRoom reverbRoom = ReverbRoom::None, double reverbWet = 0.0, bool pan8d = false,
-                    double pan8dRateHz = 0.14, double wowFlutter = 0.0, double tapeHiss = 0.0);
+                    double pan8dRateHz = 0.14, double wowFlutter = 0.0, double tapeHiss = 0.0,
+                    double rainLevel = 0.0, double stormLevel = 0.0);
+
+    /** Loop de chuva ou tempestade já na taxa do motor (nulo = nenhum). Barato: só guarda o ponteiro. */
+    void setRainTexture(RainKind kind, std::shared_ptr<const RainTexture> texture);
+
+    /** Volume da música medido para a chuva (LUFS aproximado) ou NaN antes da primeira medida. */
+    double musicLoudness() const;
+    /** Ganho atual de uma camada de chuva (testes e diagnóstico). */
+    double rainGain(RainKind kind) const { return rain_.gain(kind); }
     bool effectsActive() const { return target_.active; }
 
     /** Quadros de saída que cabem com segurança para `inputFrames` de entrada (no ritmo atual). */
@@ -90,6 +102,8 @@ private:
         double pan8dRateHz = 0.14;
         double wowFlutter = 0.0;
         double tapeHiss = 0.0;
+        double rainLevel = 0.0;
+        double stormLevel = 0.0;
         /** Como `reverbActive` do motor web: efeitos ligados, com sala e quantidade. */
         bool reverbOn() const { return active && reverbRoom != ReverbRoom::None && reverbWet > 0; }
         /** pan8dDepth do motor web: 0,85 com os efeitos e o 8D ligados, senão 0. */
@@ -111,6 +125,8 @@ private:
     Pan8D pan_;
     Tape tape_;
     TapeHiss hiss_;
+    LoudnessMeter meter_;
+    RainLayers rain_;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
     double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado
