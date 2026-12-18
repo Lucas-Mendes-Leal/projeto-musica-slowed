@@ -87,6 +87,12 @@ if (set === 'stages') {
     for (const sig of ['impulse', 'impulse-left', 'sweep', 'pink-noise', 'music']) addStage('convolver', sig, 44100, { room });
     for (const sig of ['impulse', 'music']) addStage('convolver', sig, 48000, { room });
   }
+  // N4.6a: só o 8D (StereoPannerNode com o oscilador lento × 0,85 no pan), nos ritmos do catálogo
+  for (const rate of [0.05, 0.14, 0.4]) {
+    for (const sig of ['sine-1000', 'pink-noise', 'music', 'impulse-left']) addStage('pan8d', sig, 44100, { rate });
+  }
+  for (const sig of ['sweep', 'music']) addStage('pan8d', sig, 48000, { rate: 0.14 });
+
   // N4.5b: o caminho do reverb inteiro (seco cos, molhado sin → 2 passa-altas 190 Hz → ConvolverNode),
   // com as salas e quantidades dos presets
   for (const [room, wet] of [['hall', 0.36], ['hall', 0.42], ['cathedral', 0.52], ['room', 0.18], ['dream', 0.45], ['room', 0.05], ['cathedral', 1]]) {

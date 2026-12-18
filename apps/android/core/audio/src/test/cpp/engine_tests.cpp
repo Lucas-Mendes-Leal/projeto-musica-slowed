@@ -6,6 +6,8 @@
 //    ConvolverNode (normalize = true).
 //  - N4.5b · reverb: a convolução sem atraso igual à conta direta em qualquer tamanho de bloco; contra o
 //    ConvolverNode e o caminho do reverb do Chrome, resíduo ≤ −60 dB, RT60 ±5% e seco/molhado ±0,1 dB.
+//  - N4.6a · 8D: contra o StereoPanner + oscilador do Chrome; ritmo e lado medidos no som; liga e
+//    desliga sem estalo e, desligado, o som igual ao sem 8D.
 //  - N4.5c · reverb no motor: igual às peças separadas; trocar de sala deixa a cauda antiga terminar;
 //    trocas de sala e quantidade sem estalo; no Normal a cauda acaba sozinha e o som volta ao original.
 //  - N4.4 · saturação: igual ao Chrome (WaveShaper 2x), harmônicos ímpares, igual em qualquer bloco
@@ -31,6 +33,7 @@
 
 #include "engine.h"
 #include "filters.h"
+#include "pan8d.h"
 #include "reverb.h"
 #include "reverb_ir.h"
 #include "saturation.h"
@@ -578,6 +581,8 @@ struct EffectChange {
     double sat = 0.0;
     slowcore::ReverbRoom room = slowcore::ReverbRoom::None;
     double wet = 0.0;
+    bool pan8d = false;
+    double panRate = 0.14;
 };
 
 static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, const std::vector<EffectChange> &changes,
@@ -589,7 +594,8 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
     Engine engine(cfg);
     size_t next = 0;
     if (!changes.empty() && changes[0].frame == 0) {
-        engine.setEffects(changes[0].active, changes[0].f, changes[0].sat, changes[0].room, changes[0].wet);
+        engine.setEffects(changes[0].active, changes[0].f, changes[0].sat, changes[0].room, changes[0].wet, changes[0].pan8d,
+                         changes[0].panRate);
         engine.reset();  // como o processador faz ao abrir o fluxo: começa direto nos ajustes
         next = 1;
     }
@@ -601,7 +607,7 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
         if (next < changes.size() && changes[next].frame > at) n = std::min(n, changes[next].frame - at);
         if (next < changes.size() && changes[next].frame == at) {
             const auto &ch = changes[next];
-            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet);
+            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet, ch.pan8d, ch.panRate);
             ++next;
             continue;
         }
@@ -1221,6 +1227,98 @@ static void testReverbCost() {
     }
 }
 
+// ---------------- N4.6a · 8D ----------------
+
+static int testChromePan8d(const fs::path &stagesDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0;
+    double worst = -400;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "pan8d") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const double rate = std::stod(paramsDir.filename().string().substr(4));
+        WavF chrome, input;
+        const fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        ++files;
+        Pan8D pan(static_cast<float>(input.rate));
+        pan.set(rate, Pan8D::kDepth);
+        pan.snap();
+        auto ours = input.samples;
+        for (size_t at = 0; at < ours.size() / 2; at += 441) pan.process(ours.data() + at * 2, std::min<size_t>(441, ours.size() / 2 - at));
+        const auto cmp = compareTo(chrome.samples, ours);
+        if (chrome.samples == ours) ++identical;
+        worst = std::max(worst, cmp.residualDb);
+        CHECK(cmp.residualDb <= -90, "%s: resíduo %.1f dB do pico", entry.path().string().c_str(), cmp.residualDb);
+    }
+    std::printf("Chrome (8D): %d arquivos, %d idênticos bit a bit, resíduo máx. %.1f dB do pico\n", files, identical, worst);
+    return files;
+}
+
+static void testPan8dMovement() {
+    using namespace slowcore;
+    const double rate = 0.4, sr = 44100;
+    const size_t frames = static_cast<size_t>(sr * 6);
+    std::vector<float> x(frames * 2);
+    for (size_t i = 0; i < frames; ++i) x[2 * i] = x[2 * i + 1] = static_cast<float>(0.3 * std::sin(2 * 3.141592653589793 * 1000 * i / sr));
+    Pan8D pan(static_cast<float>(sr));
+    pan.set(rate, Pan8D::kDepth);
+    pan.snap();
+    for (size_t at = 0; at < frames; at += 1000) pan.process(x.data() + at * 2, std::min<size_t>(1000, frames - at));
+    // equilíbrio direita − esquerda (dB) em janelas de 441 quadros (10 ms, 10 ciclos do tom)
+    std::vector<double> bal;
+    for (size_t w = 0; w + 441 <= frames; w += 441) {
+        double l = 0, r = 0;
+        for (size_t i = w; i < w + 441; ++i) {
+            l += double(x[2 * i]) * x[2 * i];
+            r += double(x[2 * i + 1]) * x[2 * i + 1];
+        }
+        bal.push_back(10 * std::log10(r / l));
+    }
+    const double most = *std::max_element(bal.begin(), bal.end()), least = *std::min_element(bal.begin(), bal.end());
+    const double want = 20 * std::log10((1 + std::sin(0.85 * 3.141592653589793 / 2)) / std::cos(0.85 * 3.141592653589793 / 2));
+    CHECK(std::fabs(most - want) < 0.3 && std::fabs(least + want) < 0.3, "8D: lados %.2f e %.2f dB, esperado ±%.2f dB", most, least, want);
+    // começa no centro indo para a direita; meia volta (1,25 s) depois cruza o centro de novo
+    const size_t firstRight = static_cast<size_t>(std::max_element(bal.begin(), bal.begin() + 250) - bal.begin());
+    const double tRight = firstRight * 441 / sr;
+    CHECK(std::fabs(tRight - 0.625) < 0.03, "8D: lado direito no máximo em %.3f s, esperado 0,625 s (ritmo 0,4 Hz)", tRight);
+    size_t crossings = 0;
+    for (size_t k = 1; k < bal.size(); ++k) crossings += (bal[k - 1] > 0) != (bal[k] > 0);
+    CHECK(crossings == 4, "8D: cruzou o centro %zu vezes em 6 s (esperado 4, a 0,4 Hz)", crossings);
+    std::printf("8D a 0,4 Hz: lados %+.2f e %+.2f dB (esperado ±%.2f), direita no máximo em %.3f s, %zu cruzamentos em 6 s\n", most,
+                least, want, tRight, crossings);
+}
+
+static void testEngine8dLive() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const auto in = sineStereo(440, sec * 5, 0.4);
+    const auto f = filters(20, 18000, 0, 0, 0);
+    const std::vector<EffectChange> changes = {{0, true, f},
+                                               {sec + 11, true, f, 0.0, ReverbRoom::None, 0.0, true, 0.4},
+                                               {sec * 3 + 5, true, f}};
+    const auto plain = runEngineEffects(in, {{0, true, f}}, 1024);
+    for (size_t block : {64u, 1024u, 4096u}) {
+        const auto out = runEngineEffects(in, changes, block);
+        for (size_t at : {sec + 11, sec * 3 + 5}) {
+            const double c = worstCurvature(out, at - 200, at + 2000), after = worstCurvature(out, at + 4000, at + 15000);
+            CHECK(c <= after * 1.5, "8D, blocos de %zu, troca em %zu: curvatura %.4f, logo depois %.4f — estalo", block, at, c, after);
+        }
+        // ligado, os lados mudam; desligado de novo (depois do deslize), igual ao som sem 8D
+        CHECK(firstDiff(out, plain) < (sec + 11 + 2000) * 2, "8D, blocos de %zu: o 8D não mexeu no som", block);
+        const size_t back = sec * 3 + sec / 2;
+        CHECK(firstDiff(std::vector<int16_t>(out.begin() + back * 2, out.end()),
+                        std::vector<int16_t>(plain.begin() + back * 2, plain.end())) == SIZE_MAX,
+              "8D, blocos de %zu: desligado não voltou ao som sem 8D", block);
+    }
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -1319,6 +1417,8 @@ int main(int argc, char **argv) {
     testEngineReverbFromStart();
     testReverbRoomSwitchKeepsTail();
     testEngineReverbLive();
+    testPan8dMovement();
+    testEngine8dLive();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -1343,6 +1443,8 @@ int main(int argc, char **argv) {
         CHECK(irFiles > 0, "nenhuma resposta ao impulso do Chrome em %s", stages.c_str());
         const int reverbFiles = fs::is_directory(stages) ? testChromeReverb(stages, signals) : 0;
         CHECK(reverbFiles > 0, "nenhuma renderização do reverb do Chrome em %s", stages.c_str());
+        const int panFiles = fs::is_directory(stages) ? testChromePan8d(stages) : 0;
+        CHECK(panFiles > 0, "nenhuma renderização do 8D do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

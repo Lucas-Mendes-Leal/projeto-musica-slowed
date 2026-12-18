@@ -36,6 +36,8 @@ class SpeedChoiceTest {
             assertEquals(option.id, s.saturation, e.saturation, 0.0)
             assertEquals(option.id, s.reverbRoom, e.reverbRoom)
             assertEquals(option.id, s.reverbWet, e.reverbWet, 0.0)
+            assertEquals(option.id, s.pan8dEnabled, e.pan8d)
+            assertEquals(option.id, s.pan8dRateHz, e.pan8dRateHz, 0.0)
         }
         // o Nightcore traz o corte anti-chiado (passa-baixa abaixo de 20 kHz)
         assertTrue(SpeedChoice.byId("nightcore").engine.lowPassHz < 20000f)

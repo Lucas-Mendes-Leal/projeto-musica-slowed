@@ -5,7 +5,12 @@
  * motor entrega (é o que o player toca).
  */
 import { renderAudioOffline } from '../../../apps/extension/src/audio/offlineRenderer';
-import { EQ_FREQUENCIES, computeGraphParameters, createSaturationCurve } from '../../../apps/extension/src/audio/audioGraph';
+import {
+  EQ_FREQUENCIES,
+  PAN_8D_DEPTH,
+  computeGraphParameters,
+  createSaturationCurve,
+} from '../../../apps/extension/src/audio/audioGraph';
 import {
   createImpulseResponseBuffer,
   generateImpulseResponseChannels,
@@ -21,7 +26,7 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb';
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d';
   params?: Record<string, number | string>;
 }
 
@@ -44,6 +49,26 @@ function renderImpulseResponse(sampleRate: number, room: ActiveReverbRoomType): 
   out.getChannelData(0).set(left);
   out.getChannelData(1).set(right);
   return out;
+}
+
+/** N4.6a: o 8D do motor web (audioGraph.ts): oscilador senoidal → ganho 0,85 → pan do StereoPannerNode. */
+async function renderPan8dStage(input: AudioBuffer, rateHz: number): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const panner = ctx.createStereoPanner();
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = rateHz;
+  const depth = ctx.createGain();
+  depth.gain.value = PAN_8D_DEPTH;
+  lfo.connect(depth);
+  depth.connect(panner.pan);
+  source.connect(panner);
+  panner.connect(ctx.destination);
+  lfo.start(0);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 /** N4.5b: o caminho do reverb do motor web (audioGraph.ts): seco × cos, molhado × sin → 2 passa-altas → convolução. */
@@ -182,6 +207,8 @@ async function run(): Promise<void> {
                 ? await renderConvolverStage(input, job.params.room as ActiveReverbRoomType)
                 : job.stage === 'reverb' && job.params
                   ? await renderReverbStage(input, job.params.room as ActiveReverbRoomType, Number(job.params.wet))
+                  : job.stage === 'pan8d' && job.params
+                    ? await renderPan8dStage(input, Number(job.params.rate))
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

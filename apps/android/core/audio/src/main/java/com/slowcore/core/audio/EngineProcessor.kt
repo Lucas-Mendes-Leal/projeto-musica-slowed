@@ -121,7 +121,7 @@ class EngineProcessor : BaseAudioProcessor() {
     private fun sendEffects(s: EngineSettings) {
         NativeEngine.setEffects(
             handle, s.effectsOn, s.highPassHz, s.lowPassHz, s.bassBoostDb, s.midGainDb, s.trebleGainDb, s.saturation,
-            s.reverbRoomCode, s.reverbWet,
+            s.reverbRoomCode, s.reverbWet, s.pan8d, s.pan8dRateHz,
         )
     }
 

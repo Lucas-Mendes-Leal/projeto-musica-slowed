@@ -66,6 +66,8 @@ class EngineSpeedTest {
         assertFalse(a.sameEffects(a.copy(saturation = 0.22)))
         assertFalse(a.sameEffects(a.copy(reverbRoom = "hall")))
         assertFalse(a.sameEffects(a.copy(reverbWet = 0.36)))
+        assertFalse(a.sameEffects(a.copy(pan8d = true)))
+        assertFalse(a.sameEffects(a.copy(pan8dRateHz = 0.3)))
         // a sala como o motor C++ entende
         assertEquals(0, EngineSettings().reverbRoomCode)
         assertEquals(listOf(1, 2, 3, 4, 0), listOf("room", "hall", "cathedral", "dream", "outra").map { EngineSettings(reverbRoom = it).reverbRoomCode })

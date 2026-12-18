@@ -42,6 +42,8 @@ object SpeedChoice {
                         saturation = s.saturation,
                         reverbRoom = s.reverbRoom,
                         reverbWet = s.reverbWet,
+                        pan8d = s.pan8dEnabled,
+                        pan8dRateHz = s.pan8dRateHz,
                     ),
                 )
             }

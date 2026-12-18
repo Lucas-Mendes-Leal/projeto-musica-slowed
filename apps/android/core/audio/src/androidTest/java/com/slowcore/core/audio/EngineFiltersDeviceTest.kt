@@ -137,12 +137,37 @@ class EngineFiltersDeviceTest {
     }
 
     @Test
+    fun pan8dMovesTheSoundSideToSide() {
+        // o mesmo tom nos dois lados; com o 8D a 0,4 Hz, um lado fica 18,5 dB acima do outro no auge
+        val file = toneWav("tom-1000-6s.wav", 1000.0, seconds = 6)
+        val out = capture(file, EngineSettings(effectsOn = true, pan8d = true, pan8dRateHz = 0.4), timeoutMs = 20_000) { _, _ -> }
+        val windows = out.size / 2 / 441
+        val balance = DoubleArray(windows) { w ->
+            var l = 0.0
+            var r = 0.0
+            for (i in w * 441 until (w + 1) * 441) {
+                l += out[2 * i].toDouble() * out[2 * i]
+                r += out[2 * i + 1].toDouble() * out[2 * i + 1]
+            }
+            10 * log10((r + 1) / (l + 1))
+        }
+        val most = balance.max()
+        val least = balance.min()
+        var crossings = 0
+        for (k in 1 until windows) if ((balance[k - 1] > 0) != (balance[k] > 0)) crossings++
+        println("8D pelo ExoPlayer: lados ${"%.2f".format(most)} e ${"%.2f".format(least)} dB, $crossings cruzamentos em 6 s")
+        assertTrue("8D: lado direito ${"%.2f".format(most)} dB", most in 17.5..19.5)
+        assertTrue("8D: lado esquerdo ${"%.2f".format(least)} dB", least in -19.5..-17.5)
+        assertTrue("8D: $crossings cruzamentos (0,4 Hz em 6 s ≈ 4)", crossings in 4..5)
+    }
+
+    @Test
     fun reverbCostOnThisPhone() {
         val rate = 44100
         val handle = NativeEngine.create(rate.toFloat(), 2, 8192)
         try {
             val t0 = System.nanoTime()
-            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52) // catedral
+            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52, true, 0.14) // catedral e 8D
             val buildMs = (System.nanoTime() - t0) / 1e6
             NativeEngine.reset(handle)
             val block = 1024
@@ -165,7 +190,7 @@ class EngineFiltersDeviceTest {
             val avg = ms.average()
             val budget = block * 1000.0 / rate
             println(
-                "custo no aparelho (motor inteiro com catedral, blocos de $block = ${"%.1f".format(budget)} ms): " +
+                "custo no aparelho (motor inteiro com catedral e 8D, blocos de $block = ${"%.1f".format(budget)} ms): " +
                     "média ${"%.2f".format(avg)} ms, 99% até ${"%.2f".format(sorted[blocks * 99 / 100])} ms, " +
                     "pior ${"%.2f".format(sorted.last())} ms (${"%.1f".format(avg / budget * 100)}% do tempo); " +
                     "preparar a catedral: ${"%.1f".format(buildMs)} ms",

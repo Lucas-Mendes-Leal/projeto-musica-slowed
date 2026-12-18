@@ -59,7 +59,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_slowcore_core_audio_NativeEngine_setEffects(JNIEnv *, jobject, jlong handle, jboolean active, jfloat highPassHz,
                                                      jfloat lowPassHz, jfloat bassBoostDb, jfloat midGainDb,
                                                      jfloat trebleGainDb, jdouble saturation, jint reverbRoom,
-                                                     jdouble reverbWet) {
+                                                     jdouble reverbWet, jboolean pan8d, jdouble pan8dRateHz) {
     auto *engine = reinterpret_cast<Engine *>(handle);
     if (engine == nullptr) return;
     slowcore::FilterSettings f;
@@ -71,7 +71,7 @@ Java_com_slowcore_core_audio_NativeEngine_setEffects(JNIEnv *, jobject, jlong ha
     // 0 = sem reverb, 1 = sala, 2 = salão, 3 = catedral, 4 = sonho (EngineSettings.reverbRoomCode)
     const auto room = reverbRoom >= 1 && reverbRoom <= 4 ? static_cast<slowcore::ReverbRoom>(reverbRoom)
                                                          : slowcore::ReverbRoom::None;
-    engine->setEffects(active == JNI_TRUE, f, saturation, room, reverbWet);
+    engine->setEffects(active == JNI_TRUE, f, saturation, room, reverbWet, pan8d == JNI_TRUE, pan8dRateHz);
 }
 
 extern "C" JNIEXPORT jdouble JNICALL

@@ -42,7 +42,8 @@ float glide(float v, float target, double step) {
 
 Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
-      saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames) {
+      saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames),
+      pan_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -51,19 +52,25 @@ Engine::Engine(const EngineConfig &config)
 }
 
 void Engine::setEffects(bool active, const FilterSettings &filters, double saturation, ReverbRoom reverbRoom,
-                        double reverbWet) {
+                        double reverbWet, bool pan8d, double pan8dRateHz) {
     const bool wasSilent = !target_.active && activeGain_ == 0.0;
     target_.active = active;
     target_.filters = filters;
     target_.saturation = saturation;
     target_.reverbRoom = reverbRoom;
     target_.reverbWet = reverbWet;
+    target_.pan8d = pan8d;
+    target_.pan8dRateHz = pan8dRateHz;
+    pan_.set(pan8dRateHz, target_.panDepth());
     // desligando, a saturação fica como está enquanto o som efeitado some
     if (active) saturator_.setAmount(saturation, config_.sampleRate);
     // o reverb faz como o motor web: sem reverb, seco a 1 e molhado a 0 (a cauda que já soa continua)
     if (target_.reverbOn()) reverb_.setRoom(reverbRoom);
     reverb_.setWet(target_.reverbOn() ? reverbWet : 0.0);
-    if (active && wasSilent) reverb_.snap();
+    if (active && wasSilent) {
+        reverb_.snap();
+        pan_.snap();
+    }
     if (active && wasSilent) {
         // os efeitos estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
         current_ = filters;
@@ -96,7 +103,10 @@ void Engine::applyEffects(float *w, size_t frames) {
         if (!reverb_.idle()) {
             std::fill(dry_.begin(), dry_.begin() + static_cast<std::ptrdiff_t>(frames * 2), 0.0f);
             reverb_.process(dry_.data(), frames);
+            pan_.process(dry_.data(), frames);  // a cauda passa pelo 8D, como no motor web
             for (size_t i = 0; i < frames * 2; ++i) w[i] += dry_[i];
+        } else {
+            pan_.advance(frames);
         }
         return;
     }
@@ -127,6 +137,7 @@ void Engine::applyEffects(float *w, size_t frames) {
         }
     }
     reverb_.process(w, frames);
+    pan_.process(w, frames);
     if (crossfade) {
         // o mesmo deslize de novo, agora para o som original
         double h = activeGain_;
@@ -152,6 +163,9 @@ void Engine::snapToTarget() {
     reverb_.setWet(target_.reverbOn() ? target_.reverbWet : 0.0);
     reverb_.snap();
     reverb_.reset();
+    pan_.set(target_.pan8dRateHz, target_.panDepth());
+    pan_.snap();
+    pan_.reset();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }
