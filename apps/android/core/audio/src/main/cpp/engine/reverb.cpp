@@ -147,63 +147,144 @@ void Convolver::processChunk(const float *in, float *out, size_t frames) {
 
 // ---------------- Reverb ----------------
 
-Reverb::Reverb(float sampleRate) : sampleRate_(sampleRate) {
+namespace {
+constexpr double kSnap = 1e-5;
+// depois de tanto silêncio na entrada, a convolução já soltou tudo (resposta + o maior bloco, 2 vezes)
+size_t quietAfter(size_t irLength) { return irLength + 2 * 8192 + 2 * kChunk; }
+
+double glide(double current, double target, double step) {
+    const double next = current + (target - current) * step;
+    return std::fabs(next - target) < kSnap ? target : next;
+}
+}  // namespace
+
+struct Reverb::Room {
+    Convolver conv[2];
+    size_t silent = 0;  // quadros seguidos de entrada zero
+    size_t quiet = 0;   // a partir de quantos quadros de silêncio a cauda acabou
+    bool ringing() const { return silent < quiet; }
+};
+
+Reverb::Reverb(float sampleRate, size_t maxBlockFrames)
+    : sampleRate_(sampleRate), maxBlock_(std::max<size_t>(1, maxBlockFrames)) {
     highPass_ = biquad::highpass(biquad::normalize(kHighPassHz, sampleRate / 2.0), kHighPassQ);
+    step_ = 1.0 - std::exp(-1.0 / (kSmoothSeconds * sampleRate));
+    wetBuf_.assign(maxBlock_ * 2, 0.f);
+    channel_.assign(maxBlock_, 0.f);
+    convOut_.assign(maxBlock_, 0.f);
+    zeros_.assign(maxBlock_, 0.f);
+}
+
+Reverb::~Reverb() = default;
+
+Reverb::Room *Reverb::roomFor(ReverbRoom room) const {
+    const int i = static_cast<int>(room) - 1;
+    return i >= 0 && i < 4 ? rooms_[i].get() : nullptr;
 }
 
 void Reverb::setRoom(ReverbRoom room) {
-    if (room == room_) return;
     room_ = room;
-    if (room == ReverbRoom::None) return;
+    const int i = static_cast<int>(room) - 1;
+    if (i < 0 || i >= 4 || rooms_[i]) return;
+    auto r = std::make_unique<Room>();
     const ImpulseResponse ir = reverb::generate(room, sampleRate_);
     const float scale = reverb::normalizationScale(ir);
-    conv_[0].init(ir.left.data(), ir.length(), scale);
-    conv_[1].init(ir.right.data(), ir.length(), scale);
-    for (auto &f : hp_)
-        for (auto &c : f) c.reset();
-    quantumPos_ = 0;
+    r->conv[0].init(ir.left.data(), ir.length(), scale);
+    r->conv[1].init(ir.right.data(), ir.length(), scale);
+    r->quiet = quietAfter(ir.length());
+    r->silent = r->quiet;  // nova: nada tocando
+    rooms_[i] = std::move(r);
 }
 
 void Reverb::setWet(double wet) {
-    // como `computeGraphParameters`: a conta em double e o GainNode guarda em float
+    // como `computeGraphParameters`: a conta em double; o GainNode guarda em float (na hora de usar)
     const double angle = wet * 3.141592653589793 * 0.5;
-    dryGain_ = wet > 0 ? static_cast<float>(std::cos(angle)) : 1.f;
-    wetGain_ = wet > 0 ? static_cast<float>(std::sin(angle)) : 0.f;
+    dryTarget_ = wet > 0 ? std::cos(angle) : 1.0;
+    wetTarget_ = wet > 0 ? std::sin(angle) : 0.0;
+}
+
+void Reverb::snap() {
+    dry_ = dryTarget_;
+    wet_ = wetTarget_;
+}
+
+bool Reverb::idle() const {
+    if (dry_ != 1.0 || dryTarget_ != 1.0 || wet_ != 0.0 || wetTarget_ != 0.0) return false;
+    for (const auto &r : rooms_)
+        if (r && r->ringing()) return false;
+    return true;
 }
 
 void Reverb::process(float *stereo, size_t frames) {
-    if (room_ == ReverbRoom::None || wetGain_ == 0.f) return;
-    if (wet_.size() < frames * 2) {
-        wet_.resize(frames * 2);
-        channel_.resize(frames);
-        convOut_.resize(frames);
+    if (frames > maxBlock_) {
+        for (size_t at = 0; at < frames; at += maxBlock_) process(stereo + at * 2, std::min(maxBlock_, frames - at));
+        return;
     }
-    for (size_t i = 0; i < frames * 2; ++i) wet_[i] = stereo[i] * wetGain_;
-    // os dois passa-altas, com a limpeza de números minúsculos a cada 128 quadros, como o Chromium
-    size_t done = 0;
-    while (done < frames) {
-        const size_t n = std::min(frames - done, FilterChain::kQuantum - quantumPos_);
-        for (auto &f : hp_)
-            for (size_t c = 0; c < 2; ++c) f[c].process(highPass_, wet_.data() + done * 2 + c, n, 2);
-        done += n;
-        quantumPos_ += n;
-        if (quantumPos_ == FilterChain::kQuantum) {
-            for (auto &f : hp_)
-                for (auto &c : f) c.flushDenormals();
-            quantumPos_ = 0;
+    if (idle()) return;
+    Room *active = roomFor(room_);
+    // ganhos: parados, o valor exato do motor web; deslizando, amostra a amostra
+    bool anyWet = false;
+    if (dry_ == dryTarget_ && wet_ == wetTarget_) {
+        const float d = static_cast<float>(dry_), w = static_cast<float>(wet_);
+        anyWet = w != 0.f;
+        for (size_t i = 0; i < frames * 2; ++i) {
+            wetBuf_[i] = stereo[i] * w;
+            stereo[i] = stereo[i] * d;
+        }
+    } else {
+        for (size_t i = 0; i < frames; ++i) {
+            dry_ = glide(dry_, dryTarget_, step_);
+            wet_ = glide(wet_, wetTarget_, step_);
+            const float d = static_cast<float>(dry_), w = static_cast<float>(wet_);
+            anyWet = anyWet || w != 0.f;
+            for (size_t c = 0; c < 2; ++c) {
+                wetBuf_[i * 2 + c] = stereo[i * 2 + c] * w;
+                stereo[i * 2 + c] = stereo[i * 2 + c] * d;
+            }
         }
     }
-    // seco + molhado, canal a canal (a convolução trabalha com um canal contínuo)
-    for (size_t c = 0; c < 2; ++c) {
-        for (size_t i = 0; i < frames; ++i) channel_[i] = wet_[i * 2 + c];
-        conv_[c].process(channel_.data(), convOut_.data(), frames);
-        for (size_t i = 0; i < frames; ++i) stereo[i * 2 + c] = stereo[i * 2 + c] * dryGain_ + convOut_[i];
+    if (active == nullptr) anyWet = false;  // sem sala: o molhado não tem para onde ir
+    if (anyWet) {
+        // os dois passa-altas, com a limpeza de números minúsculos a cada 128 quadros, como o Chromium
+        size_t done = 0;
+        while (done < frames) {
+            const size_t n = std::min(frames - done, FilterChain::kQuantum - quantumPos_);
+            for (auto &f : hp_)
+                for (size_t c = 0; c < 2; ++c) f[c].process(highPass_, wetBuf_.data() + done * 2 + c, n, 2);
+            done += n;
+            quantumPos_ += n;
+            if (quantumPos_ == FilterChain::kQuantum) {
+                for (auto &f : hp_)
+                    for (auto &c : f) c.flushDenormals();
+                quantumPos_ = 0;
+            }
+        }
+    }
+    for (auto &rp : rooms_) {
+        Room *r = rp.get();
+        if (r == nullptr) continue;
+        const bool feeds = anyWet && r == active;
+        if (!feeds && !r->ringing()) continue;
+        r->silent = feeds ? 0 : r->silent + frames;
+        for (size_t c = 0; c < 2; ++c) {
+            const float *in = zeros_.data();
+            if (feeds) {
+                for (size_t i = 0; i < frames; ++i) channel_[i] = wetBuf_[i * 2 + c];
+                in = channel_.data();
+            }
+            r->conv[c].process(in, convOut_.data(), frames);
+            for (size_t i = 0; i < frames; ++i) stereo[i * 2 + c] += convOut_[i];
+        }
     }
 }
 
 void Reverb::reset() {
-    conv_[0].reset();
-    conv_[1].reset();
+    for (auto &r : rooms_) {
+        if (!r) continue;
+        r->conv[0].reset();
+        r->conv[1].reset();
+        r->silent = r->quiet;
+    }
     for (auto &f : hp_)
         for (auto &c : f) c.reset();
     quantumPos_ = 0;

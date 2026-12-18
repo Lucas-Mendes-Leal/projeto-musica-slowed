@@ -22,7 +22,11 @@ internal object NativeEngine {
     /** Velocidade (1 = normal) e tom em cents, aplicados a partir do próximo quadro. */
     external fun setSpeed(handle: Long, speed: Float, detuneCents: Float)
 
-    /** Efeitos ligados/desligados, os 5 filtros e a saturação; deslizam até o valor novo (sem estalo). */
+    /**
+     * Efeitos ligados/desligados, os 5 filtros, a saturação e o reverb (sala em `EngineSettings.reverbRoomCode`
+     * e quantidade de 0 a 1); deslizam até o valor novo (sem estalo). A primeira vez que uma sala é usada,
+     * o motor prepara a convolução dela (alguns milissegundos).
+     */
     external fun setEffects(
         handle: Long,
         active: Boolean,
@@ -32,6 +36,8 @@ internal object NativeEngine {
         midGainDb: Float,
         trebleGainDb: Float,
         saturation: Double,
+        reverbRoom: Int,
+        reverbWet: Double,
     )
 
     /** Posição de leitura na entrada, em quadros desde o último reset. */

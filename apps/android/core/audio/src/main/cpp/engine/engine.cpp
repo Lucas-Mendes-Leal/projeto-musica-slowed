@@ -42,7 +42,7 @@ float glide(float v, float target, double step) {
 
 Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
-      saturator_(config_.maxBlockFrames) {
+      saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -50,13 +50,20 @@ Engine::Engine(const EngineConfig &config)
     dry_.assign(config_.maxBlockFrames * 2, 0.0f);
 }
 
-void Engine::setEffects(bool active, const FilterSettings &filters, double saturation) {
+void Engine::setEffects(bool active, const FilterSettings &filters, double saturation, ReverbRoom reverbRoom,
+                        double reverbWet) {
     const bool wasSilent = !target_.active && activeGain_ == 0.0;
     target_.active = active;
     target_.filters = filters;
     target_.saturation = saturation;
+    target_.reverbRoom = reverbRoom;
+    target_.reverbWet = reverbWet;
     // desligando, a saturação fica como está enquanto o som efeitado some
     if (active) saturator_.setAmount(saturation, config_.sampleRate);
+    // o reverb faz como o motor web: sem reverb, seco a 1 e molhado a 0 (a cauda que já soa continua)
+    if (target_.reverbOn()) reverb_.setRoom(reverbRoom);
+    reverb_.setWet(target_.reverbOn() ? reverbWet : 0.0);
+    if (active && wasSilent) reverb_.snap();
     if (active && wasSilent) {
         // os efeitos estavam parados: começam do zero já nos ajustes novos (só o ganho desliza)
         current_ = filters;
@@ -84,7 +91,15 @@ void Engine::glideFilters() {
 
 void Engine::applyEffects(float *w, size_t frames) {
     const double wantGain = target_.active ? 1.0 : 0.0;
-    if (activeGain_ == 0.0 && wantGain == 0.0) return;  // desligado: o som passa intacto
+    if (activeGain_ == 0.0 && wantGain == 0.0) {
+        // desligado: o som passa intacto, mais a cauda do reverb que ainda soa
+        if (!reverb_.idle()) {
+            std::fill(dry_.begin(), dry_.begin() + static_cast<std::ptrdiff_t>(frames * 2), 0.0f);
+            reverb_.process(dry_.data(), frames);
+            for (size_t i = 0; i < frames * 2; ++i) w[i] += dry_[i];
+        }
+        return;
+    }
     const bool crossfade = activeGain_ != wantGain;
     if (crossfade) std::copy(w, w + frames * 2, dry_.data());
     // filtros, deslizando em sub-blocos enquanto não chegam ao alvo
@@ -99,15 +114,29 @@ void Engine::applyEffects(float *w, size_t frames) {
     }
     // sempre: parada, a saturação só guarda as últimas amostras (para ligar depois sem estalo)
     saturator_.process(w, frames);
-    if (!crossfade) return;
-    // cruza o original com o filtrado, como os ganhos "bypass" e "ativo" do motor web
+    // troca liga/desliga: o som efeitado entra no reverb já com o seu ganho, então a cauda continua
+    // depois de desligar (como o ganho "ativo" do motor web, que fica antes do reverb)
     double g = activeGain_;
-    for (size_t i = 0; i < frames; ++i) {
-        g += (wantGain - g) * gainStep_;
-        if (std::fabs(g - wantGain) < kSnapGain) g = wantGain;
-        const float wet = static_cast<float>(g), dryGain = static_cast<float>(1.0 - g);
-        w[2 * i] = dry_[2 * i] * dryGain + w[2 * i] * wet;
-        w[2 * i + 1] = dry_[2 * i + 1] * dryGain + w[2 * i + 1] * wet;
+    if (crossfade) {
+        for (size_t i = 0; i < frames; ++i) {
+            g += (wantGain - g) * gainStep_;
+            if (std::fabs(g - wantGain) < kSnapGain) g = wantGain;
+            const float wet = static_cast<float>(g);
+            w[2 * i] = w[2 * i] * wet;
+            w[2 * i + 1] = w[2 * i + 1] * wet;
+        }
+    }
+    reverb_.process(w, frames);
+    if (crossfade) {
+        // o mesmo deslize de novo, agora para o som original
+        double h = activeGain_;
+        for (size_t i = 0; i < frames; ++i) {
+            h += (wantGain - h) * gainStep_;
+            if (std::fabs(h - wantGain) < kSnapGain) h = wantGain;
+            const float dryGain = static_cast<float>(1.0 - h);
+            w[2 * i] = dry_[2 * i] * dryGain + w[2 * i];
+            w[2 * i + 1] = dry_[2 * i + 1] * dryGain + w[2 * i + 1];
+        }
     }
     activeGain_ = g;
 }
@@ -119,6 +148,10 @@ void Engine::snapToTarget() {
     filters_.reset();
     saturator_.setAmount(target_.active ? target_.saturation : 0.0, config_.sampleRate);
     saturator_.reset();
+    if (target_.reverbOn()) reverb_.setRoom(target_.reverbRoom);
+    reverb_.setWet(target_.reverbOn() ? target_.reverbWet : 0.0);
+    reverb_.snap();
+    reverb_.reset();
 }
 
 void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed::rateFor(speed, detuneCents)); }

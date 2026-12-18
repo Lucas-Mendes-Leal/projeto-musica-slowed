@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "filters.h"
+#include "reverb.h"
 #include "saturation.h"
 #include "varispeed.h"
 
@@ -25,8 +26,9 @@ struct EngineConfig {
  * A cadeia do motor, na ordem do motor web (ADR 014). Por enquanto:
  *  1. velocidade e tom (N4.2a, igual ao Chromium; em 1x a saída é a própria entrada);
  *  2. os 5 filtros (N4.3) e
- *  3. a saturação (N4.4), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
- *     (preset Normal), o som passa sem tocar neles.
+ *  3. a saturação (N4.4) e
+ *  4. o reverb (N4.5), só com os efeitos ligados, como o caminho "ativo" do motor web. Desligado
+ *     (preset Normal), o som passa sem tocar neles; só a cauda do reverb que ainda soa continua até o fim.
  * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
  * mesmo som nos dois lados, como no Web Audio.
  */
@@ -45,7 +47,8 @@ public:
      * `setTargetAtTime` do motor web, tudo desliza até o novo valor (constante de 15 ms): ligar e
      * desligar cruzam o som original com o filtrado, sem estalo.
      */
-    void setEffects(bool active, const FilterSettings &filters, double saturation = 0.0);
+    void setEffects(bool active, const FilterSettings &filters, double saturation = 0.0,
+                    ReverbRoom reverbRoom = ReverbRoom::None, double reverbWet = 0.0);
     bool effectsActive() const { return target_.active; }
 
     /** Quadros de saída que cabem com segurança para `inputFrames` de entrada (no ritmo atual). */
@@ -75,6 +78,10 @@ private:
         bool active = false;
         FilterSettings filters;
         double saturation = 0.0;
+        ReverbRoom reverbRoom = ReverbRoom::None;
+        double reverbWet = 0.0;
+        /** Como `reverbActive` do motor web: efeitos ligados, com sala e quantidade. */
+        bool reverbOn() const { return active && reverbRoom != ReverbRoom::None && reverbWet > 0; }
     };
 
     size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
@@ -87,6 +94,7 @@ private:
     Varispeed speed_;
     FilterChain filters_;
     Saturator saturator_;
+    Reverb reverb_;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
     double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado

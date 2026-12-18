@@ -50,32 +50,53 @@ private:
     size_t time_ = 0;             // amostras desde o reset
 };
 
-/** O reverb do motor web: sala, quantidade e os dois passa-altas do caminho molhado. */
+/**
+ * O reverb do motor web: sala, quantidade e os dois passa-altas do caminho molhado.
+ *
+ * Ao vivo (N4.5c): a quantidade (os ganhos seco e molhado) desliza até o valor novo com a constante de
+ * 15 ms do motor web, e cada sala já usada guarda a sua convolução. Trocar de sala manda o som novo para
+ * a sala nova e deixa a cauda da antiga terminar sozinha (o `ConvolverNode` corta a cauda ao trocar a
+ * resposta; aqui não há corte nem estalo). Sem som molhado e sem cauda tocando, não faz conta nenhuma.
+ */
 class Reverb {
 public:
     static constexpr float kHighPassHz = 190.f;
     static constexpr float kHighPassQ = 0.707f;
+    static constexpr double kSmoothSeconds = 0.015;
 
-    explicit Reverb(float sampleRate);
+    Reverb(float sampleRate, size_t maxBlockFrames);
+    ~Reverb();
 
-    /** Troca a sala (gera a resposta e prepara a convolução: aloca, fora do áudio de preferência). */
+    /**
+     * Sala onde entra o som daqui em diante. A primeira vez que uma sala é usada, gera a resposta e
+     * prepara a convolução (aloca memória e leva alguns milissegundos); depois ela fica guardada.
+     */
     void setRoom(ReverbRoom room);
-    /** Quantidade de 0 a 1 (`reverbWet`): seco = cos(q·π/2), molhado = sin(q·π/2). */
-    void setWet(double wet);
     ReverbRoom room() const { return room_; }
-    /** Estéreo intercalado, no lugar: seco + molhado. Sem sala ou com quantidade 0, só o seco. */
+    /** Quantidade de 0 a 1 (`reverbWet`): seco = cos(q·π/2), molhado = sin(q·π/2). Desliza até lá. */
+    void setWet(double wet);
+    /** Pula o deslize: os ganhos vão direto ao valor pedido (começo da música ou pulo). */
+    void snap();
+    /** Estéreo intercalado, no lugar: seco + molhado (+ caudas de salas anteriores). No máximo maxBlockFrames. */
     void process(float *stereo, size_t frames);
+    /** Nada a fazer: só seco a 1 e nenhuma cauda tocando (`process` não mexe no som). */
+    bool idle() const;
+    /** Zera as caudas e os filtros (pulo na música). */
     void reset();
 
 private:
+    struct Room;
+    Room *roomFor(ReverbRoom room) const;
+
     float sampleRate_;
+    size_t maxBlock_;
     ReverbRoom room_ = ReverbRoom::None;
-    float dryGain_ = 1.f, wetGain_ = 0.f;
+    std::unique_ptr<Room> rooms_[4];
+    double dry_ = 1.0, wet_ = 0.0, dryTarget_ = 1.0, wetTarget_ = 0.0, step_;
     BiquadCoefficients highPass_;
     Biquad hp_[2][2];  // [filtro][canal]
     size_t quantumPos_ = 0;
-    Convolver conv_[2];
-    std::vector<float> wet_, channel_, convOut_;
+    std::vector<float> wetBuf_, channel_, convOut_, zeros_;
 };
 
 }  // namespace slowcore

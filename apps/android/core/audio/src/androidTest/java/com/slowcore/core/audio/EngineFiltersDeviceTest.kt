@@ -125,6 +125,57 @@ class EngineFiltersDeviceTest {
         assertTrue("a saturação não chegou a tocar (3º harmônico ${"%.1f".format(h3)} dB)", h3 > -20)
     }
 
+    @Test
+    fun reverbTailMatchesTheRoomThroughThePlayer() {
+        // um estalo em 0,1 s e silêncio: o que sai depois dele é a cauda do salão (RT60 do Chrome: 3,10 s)
+        val file = impulseWav("estalo-5s.wav", seconds = 5)
+        val hall = EngineSettings(effectsOn = true, reverbRoom = "hall", reverbWet = 1.0)
+        val out = capture(file, hall, timeoutMs = 20_000) { _, _ -> }
+        val rt = rt60(out, 4410 + 1)
+        println("reverb salão pelo ExoPlayer: RT60 ${"%.2f".format(rt)} s (Chrome 3,10 s)")
+        assertTrue("RT60 do salão ${"%.2f".format(rt)} s", rt in 2.8..3.4)
+    }
+
+    @Test
+    fun reverbCostOnThisPhone() {
+        val rate = 44100
+        val handle = NativeEngine.create(rate.toFloat(), 2, 8192)
+        try {
+            val t0 = System.nanoTime()
+            NativeEngine.setEffects(handle, true, 20f, 18000f, 2f, 0f, 0.5f, 0.2, 3, 0.52) // catedral
+            val buildMs = (System.nanoTime() - t0) / 1e6
+            NativeEngine.reset(handle)
+            val block = 1024
+            val input = ByteBuffer.allocateDirect(block * 4).order(ByteOrder.nativeOrder())
+            val output = ByteBuffer.allocateDirect(block * 4 * 2 + 256).order(ByteOrder.nativeOrder())
+            var seed = 7
+            val blocks = rate * 60 / block
+            val ms = DoubleArray(blocks)
+            for (b in 0 until blocks) {
+                input.clear()
+                repeat(block * 2) {
+                    seed = seed * 1664525 + 1013904223
+                    input.putShort(((seed ushr 16) - 32768).toShort().let { v -> (v / 4).toShort() })
+                }
+                val s = System.nanoTime()
+                NativeEngine.process(handle, input, block * 4, output, output.capacity())
+                ms[b] = (System.nanoTime() - s) / 1e6
+            }
+            val sorted = ms.sorted()
+            val avg = ms.average()
+            val budget = block * 1000.0 / rate
+            println(
+                "custo no aparelho (motor inteiro com catedral, blocos de $block = ${"%.1f".format(budget)} ms): " +
+                    "média ${"%.2f".format(avg)} ms, 99% até ${"%.2f".format(sorted[blocks * 99 / 100])} ms, " +
+                    "pior ${"%.2f".format(sorted.last())} ms (${"%.1f".format(avg / budget * 100)}% do tempo); " +
+                    "preparar a catedral: ${"%.1f".format(buildMs)} ms",
+            )
+            assertTrue("reverb pesado demais: ${"%.2f".format(avg)} ms por bloco", avg < budget * 0.3)
+        } finally {
+            NativeEngine.release(handle)
+        }
+    }
+
     // ---------- ajudantes ----------
 
     private fun capture(
@@ -226,6 +277,44 @@ class EngineFiltersDeviceTest {
             worst = max(worst, d2 / peak)
         }
         return worst
+    }
+
+    /** Tempo de queda: integral de Schroeder e reta entre −5 e −25 dB (T20 × 3), canal esquerdo. */
+    private fun rt60(stereo: ShortArray, from: Int): Double {
+        val frames = stereo.size / 2 - from
+        val edc = DoubleArray(frames)
+        var acc = 0.0
+        for (i in frames - 1 downTo 0) {
+            val v = stereo[2 * (from + i)].toDouble()
+            acc += v * v
+            edc[i] = acc
+        }
+        var t5 = -1.0
+        var t25 = -1.0
+        for (i in 0 until frames) {
+            val db = 10 * log10(edc[i] / edc[0] + 1e-300)
+            if (t5 < 0 && db <= -5) t5 = i / 44100.0
+            if (t25 < 0 && db <= -25) {
+                t25 = i / 44100.0
+                break
+            }
+        }
+        return (t25 - t5) * 3
+    }
+
+    private fun impulseWav(name: String, seconds: Int): File {
+        val frames = 44100 * seconds
+        val data = frames * 4
+        val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
+        b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(44100)
+        b.putInt(44100 * 4).putShort(4).putShort(16)
+        b.put("data".toByteArray()).putInt(data)
+        for (i in 0 until frames) {
+            val s: Short = if (i == 4410) 29000 else 0
+            b.putShort(s).putShort(s)
+        }
+        return File(context.cacheDir, name).apply { writeBytes(b.array()) }
     }
 
     private fun readTone(file: File): ShortArray = toShorts(file.readBytes().copyOfRange(44, file.length().toInt()))

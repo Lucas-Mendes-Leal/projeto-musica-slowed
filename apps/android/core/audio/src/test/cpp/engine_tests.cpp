@@ -6,6 +6,8 @@
 //    ConvolverNode (normalize = true).
 //  - N4.5b · reverb: a convolução sem atraso igual à conta direta em qualquer tamanho de bloco; contra o
 //    ConvolverNode e o caminho do reverb do Chrome, resíduo ≤ −60 dB, RT60 ±5% e seco/molhado ±0,1 dB.
+//  - N4.5c · reverb no motor: igual às peças separadas; trocar de sala deixa a cauda antiga terminar;
+//    trocas de sala e quantidade sem estalo; no Normal a cauda acaba sozinha e o som volta ao original.
 //  - N4.4 · saturação: igual ao Chrome (WaveShaper 2x), harmônicos ímpares, igual em qualquer bloco
 //    e troca ao vivo sem estalo.
 //  - N4.3b · filtros no motor: ligados desde o começo = filtros puros; trocar ao vivo desliza sem
@@ -573,6 +575,9 @@ struct EffectChange {
     size_t frame;
     bool active;
     FilterSettings f;
+    double sat = 0.0;
+    slowcore::ReverbRoom room = slowcore::ReverbRoom::None;
+    double wet = 0.0;
 };
 
 static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, const std::vector<EffectChange> &changes,
@@ -584,7 +589,7 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
     Engine engine(cfg);
     size_t next = 0;
     if (!changes.empty() && changes[0].frame == 0) {
-        engine.setEffects(changes[0].active, changes[0].f);
+        engine.setEffects(changes[0].active, changes[0].f, changes[0].sat, changes[0].room, changes[0].wet);
         engine.reset();  // como o processador faz ao abrir o fluxo: começa direto nos ajustes
         next = 1;
     }
@@ -595,7 +600,8 @@ static std::vector<int16_t> runEngineEffects(const std::vector<int16_t> &in, con
         size_t n = std::min(block, frames - at);
         if (next < changes.size() && changes[next].frame > at) n = std::min(n, changes[next].frame - at);
         if (next < changes.size() && changes[next].frame == at) {
-            engine.setEffects(changes[next].active, changes[next].f);
+            const auto &ch = changes[next];
+            engine.setEffects(ch.active, ch.f, ch.sat, ch.room, ch.wet);
             ++next;
             continue;
         }
@@ -690,6 +696,101 @@ static void testEngineLiveChanges() {
     for (size_t i = (sec + 11) * 2; i < in.size(); ++i) abrupt.push_back(slowcore::toInt16(filtered[i]));
     const double c = worstCurvature(abrupt, sec - 200, sec + 4000);
     CHECK(c > natural * 3, "o teste de estalo não enxergou a troca seca (%.4f)", c);
+}
+
+// ---------------- N4.5c · reverb no motor, ao vivo ----------------
+
+static void testEngineReverbFromStart() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const auto in = noiseInt16(sec * 4);
+    const auto f = filters(20, 18000, 2, 0, 0.5f);
+    for (size_t block : {100u, 1024u, 4096u}) {
+        const auto out = runEngineEffects(in, {{0, true, f, 0.0, ReverbRoom::Hall, 0.42}}, block);
+        // as peças separadas: filtros → reverb, em float
+        std::vector<float> fl(in.size());
+        for (size_t i = 0; i < in.size(); ++i) fl[i] = toFloat(in[i]);
+        auto w = runFilters(fl, f, 777);
+        Reverb rv(44100.f, 4096);
+        rv.setRoom(ReverbRoom::Hall);
+        rv.setWet(0.42);
+        rv.snap();
+        for (size_t at = 0; at < w.size() / 2; at += 333) rv.process(w.data() + at * 2, std::min<size_t>(333, w.size() / 2 - at));
+        size_t diffs = 0;
+        for (size_t i = 0; i < out.size() && i < w.size(); ++i) diffs += out[i] != toInt16(w[i]);
+        CHECK(out.size() == in.size() && diffs == 0, "motor com reverb (blocos de %zu): %zu amostras diferentes das peças", block,
+              diffs);
+    }
+}
+
+static void testReverbRoomSwitchKeepsTail() {
+    using namespace slowcore;
+    const size_t sec = 44100, frames = sec * 4;
+    std::vector<float> one(frames * 2, 0.f), two(frames * 2, 0.f);
+    one[(sec / 10) * 2] = one[(sec / 10) * 2 + 1] = 0.5f;  // impulso em 0,1 s
+    two = one;
+    two[(sec / 2) * 2] = two[(sec / 2) * 2 + 1] = 0.5f;    // e outro em 0,5 s
+    auto run = [&](const std::vector<float> &x, bool switchRoom, bool onlySecond) {
+        std::vector<float> y = x;
+        if (onlySecond) y[(sec / 10) * 2] = y[(sec / 10) * 2 + 1] = 0.f;
+        Reverb rv(44100.f, 512);
+        rv.setRoom(onlySecond ? ReverbRoom::Room : ReverbRoom::Hall);
+        rv.setWet(1.0);
+        rv.snap();
+        for (size_t at = 0; at < frames; at += 300) {
+            if (switchRoom && at == 300 * 44) rv.setRoom(ReverbRoom::Room);  // em ~0,3 s
+            rv.process(y.data() + at * 2, std::min<size_t>(300, frames - at));
+        }
+        return y;
+    };
+    // só o primeiro impulso: trocar de sala depois dele não muda nada (a cauda do salão segue igual)
+    CHECK(run(one, true, false) == run(one, false, false), "trocar de sala cortou ou mudou a cauda da sala antiga");
+    // com o segundo impulso: sai a cauda do salão + a sala nova respondendo ao impulso novo
+    const auto both = run(two, true, false), hallOnly = run(one, false, false), roomOnly = run(two, false, true);
+    double err = 0, peak = 0;
+    for (size_t i = (sec / 2) * 2; i < both.size(); ++i) {
+        err = std::max(err, std::fabs(double(both[i]) - hallOnly[i] - roomOnly[i]));
+        peak = std::max(peak, std::fabs(double(roomOnly[i])));
+    }
+    CHECK(peak > 0 && err / peak < 1e-5, "depois da troca, a sala nova não respondeu certo (erro %.3g do pico)", err / peak);
+}
+
+static void testEngineReverbLive() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const auto in = sineStereo(440, sec * 10, 0.4);
+    const auto f = filters(20, 18000, 0, 0, 0);
+    const std::vector<EffectChange> changes = {{0, true, f, 0.0, ReverbRoom::Hall, 0.36},
+                                               {sec * 3 + 11, true, f, 0.0, ReverbRoom::Cathedral, 0.52},
+                                               {sec * 4 + 37, true, f, 0.0, ReverbRoom::Room, 0.18},
+                                               {sec * 5 + 5, false, f}};
+    const size_t around[] = {sec * 3 + 11, sec * 4 + 37, sec * 5 + 5};
+    for (size_t block : {64u, 1024u, 4096u}) {
+        const auto out = runEngineEffects(in, changes, block);
+        CHECK(out.size() == in.size(), "blocos de %zu: tamanho mudou", block);
+        double worstRatio = 0;
+        for (size_t at : around) {
+            // a troca contra o som logo depois dela (o reverb da sala nova ainda crescendo, sem troca)
+            const double c = worstCurvature(out, at - 200, at + 2000), after = worstCurvature(out, at + 4000, at + 15000);
+            worstRatio = std::max(worstRatio, c / after);
+            CHECK(c <= after * 1.5, "blocos de %zu, troca em %zu: curvatura %.4f, logo depois %.4f — estalo", block, at, c, after);
+        }
+        // no Normal: o som original volta e a cauda do reverb continua soando e some sozinha (medida de
+        // 0,3 a 0,6 s depois da troca, quando o caminho dos efeitos já desligou de todo)
+        std::vector<int16_t> diff(in.size());
+        for (size_t i = 0; i < in.size(); ++i) diff[i] = static_cast<int16_t>(out[i] - in[i]);
+        const double ref = rmsDb(in, 0, sec), tail = rmsDb(diff, sec * 5 + sec * 3 / 10, sec * 5 + sec * 6 / 10) - ref,
+                     later = rmsDb(diff, sec * 7, sec * 7 + sec / 2) - ref;
+        CHECK(tail > -45, "blocos de %zu: a cauda sumiu ao trocar para o Normal (%.1f dB)", block, tail);
+        CHECK(later < tail - 10, "blocos de %zu: a cauda não está caindo (%.1f dB → %.1f dB)", block, tail, later);
+        const size_t back = sec * 9 + sec / 2;  // depois da cauda mais longa (catedral, desde 4 s)
+        CHECK(firstDiff(std::vector<int16_t>(out.begin() + back * 2, out.end()),
+                        std::vector<int16_t>(in.begin() + back * 2, in.end())) == SIZE_MAX,
+              "blocos de %zu: depois da cauda não voltou ao original", block);
+        if (block == 1024u)
+            std::printf("Reverb ao vivo: troca/depois até %.2f; cauda no Normal %.1f dB, 2 s depois %.1f dB, depois igual ao original\n",
+                        worstRatio, tail, later);
+    }
 }
 
 // ---------------- N4.4 · saturação ----------------
@@ -1050,9 +1151,10 @@ static int testChromeReverb(const fs::path &stagesDir, const fs::path &signalsDi
                 for (size_t i = 0; i < frames; ++i) ours[i * 2 + c] = out[i];
             }
         } else {
-            Reverb rv(static_cast<float>(input.rate));
+            Reverb rv(static_cast<float>(input.rate), 441);
             rv.setRoom(room);
             rv.setWet(wet);
+            rv.snap();
             for (size_t pos = 0; pos < ours.size() / 2; pos += 441)
                 rv.process(ours.data() + pos * 2, std::min<size_t>(441, ours.size() / 2 - pos));
         }
@@ -1094,9 +1196,10 @@ static void testReverbCost() {
         v = (static_cast<float>(seed >> 8) / 8388608.f - 1.f) * 0.3f;
     }
     for (ReverbRoom room : {ReverbRoom::Room, ReverbRoom::Cathedral}) {
-        Reverb rv(rate);
+        Reverb rv(rate, block);
         rv.setRoom(room);
         rv.setWet(0.5);
+        rv.snap();
         auto work = data;
         std::vector<double> ms;
         const auto t0 = std::chrono::steady_clock::now();
@@ -1213,6 +1316,9 @@ int main(int argc, char **argv) {
     testSaturationBlocksAndLive();
     testImpulseResponseBasics();
     testConvolverExact();
+    testEngineReverbFromStart();
+    testReverbRoomSwitchKeepsTail();
+    testEngineReverbLive();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
