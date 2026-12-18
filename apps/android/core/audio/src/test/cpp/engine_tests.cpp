@@ -98,6 +98,23 @@ static size_t firstDiff(const std::vector<int16_t> &a, const std::vector<int16_t
     return SIZE_MAX;
 }
 
+// N4.7c1: o motor termina na trava do volume geral (como o tocador antigo). Sem efeito, a saída é a
+// entrada passada só pela trava: igual abaixo de −1,45 dBFS, arredondada acima.
+static void guardFloat(std::vector<float> &w) {
+    static const slowcore::MasterGuard guard;
+    guard.process(w.data(), w.size() / 2);
+}
+
+static std::vector<int16_t> guardedInt16(const std::vector<int16_t> &in) {
+    std::vector<float> w(in.size());
+    for (size_t i = 0; i < in.size(); ++i) w[i] = slowcore::toFloat(in[i]);
+    if (w.size() % 2) w.push_back(0.0f);
+    guardFloat(w);
+    std::vector<int16_t> out(in.size());
+    for (size_t i = 0; i < in.size(); ++i) out[i] = slowcore::toInt16(w[i]);
+    return out;
+}
+
 // Todos os 65.536 valores de 16 bits, nos dois canais (o direito ao contrário).
 static std::vector<int16_t> everyValueStereo() {
     std::vector<int16_t> v;
@@ -111,10 +128,18 @@ static std::vector<int16_t> everyValueStereo() {
 
 static void testEveryValueStereo() {
     const auto in = everyValueStereo();
+    const auto want = guardedInt16(in);
+    size_t changed = 0;
+    for (size_t i = 0; i < in.size(); ++i) changed += in[i] != want[i];
+    const double knee = std::pow(10.0, slowcore::MasterGuard::kKneeDb / 20.0) * 32768.0;
+    size_t aboveKnee = 0;
+    for (int16_t v : in) aboveKnee += std::abs(int(v)) > knee;
+    CHECK(changed > 0 && changed <= aboveKnee, "a trava mudou %zu amostras (acima do joelho: %zu)", changed, aboveKnee);
     for (size_t block : {size_t(1), size_t(7), size_t(441), size_t(8191), size_t(8192), size_t(8193), size_t(65536)}) {
         const auto out = run(in, 2, block);
-        const size_t at = firstDiff(in, out);
-        CHECK(at == SIZE_MAX, "estéreo, bloco %zu: amostra %zu entrou %d e saiu %d", block, at, in[at], out[at]);
+        const size_t at = firstDiff(want, out);
+        CHECK(at == SIZE_MAX, "estéreo, bloco %zu: amostra %zu entrou %d e saiu %d (esperado %d)", block, at, in[at], out[at],
+              want[at]);
     }
 }
 
@@ -122,10 +147,11 @@ static void testEveryValueMono() {
     std::vector<int16_t> in;
     for (int n = -32768; n <= 32767; ++n) in.push_back(static_cast<int16_t>(n));
     const auto out = run(in, 1, 1000);
+    const auto want = guardedInt16(in);
     bool ok = out.size() == in.size() * 2;
     size_t bad = 0;
     for (size_t i = 0; ok && i < in.size(); ++i) {
-        if (out[2 * i] != in[i] || out[2 * i + 1] != in[i]) {
+        if (out[2 * i] != want[i] || out[2 * i + 1] != want[i]) {
             ok = false;
             bad = i;
         }
@@ -135,10 +161,11 @@ static void testEveryValueMono() {
 
 static void testResetAndSmallBuffers() {
     const auto in = everyValueStereo();
+    const auto want = guardedInt16(in);
     // pular para outro ponto (reset) no meio não muda nada sem efeito
-    CHECK(firstDiff(in, run(in, 2, 4096, 48000.f, 8192, true)) == SIZE_MAX, "reset no meio mudou a saída");
+    CHECK(firstDiff(want, run(in, 2, 4096, 48000.f, 8192, true)) == SIZE_MAX, "reset no meio mudou a saída");
     // bloco interno pequeno: o motor divide sozinho
-    CHECK(firstDiff(in, run(in, 2, 50000, 44100.f, 256)) == SIZE_MAX, "bloco interno de 256 mudou a saída");
+    CHECK(firstDiff(want, run(in, 2, 50000, 44100.f, 256)) == SIZE_MAX, "bloco interno de 256 mudou a saída");
 
     // saída menor que a entrada: escreve só o que cabe e não passa do fim
     EngineConfig cfg;
@@ -354,7 +381,7 @@ static void testSpeedBlocksAndLength() {
         }
     }
     // em 1x continua sendo o original, também pelo caminho com fim de fluxo
-    CHECK(firstDiff(in16, runEngineSpeed(in16, 1.f, 0.f, 441)) == SIZE_MAX, "1x pelo caminho novo mudou o som");
+    CHECK(firstDiff(guardedInt16(in16), runEngineSpeed(in16, 1.f, 0.f, 441)) == SIZE_MAX, "1x pelo caminho novo mudou o som");
 }
 
 static void testDurationAndFrequency() {
@@ -655,13 +682,14 @@ static void testEngineFiltersFromStart() {
     for (size_t i = 0; i < noise.size(); ++i) fl[i] = slowcore::toFloat(noise[i]);
     auto filtered = runFilters(fl, f, 333);
     limitAll(filtered);
+    guardFloat(filtered);
     std::vector<int16_t> want(filtered.size());
     for (size_t i = 0; i < filtered.size(); ++i) want[i] = slowcore::toInt16(filtered[i]);
     CHECK(firstDiff(got, want) == SIZE_MAX, "ligado desde o começo não deu igual aos filtros puros (amostra %zu)",
           firstDiff(got, want));
     // desligado desde o começo: igual à entrada
     const auto off = runEngineEffects(noise, {{0, false, f}}, 1000);
-    CHECK(firstDiff(off, noise) == SIZE_MAX, "desligado mudou o som");
+    CHECK(firstDiff(off, guardedInt16(noise)) == SIZE_MAX, "desligado mudou o som");
 }
 
 // "Curvatura" (segunda diferença) dividida pelo pico local: num seno de 1 kHz é (2π·1000/44100)² ≈ 0,0203
@@ -744,6 +772,7 @@ static void testEngineReverbFromStart() {
         rv.snap();
         for (size_t at = 0; at < w.size() / 2; at += 333) rv.process(w.data() + at * 2, std::min<size_t>(333, w.size() / 2 - at));
         limitAll(w);
+        guardFloat(w);
         size_t diffs = 0;
         for (size_t i = 0; i < out.size() && i < w.size(); ++i) diffs += out[i] != toInt16(w[i]);
         CHECK(out.size() == in.size() && diffs == 0, "motor com reverb (blocos de %zu): %zu amostras diferentes das peças", block,
@@ -1790,6 +1819,7 @@ static int testSignalFiles(const fs::path &dir) {
                 expected.push_back(s);
             }
         }
+        expected = guardedInt16(expected);
         const size_t at = firstDiff(expected, out);
         CHECK(at == SIZE_MAX, "%s: amostra %zu mudou", entry.path().string().c_str(), at);
         std::printf("  %s (%d Hz, %zu quadros): %s\n", entry.path().filename().string().c_str(), wav.rate,
@@ -1944,6 +1974,92 @@ static int testChromeLimiter(const fs::path &stagesDir) {
     return files;
 }
 
+// N4.7c1: a trava do volume geral (createCrossfadeGuard) contra o Chrome; sem estado, então tem que sair igual
+static int testChromeMaster(const fs::path &stagesDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0, untouched = 0;
+    double worst = -400, worstPeak = -400;
+    const MasterGuard guard;
+    const double knee = std::pow(10.0, MasterGuard::kKneeDb / 20.0), ceiling = std::pow(10.0, MasterGuard::kCeilingDb / 20.0);
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "master") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const float gain = std::stof(paramsDir.filename().string().substr(4));
+        WavF chrome, input;
+        const fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        ++files;
+        auto ours = input.samples;
+        double inPeak = 0;
+        for (auto &v : ours) {
+            v *= gain;  // o GainNode antes da trava
+            inPeak = std::max(inPeak, std::fabs(double(v)));
+        }
+        const auto before = ours;
+        guard.process(ours.data(), ours.size() / 2);
+        const auto cmp = compareTo(chrome.samples, ours);
+        if (chrome.samples == ours) ++identical;
+        worst = std::max(worst, cmp.residualDb);
+        double peak = 0;
+        for (float v : ours) peak = std::max(peak, std::fabs(double(v)));
+        worstPeak = std::max(worstPeak, 20 * std::log10(peak + 1e-30));
+        CHECK(chrome.samples == ours, "%s: diferente do Chrome (resíduo %.1f dB do pico)", entry.path().string().c_str(), cmp.residualDb);
+        CHECK(peak <= ceiling, "%s: pico %.3f dBFS acima do teto", entry.path().string().c_str(), 20 * std::log10(peak));
+        if (inPeak <= knee) {
+            // abaixo do joelho a curva é a reta: só o arredondamento do índice em float (como no Chrome), < −130 dBFS
+            ++untouched;
+            double d = 0;
+            for (size_t i = 0; i < ours.size(); ++i) d = std::max(d, std::fabs(double(ours[i]) - before[i]));
+            CHECK(d <= 3e-7, "%s: abaixo do joelho o som mudou %.3g", entry.path().string().c_str(), d);
+        }
+    }
+    std::printf("Chrome (trava do volume geral): %d arquivos, %d idênticos bit a bit, resíduo máx. %.1f dB do pico; "
+                "pico máx. %.2f dBFS; %d abaixo do joelho saíram iguais à entrada (até 3e-7)\n",
+                files, identical, worst, worstPeak, untouched);
+    return files;
+}
+
+static void testEngineMasterGuard() {
+    using namespace slowcore;
+    const int sr = 44100;
+    EngineConfig cfg;
+    cfg.sampleRate = sr;
+    cfg.inputChannels = 2;
+    cfg.maxBlockFrames = 4096;
+    auto run = [&](double amp, bool guardOn) {
+        Engine e(cfg);
+        e.setMasterGuard(guardOn);
+        const auto in = sineStereo(1000, sr, amp);
+        std::vector<int16_t> out(in.size() + 64);
+        size_t w = 0;
+        for (size_t at = 0; at < in.size() / 2; at += 1000) {
+            const size_t n = std::min<size_t>(1000, in.size() / 2 - at);
+            w += e.process(in.data() + at * 2, n, out.data() + w * 2, out.size() / 2 - w);
+        }
+        out.resize(w * 2);
+        return std::make_pair(in, out);
+    };
+    // Normal (sem efeitos): o som original sai pela trava; abaixo do joelho, igual bit a bit
+    const auto quiet = run(0.5, true);
+    CHECK(quiet.first == quiet.second, "Normal a −6 dBFS mudou com a trava do volume geral");
+    // a 0 dBFS a trava segura o pico no teto de −1,1 dBFS; desligada, passa igual
+    const auto loud = run(32767.0 / 32768.0, true);
+    const auto open = run(32767.0 / 32768.0, false);
+    int peak = 0;
+    for (int16_t v : loud.second) peak = std::max(peak, std::abs(int(v)));
+    const double peakDb = 20 * std::log10(peak / 32768.0);
+    CHECK(peakDb <= MasterGuard::kCeilingDb + 0.01, "Normal a 0 dBFS: pico %.2f dBFS acima do teto da trava", peakDb);
+    CHECK(peakDb >= MasterGuard::kCeilingDb - 0.2, "Normal a 0 dBFS: a trava baixou demais (%.2f dBFS)", peakDb);
+    CHECK(open.first == open.second, "com a trava desligada o Normal mudou");
+    std::printf("Trava do volume geral no motor: −6 dBFS igual bit a bit; 0 dBFS sai com pico %.2f dBFS\n", peakDb);
+}
+
 static void testLimiterBehaviour() {
     using namespace slowcore;
     const float sr = 44100;
@@ -2014,7 +2130,7 @@ static void testEngineLimiter() {
     const double tp = truePeakDb(fl);
     CHECK(tp <= -1.0, "motor com graves +10 dB: pico verdadeiro %.2f dBTP", tp);
     const auto off = runEngineEffects(in, {{0, false, f}}, 1024);
-    CHECK(firstDiff(off, in) == SIZE_MAX, "desligado o limitador mexeu no som original");
+    CHECK(firstDiff(off, guardedInt16(in)) == SIZE_MAX, "desligado o limitador mexeu no som original");
     std::printf("Limitador no motor: ruído forte com graves +10 dB sai a %.2f dBTP; desligado, o som original intacto\n", tp);
 }
 
@@ -2051,6 +2167,7 @@ int main(int argc, char **argv) {
     testLimiterBehaviour();
     testEngineLimiter();
     testEngineInputGain();
+    testEngineMasterGuard();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -2083,6 +2200,8 @@ int main(int argc, char **argv) {
         CHECK(meterFiles > 0, "nenhuma renderização do medidor da chuva do Chrome em %s", stages.c_str());
         const int limiterFiles = fs::is_directory(stages) ? testChromeLimiter(stages) : 0;
         CHECK(limiterFiles > 0, "nenhuma renderização do limitador do Chrome em %s", stages.c_str());
+        const int masterFiles = fs::is_directory(stages) ? testChromeMaster(stages) : 0;
+        CHECK(masterFiles > 0, "nenhuma renderização da trava do volume geral do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

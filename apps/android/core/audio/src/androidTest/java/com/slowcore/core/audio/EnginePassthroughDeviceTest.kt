@@ -28,6 +28,8 @@ import org.junit.runner.RunWith
  * N4.1b · "sem efeito = original" no celular: o arquivo toca de verdade pelo ExoPlayer, com a
  * cadeia do app (motor + saída de 250 ms), e uma escuta logo depois do motor guarda o que ele
  * entregou. Sem efeito, tem que ser igual ao arquivo amostra por amostra (mono vira estéreo).
+ * N4.7c1: acima de −1,45 dBFS a trava do volume geral do tocador antigo arredonda o pico (teto −1,1 dBFS);
+ * ali a saída tem que ser a conta da trava ([guardSample], feita aqui à parte, igual ao Chrome).
  * O volume fica em zero no AudioTrack, que vem depois da escuta: o teste não faz barulho.
  *
  * Os sinais do pacote audio-reference podem ser conferidos também:
@@ -70,7 +72,8 @@ class EnginePassthroughDeviceTest {
 
     private fun assertPassthrough(file: File) {
         val wav = readWav16(file)
-        val expected = if (wav.channels == 2) wav.data else monoToStereo(wav.data)
+        val original = if (wav.channels == 2) wav.data else monoToStereo(wav.data)
+        val expected = guardBytes(original)
         val result = playThroughEngine(file, durationMs = wav.frames * 1000L / wav.rate)
         assertEquals("${file.name}: o motor não abriu em 16 bits estéreo", 2, result.channels)
         assertEquals("${file.name}: taxa de amostragem", wav.rate, result.rate)
@@ -78,7 +81,44 @@ class EnginePassthroughDeviceTest {
         assertEquals("${file.name}: tamanho da saída", expected.size, result.bytes.size)
         val at = expected.indices.firstOrNull { expected[it] != result.bytes[it] }
         if (at != null) fail("${file.name}: o byte $at mudou (quadro ${at / 4})")
-        println("${file.name}: igual (${expected.size / 4} quadros, ${result.blocks} blocos)")
+        var changed = 0
+        for (i in original.indices step 2) if (original[i] != expected[i] || original[i + 1] != expected[i + 1]) changed++
+        println("${file.name}: igual (${expected.size / 4} quadros, ${result.blocks} blocos; $changed amostras acima do joelho arredondadas pela trava)")
+    }
+
+    /** A trava do volume geral (N4.7c1) em cada amostra de 16 bits, com a conta em float do WaveShaper do Chromium. */
+    private fun guardBytes(pcm: ByteArray): ByteArray {
+        val src = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
+        val dst = ByteBuffer.allocate(pcm.size).order(ByteOrder.LITTLE_ENDIAN)
+        while (src.remaining() >= 2) dst.putShort(guardSample(src.short))
+        return dst.array()
+    }
+
+    private val guardCurve: FloatArray by lazy {
+        val knee = Math.pow(10.0, -1.45 / 20)
+        val ceiling = Math.pow(10.0, -1.1 / 20)
+        val middle = (CURVE_SIZE - 1) / 2.0
+        FloatArray(CURVE_SIZE) {
+            val x = (it - middle) / middle * 4.0
+            val a = Math.abs(x)
+            val y = if (a <= knee) a else knee + (ceiling - knee) * Math.tanh((a - knee) / (ceiling - knee))
+            (if (x < 0) -y else y).toFloat()
+        }
+    }
+
+    private fun guardSample(s: Short): Short {
+        val x = s / 32768f
+        val maxIndex = (CURVE_SIZE - 1).toFloat()
+        val v = ((x * 0.25f + 1f) * (0.5f * maxIndex)).coerceIn(0f, maxIndex)
+        val i1 = v.toInt()
+        val i2 = minOf(i1 + 1, CURVE_SIZE - 1)
+        val d = (v - i1) * (guardCurve[i2] - guardCurve[i1])
+        val y = Math.rint(((d + guardCurve[i1]) * 32768f).toDouble()).coerceIn(-32768.0, 32767.0)
+        return y.toInt().toShort()
+    }
+
+    private companion object {
+        const val CURVE_SIZE = 8193
     }
 
     private class Capture(val bytes: ByteArray, val channels: Int, val rate: Int, val blocks: Long)

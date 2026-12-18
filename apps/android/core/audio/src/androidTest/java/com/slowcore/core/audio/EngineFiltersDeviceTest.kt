@@ -258,7 +258,8 @@ class EngineFiltersDeviceTest {
     @Test
     fun limiterHoldsLoudSoundLikeChrome() {
         // N4.7a: tom a −0,9 dBFS com médios +6 dB (+5 dBFS se nada segurasse): o limitador do Chrome deixa as
-        // amostras em até −1,5 dBFS; no Normal o mesmo tom passa intacto (o limitador só pega os efeitos)
+        // amostras em até −1,5 dBFS; no Normal o limitador não pega o tom (só os efeitos), mas a trava do volume
+        // geral do tocador (N4.7c1) arredonda o que passa de −1,45 dBFS, até o teto de −1,1 dBFS
         val file = toneWav("tom-1000-4s-forte.wav", 1000.0, seconds = 4, amplitude = 0.9)
         val input = readTone(file)
         val loud = capture(file, EngineSettings(effectsOn = true, midGainDb = 6f), timeoutMs = 15_000) { _, _ -> }
@@ -270,7 +271,23 @@ class EngineFiltersDeviceTest {
         assertTrue("pico ${"%.2f".format(peakDb)} dBFS acima do teto (−1,5)", peakDb <= -1.49)
         assertTrue("o limitador abafou demais (${"%.2f".format(level)} dB)", level > -4.0)
         val normal = capture(file, EngineSettings(), timeoutMs = 15_000) { _, _ -> }
-        assertTrue("no Normal o limitador mexeu no som", normal.contentEquals(input))
+        assertEquals("quadros no Normal", input.size, normal.size)
+        val knee = Math.pow(10.0, -1.45 / 20) * 32768
+        val ceiling = Math.pow(10.0, -1.1 / 20) * 32768
+        var rounded = 0
+        for (i in input.indices) {
+            val a = abs(input[i].toInt())
+            val b = abs(normal[i].toInt())
+            if (a <= knee) {
+                assertEquals("no Normal o som abaixo do joelho mudou (amostra $i)", input[i], normal[i])
+            } else {
+                rounded++
+                assertTrue("no Normal a amostra $i passou do teto ou cresceu", b <= ceiling + 0.5 && b <= a)
+                assertTrue("no Normal a amostra $i foi achatada demais (o limitador pegou o som original?)", b >= knee - 0.5)
+            }
+        }
+        assertTrue("a trava do volume geral não arredondou o pico do Normal", rounded > 0)
+        println("Normal com o tom a −0,9 dBFS: $rounded amostras arredondadas pela trava do volume geral, o resto igual")
     }
 
     @Test

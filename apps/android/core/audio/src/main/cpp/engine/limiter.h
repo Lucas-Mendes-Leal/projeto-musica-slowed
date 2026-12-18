@@ -131,4 +131,24 @@ private:
     std::vector<float> curve_;
 };
 
+/**
+ * N4.7c1: a trava do volume geral do tocador antigo (`createCrossfadeGuard` em peakGuard.ts), no fim de
+ * tudo: ganho de 1/4 → a mesma tabela de 8193 pontos, reta até −1,45 dBFS e tanh até o teto de −1,1 dBFS.
+ * Sem compressor (cada faixa já sai limitada). Abaixo do joelho o som passa idêntico; acima (o som
+ * original alto, ou duas faixas somadas no crossfade) arredonda sem passar do teto.
+ */
+class MasterGuard {
+public:
+    static constexpr double kKneeDb = -1.45;     // CROSSFADE_GUARD_CONFIG.kneeDb
+    static constexpr double kCeilingDb = -1.1;   // CROSSFADE_GUARD_CONFIG.ceilingDb
+
+    MasterGuard();
+    /** Estéreo intercalado, no lugar; sem estado (cada amostra sozinha, como o WaveShaper sem sobreamostragem). */
+    void process(float *stereo, size_t frames) const;
+
+private:
+    float trim_;
+    std::vector<float> curve_;
+};
+
 }  // namespace slowcore

@@ -245,6 +245,8 @@ size_t Engine::drain(int16_t *out, size_t outCapacityFrames, bool endOfStream) {
         if (n == 0) break;
         // 2) filtros (N4.3) e, depois, os demais efeitos da cadeia, no bloco w[0 .. n)
         applyEffects(w, n);
+        // 3) a trava do volume geral (N4.7c1), o último passo do tocador antigo antes da saída
+        if (masterGuardOn_) masterGuard_.process(w, n);
         int16_t *dst = out + written * 2;
         for (size_t i = 0; i < n * 2; ++i) dst[i] = toInt16(w[i]);
         written += n;

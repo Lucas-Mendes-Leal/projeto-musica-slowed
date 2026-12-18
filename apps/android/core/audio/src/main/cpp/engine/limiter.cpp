@@ -284,4 +284,18 @@ void Limiter::processAll(float *stereo, size_t frames) {
 
 void Limiter::reset() { compressor_.reset(); }
 
+MasterGuard::MasterGuard() : curve_(Limiter::kCurveSize) {
+    trim_ = static_cast<float>(1.0 / Limiter::kInputRange);  // o GainNode de entrada: 1/4 em float
+    const double middle = (Limiter::kCurveSize - 1) / 2.0;
+    for (size_t i = 0; i < Limiter::kCurveSize; ++i) {
+        const double x = ((static_cast<double>(i) - middle) / middle) * Limiter::kInputRange;
+        curve_[i] = static_cast<float>(Limiter::guardValue(x, kKneeDb, kCeilingDb));
+    }
+}
+
+void MasterGuard::process(float *stereo, size_t frames) const {
+    const float *curve = curve_.data();
+    for (size_t i = 0; i < frames * 2; ++i) stereo[i] = Limiter::curveValue(stereo[i] * trim_, curve, Limiter::kCurveSize);
+}
+
 }  // namespace slowcore

@@ -92,6 +92,11 @@ if (set === 'stages') {
     for (const sig of ['music', 'music-hot', 'drums', 'sweep', 'pink-noise']) addStage('limiter', sig, 44100, { gain });
   }
   for (const sig of ['music', 'sweep']) addStage('limiter', sig, 48000, { gain: 4 });
+  // N4.7c1: só a trava do volume geral do tocador (ganho de 1/4 → curva com joelho −1,45 e teto −1,1 dBFS)
+  for (const gain of [1, 2, 4]) {
+    for (const sig of ['music', 'music-hot', 'drums', 'sweep', 'pink-noise']) addStage('master', sig, 44100, { gain });
+  }
+  for (const sig of ['music', 'sweep']) addStage('master', sig, 48000, { gain: 4 });
 
   // N4.6c: os filtros do medidor de volume da chuva (passa-alta 38 Hz, prateleira +4 dB) e a média dos 2 lados
   for (const sig of ['music', 'pink-noise', 'sweep', 'drums']) addStage('meter', sig, 44100, { k: 1 });

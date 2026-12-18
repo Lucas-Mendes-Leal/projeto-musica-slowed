@@ -56,6 +56,11 @@ public:
      * `glideSeconds` (30 ms ao ligar/desligar, como o app antigo). Em 1 o som não muda nem no último bit.
      */
     void setInputGain(float gain, bool immediate, double glideSeconds = kInputGainSeconds);
+    /**
+     * N4.7c1: a trava do volume geral no fim de tudo (ligada por padrão, como no tocador antigo). Os testes
+     * que comparam o motor com as gravações do Chrome de uma etapa só (sem o tocador) desligam.
+     */
+    void setMasterGuard(bool on) { masterGuardOn_ = on; }
     static constexpr double kInputGainSeconds = 0.03;  // o setTargetAtTime(…, 0.03) do syncInputGain do tocador antigo
     float inputGain() const { return inputGain_; }
     double rate() const { return speed_.rate(); }
@@ -140,6 +145,8 @@ private:
     LoudnessMeter meter_;
     RainLayers rain_;
     Limiter limiter_;
+    MasterGuard masterGuard_;
+    bool masterGuardOn_ = true;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
     float inputGain_ = 1.0f;        // ganho da entrada neste instante

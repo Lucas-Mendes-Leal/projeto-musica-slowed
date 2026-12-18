@@ -69,6 +69,11 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Trava do volume geral (N4.7c1)
+A etapa `master` das gravações do Chrome passa o sinal (× 1, 2 ou 4) só pela trava do volume geral do
+tocador do Arquivo Local (`createCrossfadeGuard`: ganho de 1/4 → WaveShaper com joelho −1,45 e teto
+−1,1 dBFS). O motor nativo tem que sair igual bit a bit.
+
 ## Mesmo volume igual ao app antigo (N4.7b)
 `reference/loudness-web.json` guarda o volume (LUFS), o pico e o ganho do "mesmo volume" do app antigo
 (`measureLoudnessAndPeak` e `computeNormalizationGainDb` de `rainTextures.ts`) para 11 sinais descritos

@@ -22,7 +22,7 @@ import {
   type ActiveReverbRoomType,
 } from '../../../apps/extension/src/audio/impulseResponse';
 import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
-import { createPeakGuard } from '../../../apps/extension/src/audio/peakGuard';
+import { createCrossfadeGuard, createPeakGuard } from '../../../apps/extension/src/audio/peakGuard';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
 
@@ -68,6 +68,24 @@ async function renderLimiterStage(input: AudioBuffer, gain: number): Promise<Aud
   const pre = ctx.createGain();
   pre.gain.value = gain;
   const guard = createPeakGuard(ctx);
+  source.connect(pre);
+  pre.connect(guard.input);
+  guard.output.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
+}
+
+/**
+ * N4.7c1: só a trava do volume geral do tocador do Arquivo Local (createCrossfadeGuard: ganho de 1/4 →
+ * WaveShaper com joelho −1,45 e teto −1,1 dBFS), com o sinal multiplicado por `gain` antes.
+ */
+async function renderMasterStage(input: AudioBuffer, gain: number): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const pre = ctx.createGain();
+  pre.gain.value = gain;
+  const guard = createCrossfadeGuard(ctx);
   source.connect(pre);
   pre.connect(guard.input);
   guard.output.connect(ctx.destination);
@@ -312,6 +330,8 @@ async function run(): Promise<void> {
                           ? await renderMeterStage(input)
                         : job.stage === 'limiter' && job.params
                           ? await renderLimiterStage(input, Number(job.params.gain))
+                        : job.stage === 'master' && job.params
+                          ? await renderMasterStage(input, Number(job.params.gain))
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);
