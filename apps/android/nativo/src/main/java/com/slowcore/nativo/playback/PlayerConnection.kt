@@ -94,6 +94,10 @@ class PlayerConnection(context: Context) {
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
             sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
             sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
+            crossfade = CrossfadeSetting(
+                enabled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_CROSSFADE),
+                seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
+            ),
         )
     }
 
@@ -144,6 +148,14 @@ class PlayerConnection(context: Context) {
     fun setSpeed(presetId: String) = send(PlaybackCommands.SET_SPEED, Bundle().apply { putString(PlaybackCommands.ARG_PRESET, presetId) })
 
     fun toggleAmbience(ambienceId: String) = send(PlaybackCommands.TOGGLE_AMBIENCE, Bundle().apply { putString(PlaybackCommands.ARG_AMBIENCE, ambienceId) })
+
+    fun setCrossfade(setting: CrossfadeSetting) = send(
+        PlaybackCommands.SET_CROSSFADE,
+        Bundle().apply {
+            putBoolean(PlaybackCommands.ARG_ENABLED, setting.enabled)
+            putInt(PlaybackCommands.ARG_SECONDS, setting.seconds)
+        },
+    )
 
     // ---- timer para dormir ----
 

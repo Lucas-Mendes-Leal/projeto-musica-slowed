@@ -28,6 +28,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.slowcore.core.audio.EngineProcessor
 import com.slowcore.core.audio.RainTextures
 import com.slowcore.core.audio.SlowCoreAudio
+import com.slowcore.core.audio.TrackHead
 import com.slowcore.nativo.MainActivity
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
@@ -36,6 +37,9 @@ import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.SleepTimerSnapshot
 import com.slowcore.studio.SleepTimerTickAction
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /**
  * O serviço de música do app nativo. Um ExoPlayer com o motor do SlowCore (`:core:audio`) e uma
@@ -44,6 +48,8 @@ import com.slowcore.studio.SleepTimerTickAction
  * timer para dormir com o volume baixando aos poucos (regras de `:core:data`).
  * N4.2b: velocidade do motor pelo preset de velocidade, com a sessão contando a velocidade real.
  * N4.7b: "mesmo volume" entre as músicas ([SameVolumeLibrary]), ligado por padrão.
+ * N4.7c3: passagem suave ([CrossfadeSetting]): uns 30 s antes, o começo da próxima é decodificado fora da
+ * linha do áudio e entregue ao motor, que mistura as duas no fim da música.
  */
 @UnstableApi
 class PlaybackService : MediaSessionService() {
@@ -61,6 +67,13 @@ class PlaybackService : MediaSessionService() {
     private var sleep = SleepTimerSnapshot.OFF
     private var fadeStartElapsedMs = 0L
     private var fadeDurationMs = 0L
+
+    private var crossfade = CrossfadeSetting()
+    private val headExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var headTask: Future<*>? = null
+    /** A próxima música para a qual o começo foi pedido ("índice|id"); null = nada pedido. */
+    private var headKey: String? = null
+    private var headGeneration = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -110,6 +123,8 @@ class PlaybackService : MediaSessionService() {
         save()
         handler.removeCallbacksAndMessages(null)
         sameVolume.release()
+        headTask?.cancel(true)
+        headExecutor.shutdownNow()
         session?.run {
             player.release()
             release()
@@ -150,6 +165,12 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
                 PlaybackCommands.TOGGLE_AMBIENCE -> toggleAmbience(args.getString(PlaybackCommands.ARG_AMBIENCE))
                 PlaybackCommands.SET_SAME_VOLUME -> setSameVolume(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
+                PlaybackCommands.SET_CROSSFADE -> setCrossfade(
+                    CrossfadeSetting(
+                        args.getBoolean(PlaybackCommands.ARG_ENABLED),
+                        args.getInt(PlaybackCommands.ARG_SECONDS, CrossfadeSetting.DEFAULT_SECONDS),
+                    ),
+                ).let { true }
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -161,6 +182,7 @@ class PlaybackService : MediaSessionService() {
             // o trecho é da música em que foi marcado
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && loop.section != null) setLoopSection(null, false)
             measureQueue()
+            refreshCrossfade()
             publishExtras()
             save()
         }
@@ -168,6 +190,7 @@ class PlaybackService : MediaSessionService() {
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             armSectionMessage() // a fila mudou: o índice da música pode ter mudado
             measureQueue()
+            refreshCrossfade()
             save()
         }
 
@@ -183,7 +206,12 @@ class PlaybackService : MediaSessionService() {
             if (isPlaying) scheduleTick() else save()
         }
 
-        override fun onRepeatModeChanged(repeatMode: Int) = save()
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            refreshCrossfade()
+            save()
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = refreshCrossfade()
 
         /** Arquivo apagado ou sem acesso: sai da fila e a próxima continua (em vez de travar). */
         override fun onPlayerError(error: PlaybackException) {
@@ -201,6 +229,7 @@ class PlaybackService : MediaSessionService() {
                 if (stop) {
                     sleep = next
                     player.pauseAtEndOfMediaItems = false
+                    refreshCrossfade()
                     publishExtras()
                 }
             }
@@ -223,6 +252,7 @@ class PlaybackService : MediaSessionService() {
     private fun setLoopSection(section: LoopSection?, active: Boolean) {
         loop = loop.copy(section = section, sectionActive = section != null && active)
         armSectionMessage()
+        refreshCrossfade()
         publishExtras()
     }
 
@@ -254,6 +284,7 @@ class PlaybackService : MediaSessionService() {
         restoreVolume()
         player.pauseAtEndOfMediaItems = false
         sleep = next
+        refreshCrossfade()
         scheduleTick()
         publishExtras()
         return true
@@ -263,6 +294,7 @@ class PlaybackService : MediaSessionService() {
         restoreVolume()
         sleep = SleepTimerLogic.startEndOfTrack(player.mediaMetadata.title?.toString().orEmpty())
         player.pauseAtEndOfMediaItems = true // o Media3 para sozinho no fim da faixa
+        refreshCrossfade()
         publishExtras()
     }
 
@@ -270,6 +302,7 @@ class PlaybackService : MediaSessionService() {
         sleep = SleepTimerSnapshot.OFF
         player.pauseAtEndOfMediaItems = false
         restoreVolume()
+        refreshCrossfade()
         publishExtras()
     }
 
@@ -296,6 +329,7 @@ class PlaybackService : MediaSessionService() {
     private fun onTick() {
         val now = SystemClock.elapsedRealtime()
         if (player.isPlaying && now - lastSaveElapsedMs >= SAVE_EVERY_MS) save()
+        if (player.isPlaying) prepareNextHead()
         if (sleep.mode != SleepTimerMode.DURATION) return
         val (next, action) = SleepTimerLogic.evaluateTick(sleep, now)
         when (action) {
@@ -353,6 +387,77 @@ class PlaybackService : MediaSessionService() {
         save()
     }
 
+    // ---- passagem suave (N4.7c3) ----
+
+    private fun setCrossfade(setting: CrossfadeSetting) {
+        crossfade = setting.normalized()
+        Log.i(TAG, "passagem suave: ${if (crossfade.enabled) "${crossfade.seconds} s" else "desligada"}")
+        refreshCrossfade()
+        publishExtras()
+        save()
+    }
+
+    /** A próxima música da fila (seguindo repetir e ordem aleatória), ou −1. */
+    private fun nextIndex(): Int = if (player.mediaItemCount == 0) C.INDEX_UNSET else player.nextMediaItemIndex
+
+    private fun crossfadeAllowed(): Boolean = CrossfadeSetting.allowed(
+        crossfade,
+        hasNext = nextIndex() != C.INDEX_UNSET,
+        repeatTrack = player.repeatMode == Player.REPEAT_MODE_ONE,
+        sleepAtEndOfTrack = player.pauseAtEndOfMediaItems,
+        sectionActive = loop.activeSection != null,
+    )
+
+    private fun keyOf(index: Int): String = "$index|${player.getMediaItemAt(index).mediaId}"
+
+    /**
+     * Algo mudou (a música, a fila, repetir, o timer, o trecho ou o ajuste): o motor só mistura se as regras
+     * deixam, e o começo já preparado só vale se a próxima continua a mesma.
+     */
+    private fun refreshCrossfade() {
+        if (!crossfadeAllowed()) {
+            processor.crossfadeSeconds = 0.0
+            dropHead()
+            return
+        }
+        processor.crossfadeSeconds = crossfade.seconds.toDouble()
+        val next = nextIndex()
+        if (headKey != null && headKey != keyOf(next)) dropHead()
+        prepareNextHead()
+    }
+
+    private fun dropHead() {
+        headTask?.cancel(true)
+        headTask = null
+        headKey = null
+        headGeneration++
+        processor.nextHead = null
+    }
+
+    /** Uns 30 s antes da passagem, decodifica o começo da próxima (uma vez por música). */
+    private fun prepareNextHead() {
+        if (headKey != null || !crossfadeAllowed()) return
+        val durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return
+        val rate = effect.speed.rate
+        val remainingReal = (durationMs - player.currentPosition) / 1000.0 / rate
+        if (!CrossfadeSetting.timeToPrepare(remainingReal, crossfade)) return
+        val index = nextIndex()
+        val item = player.getMediaItemAt(index)
+        val uri = item.localConfiguration?.uri ?: return
+        val seconds = CrossfadeSetting.headSeconds(crossfade, rate)
+        val generation = ++headGeneration
+        headKey = keyOf(index)
+        headTask = headExecutor.submit {
+            val started = SystemClock.elapsedRealtime()
+            val head = TrackHead.decode(this, item, uri, seconds) { Thread.currentThread().isInterrupted }
+            handler.post {
+                if (generation != headGeneration || head == null) return@post
+                processor.nextHead = head
+                Log.i(TAG, "passagem suave: começo da próxima pronto (${"%.1f".format(head.frames / head.sampleRate.toDouble())} s em ${SystemClock.elapsedRealtime() - started} ms)")
+            }
+        }
+    }
+
     /** Mede a música atual primeiro, depois as seguintes e por fim as anteriores. */
     private fun measureQueue() {
         val count = player.mediaItemCount
@@ -377,6 +482,8 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_SPEED_PRESET, effect.speedId)
             putStringArrayList(PlaybackCommands.EXTRA_AMBIENCES, ArrayList(effect.ambiences))
             putBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, sameVolume.enabled)
+            putBoolean(PlaybackCommands.EXTRA_CROSSFADE, crossfade.enabled)
+            putInt(PlaybackCommands.EXTRA_CROSSFADE_S, crossfade.seconds)
             sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
         }
         session?.setSessionExtras(extras)
@@ -399,6 +506,7 @@ class PlaybackService : MediaSessionService() {
             speedPresetId = effect.speedId,
             ambienceIds = effect.ambiences,
             sameVolume = sameVolume.enabled,
+            crossfade = crossfade,
         )
         prefs.edit().putString(KEY_MEMORY, memory.toJson()).apply()
     }
@@ -408,11 +516,13 @@ class PlaybackService : MediaSessionService() {
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
         applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds)) // o efeito volta mesmo sem fila
         sameVolume.enabled = saved.sameVolume
+        crossfade = saved.crossfade.normalized()
         val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
         player.setMediaItems(memory.items.map { it.toMediaItem() }, memory.index, memory.positionMs)
         player.repeatMode = if (memory.repeatTrack) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.prepare() // pronto, mas sem tocar: a pessoa aperta o play
+        refreshCrossfade()
     }
 
     companion object {

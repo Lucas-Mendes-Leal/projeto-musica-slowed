@@ -13,8 +13,9 @@ object PlaybackCommands {
     const val SET_SPEED = "slowcore.speed.set"
     const val TOGGLE_AMBIENCE = "slowcore.ambience.toggle"
     const val SET_SAME_VOLUME = "slowcore.sameVolume.set"
+    const val SET_CROSSFADE = "slowcore.crossfade.set"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME)
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE)
 
     // argumentos
     const val ARG_START_S = "start"
@@ -24,6 +25,7 @@ object PlaybackCommands {
     const val ARG_PRESET = "preset"
     const val ARG_AMBIENCE = "ambience"
     const val ARG_ENABLED = "enabled"
+    const val ARG_SECONDS = "seconds"
 
     // estado nos extras da sessão
     const val EXTRA_SECTION_START_S = "section.start"
@@ -37,4 +39,6 @@ object PlaybackCommands {
     const val EXTRA_SAME_VOLUME = "sameVolume"
     /** O ganho da música atual em dB; ausente enquanto ela não foi medida. */
     const val EXTRA_SAME_VOLUME_DB = "sameVolume.db"
+    const val EXTRA_CROSSFADE = "crossfade"
+    const val EXTRA_CROSSFADE_S = "crossfade.seconds"
 }

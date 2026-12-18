@@ -62,6 +62,7 @@ import com.slowcore.nativo.playback.PlayerFormat
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.slowcore.nativo.playback.CrossfadeSetting
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.SpeedChoice
 import com.slowcore.core.presets.PresetCatalog
@@ -184,6 +185,8 @@ fun PlayerScreen(connection: PlayerConnection) {
             ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL || state.ambienceIds.isNotEmpty()) { dialog = PlayerDialog.Speed }
             // N4.7b: deixa todas as músicas no mesmo volume, sem estourar (como no app antigo)
             ChipButton(R.drawable.ic_volume, state.sameVolumeLabel, on = state.sameVolume) { connection.setSameVolume(!state.sameVolume) }
+            // N4.7c3: mistura o fim de uma música com o começo da próxima
+            ChipButton(R.drawable.ic_crossfade, state.crossfade.label, on = state.crossfade.enabled) { dialog = PlayerDialog.Crossfade }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -219,11 +222,12 @@ fun PlayerScreen(connection: PlayerConnection) {
         PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
         PlayerDialog.Speed -> EffectDialog(state.effect, connection) { dialog = null }
+        PlayerDialog.Crossfade -> CrossfadeDialog(state.crossfade, state.repeatTrack, connection) { dialog = null }
         null -> Unit
     }
 }
 
-private enum class PlayerDialog { Section, Sleep, Speed }
+private enum class PlayerDialog { Section, Sleep, Speed, Crossfade }
 
 @Composable
 private fun ChipButton(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
@@ -432,6 +436,63 @@ private fun SleepDialog(active: Boolean, connection: PlayerConnection, onDismiss
         dismissButton = {
             if (active) TextButton(onClick = { connection.cancelSleep(); onDismiss() }) { Text("Desligar timer", color = StudioColors.Muted) }
         },
+    )
+}
+
+@Composable
+private fun CrossfadeDialog(setting: CrossfadeSetting, repeatTrack: Boolean, connection: PlayerConnection, onDismiss: () -> Unit) {
+    // o arraste muda só o número na tela; o ajuste vai para o tocador ao soltar
+    var seconds by remember(setting.seconds) { mutableStateOf(setting.seconds.toFloat()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = StudioColors.Card,
+        title = { Text("Passagem suave", color = StudioColors.Text) },
+        text = {
+            Column {
+                Text(
+                    when {
+                        repeatTrack -> "Desligada enquanto Repetir: música estiver ligado."
+                        setting.enabled -> "Mistura o fim de uma música com o começo da próxima por ${setting.seconds} s, com proteção de volume."
+                        else -> "Passagem direta, sem silêncio entre as músicas."
+                    },
+                    color = StudioColors.Muted,
+                    fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Misturar as músicas", color = StudioColors.Text, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = setting.enabled,
+                        onCheckedChange = { connection.setCrossfade(setting.copy(enabled = it)) },
+                        colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
+                    )
+                }
+                if (setting.enabled) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("Duração: ${CrossfadeSetting.clampSeconds(seconds.toDouble())} s", color = StudioColors.Text, fontSize = 16.sp)
+                    Slider(
+                        value = seconds,
+                        onValueChange = { seconds = it },
+                        onValueChangeFinished = {
+                            connection.setCrossfade(setting.copy(seconds = CrossfadeSetting.clampSeconds(seconds.toDouble())))
+                        },
+                        valueRange = CrossfadeSetting.MIN_SECONDS.toFloat()..CrossfadeSetting.MAX_SECONDS.toFloat(),
+                        steps = CrossfadeSetting.MAX_SECONDS - CrossfadeSetting.MIN_SECONDS - 1,
+                        colors = SliderDefaults.colors(
+                            thumbColor = StudioColors.VioletLight,
+                            activeTrackColor = StudioColors.Violet,
+                            inactiveTrackColor = StudioColors.Border,
+                        ),
+                    )
+                    Text(
+                        "Não mistura com um trecho repetindo, com o timer no fim da música nem na última da fila.",
+                        color = StudioColors.Muted,
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
     )
 }
 

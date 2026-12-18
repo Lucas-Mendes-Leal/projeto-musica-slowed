@@ -92,6 +92,15 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         var matchFrames = 0
         var firstLoud = -1
         var endPending = false
+        /** O flush da troca veio com os dados da música que saiu; espera o da próxima. */
+        var joinPending: AudioProcessor.StreamMetadata? = null
+    }
+
+    /** Chegou som (ou o fim) sem o flush da próxima: é a mesma música de novo, sem passagem. */
+    private fun cancelPendingJoin() {
+        val meta = fade?.joinPending ?: return
+        abortFade()
+        startStream(meta, itemOf(meta))
     }
 
     /**
@@ -149,12 +158,18 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
             val sameFormat = inputAudioFormat == configured
             val isNext = item != null && item.mediaId == f.head.item.mediaId
             val pos = streamMetadata.positionOffsetUs
-            if (f.phase == Phase.MIXING && outgoingEnded && sameFormat && pos == 0L &&
-                (item == null || isNext || item.mediaId == currentItem?.mediaId)
-            ) {
-                // a troca: o primeiro flush pode vir ainda com os dados da música que saiu (o da configuração nova)
-                joinIncoming(f, streamMetadata.takeIf { isNext })
-                return
+            if (f.phase == Phase.MIXING && outgoingEnded && sameFormat && pos == 0L) {
+                if (item == null || isNext) {
+                    joinIncoming(f, streamMetadata.takeIf { isNext })
+                    return
+                }
+                if (item.mediaId == currentItem?.mediaId) {
+                    // o primeiro flush da troca às vezes vem ainda com os dados da música que saiu (o da configuração
+                    // nova); o da próxima vem logo depois. Se em vez disso chegar som, é a mesma música de novo
+                    // (repetir ligado no fim da mistura): aí a passagem é cancelada e ela toca normal.
+                    f.joinPending = streamMetadata
+                    return
+                }
             }
             if (f.phase != Phase.MIXING && sameFormat && isNext) {
                 if (pos == 0L && f.mediaFrames == 0L) {
@@ -175,6 +190,11 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
             }
             abortFade()
         }
+        startStream(streamMetadata, item)
+    }
+
+    /** Começo de um fluxo sem passagem: o motor zerado, nos ajustes de agora. */
+    private fun startStream(streamMetadata: AudioProcessor.StreamMetadata, item: MediaItem?) {
         // a próxima virou a atual por outro caminho (um pulo): o começo dela não serve mais
         if (item != null && nextHead?.item?.mediaId == item.mediaId) nextHead = null
         outgoingEnded = false
@@ -213,6 +233,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         input.flip()
         val frameBytes = 2 * inputAudioFormat.channelCount
         val frames = bytes / frameBytes
+        cancelPendingJoin()
         val f = fade
         val written: Int
         if (f != null && f.phase == Phase.HEAD) {
@@ -252,6 +273,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
 
     override fun onQueueEndOfStream() {
         if (handle == 0L) return
+        cancelPendingJoin()
         val f = fade
         if (f != null) {
             if (f.phase == Phase.MIXING) {

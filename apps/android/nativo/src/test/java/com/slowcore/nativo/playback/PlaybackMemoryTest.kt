@@ -38,6 +38,15 @@ class PlaybackMemoryTest {
     }
 
     @Test
+    fun crossfadeIsRememberedAndOffByDefault() {
+        val on = PlaybackMemory(listOf(a), crossfade = CrossfadeSetting(true, 9))
+        assertEquals(CrossfadeSetting(true, 9), PlaybackMemory.fromJson(on.toJson()).crossfade)
+        assertEquals(CrossfadeSetting(true, 9), PlaybackMemory.fromJson(on.keepOnly { false }.toJson()).crossfade)
+        assertEquals(CrossfadeSetting(), PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").crossfade)
+        assertEquals(12, PlaybackMemory.fromJson("""{"version":1,"crossfade":true,"crossfadeSeconds":50}""").crossfade.seconds)
+    }
+
+    @Test
     fun sameVolumeIsRememberedAndOnByDefault() {
         val off = PlaybackMemory(listOf(a), sameVolume = false)
         assertEquals(off, PlaybackMemory.fromJson(off.toJson()))

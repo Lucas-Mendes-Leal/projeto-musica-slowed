@@ -24,6 +24,8 @@ data class PlayerUiState(
     val sameVolume: Boolean = true,
     /** O ganho do "mesmo volume" da música atual em dB; null enquanto não foi medida. */
     val sameVolumeDb: Double? = null,
+    /** N4.7c3: a passagem suave entre as músicas. */
+    val crossfade: CrossfadeSetting = CrossfadeSetting(),
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 

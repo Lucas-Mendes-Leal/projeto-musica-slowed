@@ -140,6 +140,31 @@ class CrossfadeDeviceTest {
         assertTrue("posição de B 0,8 s depois da troca: ${run.positionAfterSwitchMs} ms", run.positionAfterSwitchMs in 1500..2200)
     }
 
+    @Test
+    fun repeatTurnedOnDuringTheMixPlaysTheSameSongAgain() {
+        val a = toneWav("passagem-a4.wav", 440.0, seconds = 4, amplitude = 0.4)
+        val b = toneWav("passagem-b4.wav", 660.0, seconds = 4, amplitude = 0.35)
+        val pb = readPcm(b)
+        val engine = EngineProcessor()
+        // no meio da mistura liga "repetir a música": A toca de novo (sem a mistura); depois desliga e A passa para B
+        val run = play(engine, a, b, fadeSeconds = 1.0) { player ->
+            if (engine.crossfadesStarted == 1) {
+                player.repeatMode = Player.REPEAT_MODE_ONE
+                Handler(player.applicationLooper).postDelayed({ player.repeatMode = Player.REPEAT_MODE_OFF }, 2500)
+            }
+        }
+        val out = run.samples
+        assertEquals("passagens completas", 1, engine.crossfadesJoined)
+        val tail = 2 * 44100
+        var diffs = 0
+        for (k in 0 until tail * 2) {
+            if (out[out.size - tail * 2 + k] != guardSample(pb[pb.size - tail * 2 + k] / 32768f)) diffs++
+        }
+        println("repetir na mistura: ${out.size / 2} quadros, ${engine.crossfadesStarted} passagens começadas, $diffs amostras diferentes nos 2 s finais de B")
+        assertTrue("A tocou de novo", out.size / 2 > 44100 * 9)
+        assertEquals("os 2 s finais de B", 0, diffs)
+    }
+
     // ---------- ajudantes ----------
 
     private class Run(val samples: ShortArray, val positionAfterSwitchMs: Long)
