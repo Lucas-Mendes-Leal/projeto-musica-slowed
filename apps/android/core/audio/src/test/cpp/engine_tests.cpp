@@ -30,11 +30,16 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
+#include <map>
+#include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -2275,6 +2280,262 @@ static void testEngineLimiter() {
     std::printf("Limitador no motor: ruído forte com graves +10 dB sai a %.2f dBTP; desligado, o som original intacto\n", tp);
 }
 
+// ---------------- N4.8a · a cadeia inteira contra a referência da N1 ----------------
+
+static void writeWavFloat(const fs::path &path, const std::vector<float> &stereo, int rate) {
+    fs::create_directories(path.parent_path());
+    std::ofstream f(path, std::ios::binary);
+    auto u16 = [&](uint16_t v) { f.put(char(v & 0xff)); f.put(char(v >> 8)); };
+    auto u32 = [&](uint32_t v) { u16(uint16_t(v & 0xffff)); u16(uint16_t(v >> 16)); };
+    const uint32_t bytes = static_cast<uint32_t>(stereo.size() * 4);
+    f.write("RIFF", 4); u32(36 + bytes); f.write("WAVE", 4);
+    f.write("fmt ", 4); u32(16); u16(3); u16(2); u32(uint32_t(rate)); u32(uint32_t(rate) * 8); u16(8); u16(32);
+    f.write("data", 4); u32(bytes);
+    f.write(reinterpret_cast<const char *>(stereo.data()), bytes);
+}
+
+/** Uma linha de reference/full-settings.tsv (os ajustes que o motor web usou em cada gravação). */
+struct FullRow {
+    std::string key, signal, preset, room;
+    int rate = 0, wav = 0;
+    size_t frames = 0;
+    bool bypass = false, pan8d = false;
+    double speed = 1, cents = 0, hp = 20, lp = 20000, bass = 0, mid = 0, treble = 0, sat = 0, wet = 0, panRate = 0.14,
+           wow = 0, hiss = 0, rain = 0, storm = 0, lufs = std::numeric_limits<double>::quiet_NaN();
+};
+
+static std::vector<FullRow> readFullSettings(const fs::path &tsv) {
+    std::ifstream f(tsv);
+    std::string line;
+    std::vector<FullRow> rows;
+    std::vector<std::string> header;
+    auto split = [](const std::string &l) {
+        std::vector<std::string> out;
+        size_t at = 0;
+        for (;;) {
+            const size_t t = l.find('\t', at);
+            out.push_back(l.substr(at, t == std::string::npos ? std::string::npos : t - at));
+            if (t == std::string::npos) break;
+            at = t + 1;
+        }
+        return out;
+    };
+    while (std::getline(f, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        if (header.empty()) {
+            header = split(line);
+            continue;
+        }
+        const auto c = split(line);
+        auto get = [&](const char *name) -> const std::string & {
+            for (size_t i = 0; i < header.size(); ++i)
+                if (header[i] == name) return c.at(i);
+            throw std::runtime_error(std::string("coluna ") + name);
+        };
+        auto num = [&](const char *name) { return std::stod(get(name)); };
+        FullRow r;
+        r.key = get("key");
+        r.signal = get("signal");
+        r.preset = get("preset");
+        r.room = get("room");
+        r.rate = std::stoi(get("rate"));
+        r.frames = std::stoul(get("frames"));
+        r.wav = std::stoi(get("wav"));
+        r.bypass = get("bypass") == "1";
+        r.pan8d = get("pan8d") == "1";
+        r.speed = num("speed"); r.cents = num("cents");
+        r.hp = num("highPassHz"); r.lp = num("lowPassHz");
+        r.bass = num("bassDb"); r.mid = num("midDb"); r.treble = num("trebleDb");
+        r.sat = num("saturation"); r.wet = num("wet"); r.panRate = num("pan8dRateHz");
+        r.wow = num("wow"); r.hiss = num("hiss"); r.rain = num("rain"); r.storm = num("storm");
+        if (get("musicLufs") != "-") r.lufs = num("musicLufs");
+        rows.push_back(r);
+    }
+    return rows;
+}
+
+/** O loop de chuva como o Chrome decodificou (etapa "texture"), já na taxa das gravações. */
+static std::shared_ptr<const slowcore::RainTexture> chromeTexture(const fs::path &stagesDir, int rate, const char *kind, double lufs) {
+    WavF w;
+    if (!readWavFloat(stagesDir / std::to_string(rate) / "texture" / (std::string("kind") + kind) / "music.wav", w)) return nullptr;
+    std::vector<int16_t> pcm(w.samples.size());
+    for (size_t i = 0; i < pcm.size(); ++i) pcm[i] = slowcore::toInt16(w.samples[i]);
+    return slowcore::rain::makeTexture(pcm.data(), pcm.size() / 2, 2, rate, rate, lufs);
+}
+
+/** Toca uma gravação inteira do jeito do `renderAudioOffline`: sem a trava geral, chuva fixa, com a cauda. */
+static std::vector<float> renderFull(const FullRow &r, const std::vector<float> &input,
+                                     const std::shared_ptr<const slowcore::RainTexture> &rainTex,
+                                     const std::shared_ptr<const slowcore::RainTexture> &stormTex, size_t *musicEnd = nullptr) {
+    using namespace slowcore;
+    EngineConfig cfg;
+    cfg.sampleRate = float(r.rate);
+    cfg.inputChannels = 2;
+    Engine engine(cfg);
+    engine.setMasterGuard(false);
+    engine.setSpeed(float(r.speed), float(r.cents));
+    FilterSettings f;
+    f.highPassHz = float(r.hp); f.lowPassHz = float(r.lp);
+    f.bassBoostDb = float(r.bass); f.midGainDb = float(r.mid); f.trebleGainDb = float(r.treble);
+    engine.setEffects(!r.bypass, f, r.sat, reverb::roomFromName(r.room.c_str()), r.wet, r.pan8d, r.panRate, r.wow, r.hiss, r.rain, r.storm);
+    if (r.rain > 0) engine.setRainTexture(RainKind::Rain, rainTex);
+    if (r.storm > 0) engine.setRainTexture(RainKind::Storm, stormTex);
+    engine.reset();
+    // como o `setMusicLoudness` logo no começo da exportação: a chuva sai do zero e sobe em 50 ms
+    if (std::isfinite(r.lufs)) engine.setFixedMusicLoudness(r.lufs);
+    std::vector<float> out(r.frames * 2 + 8192 * 2);
+    size_t written = engine.processFloatInput(input.data(), input.size() / 2, out.data(), out.size() / 2);
+    for (;;) {
+        const size_t n = engine.finishFloat(out.data() + written * 2, out.size() / 2 - written);
+        if (n == 0) break;
+        written += n;
+    }
+    if (musicEnd) *musicEnd = written;
+    if (std::getenv("SLOWCORE_FULL_DEBUG")) std::printf("%s: fim da música no quadro %zu de %zu\n", r.key.c_str(), written, r.frames);
+    if (written < r.frames) engine.tailFloat(out.data() + written * 2, r.frames - written);
+    out.resize(r.frames * 2);
+    return out;
+}
+
+/**
+ * As 554 gravações com WAV: o motor nativo contra o Chrome, amostra a amostra. As 612 misturas de 2
+ * ambientes (só com o resumo na N1) também são tocadas e gravadas, para o medidor comparar o resumo.
+ * Grava os WAV do nativo e `residuals.tsv` em `outDir` (fora do Git).
+ */
+static int testChromeFull(const fs::path &tsv, const fs::path &coreDir, const fs::path &stagesDir, const fs::path &signalsDir,
+                          const fs::path &outDir) {
+    using namespace slowcore;
+    const auto rows = readFullSettings(tsv);
+    CHECK(rows.size() == 1166, "full-settings.tsv com %zu linhas (esperado 1166)", rows.size());
+    std::map<int, std::shared_ptr<const RainTexture>> rainTex, stormTex;
+    std::map<std::string, std::vector<float>> signals;
+    std::map<std::string, double> worstByPreset;
+    std::ofstream res(outDir / "residuals.tsv");
+    res << "key\tresidualDb\tmaxAbsDiff\ttailResidualDb\tmusicEndFrame\tfirstTailDiffFrame\n";
+    int compared = 0, rendered = 0;
+    double worst = -400;
+    std::string worstKey;
+    const char *only = std::getenv("SLOWCORE_FULL_ONLY");  // investigar: só as gravações com este trecho no nome
+    for (const auto &r : rows) {
+        if (only && r.key.find(only) == std::string::npos) continue;
+        if (!rainTex.count(r.rate)) {
+            rainTex[r.rate] = chromeTexture(stagesDir, r.rate, "rain", rain::kRainLufs);
+            stormTex[r.rate] = chromeTexture(stagesDir, r.rate, "storm", rain::kStormLufs);
+        }
+        if ((r.rain > 0 && !rainTex[r.rate]) || (r.storm > 0 && !stormTex[r.rate])) {
+            CHECK(false, "%s: falta a textura de chuva do Chrome (etapa texture)", r.key.c_str());
+            continue;
+        }
+        const std::string sk = std::to_string(r.rate) + "/" + r.signal;
+        if (!signals.count(sk)) {
+            WavF s;
+            if (!readWavFloat(signalsDir / std::to_string(r.rate) / (r.signal + ".wav"), s)) {
+                CHECK(false, "não consegui ler o sinal %s", sk.c_str());
+                continue;
+            }
+            signals[sk] = std::move(s.samples);
+        }
+        size_t musicEnd = 0;
+        const auto ours = renderFull(r, signals[sk], rainTex[r.rate], stormTex[r.rate], &musicEnd);
+        writeWavFloat(outDir / (r.key + ".wav"), ours, r.rate);
+        ++rendered;
+        bool finite = true;
+        for (const float v : ours) finite = finite && std::isfinite(v);
+        CHECK(finite, "%s: amostra inválida na saída do nativo", r.key.c_str());
+        if (!r.wav) continue;
+        WavF chrome;
+        if (!readWavFloat(coreDir / (r.key + ".wav"), chrome)) {
+            CHECK(false, "não consegui ler a gravação do Chrome %s", r.key.c_str());
+            continue;
+        }
+        CHECK(chrome.samples.size() == ours.size(), "%s: %zu quadros no Chrome e %zu no nativo", r.key.c_str(), chrome.samples.size() / 2,
+              ours.size() / 2);
+        // a música e a cauda separadas: quando a fonte acaba, o Chrome joga fora o som que ainda estava dentro
+        // dos efeitos (o atraso da fita, o do limitador); a cauda é conferida pelas gravações com silêncio no fim
+        const size_t tailAt = 2 * musicEnd;
+        double peak = 0, err = 0, errTail = 0;
+        size_t firstTail = SIZE_MAX;
+        for (size_t i = 0; i < chrome.samples.size() && i < ours.size(); ++i) {
+            peak = std::max(peak, std::fabs(double(chrome.samples[i])));
+            const double e = std::fabs(double(chrome.samples[i]) - ours[i]);
+            if (i < tailAt) err = std::max(err, e);
+            else errTail = std::max(errTail, e);
+            if (i >= tailAt && e > 1e-4 && firstTail == SIZE_MAX) firstTail = i / 2;
+        }
+        const double db = 20 * std::log10(err / std::max(peak, 1e-12) + 1e-300);
+        const double dbTail = 20 * std::log10(errTail / std::max(peak, 1e-12) + 1e-300);
+        // limites (pico da diferença ÷ pico do Chrome): a fita tem o erro do próprio Chrome no atraso que oscila
+        // (-60 dB, N4.6b) e a chuva/tempestade com a música alta passa pelo limitador, que aumenta diferenças
+        // mínimas por instantes; o resto fica abaixo de -60 dB
+        const double limit = (r.wow > 0 || r.rain > 0 || r.storm > 0) ? -50.0 : -60.0;
+        CHECK(db <= limit, "%s: diferença para o Chrome durante a música %.1f dB (limite %.0f dB)", r.key.c_str(), db, limit);
+        res << r.key << '\t' << db << '\t' << err << '\t' << dbTail << '\t' << musicEnd << '\t'
+            << (firstTail == SIZE_MAX ? -1 : long(firstTail)) << '\n';
+        const std::string group = r.preset + (r.key.find('+') != std::string::npos ? " + ambiente" : "") + " @" + std::to_string(r.rate);
+        const auto it = worstByPreset.find(group);
+        if (it == worstByPreset.end() || db > it->second) worstByPreset[group] = db;
+        if (db > worst) {
+            worst = db;
+            worstKey = r.key;
+        }
+        ++compared;
+    }
+    // a cauda: as mesmas cadeias com 10 s de silêncio depois do sinal (a fonte do Chrome não acaba antes)
+    int padded = 0;
+    double worstPadded = -400, worstPlain = -400;
+    std::string worstPlainKey;
+    std::string worstPaddedKey;
+    for (const auto &r : rows) {
+        if (r.rate != 44100 || r.key.find('+') != std::string::npos || (r.signal != "music" && r.signal != "impulse")) continue;
+        if (only && r.key.find(only) == std::string::npos) continue;
+        WavF chrome, s;
+        if (!readWavFloat(stagesDir / "44100" / "padded" / r.preset / (r.signal + ".wav"), chrome)) {
+            CHECK(false, "falta a gravação do Chrome com silêncio no fim de %s", r.key.c_str());
+            continue;
+        }
+        if (!readWavFloat(signalsDir / "44100" / (r.signal + ".wav"), s)) continue;
+        // sem o silêncio: o fim da música e a cauda que o tocador soa depois (`tailFloat`) contra a fonte que segue
+        // tocando silêncio no Chrome; a diferença é só o último quadro da leitura entre amostras
+        const auto plain = renderFull(r, s.samples, rainTex[44100], stormTex[44100]);
+        double plainPeak = 0, plainErr = 0;
+        for (size_t i = 0; i < plain.size() && i < chrome.samples.size(); ++i) {
+            plainPeak = std::max(plainPeak, std::fabs(double(chrome.samples[i])));
+            plainErr = std::max(plainErr, std::fabs(double(chrome.samples[i]) - plain[i]));
+        }
+        const double plainDb = 20 * std::log10(plainErr / std::max(plainPeak, 1e-12) + 1e-300);
+        if (plainDb > worstPlain) {
+            worstPlain = plainDb;
+            worstPlainKey = r.key;
+        }
+        s.samples.resize(s.samples.size() + 2 * 441000, 0.0f);
+        const auto ours = renderFull(r, s.samples, rainTex[44100], stormTex[44100]);
+        CHECK(chrome.samples.size() >= ours.size(), "%s com silêncio: o Chrome gravou menos que %zu quadros", r.key.c_str(), r.frames);
+        double peak = 0, err = 0;
+        for (size_t i = 0; i < ours.size() && i < chrome.samples.size(); ++i) {
+            peak = std::max(peak, std::fabs(double(chrome.samples[i])));
+            err = std::max(err, std::fabs(double(chrome.samples[i]) - ours[i]));
+        }
+        const double db = 20 * std::log10(err / std::max(peak, 1e-12) + 1e-300);
+        const double paddedLimit = r.wow > 0 ? -55.0 : -85.0;
+        CHECK(plainDb <= paddedLimit, "%s: a cauda do tocador difere %.1f dB da fonte do Chrome tocando silêncio (limite %.0f dB)",
+              r.key.c_str(), plainDb, paddedLimit);
+        CHECK(db <= paddedLimit, "%s com silêncio no fim: diferença para o Chrome %.1f dB (limite %.0f dB)", r.key.c_str(), db, paddedLimit);
+        res << "padded/" << r.key << '\t' << db << '\t' << err << '\t' << plainDb << "\t\t\n";
+        if (db > worstPadded) {
+            worstPadded = db;
+            worstPaddedKey = r.key;
+        }
+        ++padded;
+    }
+    std::printf("Cadeia inteira com silêncio no fim: %d gravações, pior diferença %.1f dB (%s); sem o silêncio, com a cauda "
+                "do tocador: pior %.1f dB (%s)\n", padded, worstPadded, worstPaddedKey.c_str(), worstPlain, worstPlainKey.c_str());
+    std::printf("Cadeia inteira (N4.8a): %d gravações tocadas, %d comparadas com o Chrome; pior diferença %.1f dB (%s)\n", rendered,
+                compared, worst, worstKey.c_str());
+    for (const auto &[k, v] : worstByPreset) std::printf("  %-28s pior %.1f dB\n", k.c_str(), v);
+    return compared;
+}
+
 int main(int argc, char **argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     testEveryValueStereo();
@@ -2311,11 +2572,14 @@ int main(int argc, char **argv) {
     testEngineMasterGuard();
     testEngineCrossfade();
     testReverbCost();
-    std::string pcm16, stages, signals;
+    std::string pcm16, stages, signals, full, core, fullOut;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--stages" && i + 1 < argc) stages = argv[++i];
         else if (a == "--signals" && i + 1 < argc) signals = argv[++i];
+        else if (a == "--full" && i + 1 < argc) full = argv[++i];
+        else if (a == "--core" && i + 1 < argc) core = argv[++i];
+        else if (a == "--full-out" && i + 1 < argc) fullOut = argv[++i];
         else pcm16 = a;
     }
     if (!pcm16.empty()) {
@@ -2346,6 +2610,15 @@ int main(int argc, char **argv) {
         CHECK(crossfadeFiles > 0, "nenhuma renderização da passagem suave do Chrome em %s", stages.c_str());
         const int masterFiles = fs::is_directory(stages) ? testChromeMaster(stages) : 0;
         CHECK(masterFiles > 0, "nenhuma renderização da trava do volume geral do Chrome em %s", stages.c_str());
+    }
+    if (!full.empty()) {
+        CHECK(!stages.empty() && !signals.empty() && !core.empty() && !fullOut.empty(),
+              "--full precisa de --stages, --signals, --core e --full-out");
+        if (!stages.empty() && !signals.empty() && !core.empty() && !fullOut.empty()) {
+            fs::create_directories(fullOut);
+            const int n = testChromeFull(full, core, stages, signals, fullOut);
+            CHECK(n == 554 || std::getenv("SLOWCORE_FULL_ONLY"), "cadeia inteira: %d gravações comparadas (esperado 554)", n);
+        }
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

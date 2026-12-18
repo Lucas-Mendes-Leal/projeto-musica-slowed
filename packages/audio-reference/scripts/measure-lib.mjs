@@ -10,6 +10,11 @@ export const r3 = (v) => (v === null || !Number.isFinite(v) ? v === -Infinity ? 
 /** `signal` = id do sinal de teste (ex.: sine-1000). */
 export function measureWav(file, signal) {
   const { channels, sampleRate } = decodeWavFloat32(readFileSync(file));
+  return measureChannels(channels, sampleRate, signal);
+}
+
+/** O mesmo que `measureWav`, com o som já na memória (N4.8a: mede só um trecho). */
+export function measureChannels(channels, sampleRate, signal) {
   const m = {
     seconds: r3(channels[0].length / sampleRate),
     soundEndSeconds: r3(soundEndSeconds(channels, sampleRate)),

@@ -104,6 +104,17 @@ if (set === 'stages') {
   addStage('crossfade', 'sweep', 44100, { next: 'pink-noise', fade: 1.5, gain: 2 });
   addStage('crossfade', 'music', 48000, { next: 'sweep', fade: 4, gain: 2 });
 
+  // N4.8a: os loops de chuva e tempestade como o Chrome decodifica (as gravações da N1 são todas a 44,1 kHz)
+  for (const kind of ['rain', 'storm']) addStage('texture', 'music', 44100, { kind });
+  // N4.8a: a cadeia inteira com 10 s de silêncio depois do sinal. Quando a fonte acaba, o Chrome joga fora o
+  // som que ainda estava dentro dos efeitos (o atraso da fita, os filtros); com o silêncio, a fonte segue
+  // tocando e a cauda do motor nativo pode ser conferida amostra a amostra.
+  for (const p of OFFICIAL_PRESETS) {
+    for (const sig of ['music', 'impulse']) {
+      jobs.push({ key: `stages/44100/padded/${p.id}/${sig}`, signal: sig, sampleRate: 44100, settings: p.settings, padSeconds: 10, saveWav: true });
+    }
+  }
+
   // N4.6c: os filtros do medidor de volume da chuva (passa-alta 38 Hz, prateleira +4 dB) e a média dos 2 lados
   for (const sig of ['music', 'pink-noise', 'sweep', 'drums']) addStage('meter', sig, 44100, { k: 1 });
   for (const sig of ['music', 'sweep']) addStage('meter', sig, 48000, { k: 1 });

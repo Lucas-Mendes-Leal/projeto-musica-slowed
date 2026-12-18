@@ -21,7 +21,7 @@ import {
   generateImpulseResponseChannels,
   type ActiveReverbRoomType,
 } from '../../../apps/extension/src/audio/impulseResponse';
-import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
+import { loadRainTexture, setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
 import { createCrossfadeGuard, createPeakGuard } from '../../../apps/extension/src/audio/peakGuard';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
@@ -32,8 +32,10 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss' | 'meter' | 'limiter';
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss' | 'meter' | 'limiter' | 'crossfade' | 'master' | 'texture';
   params?: Record<string, number | string>;
+  /** Silêncio somado depois do sinal (N4.8a), para a fonte não acabar antes da cauda. */
+  padSeconds?: number;
 }
 
 interface FilterParams {
@@ -330,6 +332,17 @@ async function renderSpeedStage(input: AudioBuffer, speed: number, cents: number
 
 setRainTextureUrlResolver((path) => `/${path}`);
 
+/**
+ * N4.8a: o loop de chuva como o Chrome decodifica (decodeAudioData já converte para a taxa do contexto).
+ * O teste da cadeia inteira usa este, para comparar o motor e não o decodificador do aparelho.
+ */
+async function renderTextureStage(rate: number, kind: 'rain' | 'storm'): Promise<AudioBuffer> {
+  const buffer = await loadRainTexture(new OfflineAudioContext(2, 1, rate), kind);
+  if (!buffer) throw new Error(`não deu para decodificar a textura ${kind}`);
+  if (buffer.sampleRate !== rate) throw new Error(`textura ${kind} em ${buffer.sampleRate} Hz, esperado ${rate}`);
+  return buffer;
+}
+
 async function run(): Promise<void> {
   const jobs = (await (await fetch('/jobs')).json()) as Job[];
   // versão completa do navegador (o userAgent só traz a principal)
@@ -340,8 +353,9 @@ async function run(): Promise<void> {
   await fetch('/hello', { method: 'POST', body: brand ? `${brand.brand} ${brand.version}` : navigator.userAgent });
   for (const job of jobs) {
     const s = generateSignal(job.signal, job.sampleRate);
-    const ctx = new OfflineAudioContext(2, s.channels[0].length, job.sampleRate);
-    const input = ctx.createBuffer(2, s.channels[0].length, job.sampleRate);
+    const padFrames = Math.round((job.padSeconds ?? 0) * job.sampleRate);
+    const ctx = new OfflineAudioContext(2, s.channels[0].length + padFrames, job.sampleRate);
+    const input = ctx.createBuffer(2, s.channels[0].length + padFrames, job.sampleRate);
     input.copyToChannel(s.channels[0], 0);
     input.copyToChannel(s.channels[1], 1);
     const t0 = performance.now();
@@ -372,6 +386,8 @@ async function run(): Promise<void> {
                           ? await renderCrossfadeStage(input, String(job.params.next), Number(job.params.fade), Number(job.params.gain))
                         : job.stage === 'master' && job.params
                           ? await renderMasterStage(input, Number(job.params.gain))
+                        : job.stage === 'texture' && job.params
+                          ? await renderTextureStage(job.sampleRate, String(job.params.kind) as 'rain' | 'storm')
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

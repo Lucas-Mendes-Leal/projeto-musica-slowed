@@ -78,6 +78,11 @@ public:
     /** Loop de chuva ou tempestade já na taxa do motor (nulo = nenhum). Barato: só guarda o ponteiro. */
     void setRainTexture(RainKind kind, std::shared_ptr<const RainTexture> texture);
 
+    /**
+     * Exportação: a chuva segue um volume fixo da música (o da música inteira), como o `renderAudioOffline`
+     * do motor web, em vez do medidor ao vivo.
+     */
+    void setFixedMusicLoudness(double lufs);
     /** Volume da música medido para a chuva (LUFS aproximado) ou NaN antes da primeira medida. */
     double musicLoudness() const;
     /** Ganho atual de uma camada de chuva (testes e diagnóstico). */
@@ -103,6 +108,16 @@ public:
      */
     size_t processFloat(const int16_t *in, size_t inputFrames, float *out, size_t outCapacityFrames);
     size_t finishFloat(float *out, size_t outCapacityFrames);
+    /**
+     * N4.8a: entrada em float (intercalada, com os canais da configuração), como a do Chrome; saída em float
+     * antes da trava. Para comparar a cadeia inteira com o motor web sem o arredondamento de 16 bits.
+     */
+    size_t processFloatInput(const float *in, size_t inputFrames, float *out, size_t outCapacityFrames);
+    /**
+     * Depois do fim da música: o que os efeitos ainda soam com a entrada em silêncio (a cauda do reverb, o
+     * chiado, a chuva), como o grafo do motor web continua depois que a fonte acaba. Sempre `frames` quadros.
+     */
+    size_t tailFloat(float *out, size_t frames);
     /**
      * Entrega exatamente `frames` quadros (float, antes da trava), lendo de `in` só o que precisar; `consumed`
      * diz quantos quadros de entrada foram usados. Menos que `frames` só quando a entrada acaba.
@@ -143,9 +158,10 @@ private:
 
     template <typename Out>
     size_t drainTo(Out *out, size_t outCapacityFrames, bool endOfStream);
-    template <typename Out>
-    size_t processTo(const int16_t *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut);
-    void pushInput(const int16_t *src, size_t frames);
+    template <typename In, typename Out>
+    size_t processTo(const In *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut);
+    template <typename In>
+    void pushInput(const In *src, size_t frames);
     void emit(float *w, size_t frames, int16_t *dst) const { guardToInt16(w, frames, dst); }
     void emit(const float *w, size_t frames, float *dst) const { std::copy(w, w + frames * 2, dst); }
     void applyInputGain(float *w, size_t frames);
@@ -183,6 +199,7 @@ private:
 
 /** 16 bits → float em [-1, 1). */
 inline float toFloat(int16_t s) { return static_cast<float>(s) * (1.0f / 32768.0f); }
+inline float toFloat(float s) { return s; }
 
 /** float → 16 bits, arredondando para o mais próximo e travando nos limites. */
 int16_t toInt16(float x);

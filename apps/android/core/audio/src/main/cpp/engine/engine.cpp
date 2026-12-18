@@ -119,7 +119,7 @@ void Engine::applyEffects(float *w, size_t frames) {
     for (size_t at = 0; at < frames;) {
         float *part = w + at * 2;
         size_t n = frames - at;
-        const bool metering = rain_.wanted();
+        const bool metering = rain_.wanted() && !meter_.fixed();
         if (metering) {
             n = std::min(n, meter_.framesToNextMeasure());
             meter_.process(part, n);
@@ -141,6 +141,12 @@ void Engine::applyEffects(float *w, size_t frames) {
 
 void Engine::setRainTexture(RainKind kind, std::shared_ptr<const RainTexture> texture) {
     rain_.setTexture(kind, std::move(texture));
+    rain_.follow(meter_);
+}
+
+void Engine::setFixedMusicLoudness(double lufs) {
+    if (!std::isfinite(lufs)) return;
+    meter_.setFixed(std::clamp(lufs, rain::kMinMusicLufs, rain::kMaxMusicLufs));
     rain_.follow(meter_);
 }
 
@@ -259,7 +265,8 @@ void Engine::guardToInt16(float *w, size_t frames, int16_t *out) const {
     for (size_t i = 0; i < frames * 2; ++i) out[i] = toInt16(w[i]);
 }
 
-void Engine::pushInput(const int16_t *src, size_t frames) {
+template <typename In>
+void Engine::pushInput(const In *src, size_t frames) {
     // 1) entrada → float estéreo, direto na fila da velocidade
     const size_t channels = static_cast<size_t>(config_.inputChannels);
     float *w = speed_.inputSlot(frames);
@@ -276,8 +283,8 @@ void Engine::pushInput(const int16_t *src, size_t frames) {
     speed_.commit(frames);
 }
 
-template <typename Out>
-size_t Engine::processTo(const int16_t *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut) {
+template <typename In, typename Out>
+size_t Engine::processTo(const In *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut) {
     const size_t channels = static_cast<size_t>(config_.inputChannels);
     size_t consumed = 0;
     size_t written = 0;
@@ -302,6 +309,22 @@ size_t Engine::processFloat(const int16_t *in, size_t inputFrames, float *out, s
 }
 
 size_t Engine::finishFloat(float *out, size_t outCapacityFrames) { return drainTo(out, outCapacityFrames, true); }
+
+size_t Engine::tailFloat(float *out, size_t frames) {
+    for (size_t done = 0; done < frames;) {
+        const size_t n = std::min(frames - done, config_.maxBlockFrames);
+        float *w = work_.data();
+        std::fill(w, w + n * 2, 0.0f);
+        applyEffects(w, n);
+        std::copy(w, w + n * 2, out + done * 2);
+        done += n;
+    }
+    return frames;
+}
+
+size_t Engine::processFloatInput(const float *in, size_t inputFrames, float *out, size_t outCapacityFrames) {
+    return processTo(in, inputFrames, out, outCapacityFrames, nullptr);
+}
 
 size_t Engine::pullFloat(const int16_t *in, size_t inputFrames, size_t &consumed, float *out, size_t frames) {
     const size_t channels = static_cast<size_t>(config_.inputChannels);

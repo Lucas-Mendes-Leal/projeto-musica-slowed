@@ -62,6 +62,17 @@ public:
     /** Quadros até a próxima medida (para a chuva mudar exatamente ali). */
     size_t framesToNextMeasure() const { return interval_ - sinceMeasure_; }
     bool measured() const { return measured_; }
+    /**
+     * Exportação (como o `renderAudioOffline` do motor web, que chama `setMusicLoudness` com o volume da
+     * música inteira): o volume fica fixo e o medidor para de medir.
+     */
+    void setFixed(double lufs) {
+        fixed_ = true;
+        measured_ = true;
+        updated_ = true;
+        lufs_ = lufs;
+    }
+    bool fixed() const { return fixed_; }
     /** Volume da música agora (LUFS aproximado), já suavizado. */
     double lufs() const { return lufs_; }
     /** Avisa a cada medida nova (para a chuva seguir na hora). */
@@ -81,7 +92,7 @@ private:
     std::vector<float> scratch_;
     size_t windowAt_ = 0;
     size_t interval_, sinceMeasure_ = 0;
-    bool measured_ = false, updated_ = false;
+    bool measured_ = false, updated_ = false, fixed_ = false;
     double lufs_ = rain::kInitialMusicLufs;
 };
 

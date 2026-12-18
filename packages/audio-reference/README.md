@@ -69,6 +69,47 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Cadeia inteira (N4.8a)
+O motor C++ toca, no PC, as 1166 gravações da N1 (`web-full.json`) do jeito do `renderAudioOffline`: sem a
+trava do volume geral, a chuva seguindo o volume da música inteira (`setFixedMusicLoudness`, subindo do
+zero em 50 ms como o `setTargetAtTime`) e o mesmo tamanho, com a cauda (`tailFloat`).
+- `reference/full-settings.tsv`: os ajustes de cada gravação, tirados do próprio motor web
+  (`computeGraphParameters`, `calculateRenderedFrameCount` e `measureLoudnessLufs`). O teste
+  `tests/fullSettings.test.ts` refaz a tabela (`-u` regrava) e o `FullSettingsParityTest` do app nativo
+  confere que ele monta os mesmos ajustes.
+- `stages/texture`: os loops de chuva e tempestade como o Chrome decodifica (o teste usa estes, para
+  comparar o motor e não o decodificador do aparelho; o decodificador fica para a N4.8b).
+- `stages/padded`: os presets oficiais com `music` e `impulse` e 10 s de silêncio depois do sinal.
+  Quando a fonte acaba, o Chrome joga fora o som que ainda estava dentro dos efeitos (no próximo bloco de
+  128 quadros: os 12 ms do atraso da fita e os 6 ms do limitador somem de uma vez). Com o silêncio, a
+  fonte segue tocando e a cauda pode ser conferida amostra a amostra.
+
+Para rodar (os WAV do nativo, ~5 GB, e `residuals.tsv` ficam em `data/audio-reference/native/`):
+```
+engine_tests --stages <web>/<Chrome>/stages --signals data/audio-reference/signals \
+  --full packages/audio-reference/reference/full-settings.tsv \
+  --core data/audio-reference/web/<Chrome da N1> --full-out data/audio-reference/native
+npm run reference:native --workspace=@slowcore/audio-reference
+```
+`SLOWCORE_FULL_ONLY=<trecho>` toca só as gravações com o trecho no nome.
+
+Resultado (Chrome 159, 2026-12-18), resumo em `reference/native-vs-web.json` (conferido por
+`tests/nativeCompare.test.ts`):
+- as 1166 com o mesmo tamanho, nenhuma amostra inválida;
+- durante a música, nas 554 com WAV: tom 0 cent, volume até 0,001 LU, espectro até 0,014 dB, RT60 até
+  0,2 %, harmônicos até 0,003 dB, pico verdadeiro até 0,007 dB. Pela energia, "Idêntico" (≤ −80 dB) em
+  525; as 29 restantes são a fita do Cassete (até −34 dB no impulso: o erro de −60 dB do próprio Chrome no
+  atraso que oscila, N4.6b) e a chuva sobre o impulso (−75 dB pela energia, mas o pico da diferença fica
+  abaixo de −105 dB: o loop guardado em 16 bits);
+- pelo pico da diferença: até −52,9 dB com a fita ou a chuva com a música alta (o limitador aumenta
+  diferenças mínimas por instantes), até −64 dB no resto; 114 gravações saem idênticas bit a bit
+  (Daycore, Sped Up e Bass Boost, sozinhos ou misturados);
+- a cauda (38 gravações com silêncio no fim): até −89,8 dB, e −57,9 dB com a fita; a cauda que o tocador
+  soa depois da música (`tailFloat`) dá o mesmo;
+- as 612 misturas de 2 ambientes: pico e RMS iguais (até 0,01 dB); o pico verdadeiro nunca passa o do
+  Chrome e fica até 0,97 dB abaixo nas misturas com a fita e a música alta, onde o corte do fim no
+  Chrome cria um degrau entre as amostras (na parte com música é igual).
+
 ## Passagem suave (N4.7c2)
 A etapa `crossfade` do Chrome toca o sinal A (× ganho) e, nos últimos `fade` segundos dele, começa o sinal
 `next`: cada um passa por um GainNode com `linearRampToValueAtTime` (A de 1 a 0, B de 0 a 1) e a soma
