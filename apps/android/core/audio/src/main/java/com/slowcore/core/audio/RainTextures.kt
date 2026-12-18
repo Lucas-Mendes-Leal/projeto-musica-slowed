@@ -1,9 +1,7 @@
 package com.slowcore.core.audio
 
 import android.content.res.AssetManager
-import android.media.MediaCodec
 import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.os.Build
 import android.util.Log
 import java.io.File
@@ -102,7 +100,6 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
 
     companion object {
         private const val TAG = "SlowCoreRain"
-        private const val TIMEOUT_US = 10_000L
 
         /** Opus dentro de Ogg: o `MediaExtractor` lê a partir do Android 10. */
         val SUPPORTED: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -112,64 +109,17 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
             val extractor = MediaExtractor()
             try {
                 assets.openFd(path).use { fd -> extractor.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-                val track = (0 until extractor.trackCount).first {
-                    extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-                }
-                extractor.selectTrack(track)
-                val format = extractor.getTrackFormat(track)
-                var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
                 var out = ShortArray(1 shl 20)
                 var size = 0
-                try {
-                    codec.configure(format, null, null, 0)
-                    codec.start()
-                    val info = MediaCodec.BufferInfo()
-                    var inputDone = false
-                    var outputDone = false
-                    while (!outputDone) {
-                        // entrega todos os pacotes que couberem, sem esperar
-                        while (!inputDone) {
-                            val index = codec.dequeueInputBuffer(0)
-                            if (index < 0) break
-                            val read = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
-                            if (read < 0) {
-                                codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                                inputDone = true
-                            } else {
-                                codec.queueInputBuffer(index, 0, read, extractor.sampleTime, 0)
-                                extractor.advance()
-                            }
-                        }
-                        // recolhe tudo o que já saiu; só espera quando não há mais nada a entregar
-                        while (true) {
-                            val index = codec.dequeueOutputBuffer(info, if (inputDone) TIMEOUT_US else 0L)
-                            if (index == MediaCodec.INFO_TRY_AGAIN_LATER) break
-                            if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                                channels = codec.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                                sampleRate = codec.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                                continue
-                            }
-                            if (index < 0) continue
-                            val bytes = codec.getOutputBuffer(index)!!
-                            bytes.position(info.offset)
-                            bytes.limit(info.offset + info.size)
-                            val count = info.size / 2
-                            if (size + count > out.size) out = out.copyOf(maxOf(out.size * 2, size + count))
-                            bytes.order(ByteOrder.nativeOrder()).asShortBuffer().get(out, size, count)
-                            size += count
-                            codec.releaseOutputBuffer(index, false)
-                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
-                                outputDone = true
-                                break
-                            }
-                        }
-                    }
-                } finally {
-                    codec.stop()
-                    codec.release()
-                }
+                var channels = 0
+                var sampleRate = 0
+                AudioDecoder.decode(extractor, { samples, count, ch, rate ->
+                    channels = ch
+                    sampleRate = rate
+                    if (size + count > out.size) out = out.copyOf(maxOf(out.size * 2, size + count))
+                    System.arraycopy(samples, 0, out, size, count)
+                    size += count
+                })
                 return Decoded(out.copyOf(size), channels, sampleRate)
             } finally {
                 extractor.release()

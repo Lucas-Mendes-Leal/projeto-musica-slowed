@@ -32,6 +32,7 @@ constexpr size_t kGlideFrames = 16;
 // e daí em diante o som é igual ao do filtro parado.
 constexpr double kSnapRelative = 1e-5;
 constexpr double kSnapGain = 1e-5;
+constexpr double kSnapInputGain = 1e-6;
 
 bool near(double v, double target) { return std::fabs(v - target) <= kSnapRelative * std::max(1.0, std::fabs(target)); }
 
@@ -48,6 +49,7 @@ Engine::Engine(const EngineConfig &config)
       meter_(config_.sampleRate), rain_(config_.sampleRate), limiter_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
+    inputGainStep_ = 1.0 - std::exp(-1.0 / (kInputGainSeconds * config_.sampleRate));
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
     work_.assign(config_.maxBlockFrames * 2, 0.0f);
     dry_.assign(config_.maxBlockFrames * 2, 0.0f);
@@ -271,10 +273,37 @@ size_t Engine::process(const int16_t *in, size_t inputFrames, int16_t *out, size
                 w[2 * i + 1] = v;
             }
         }
+        applyInputGain(w, frames);
         speed_.commit(frames);
         consumed += frames;
     }
     return written;
+}
+
+void Engine::setInputGain(float gain, bool immediate, double glideSeconds) {
+    if (!(gain >= 0.0f) || !std::isfinite(gain)) gain = 1.0f;
+    if (!(glideSeconds > 0.0) || !std::isfinite(glideSeconds)) glideSeconds = kInputGainSeconds;
+    inputGainStep_ = 1.0 - std::exp(-1.0 / (glideSeconds * config_.sampleRate));
+    inputGainTarget_ = gain;
+    if (immediate) inputGain_ = gain;
+}
+
+void Engine::applyInputGain(float *w, size_t frames) {
+    if (inputGain_ == inputGainTarget_) {
+        if (inputGain_ == 1.0f) return;  // em 1, nem multiplica: o som sai igual bit a bit
+        for (size_t i = 0; i < frames * 2; ++i) w[i] *= inputGain_;
+        return;
+    }
+    double g = inputGain_;
+    const double target = inputGainTarget_;
+    for (size_t i = 0; i < frames; ++i) {
+        g += (target - g) * inputGainStep_;
+        if (std::fabs(g - target) < kSnapInputGain * std::max(1.0, target)) g = target;
+        const float f = static_cast<float>(g);
+        w[2 * i] *= f;
+        w[2 * i + 1] *= f;
+    }
+    inputGain_ = static_cast<float>(g);
 }
 
 size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drain(out, outCapacityFrames, true); }

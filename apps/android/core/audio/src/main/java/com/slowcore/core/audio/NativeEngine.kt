@@ -22,6 +22,9 @@ internal object NativeEngine {
     /** Velocidade (1 = normal) e tom em cents, aplicados a partir do próximo quadro. */
     external fun setSpeed(handle: Long, speed: Float, detuneCents: Float)
 
+    /** N4.7b: ganho da entrada ("mesmo volume"); `immediate` troca na hora, senão desliza com a constante `glideSeconds`. */
+    external fun setInputGain(handle: Long, gain: Float, immediate: Boolean, glideSeconds: Double)
+
     /**
      * Efeitos ligados/desligados, os 5 filtros, a saturação, o reverb (sala em `EngineSettings.reverbRoomCode`
      * e quantidade de 0 a 1), o 8D (liga/desliga e ritmo em Hz), a fita (wow/flutter e chiado, de 0 a 1) e a

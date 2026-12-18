@@ -34,6 +34,8 @@ android {
     // O APK de testes no aparelho mira o mesmo Android dos apps (sem isso o Play Protect bloqueia)
     testOptions {
         targetSdk = 35
+        // N4.7b: os valores do "mesmo volume" medidos pelo código do app antigo
+        unitTests.all { it.systemProperty("slowcore.referenceDir", rootProject.file("../../packages/audio-reference/reference").absolutePath) }
     }
     lint {
         targetSdk = 35
@@ -71,6 +73,8 @@ tasks.matching { it.name != copyRainTextures.name && (it.name.contains("Assets")
 dependencies {
     api("androidx.media3:media3-exoplayer:$media3Version")
     testImplementation("junit:junit:4.13.2")
+    // org.json real nos testes JVM (o android.jar só traz stubs)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
 }

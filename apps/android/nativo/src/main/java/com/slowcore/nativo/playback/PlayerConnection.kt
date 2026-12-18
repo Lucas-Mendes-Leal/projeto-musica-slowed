@@ -92,6 +92,8 @@ class PlayerConnection(context: Context) {
             sleepFading = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SLEEP_FADING),
             speedPresetId = c.sessionExtras.getString(PlaybackCommands.EXTRA_SPEED_PRESET) ?: SpeedChoice.NORMAL,
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
+            sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
+            sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
         )
     }
 
@@ -144,6 +146,8 @@ class PlayerConnection(context: Context) {
     fun toggleAmbience(ambienceId: String) = send(PlaybackCommands.TOGGLE_AMBIENCE, Bundle().apply { putString(PlaybackCommands.ARG_AMBIENCE, ambienceId) })
 
     // ---- timer para dormir ----
+
+    fun setSameVolume(enabled: Boolean) = send(PlaybackCommands.SET_SAME_VOLUME, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
 
     fun sleepMinutes(minutes: Int) = send(PlaybackCommands.SLEEP_MINUTES, Bundle().apply { putInt(PlaybackCommands.ARG_MINUTES, minutes) })
 

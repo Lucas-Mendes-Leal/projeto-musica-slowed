@@ -25,6 +25,7 @@
 //      dos sinais em float>]  (ex.: data/audio-reference/signals-pcm16,
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
 #include <algorithm>
+#include <functional>
 #include <cctype>
 #include <chrono>
 #include <cmath>
@@ -1797,6 +1798,74 @@ static int testSignalFiles(const fs::path &dir) {
     return files;
 }
 
+// ---------------- N4.7b · ganho de entrada ("mesmo volume") ----------------
+
+static void testEngineInputGain() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const auto in = sineStereo(1000, sec * 2, 0.25);
+    EngineConfig cfg;
+    cfg.sampleRate = 44100.f;
+    cfg.inputChannels = 2;
+    cfg.maxBlockFrames = 4096;
+    auto run = [&](const std::function<void(Engine &, size_t)> &before) {
+        Engine engine(cfg);
+        std::vector<int16_t> out, tmp(4096 * 2 + 64);
+        for (size_t at = 0; at < in.size() / 2; at += 1000) {
+            before(engine, at);
+            const size_t n = std::min<size_t>(1000, in.size() / 2 - at);
+            const size_t w = engine.process(in.data() + at * 2, n, tmp.data(), 4096 + 32);
+            out.insert(out.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(w * 2));
+        }
+        return out;
+    };
+    // na hora: no Normal sai exatamente a entrada × ganho (arredondada como o motor arredonda)
+    const auto half = run([](Engine &e, size_t at) { if (at == 0) e.setInputGain(0.5f, true); });
+    size_t diffs = 0;
+    for (size_t i = 0; i < in.size(); ++i) diffs += half[i] != toInt16(toFloat(in[i]) * 0.5f);
+    CHECK(half.size() == in.size() && diffs == 0, "ganho 0,5 na hora: %zu amostras diferentes", diffs);
+    // em 1 (pedido de novo), nada muda nem no último bit
+    const auto one = run([](Engine &e, size_t at) { if (at == 0) e.setInputGain(1.0f, true); });
+    CHECK(firstDiff(one, in) == SIZE_MAX, "ganho 1 mudou o som");
+    // deslizando: pedido no quadro 44000 (meio de bloco não importa: vale do próximo bloco), constante de 30 ms
+    const auto glide = run([](Engine &e, size_t at) { if (at == 44000) e.setInputGain(2.0f, false); });
+    const double before = rmsDb(glide, 30000, 44000) - rmsDb(in, 30000, 44000);
+    const double after = rmsDb(glide, 44000 + 4410 * 2, 44000 + 4410 * 4) - rmsDb(in, 44000 + 4410 * 2, 44000 + 4410 * 4);
+    // em 30 ms (1323 quadros) o ganho anda 63 % do caminho: 1 + 0,632 = 1,632 (amplitude do seno no pico do trecho)
+    double peak30 = 0;
+    for (size_t i = 44000 + 1323 - 22; i < 44000 + 1323 + 22; ++i) peak30 = std::max(peak30, std::fabs(double(glide[i * 2])));
+    const double g30 = peak30 / (0.25 * 32767);
+    const double natural = worstCurvature(in, 1000, 3000);
+    const double c = worstCurvature(glide, 43000, 50000);
+    CHECK(std::fabs(before) < 0.01, "antes de pedir, o ganho mudou (%.3f dB)", before);
+    CHECK(std::fabs(after - 6.0206) < 0.01, "depois de deslizar, %.3f dB (esperado +6,02)", after);
+    CHECK(std::fabs(g30 - 1.632) < 0.03, "em 30 ms o ganho era %.3f (esperado ~1,632)", g30);
+    CHECK(c <= natural * 1.5, "estalo ao deslizar: curvatura %.4f (seno %.4f)", c, natural);
+    // a medida que chega com a música tocando: constante de 1 s (63 % do caminho em 1 s, 95 % em 3 s)
+    const auto in4 = sineStereo(1000, sec * 4, 0.25);
+    Engine slow(cfg);
+    std::vector<int16_t> late, tmp(4096 * 2 + 64);
+    for (size_t at = 0; at < in4.size() / 2; at += 1000) {
+        if (at == 0) slow.setInputGain(0.5f, false, 1.0);
+        const size_t n = std::min<size_t>(1000, in4.size() / 2 - at);
+        const size_t w = slow.process(in4.data() + at * 2, n, tmp.data(), 4096 + 32);
+        late.insert(late.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(w * 2));
+    }
+    auto ampAt = [&](size_t frame) {
+        double p = 0;
+        for (size_t i = frame - 22; i < frame + 22; ++i) p = std::max(p, std::fabs(double(late[i * 2])));
+        return p / (0.25 * 32767);
+    };
+    const double g1 = ampAt(sec), g3 = ampAt(sec * 3);
+    const double cl = worstCurvature(late, 1000, sec * 3);
+    CHECK(std::fabs(g1 - (1 - 0.5 * 0.632)) < 0.01, "constante de 1 s: em 1 s o ganho era %.3f (esperado ~0,684)", g1);
+    CHECK(std::fabs(g3 - (1 - 0.5 * 0.950)) < 0.01, "constante de 1 s: em 3 s o ganho era %.3f (esperado ~0,525)", g3);
+    CHECK(cl <= natural * 1.5, "estalo na passagem lenta: curvatura %.4f", cl);
+    std::printf("Ganho de entrada: 0,5 na hora igual bit a bit; 1 não muda nada; deslizando para 2: %.2f dB depois, "
+                "%.3f em 30 ms, curvatura %.4f (seno %.4f); devagar para 0,5: %.3f em 1 s e %.3f em 3 s\n",
+                after, g30, c, natural, g1, g3);
+}
+
 // ---------------- N4.7a · limitador ----------------
 
 // Pico verdadeiro (dBTP) como no BS.1770-4, anexo 2: 4x com um filtro de 48 pontos por fase (seno
@@ -1981,6 +2050,7 @@ int main(int argc, char **argv) {
     testEngineRain();
     testLimiterBehaviour();
     testEngineLimiter();
+    testEngineInputGain();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {

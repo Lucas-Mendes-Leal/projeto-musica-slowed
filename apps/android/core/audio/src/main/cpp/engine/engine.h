@@ -49,6 +49,15 @@ public:
 
     /** Velocidade (1 = normal) e tom em cents, como o playbackRate e o detune do motor web. */
     void setSpeed(float speed, float detuneCents);
+
+    /**
+     * N4.7b: o ganho da entrada (o `inputGain` do tocador do app antigo, com o "mesmo volume" da faixa).
+     * `immediate` troca na hora (começo da faixa); senão desliza como um `setTargetAtTime` com a constante
+     * `glideSeconds` (30 ms ao ligar/desligar, como o app antigo). Em 1 o som não muda nem no último bit.
+     */
+    void setInputGain(float gain, bool immediate, double glideSeconds = kInputGainSeconds);
+    static constexpr double kInputGainSeconds = 0.03;  // o setTargetAtTime(…, 0.03) do syncInputGain do tocador antigo
+    float inputGain() const { return inputGain_; }
     double rate() const { return speed_.rate(); }
 
     /**
@@ -112,6 +121,7 @@ private:
     };
 
     size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
+    void applyInputGain(float *w, size_t frames);
     void applyEffects(float *w, size_t frames);
     /** O caminho dos efeitos em `w`; devolve true quando `dry_` tem a parte do som original a somar. */
     bool applyEffectsPath(float *w, size_t frames);
@@ -132,6 +142,9 @@ private:
     Limiter limiter_;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
+    float inputGain_ = 1.0f;        // ganho da entrada neste instante
+    float inputGainTarget_ = 1.0f;
+    double inputGainStep_;          // por quadro
     double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado
     double gainStep_;          // por quadro
     double filterStep_;        // por sub-bloco de kGlideFrames

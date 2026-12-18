@@ -182,6 +182,8 @@ fun PlayerScreen(connection: PlayerConnection) {
             ChipButton(R.drawable.ic_section, state.sectionLabel, on = state.loop.sectionActive) { dialog = PlayerDialog.Section }
             ChipButton(R.drawable.ic_bedtime, state.sleepLabel(now), on = state.sleepMode != SleepTimerMode.OFF) { dialog = PlayerDialog.Sleep }
             ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL || state.ambienceIds.isNotEmpty()) { dialog = PlayerDialog.Speed }
+            // N4.7b: deixa todas as músicas no mesmo volume, sem estourar (como no app antigo)
+            ChipButton(R.drawable.ic_volume, state.sameVolumeLabel, on = state.sameVolume) { connection.setSameVolume(!state.sameVolume) }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

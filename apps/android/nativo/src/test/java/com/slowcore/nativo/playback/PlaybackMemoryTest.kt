@@ -38,6 +38,16 @@ class PlaybackMemoryTest {
     }
 
     @Test
+    fun sameVolumeIsRememberedAndOnByDefault() {
+        val off = PlaybackMemory(listOf(a), sameVolume = false)
+        assertEquals(off, PlaybackMemory.fromJson(off.toJson()))
+        assertEquals(false, PlaybackMemory.fromJson(off.keepOnly { false }.toJson()).sameVolume)
+        assertTrue(PlaybackMemory().sameVolume)
+        // guardado antes da N4.7b: ligado, como no app antigo
+        assertTrue(PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").sameVolume)
+    }
+
+    @Test
     fun anythingStrangeIsNothingSaved() {
         assertTrue(PlaybackMemory.fromJson(null).isEmpty)
         assertTrue(PlaybackMemory.fromJson("").isEmpty)

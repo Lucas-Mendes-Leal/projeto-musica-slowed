@@ -59,6 +59,13 @@ Java_com_slowcore_core_audio_NativeEngine_setSpeed(JNIEnv *, jobject, jlong hand
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_setInputGain(JNIEnv *, jobject, jlong handle, jfloat gain, jboolean immediate,
+                                                       jdouble glideSeconds) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    if (engine != nullptr) engine->setInputGain(gain, immediate == JNI_TRUE, glideSeconds);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_slowcore_core_audio_NativeEngine_setEffects(JNIEnv *, jobject, jlong handle, jboolean active, jfloat highPassHz,
                                                      jfloat lowPassHz, jfloat bassBoostDb, jfloat midGainDb,
                                                      jfloat trebleGainDb, jdouble saturation, jint reverbRoom,

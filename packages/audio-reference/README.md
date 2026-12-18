@@ -69,6 +69,12 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Mesmo volume igual ao app antigo (N4.7b)
+`reference/loudness-web.json` guarda o volume (LUFS), o pico e o ganho do "mesmo volume" do app antigo
+(`measureLoudnessAndPeak` e `computeNormalizationGainDb` de `rainTextures.ts`) para 11 sinais descritos
+por regras simples e 140 combinações de volume e pico. O teste `tests/loudnessReference.test.ts` confere o
+arquivo com o código real (`SLOWCORE_WRITE_LOUDNESS=1` regrava); o app nativo confere a sua conta com ele.
+
 ## Limitador igual ao Chrome (N4.7a)
 `stages/limiter` renderiza só o estágio final do motor web (`createPeakGuard`: compressor → ganho →
 trava), com a entrada multiplicada por 1, 2 ou 4 (0, +6 e +12 dB). Resultado (Chrome 159, 2026-12-18):

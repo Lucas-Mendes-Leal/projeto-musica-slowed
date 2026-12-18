@@ -2,6 +2,8 @@ package com.slowcore.core.audio
 
 import android.util.Log
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
@@ -22,6 +24,11 @@ import java.nio.ByteOrder
  *
  * N4.6c: com [rain], os loops de chuva e tempestade entram quando o ajuste pede e o loop fica pronto
  * (preparado fora do áudio por [RainTextures]); sem ele, o motor toca sem chuva.
+ *
+ * N4.7b: o "mesmo volume" é um ganho na entrada, por faixa ([trackGain]), como o `inputGain` de cada
+ * faixa no tocador do app antigo. O Media3 avisa este processador (flush com a faixa) logo depois do
+ * último quadro da faixa anterior, então o ganho troca no quadro exato. Ligar/desligar no meio desliza
+ * em 30 ms (como o app antigo); a medida que chega com a música tocando desliza devagar ([LATE_GLIDE_SECONDS]).
  */
 @UnstableApi
 class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcessor() {
@@ -34,6 +41,27 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     private val map = SpeedMap()
     private var outFrames = 0L
     private val rainAttached = BooleanArray(2)
+    private var currentItem: MediaItem? = null
+    @Volatile private var gainVersion = 0
+    @Volatile private var gainGlideSeconds = TOGGLE_GLIDE_SECONDS
+    private var appliedGainVersion = 0
+    private val period = Timeline.Period()
+    private val window = Timeline.Window()
+
+    /**
+     * N4.7b: o ganho de entrada de cada faixa (1 = como está). Chamado na linha do áudio, a cada faixa
+     * que começa e depois de [refreshTrackGain]; tem que ser rápido e não travar.
+     */
+    @Volatile var trackGain: ((MediaItem) -> Float)? = null
+
+    /** A faixa que está entrando no motor agora (a do último flush). */
+    val currentMediaItem: MediaItem? get() = currentItem
+
+    /** Pede para recalcular o ganho da faixa atual (vale a partir do próximo bloco, deslizando com essa constante). */
+    fun refreshTrackGain(glideSeconds: Double = TOGGLE_GLIDE_SECONDS) {
+        gainGlideSeconds = glideSeconds
+        gainVersion++
+    }
 
     /** Blocos processados desde que o fluxo abriu (para diagnóstico e testes). */
     @Volatile var processedBlocks: Long = 0L
@@ -69,6 +97,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        currentItem = itemOf(streamMetadata)
         val format = inputAudioFormat
         if (format != configured || handle == 0L) {
             releaseEngine()
@@ -83,6 +112,8 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         sendEffects(applied)
         attachRain()
         NativeEngine.reset(handle) // começo ou pulo: zera caudas e a leitura, e entra direto nos ajustes
+        appliedGainVersion = gainVersion
+        NativeEngine.setInputGain(handle, gainForCurrent(), true, TOGGLE_GLIDE_SECONDS) // a faixa começa já no volume dela
         map.reset(applied.rate)
         outFrames = 0
     }
@@ -92,6 +123,10 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         if (bytes == 0) return
         applyRequestedSpeed()
         attachRain()
+        if (appliedGainVersion != gainVersion) {
+            appliedGainVersion = gainVersion
+            NativeEngine.setInputGain(handle, gainForCurrent(), false, gainGlideSeconds)
+        }
         if (input.capacity() < bytes) input = ByteBuffer.allocateDirect(bytes * 2).order(ByteOrder.nativeOrder())
         input.clear()
         input.put(inputBuffer)
@@ -129,6 +164,22 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         }
         if (!wanted.sameEffects(applied)) sendEffects(wanted)
         applied = wanted
+    }
+
+    private fun gainForCurrent(): Float {
+        val item = currentItem ?: return 1f
+        return trackGain?.invoke(item)?.takeIf { it.isFinite() && it >= 0f } ?: 1f
+    }
+
+    /** A faixa do fluxo que começa, pelo período que o Media3 informa no flush. */
+    private fun itemOf(meta: AudioProcessor.StreamMetadata): MediaItem? {
+        val timeline = meta.timeline
+        val uid = meta.periodUid ?: return null
+        if (timeline.isEmpty) return null
+        val index = timeline.getIndexOfPeriod(uid)
+        if (index == C.INDEX_UNSET) return null
+        timeline.getPeriod(index, period)
+        return timeline.getWindow(period.windowIndex, window).mediaItem
     }
 
     /** Liga ao motor o loop de chuva que o ajuste pede, assim que ele fica pronto. */
@@ -176,10 +227,19 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         handle = 0L
     }
 
-    private companion object {
-        const val MAX_BLOCK_FRAMES = 8192
-        const val FINISH_BYTES = 64 * 4
-        const val TAG = "SlowCoreEngine"
+    companion object {
+        /** Ligar/desligar o "mesmo volume": o `setTargetAtTime(…, 0.03)` do app antigo. */
+        const val TOGGLE_GLIDE_SECONDS = 0.03
+
+        /**
+         * A medida da música que já está tocando (nunca tinha sido medida): o volume vai devagar (95 % em
+         * 3 s), para não soar como um tranco. O app antigo media a música antes de tocar.
+         */
+        const val LATE_GLIDE_SECONDS = 1.0
+
+        private const val MAX_BLOCK_FRAMES = 8192
+        private const val FINISH_BYTES = 64 * 4
+        private const val TAG = "SlowCoreEngine"
     }
 }
 

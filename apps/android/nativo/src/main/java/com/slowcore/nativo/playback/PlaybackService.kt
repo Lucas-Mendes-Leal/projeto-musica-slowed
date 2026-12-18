@@ -43,6 +43,7 @@ import com.slowcore.studio.SleepTimerTickAction
  * N4.1c: lembra a fila e a posição para continuar ao reabrir, repete um trecho (A–B) e tem o
  * timer para dormir com o volume baixando aos poucos (regras de `:core:data`).
  * N4.2b: velocidade do motor pelo preset de velocidade, com a sessão contando a velocidade real.
+ * N4.7b: "mesmo volume" entre as músicas ([SameVolumeLibrary]), ligado por padrão.
  */
 @UnstableApi
 class PlaybackService : MediaSessionService() {
@@ -50,6 +51,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var processor: EngineProcessor
     private lateinit var reporting: SpeedReportingPlayer
+    private lateinit var sameVolume: SameVolumeLibrary
     private var effect = EffectChoice()
     private val handler = Handler(Looper.getMainLooper())
 
@@ -63,6 +65,12 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         processor = EngineProcessor(RainTextures(assets, cacheDir))
+        sameVolume = SameVolumeLibrary(this) {
+            // a música atual pode ter acabado de ser medida, já tocando: desliza devagar para o volume dela
+            processor.refreshTrackGain(EngineProcessor.LATE_GLIDE_SECONDS)
+            publishExtras()
+        }
+        processor.trackGain = sameVolume::gainFor
         player = ExoPlayer.Builder(this, SlowCoreAudio.renderersFactory(this, processor))
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -101,6 +109,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         save()
         handler.removeCallbacksAndMessages(null)
+        sameVolume.release()
         session?.run {
             player.release()
             release()
@@ -140,6 +149,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SLEEP_CANCEL -> cancelSleep().let { true }
                 PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
                 PlaybackCommands.TOGGLE_AMBIENCE -> toggleAmbience(args.getString(PlaybackCommands.ARG_AMBIENCE))
+                PlaybackCommands.SET_SAME_VOLUME -> setSameVolume(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -150,11 +160,14 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // o trecho é da música em que foi marcado
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && loop.section != null) setLoopSection(null, false)
+            measureQueue()
+            publishExtras()
             save()
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             armSectionMessage() // a fila mudou: o índice da música pode ter mudado
+            measureQueue()
             save()
         }
 
@@ -330,6 +343,25 @@ class PlaybackService : MediaSessionService() {
         publishExtras()
     }
 
+    // ---- mesmo volume (N4.7b) ----
+
+    private fun setSameVolume(enabled: Boolean) {
+        sameVolume.enabled = enabled
+        processor.refreshTrackGain() // desliza em 30 ms, como o app antigo ao ligar ou desligar
+        Log.i(TAG, "mesmo volume: ${if (enabled) "ligado" else "desligado"}")
+        publishExtras()
+        save()
+    }
+
+    /** Mede a música atual primeiro, depois as seguintes e por fim as anteriores. */
+    private fun measureQueue() {
+        val count = player.mediaItemCount
+        if (count == 0) return
+        val current = player.currentMediaItemIndex.coerceIn(0, count - 1)
+        val order = (current until count) + (0 until current)
+        sameVolume.want(order.map { player.getMediaItemAt(it).mediaId })
+    }
+
     // ---- estado para a tela ----
 
     private fun publishExtras() {
@@ -344,6 +376,8 @@ class PlaybackService : MediaSessionService() {
             putBoolean(PlaybackCommands.EXTRA_SLEEP_FADING, sleep.fadeStarted)
             putString(PlaybackCommands.EXTRA_SPEED_PRESET, effect.speedId)
             putStringArrayList(PlaybackCommands.EXTRA_AMBIENCES, ArrayList(effect.ambiences))
+            putBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, sameVolume.enabled)
+            sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
         }
         session?.setSessionExtras(extras)
     }
@@ -364,6 +398,7 @@ class PlaybackService : MediaSessionService() {
             repeatTrack = player.repeatMode == Player.REPEAT_MODE_ONE,
             speedPresetId = effect.speedId,
             ambienceIds = effect.ambiences,
+            sameVolume = sameVolume.enabled,
         )
         prefs.edit().putString(KEY_MEMORY, memory.toJson()).apply()
     }
@@ -372,6 +407,7 @@ class PlaybackService : MediaSessionService() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
         applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds)) // o efeito volta mesmo sem fila
+        sameVolume.enabled = saved.sameVolume
         val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
         player.setMediaItems(memory.items.map { it.toMediaItem() }, memory.index, memory.positionMs)

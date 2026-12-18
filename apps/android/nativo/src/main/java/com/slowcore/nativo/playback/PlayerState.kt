@@ -21,6 +21,9 @@ data class PlayerUiState(
     val sleepFading: Boolean = false,
     val speedPresetId: String = SpeedChoice.NORMAL,
     val ambienceIds: List<String> = emptyList(),
+    val sameVolume: Boolean = true,
+    /** O ganho do "mesmo volume" da música atual em dB; null enquanto não foi medida. */
+    val sameVolumeDb: Double? = null,
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 
@@ -35,6 +38,9 @@ data class PlayerUiState(
 
     /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva". */
     val speedLabel: String get() = effect.label
+
+    /** "Mesmo volume: +2,1 dB", como o botão do app antigo. */
+    val sameVolumeLabel: String get() = SameVolume.label(sameVolume, sameVolumeDb)
 
     /** "Timer", "Timer 14:32", "Timer: fim da música". */
     fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {
