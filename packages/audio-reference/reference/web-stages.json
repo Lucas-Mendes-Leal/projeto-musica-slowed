@@ -1923,6 +1923,186 @@
    "invalidSamples": 0,
    "hash": "951fa4c4"
   },
+  "stages/44100/limiter/gain1/drums": {
+   "frames": 352800,
+   "seconds": 8,
+   "samplePeakDb": -3.93,
+   "truePeakDb": -3.02,
+   "rmsDb": [
+    -20.03,
+    -20.14
+   ],
+   "invalidSamples": 0,
+   "hash": "93693f1e"
+  },
+  "stages/44100/limiter/gain1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3.76,
+   "truePeakDb": -2.79,
+   "rmsDb": [
+    -16.69,
+    -16.6
+   ],
+   "invalidSamples": 0,
+   "hash": "81416a57"
+  },
+  "stages/44100/limiter/gain1/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.11,
+   "truePeakDb": -0.75,
+   "rmsDb": [
+    -9.92,
+    -9.84
+   ],
+   "invalidSamples": 0,
+   "hash": "670ebb7b"
+  },
+  "stages/44100/limiter/gain1/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -7.79,
+   "truePeakDb": -7.49,
+   "rmsDb": [
+    -20.06,
+    -20.06
+   ],
+   "invalidSamples": 0,
+   "hash": "df5c0e98"
+  },
+  "stages/44100/limiter/gain1/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -12.04,
+   "truePeakDb": -12.04,
+   "rmsDb": [
+    -15.08,
+    -15.08
+   ],
+   "invalidSamples": 0,
+   "hash": "98165cdd"
+  },
+  "stages/44100/limiter/gain2/drums": {
+   "frames": 352800,
+   "seconds": 8,
+   "samplePeakDb": -3.01,
+   "truePeakDb": -0.47,
+   "rmsDb": [
+    -16.89,
+    -17.01
+   ],
+   "invalidSamples": 0,
+   "hash": "34c8824f"
+  },
+  "stages/44100/limiter/gain2/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.87,
+   "truePeakDb": -1.59,
+   "rmsDb": [
+    -11.66,
+    -11.58
+   ],
+   "invalidSamples": 0,
+   "hash": "6cc46433"
+  },
+  "stages/44100/limiter/gain2/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.72,
+   "truePeakDb": -0.34,
+   "rmsDb": [
+    -9.35,
+    -9.27
+   ],
+   "invalidSamples": 0,
+   "hash": "07ccb3bf"
+  },
+  "stages/44100/limiter/gain2/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -3.52,
+   "truePeakDb": -3.1,
+   "rmsDb": [
+    -14.33,
+    -14.37
+   ],
+   "invalidSamples": 0,
+   "hash": "0e3ce12f"
+  },
+  "stages/44100/limiter/gain2/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -6.02,
+   "truePeakDb": -6.02,
+   "rmsDb": [
+    -9.06,
+    -9.06
+   ],
+   "invalidSamples": 0,
+   "hash": "625733a1"
+  },
+  "stages/44100/limiter/gain4/drums": {
+   "frames": 352800,
+   "seconds": 8,
+   "samplePeakDb": -2.3,
+   "truePeakDb": 0.31,
+   "rmsDb": [
+    -14.82,
+    -14.93
+   ],
+   "invalidSamples": 0,
+   "hash": "f9313004"
+  },
+  "stages/44100/limiter/gain4/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -2.11,
+   "truePeakDb": -0.75,
+   "rmsDb": [
+    -9.92,
+    -9.84
+   ],
+   "invalidSamples": 0,
+   "hash": "670ebb7b"
+  },
+  "stages/44100/limiter/gain4/music-hot": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -1.57,
+   "truePeakDb": -0.11,
+   "rmsDb": [
+    -8.87,
+    -8.78
+   ],
+   "invalidSamples": 0,
+   "hash": "d463b842"
+  },
+  "stages/44100/limiter/gain4/pink-noise": {
+   "frames": 220500,
+   "seconds": 5,
+   "samplePeakDb": -2.4,
+   "truePeakDb": -2.13,
+   "rmsDb": [
+    -12.85,
+    -12.87
+   ],
+   "invalidSamples": 0,
+   "hash": "ef1b19d9"
+  },
+  "stages/44100/limiter/gain4/sweep": {
+   "frames": 441000,
+   "seconds": 10,
+   "samplePeakDb": -3.54,
+   "truePeakDb": -3.31,
+   "rmsDb": [
+    -6.72,
+    -6.72
+   ],
+   "invalidSamples": 0,
+   "hash": "a1b459b1"
+  },
   "stages/44100/meter/k1/drums": {
    "frames": 352800,
    "seconds": 8,
@@ -4225,7 +4405,7 @@
     -16.55
    ],
    "invalidSamples": 0,
-   "hash": "818a7def"
+   "hash": "68e3e417"
   },
   "stages/44100/tape/wow0.25/sine-1000": {
    "frames": 132300,
@@ -4237,7 +4417,7 @@
     -15.09
    ],
    "invalidSamples": 0,
-   "hash": "91eec9bd"
+   "hash": "10b44129"
   },
   "stages/44100/tape/wow0.25/sweep": {
    "frames": 441000,
@@ -4261,7 +4441,7 @@
     -16.55
    ],
    "invalidSamples": 0,
-   "hash": "fdc322f8"
+   "hash": "b4599fa4"
   },
   "stages/44100/tape/wow0.5/sine-1000": {
    "frames": 132300,
@@ -4333,7 +4513,7 @@
     -16.55
    ],
    "invalidSamples": 0,
-   "hash": "49d55cb9"
+   "hash": "7674a79c"
   },
   "stages/44100/tape/wow1/sine-1000": {
    "frames": 132300,
@@ -4345,7 +4525,7 @@
     -15.09
    ],
    "invalidSamples": 0,
-   "hash": "ab461255"
+   "hash": "77f0a469"
   },
   "stages/44100/tape/wow1/sweep": {
    "frames": 441000,
@@ -4635,6 +4815,30 @@
    "invalidSamples": 0,
    "hash": "90151426"
   },
+  "stages/48000/limiter/gain4/music": {
+   "frames": 576000,
+   "seconds": 12,
+   "samplePeakDb": -2.13,
+   "truePeakDb": -1.44,
+   "rmsDb": [
+    -9.92,
+    -9.84
+   ],
+   "invalidSamples": 0,
+   "hash": "4d6fec45"
+  },
+  "stages/48000/limiter/gain4/sweep": {
+   "frames": 480000,
+   "seconds": 10,
+   "samplePeakDb": -3.52,
+   "truePeakDb": -3.41,
+   "rmsDb": [
+    -6.72,
+    -6.72
+   ],
+   "invalidSamples": 0,
+   "hash": "7ecad5ad"
+  },
   "stages/48000/meter/k1/music": {
    "frames": 576000,
    "seconds": 12,
@@ -4909,7 +5113,7 @@
     -15.34
    ],
    "invalidSamples": 0,
-   "hash": "f5eca259"
+   "hash": "ae8f7269"
   }
  }
 }

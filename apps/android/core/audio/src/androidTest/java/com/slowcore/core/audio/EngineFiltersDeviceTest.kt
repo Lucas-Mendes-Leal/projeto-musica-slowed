@@ -58,7 +58,8 @@ class EngineFiltersDeviceTest {
             Case("Nightcore em 19 kHz (anti-chiado)", nightcore, 19000.0, -30.0, -3.0),
         )
         for (c in cases) {
-            val file = toneWav("tom-${c.hz.toInt()}.wav", c.hz, seconds = 2)
+            // −14 dBFS: com os ganhos do Rádio ainda fica abaixo do limiar do limitador (−4 dBFS)
+            val file = toneWav("tom-${c.hz.toInt()}-medio.wav", c.hz, seconds = 2, amplitude = 0.2)
             val input = readTone(file)
             val out = capture(file, c.settings, timeoutMs = 15_000) { _, _ -> }
             assertEquals("${c.name}: quadros", input.size, out.size)
@@ -70,7 +71,7 @@ class EngineFiltersDeviceTest {
 
     @Test
     fun liveChangesHaveNoClicks() {
-        val file = toneWav("tom-1000-6s.wav", 1000.0, seconds = 6)
+        val file = toneWav("tom-1000-6s-medio.wav", 1000.0, seconds = 6, amplitude = 0.2)
         val input = readTone(file)
         val out = capture(file, EngineSettings(), timeoutMs = 20_000) { engine, handler ->
             handler.postDelayed({ engine.setSettings(radio) }, 1500)
@@ -252,6 +253,24 @@ class EngineFiltersDeviceTest {
         assertEquals("chuva 1 contra 0,5", 6.02, rainFull - rainHalf, 0.3)
         assertEquals("chuva antes da primeira medida", 0, early)
         assertTrue("a chuva não entrou depois da primeira medida", later > 0)
+    }
+
+    @Test
+    fun limiterHoldsLoudSoundLikeChrome() {
+        // N4.7a: tom a −0,9 dBFS com médios +6 dB (+5 dBFS se nada segurasse): o limitador do Chrome deixa as
+        // amostras em até −1,5 dBFS; no Normal o mesmo tom passa intacto (o limitador só pega os efeitos)
+        val file = toneWav("tom-1000-4s-forte.wav", 1000.0, seconds = 4, amplitude = 0.9)
+        val input = readTone(file)
+        val loud = capture(file, EngineSettings(effectsOn = true, midGainDb = 6f), timeoutMs = 15_000) { _, _ -> }
+        assertEquals("quadros", input.size, loud.size)
+        val peak = loud.maxOf { abs(it.toInt()) } / 32768.0
+        val peakDb = 20 * log10(peak)
+        val level = rmsDb(loud, loud.size / 4, loud.size / 2) - rmsDb(input, input.size / 4, input.size / 2)
+        println("limitador pelo ExoPlayer: pico ${"%.2f".format(peakDb)} dBFS, volume ${"%.2f".format(level)} dB em relação à entrada")
+        assertTrue("pico ${"%.2f".format(peakDb)} dBFS acima do teto (−1,5)", peakDb <= -1.49)
+        assertTrue("o limitador abafou demais (${"%.2f".format(level)} dB)", level > -4.0)
+        val normal = capture(file, EngineSettings(), timeoutMs = 15_000) { _, _ -> }
+        assertTrue("no Normal o limitador mexeu no som", normal.contentEquals(input))
     }
 
     @Test

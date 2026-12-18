@@ -45,7 +45,7 @@ Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
       saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames),
       pan_(config_.sampleRate), tape_(config_.sampleRate), hiss_(config_.sampleRate),
-      meter_(config_.sampleRate), rain_(config_.sampleRate) {
+      meter_(config_.sampleRate), rain_(config_.sampleRate), limiter_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     filterStep_ = 1.0 - std::exp(-static_cast<double>(kGlideFrames) / tau);
@@ -111,9 +111,9 @@ void Engine::glideFilters() {
 }
 
 void Engine::applyEffects(float *w, size_t frames) {
-    applyEffectsPath(w, frames);
+    const bool withDry = applyEffectsPath(w, frames);
     // o chiado de fita e a chuva entram no fim, como no motor web (direto no limitador, fora do liga/desliga);
-    // o medidor ouve a música antes deles, e a chuva muda exatamente no quadro de cada medida
+    // o medidor ouve o caminho dos efeitos antes deles, e a chuva muda exatamente no quadro de cada medida
     for (size_t at = 0; at < frames;) {
         float *part = w + at * 2;
         size_t n = frames - at;
@@ -128,7 +128,14 @@ void Engine::applyEffects(float *w, size_t frames) {
         if (metering && meter_.takeUpdate()) rain_.follow(meter_);
         at += n;
     }
+    // o limitador (N4.7a) só pega o caminho dos efeitos; o som original passa por fora, como o "bypass" do
+    // motor web, que vai direto para a saída
+    limiter_.process(w, frames);
+    if (withDry) {
+        for (size_t i = 0; i < frames * 2; ++i) w[i] += dry_[i];
+    }
 }
+
 
 void Engine::setRainTexture(RainKind kind, std::shared_ptr<const RainTexture> texture) {
     rain_.setTexture(kind, std::move(texture));
@@ -139,20 +146,21 @@ double Engine::musicLoudness() const {
     return meter_.measured() ? meter_.lufs() : std::numeric_limits<double>::quiet_NaN();
 }
 
-void Engine::applyEffectsPath(float *w, size_t frames) {
+bool Engine::applyEffectsPath(float *w, size_t frames) {
     const double wantGain = target_.active ? 1.0 : 0.0;
     if (activeGain_ == 0.0 && wantGain == 0.0) {
-        // desligado: o som passa intacto, mais a cauda do reverb que ainda soa; a fita só guarda o som
+        // desligado: o som original passa intacto (por fora do limitador); no caminho dos efeitos só fica a
+        // cauda do reverb que ainda soa; a fita só guarda o som
         tape_.feed(w, frames);
+        std::copy(w, w + frames * 2, dry_.data());
+        std::fill(w, w + frames * 2, 0.0f);
         if (!reverb_.idle()) {
-            std::fill(dry_.begin(), dry_.begin() + static_cast<std::ptrdiff_t>(frames * 2), 0.0f);
-            reverb_.process(dry_.data(), frames);
-            pan_.process(dry_.data(), frames);  // a cauda passa pelo 8D, como no motor web
-            for (size_t i = 0; i < frames * 2; ++i) w[i] += dry_[i];
+            reverb_.process(w, frames);
+            pan_.process(w, frames);  // a cauda passa pelo 8D, como no motor web
         } else {
             pan_.advance(frames);
         }
-        return;
+        return true;
     }
     const bool crossfade = activeGain_ != wantGain;
     if (crossfade) std::copy(w, w + frames * 2, dry_.data());
@@ -185,17 +193,18 @@ void Engine::applyEffectsPath(float *w, size_t frames) {
     reverb_.process(w, frames);
     pan_.process(w, frames);
     if (crossfade) {
-        // o mesmo deslize de novo, agora para o som original
+        // o mesmo deslize de novo, agora para o som original (somado depois do limitador)
         double h = activeGain_;
         for (size_t i = 0; i < frames; ++i) {
             h += (wantGain - h) * gainStep_;
             if (std::fabs(h - wantGain) < kSnapGain) h = wantGain;
             const float dryGain = static_cast<float>(1.0 - h);
-            w[2 * i] = dry_[2 * i] * dryGain + w[2 * i];
-            w[2 * i + 1] = dry_[2 * i + 1] * dryGain + w[2 * i + 1];
+            dry_[2 * i] *= dryGain;
+            dry_[2 * i + 1] *= dryGain;
         }
     }
     activeGain_ = g;
+    return crossfade;
 }
 
 void Engine::snapToTarget() {
@@ -272,6 +281,7 @@ size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drain(out
 
 void Engine::reset() {
     speed_.reset();
+    limiter_.reset();  // pulou: o atraso de 6 ms do limitador não guarda o som de antes
     snapToTarget();  // pulou: começa direto nos ajustes atuais, sem deslizar
     std::fill(work_.begin(), work_.end(), 0.0f);
 }

@@ -69,6 +69,12 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Limitador igual ao Chrome (N4.7a)
+`stages/limiter` renderiza só o estágio final do motor web (`createPeakGuard`: compressor → ganho →
+trava), com a entrada multiplicada por 1, 2 ou 4 (0, +6 e +12 dB). Resultado (Chrome 159, 2026-12-18):
+17 renderizações, o limitador do motor C++ é idêntico bit a bit; amostras até −1,57 dBFS; o pico
+verdadeiro chega a +0,28 dBTP com bateria a +12 dB, no Chrome e no nativo.
+
 ## Medidor da chuva igual ao Chrome (N4.6c)
 `stages/meter` renderiza só o filtro do medidor que guia o volume da chuva no motor web (passa-alta
 38 Hz e prateleira +4 dB em 1,5 kHz, com os lados somados em mono). Resultado (Chrome 159,

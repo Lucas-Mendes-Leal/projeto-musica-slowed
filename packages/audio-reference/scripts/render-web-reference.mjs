@@ -87,6 +87,12 @@ if (set === 'stages') {
     for (const sig of ['impulse', 'impulse-left', 'sweep', 'pink-noise', 'music']) addStage('convolver', sig, 44100, { room });
     for (const sig of ['impulse', 'music']) addStage('convolver', sig, 48000, { room });
   }
+  // N4.7a: só o limitador (compressor → ganho → trava), com a entrada a 0, +6 e +12 dB
+  for (const gain of [1, 2, 4]) {
+    for (const sig of ['music', 'music-hot', 'drums', 'sweep', 'pink-noise']) addStage('limiter', sig, 44100, { gain });
+  }
+  for (const sig of ['music', 'sweep']) addStage('limiter', sig, 48000, { gain: 4 });
+
   // N4.6c: os filtros do medidor de volume da chuva (passa-alta 38 Hz, prateleira +4 dB) e a média dos 2 lados
   for (const sig of ['music', 'pink-noise', 'sweep', 'drums']) addStage('meter', sig, 44100, { k: 1 });
   for (const sig of ['music', 'sweep']) addStage('meter', sig, 48000, { k: 1 });

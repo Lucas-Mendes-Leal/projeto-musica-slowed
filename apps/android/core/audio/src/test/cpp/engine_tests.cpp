@@ -640,13 +640,20 @@ static double rmsDb(const std::vector<int16_t> &v, size_t fromFrame, size_t toFr
     return 10 * std::log10(e / static_cast<double>(toFrame - fromFrame) + 1e-30);
 }
 
+// N4.7a: o estágio final do motor (o limitador), aplicado às peças soltas em blocos de 333
+static void limitAll(std::vector<float> &w, float rate = 44100.f) {
+    slowcore::Limiter limiter(rate);
+    for (size_t at = 0; at < w.size() / 2; at += 333) limiter.processAll(w.data() + at * 2, std::min<size_t>(333, w.size() / 2 - at));
+}
+
 static void testEngineFiltersFromStart() {
     std::vector<int16_t> noise = noiseInt16(44100);
     const auto f = filters(120, 4500, 1.5f, 0.5f, -2.5f);
     const auto got = runEngineEffects(noise, {{0, true, f}}, 1000);
     std::vector<float> fl(noise.size());
     for (size_t i = 0; i < noise.size(); ++i) fl[i] = slowcore::toFloat(noise[i]);
-    const auto filtered = runFilters(fl, f, 333);
+    auto filtered = runFilters(fl, f, 333);
+    limitAll(filtered);
     std::vector<int16_t> want(filtered.size());
     for (size_t i = 0; i < filtered.size(); ++i) want[i] = slowcore::toInt16(filtered[i]);
     CHECK(firstDiff(got, want) == SIZE_MAX, "ligado desde o começo não deu igual aos filtros puros (amostra %zu)",
@@ -673,7 +680,8 @@ static double worstCurvature(const std::vector<int16_t> &v, size_t from, size_t 
 
 static void testEngineLiveChanges() {
     const size_t sec = 44100;
-    const auto in = sineStereo(1000, sec * 4);
+    // −12 dBFS: com o ganho do Rádio em 1 kHz fica abaixo do limiar do limitador (−4 dBFS)
+    const auto in = sineStereo(1000, sec * 4, 0.25);
     const double natural = worstCurvature(in, 1000, 3000);
     const auto nightcore = filters(20, 16000, 1, 0.5f, 1.5f);
     const auto radio = filters(380, 3000, -5.5f, 4, -4.5f);
@@ -734,6 +742,7 @@ static void testEngineReverbFromStart() {
         rv.setWet(0.42);
         rv.snap();
         for (size_t at = 0; at < w.size() / 2; at += 333) rv.process(w.data() + at * 2, std::min<size_t>(333, w.size() / 2 - at));
+        limitAll(w);
         size_t diffs = 0;
         for (size_t i = 0; i < out.size() && i < w.size(); ++i) diffs += out[i] != toInt16(w[i]);
         CHECK(out.size() == in.size() && diffs == 0, "motor com reverb (blocos de %zu): %zu amostras diferentes das peças", block,
@@ -1788,6 +1797,158 @@ static int testSignalFiles(const fs::path &dir) {
     return files;
 }
 
+// ---------------- N4.7a · limitador ----------------
+
+// Pico verdadeiro (dBTP) como no BS.1770-4, anexo 2: 4x com um filtro de 48 pontos por fase (seno
+// cardinal com janela de Hann), o maior valor absoluto das amostras e dos pontos entre elas.
+static double truePeakDb(const std::vector<float> &stereo) {
+    constexpr int kPhases = 4, kHalf = 24;
+    static double h[kPhases][2 * kHalf];
+    static bool ready = false;
+    if (!ready) {
+        for (int p = 0; p < kPhases; ++p) {
+            for (int k = 0; k < 2 * kHalf; ++k) {
+                const double t = (k - kHalf + 1) - p / double(kPhases);  // distância à amostra k
+                const double sinc = t == 0 ? 1.0 : std::sin(3.141592653589793 * t) / (3.141592653589793 * t);
+                const double win = 0.5 + 0.5 * std::cos(3.141592653589793 * t / kHalf);
+                h[p][k] = sinc * win;
+            }
+        }
+        ready = true;
+    }
+    const size_t frames = stereo.size() / 2;
+    double peak = 0;
+    for (int c = 0; c < 2; ++c) {
+        for (size_t n = 0; n < frames; ++n) {
+            peak = std::max(peak, std::fabs(double(stereo[n * 2 + c])));
+            for (int p = 1; p < kPhases; ++p) {
+                double y = 0;
+                for (int k = 0; k < 2 * kHalf; ++k) {
+                    const long long i = static_cast<long long>(n) + k - kHalf + 1;
+                    if (i >= 0 && i < static_cast<long long>(frames)) y += h[p][k] * stereo[static_cast<size_t>(i) * 2 + c];
+                }
+                peak = std::max(peak, std::fabs(y));
+            }
+        }
+    }
+    return 20 * std::log10(peak + 1e-30);
+}
+
+static int testChromeLimiter(const fs::path &stagesDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0;
+    double worst = -400, worstTpChrome = -400, worstTpOurs = -400, worstPeak = -400;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "limiter") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const float gain = std::stof(paramsDir.filename().string().substr(4));
+        WavF chrome, input;
+        const fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        ++files;
+        auto ours = input.samples;
+        for (auto &v : ours) v *= gain;  // o GainNode antes do limitador
+        Limiter limiter(static_cast<float>(input.rate));
+        for (size_t at = 0; at < ours.size() / 2; at += 441) limiter.process(ours.data() + at * 2, std::min<size_t>(441, ours.size() / 2 - at));
+        const auto cmp = compareTo(chrome.samples, ours);
+        if (chrome.samples == ours) ++identical;
+        worst = std::max(worst, cmp.residualDb);
+        const double tpChrome = truePeakDb(chrome.samples), tpOurs = truePeakDb(ours);
+        worstTpChrome = std::max(worstTpChrome, tpChrome);
+        worstTpOurs = std::max(worstTpOurs, tpOurs);
+        double peak = 0;
+        for (float v : ours) peak = std::max(peak, std::fabs(double(v)));
+        worstPeak = std::max(worstPeak, 20 * std::log10(peak + 1e-30));
+        CHECK(cmp.residualDb <= -90, "%s: resíduo %.1f dB do pico", entry.path().string().c_str(), cmp.residualDb);
+        // a trava garante as amostras até −1,5 dBFS; o pico entre as amostras (dBTP) é o que o Chrome dá, só informado
+        CHECK(peak <= 0.8414, "%s: pico %.2f dBFS acima do teto da trava", entry.path().string().c_str(), 20 * std::log10(peak));
+    }
+    std::printf("Chrome (limitador): %d arquivos, %d idênticos bit a bit, resíduo máx. %.1f dB do pico; pico máx. %.2f dBFS; "
+                "pico verdadeiro máx. %.2f dBTP (Chrome: %.2f dBTP)\n",
+                files, identical, worst, worstPeak, worstTpOurs, worstTpChrome);
+    return files;
+}
+
+static void testLimiterBehaviour() {
+    using namespace slowcore;
+    const float sr = 44100;
+    const size_t frames = 44100 * 2;
+    Limiter probe(sr);
+    const size_t lat = probe.compressor().latencyFrames();
+    CHECK(lat == 264, "atraso do limitador: %zu quadros (Chromium: 264 em 44,1 kHz)", lat);
+    // abaixo do limiar (−12 dBFS): o mesmo som, só atrasado 6 ms (o ganho automático é desfeito)
+    std::vector<float> x(frames * 2);
+    for (size_t i = 0; i < frames; ++i) x[2 * i] = x[2 * i + 1] = static_cast<float>(0.25 * std::sin(2 * 3.141592653589793 * 1000 * i / sr));
+    auto y = x;
+    Limiter quiet(sr);
+    for (size_t at = 0; at < frames; at += 500) quiet.process(y.data() + at * 2, std::min<size_t>(500, frames - at));
+    double worst = 0;
+    for (size_t i = sr; i + lat < frames; ++i) worst = std::max(worst, std::fabs(double(y[(i + lat) * 2]) - x[i * 2]));
+    const double quietDb = 20 * std::log10(worst / 0.25 + 1e-30);
+    CHECK(quietDb < -50, "abaixo do limiar o som mudou: diferença %.1f dB", quietDb);
+    // +6 dBFS: o pico cai para o teto (−1,5 dBFS) e o pico verdadeiro fica abaixo de −1 dBTP
+    for (auto &v : x) v *= 8.0f;
+    y = x;
+    Limiter loud(sr);
+    for (size_t at = 0; at < frames; at += 500) loud.process(y.data() + at * 2, std::min<size_t>(500, frames - at));
+    double peak = 0;
+    for (float v : y) peak = std::max(peak, std::fabs(double(v)));
+    const double peakDb = 20 * std::log10(peak);
+    const double tp = truePeakDb(y);
+    CHECK(peakDb <= -1.5 + 1e-4, "seno a +6 dBFS saiu com pico %.2f dBFS", peakDb);
+    CHECK(tp <= -1.0, "seno a +6 dBFS saiu com pico verdadeiro %.2f dBTP", tp);
+    // parado: pular a conta (silêncio) dá o mesmo que fazer a conta; com som guardado no atraso de 6 ms, não pula
+    // (som forte, 0,25 s de silêncio, som, 1 s de silêncio, som baixo com uma pausa de 700 quadros, som forte; os
+    // silêncios começam no meio de um bloco. Com o som baixo o ganho já está parado: só o atraso guarda o som)
+    std::vector<float> a(frames * 2, 0.0f);
+    for (size_t i = 0; i < frames; ++i) {
+        const bool sound = i < 10000 || (i >= 21025 && i < 30000) || (i >= 74100 && (i < 80000 || i >= 80700));
+        const float v = i >= 74100 && i < 86000 ? x[2 * i] / 8 : x[2 * i];
+        if (sound) a[2 * i] = a[2 * i + 1] = v;
+    }
+    auto b = a;
+    Limiter full(sr), skipping(sr);
+    size_t skipped = 0;
+    for (size_t at = 0; at < frames; at += 300) {
+        const size_t n = std::min<size_t>(300, frames - at);
+        full.processAll(a.data() + at * 2, n);
+        bool silent = true;
+        for (size_t i = 0; i < n * 2; ++i) silent = silent && b[at * 2 + i] == 0.0f;
+        if (skipping.resting() && silent) skipped += n;
+        skipping.process(b.data() + at * 2, n);
+    }
+    double restDiff = 0;
+    for (size_t i = 0; i < a.size(); ++i) restDiff = std::max(restDiff, std::fabs(double(a[i]) - b[i]));
+    CHECK(skipped > frames / 4, "o limitador não descansou no silêncio (%zu quadros pulados)", skipped);
+    CHECK(restDiff < 1e-6, "descansar mudou o som depois: %.3g", restDiff);
+    std::printf("Limitador: atraso %zu quadros; abaixo do limiar diferença %.1f dB; seno a +6 dBFS sai com pico %.2f dBFS e "
+                "%.2f dBTP; descansando no silêncio (%zu quadros) a diferença é %.1e\n",
+                lat, quietDb, peakDb, tp, skipped, restDiff);
+}
+
+static void testEngineLimiter() {
+    // o motor com graves +10 dB num ruído forte: o caminho dos efeitos sai limitado; desligado, o original
+    using namespace slowcore;
+    const size_t sec = 44100;
+    std::vector<int16_t> in = noiseInt16(sec * 3);
+    for (auto &v : in) v = static_cast<int16_t>(std::clamp(int(v) * 3, -32767, 32767));
+    const auto f = filters(20, 18000, 10, 0, 0);
+    const auto on = runEngineEffects(in, {{0, true, f}}, 1024);
+    std::vector<float> fl(on.size());
+    for (size_t i = 0; i < on.size(); ++i) fl[i] = toFloat(on[i]);
+    const double tp = truePeakDb(fl);
+    CHECK(tp <= -1.0, "motor com graves +10 dB: pico verdadeiro %.2f dBTP", tp);
+    const auto off = runEngineEffects(in, {{0, false, f}}, 1024);
+    CHECK(firstDiff(off, in) == SIZE_MAX, "desligado o limitador mexeu no som original");
+    std::printf("Limitador no motor: ruído forte com graves +10 dB sai a %.2f dBTP; desligado, o som original intacto\n", tp);
+}
+
 int main(int argc, char **argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     testEveryValueStereo();
@@ -1818,6 +1979,8 @@ int main(int argc, char **argv) {
     testLoudnessMeter();
     testRainTextureResample();
     testEngineRain();
+    testLimiterBehaviour();
+    testEngineLimiter();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -1848,6 +2011,8 @@ int main(int argc, char **argv) {
         CHECK(tapeFiles > 0, "nenhuma renderização da fita do Chrome em %s", stages.c_str());
         const int meterFiles = fs::is_directory(stages) ? testChromeMeter(stages) : 0;
         CHECK(meterFiles > 0, "nenhuma renderização do medidor da chuva do Chrome em %s", stages.c_str());
+        const int limiterFiles = fs::is_directory(stages) ? testChromeLimiter(stages) : 0;
+        CHECK(limiterFiles > 0, "nenhuma renderização do limitador do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

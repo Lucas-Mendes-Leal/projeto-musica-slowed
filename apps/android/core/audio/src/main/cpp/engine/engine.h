@@ -9,6 +9,7 @@
 
 #include "filters.h"
 #include "pan8d.h"
+#include "limiter.h"
 #include "rain.h"
 #include "tape.h"
 #include "reverb.h"
@@ -112,7 +113,8 @@ private:
 
     size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
     void applyEffects(float *w, size_t frames);
-    void applyEffectsPath(float *w, size_t frames);
+    /** O caminho dos efeitos em `w`; devolve true quando `dry_` tem a parte do som original a somar. */
+    bool applyEffectsPath(float *w, size_t frames);
     void snapToTarget();
     bool filtersSettled() const;
     void glideFilters();
@@ -127,13 +129,14 @@ private:
     TapeHiss hiss_;
     LoudnessMeter meter_;
     RainLayers rain_;
+    Limiter limiter_;
     Effects target_;
     FilterSettings current_;   // ajustes dos filtros neste instante (deslizando até target_)
     double activeGain_ = 0.0;  // 0 = só o som original, 1 = só o filtrado
     double gainStep_;          // por quadro
     double filterStep_;        // por sub-bloco de kGlideFrames
     std::vector<float> work_;  // estéreo intercalado, alocado uma vez
-    std::vector<float> dry_;   // cópia do som original durante a troca liga/desliga
+    std::vector<float> dry_;   // o som original (desligado ou na troca), somado depois do limitador
 };
 
 /** 16 bits → float em [-1, 1). */

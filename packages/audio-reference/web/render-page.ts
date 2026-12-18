@@ -22,6 +22,7 @@ import {
   type ActiveReverbRoomType,
 } from '../../../apps/extension/src/audio/impulseResponse';
 import { setRainTextureUrlResolver } from '../../../apps/extension/src/audio/rainTextures';
+import { createPeakGuard } from '../../../apps/extension/src/audio/peakGuard';
 import { generateSignal, type TestSignalId } from '../src/signals';
 import type { AudioSettings } from '@slowcore/audio-presets';
 
@@ -31,7 +32,7 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss' | 'meter';
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb' | 'pan8d' | 'tape' | 'hiss' | 'meter' | 'limiter';
   params?: Record<string, number | string>;
 }
 
@@ -54,6 +55,24 @@ function renderImpulseResponse(sampleRate: number, room: ActiveReverbRoomType): 
   out.getChannelData(0).set(left);
   out.getChannelData(1).set(right);
   return out;
+}
+
+/**
+ * N4.7a: só o estágio final do motor web (createPeakGuard: compressor → ganho → trava de pico), com a
+ * entrada multiplicada por `gain` (um GainNode) para passar do limite.
+ */
+async function renderLimiterStage(input: AudioBuffer, gain: number): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const pre = ctx.createGain();
+  pre.gain.value = gain;
+  const guard = createPeakGuard(ctx);
+  source.connect(pre);
+  pre.connect(guard.input);
+  guard.output.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 /**
@@ -291,6 +310,8 @@ async function run(): Promise<void> {
                         ? await renderHissStage(input.length, input.sampleRate, Number(job.params.level))
                         : job.stage === 'meter'
                           ? await renderMeterStage(input)
+                        : job.stage === 'limiter' && job.params
+                          ? await renderLimiterStage(input, Number(job.params.gain))
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);
