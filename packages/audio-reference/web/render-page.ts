@@ -21,7 +21,7 @@ interface Job {
   sampleRate: number;
   settings?: Partial<AudioSettings>;
   /** Etapa isolada (N4.2 em diante): um nó sozinho em vez da cadeia toda. */
-  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver';
+  stage?: 'speed' | 'filters' | 'saturation' | 'ir' | 'convolver' | 'reverb';
   params?: Record<string, number | string>;
 }
 
@@ -44,6 +44,29 @@ function renderImpulseResponse(sampleRate: number, room: ActiveReverbRoomType): 
   out.getChannelData(0).set(left);
   out.getChannelData(1).set(right);
   return out;
+}
+
+/** N4.5b: o caminho do reverb do motor web (audioGraph.ts): seco × cos, molhado × sin → 2 passa-altas → convolução. */
+async function renderReverbStage(input: AudioBuffer, room: ActiveReverbRoomType, wet: number): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, input.length, input.sampleRate);
+  const source = ctx.createBufferSource();
+  source.buffer = input;
+  const angle = wet * Math.PI * 0.5;
+  const dry = new GainNode(ctx, { gain: Math.cos(angle) });
+  const wetGain = new GainNode(ctx, { gain: Math.sin(angle) });
+  const hp1 = new BiquadFilterNode(ctx, { type: 'highpass', frequency: EQ_FREQUENCIES.reverbHighPassHz, Q: EQ_FREQUENCIES.reverbHighPassQ });
+  const hp2 = new BiquadFilterNode(ctx, { type: 'highpass', frequency: EQ_FREQUENCIES.reverbHighPassHz, Q: EQ_FREQUENCIES.reverbHighPassQ });
+  const convolver = ctx.createConvolver();
+  convolver.buffer = createImpulseResponseBuffer(ctx, room);
+  source.connect(dry);
+  dry.connect(ctx.destination);
+  source.connect(wetGain);
+  wetGain.connect(hp1);
+  hp1.connect(hp2);
+  hp2.connect(convolver);
+  convolver.connect(ctx.destination);
+  source.start(0);
+  return ctx.startRendering();
 }
 
 /** N4.5: só o ConvolverNode do motor web (mesma resposta ao impulso, normalize = true). */
@@ -157,6 +180,8 @@ async function run(): Promise<void> {
               ? renderImpulseResponse(input.sampleRate, job.params.room as ActiveReverbRoomType)
               : job.stage === 'convolver' && job.params
                 ? await renderConvolverStage(input, job.params.room as ActiveReverbRoomType)
+                : job.stage === 'reverb' && job.params
+                  ? await renderReverbStage(input, job.params.room as ActiveReverbRoomType, Number(job.params.wet))
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;
     const ms = performance.now() - t0;
     const l = out.getChannelData(0);

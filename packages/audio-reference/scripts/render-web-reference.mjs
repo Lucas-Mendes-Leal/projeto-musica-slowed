@@ -87,6 +87,12 @@ if (set === 'stages') {
     for (const sig of ['impulse', 'impulse-left', 'sweep', 'pink-noise', 'music']) addStage('convolver', sig, 44100, { room });
     for (const sig of ['impulse', 'music']) addStage('convolver', sig, 48000, { room });
   }
+  // N4.5b: o caminho do reverb inteiro (seco cos, molhado sin → 2 passa-altas 190 Hz → ConvolverNode),
+  // com as salas e quantidades dos presets
+  for (const [room, wet] of [['hall', 0.36], ['hall', 0.42], ['cathedral', 0.52], ['room', 0.18], ['dream', 0.45], ['room', 0.05], ['cathedral', 1]]) {
+    for (const sig of ['impulse', 'sweep', 'music']) addStage('reverb', sig, 44100, { room, wet });
+  }
+  for (const sig of ['impulse', 'music']) addStage('reverb', sig, 48000, { room: 'hall', wet: 0.42 });
 
   for (const id of ['slowed-reverb', 'nightcore', 'vintage-radio']) {
     const p = OFFICIAL_PRESETS.find((x) => x.id === id);

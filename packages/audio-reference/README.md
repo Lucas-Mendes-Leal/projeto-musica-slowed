@@ -63,6 +63,12 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 2026-12-17): as 8 respostas (4 salas, 44,1 e 48 kHz) idênticas bit a bit às do motor C++; a escala do
 `ConvolverNode` igual à nossa a 1e-7, com a soma dos quadrados em 8 trilhas como o Chromium no PC.
 
+## Reverb igual ao Chrome (N4.5b)
+`stages/reverb` renderiza o caminho do reverb do motor web (seco × cos, molhado × sin → 2 passa-altas em
+190 Hz → `ConvolverNode`) com as salas e quantidades dos presets. Resultado (Chrome 159, 2026-12-17): com
+`stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
+mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
+
 ## Referência do motor web (N1.2)
 `scripts/render-web-reference.mjs` abre o Chrome (ou Edge) instalado **sem tela**, carrega uma página com o **mesmo** `offlineRenderer.ts` + `audioGraph.ts` da extensão e passa cada sinal pelos presets. A saída não é normalizada: é o que o motor entrega ao player.
 

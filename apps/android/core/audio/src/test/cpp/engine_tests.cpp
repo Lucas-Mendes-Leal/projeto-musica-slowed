@@ -4,6 +4,8 @@
 //    duração e a frequência certas e igual às renderizações do Chrome (--stages).
 //  - N4.5a · reverb: a resposta ao impulso das 4 salas igual à gerada no Chrome e a mesma escala do
 //    ConvolverNode (normalize = true).
+//  - N4.5b · reverb: a convolução sem atraso igual à conta direta em qualquer tamanho de bloco; contra o
+//    ConvolverNode e o caminho do reverb do Chrome, resíduo ≤ −60 dB, RT60 ±5% e seco/molhado ±0,1 dB.
 //  - N4.4 · saturação: igual ao Chrome (WaveShaper 2x), harmônicos ímpares, igual em qualquer bloco
 //    e troca ao vivo sem estalo.
 //  - N4.3b · filtros no motor: ligados desde o começo = filtros puros; trocar ao vivo desliza sem
@@ -14,6 +16,7 @@
 //      dos sinais em float>]  (ex.: data/audio-reference/signals-pcm16,
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -26,6 +29,7 @@
 
 #include "engine.h"
 #include "filters.h"
+#include "reverb.h"
 #include "reverb_ir.h"
 #include "saturation.h"
 
@@ -918,6 +922,202 @@ static int testChromeImpulseResponses(const fs::path &stagesDir, const fs::path 
     return files;
 }
 
+// ---------------- N4.5b · convolução e reverb ----------------
+
+static std::vector<float> runConvolver(const std::vector<float> &ir, float scale, const std::vector<float> &in,
+                                      const std::vector<size_t> &blocks) {
+    slowcore::Convolver conv;
+    conv.init(ir.data(), ir.size(), scale);
+    std::vector<float> out(in.size());
+    size_t pos = 0, b = 0;
+    while (pos < in.size()) {
+        const size_t n = std::min(blocks[b++ % blocks.size()], in.size() - pos);
+        conv.process(in.data() + pos, out.data() + pos, n);
+        pos += n;
+    }
+    return out;
+}
+
+static void testConvolverExact() {
+    // resposta e entrada pseudoaleatórias; a conta direta em double é a verdade
+    uint32_t seed = 12345;
+    auto rnd = [&seed]() {
+        seed = seed * 1664525u + 1013904223u;
+        return static_cast<float>(seed >> 8) / 8388608.f - 1.f;
+    };
+    for (size_t irLen : {size_t(1), size_t(100), size_t(128), size_t(129), size_t(2048), size_t(2049), size_t(20000)}) {
+        std::vector<float> ir(irLen), in(irLen + 30000);
+        for (auto &v : ir) v = rnd() * 0.3f;
+        for (auto &v : in) v = rnd() * 0.5f;
+        std::vector<double> want(in.size(), 0.0);
+        for (size_t n = 0; n < in.size(); ++n) {
+            double sum = 0.0;
+            for (size_t m = 0; m < irLen && m <= n; ++m) sum += double(ir[m]) * in[n - m];
+            want[n] = sum * 0.7;
+        }
+        double peak = 0;
+        for (double v : want) peak = std::max(peak, std::fabs(v));
+        for (const auto &blocks : {std::vector<size_t>{1, 7, 100, 513, 4096}, std::vector<size_t>{128}, std::vector<size_t>{1000}}) {
+            const auto got = runConvolver(ir, 0.7f, in, blocks);
+            double err = 0;
+            for (size_t n = 0; n < in.size(); ++n) err = std::max(err, std::fabs(got[n] - want[n]));
+            CHECK(err / peak < 1e-5, "convolução com resposta de %zu, blocos de %zu: erro %.3g do pico", irLen, blocks[0],
+                  err / peak);
+        }
+    }
+    // reset: depois dele, o mesmo que começar do zero
+    std::vector<float> ir(20000), in(40000);
+    for (auto &v : ir) v = rnd() * 0.3f;
+    for (auto &v : in) v = rnd() * 0.5f;
+    slowcore::Convolver conv;
+    conv.init(ir.data(), ir.size(), 1.f);
+    std::vector<float> a(in.size()), b(in.size());
+    conv.process(in.data(), a.data(), 12345);
+    conv.reset();
+    conv.process(in.data(), a.data(), in.size());
+    b = runConvolver(ir, 1.f, in, {in.size()});
+    CHECK(a == b, "depois do reset a convolução não recomeçou do zero");
+}
+
+// Tempo de queda: integral de Schroeder da cauda e reta entre −5 e −25 dB (T20 × 3).
+static double rt60(const std::vector<float> &stereo, size_t from, double rate) {
+    std::vector<double> edc(stereo.size() / 2 - from, 0.0);
+    double acc = 0;
+    for (size_t i = edc.size(); i-- > 0;) {
+        const double l = stereo[(from + i) * 2], r = stereo[(from + i) * 2 + 1];
+        acc += l * l + r * r;
+        edc[i] = acc;
+    }
+    if (acc <= 0) return 0;
+    double t5 = -1, t25 = -1;
+    for (size_t i = 0; i < edc.size(); ++i) {
+        const double db = 10 * std::log10(edc[i] / edc[0] + 1e-300);
+        if (t5 < 0 && db <= -5) t5 = i / rate;
+        if (t25 < 0 && db <= -25) { t25 = i / rate; break; }
+    }
+    return (t25 - t5) * 3.0;
+}
+
+struct ReverbCompare {
+    double residualDb, peak;
+};
+
+static ReverbCompare compareTo(const std::vector<float> &chrome, const std::vector<float> &ours) {
+    double peak = 0, err = 0;
+    for (size_t i = 0; i < chrome.size() && i < ours.size(); ++i) {
+        peak = std::max(peak, std::fabs(double(chrome[i])));
+        err = std::max(err, std::fabs(double(chrome[i]) - ours[i]));
+    }
+    return {20 * std::log10(err / peak + 1e-300), peak};
+}
+
+static int testChromeReverb(const fs::path &stagesDir, const fs::path &signalsDir) {
+    using namespace slowcore;
+    int files = 0;
+    double worst = -400, worstRt = 0, worstMix = 0;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        const std::string stage = paramsDir.parent_path().filename().string();
+        if (stage != "convolver" && stage != "reverb") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        const std::string name = paramsDir.filename().string();
+        const size_t wetAt = name.find("_wet");
+        const ReverbRoom room = reverb::roomFromName(name.substr(4, wetAt == std::string::npos ? std::string::npos : wetAt - 4).c_str());
+        const double wet = wetAt == std::string::npos ? 1.0 : std::stod(name.substr(wetAt + 4));
+        WavF chrome, input;
+        // a entrada exata do Chrome é a renderização de velocidade 1 (o sinal é gerado na página)
+        fs::path inPath = stagesDir / rateDir / "speed" / "speed1_cents0" / entry.path().filename();
+        if (!fs::exists(inPath)) inPath = signalsDir / rateDir / entry.path().filename();
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(inPath, input)) {
+            CHECK(false, "não consegui ler %s ou %s", entry.path().string().c_str(), inPath.string().c_str());
+            continue;
+        }
+        input.samples.resize(chrome.samples.size());
+        ++files;
+        std::vector<float> ours = input.samples;
+        if (stage == "convolver") {
+            // o ConvolverNode sozinho: só o molhado, sem passa-altas
+            const ImpulseResponse ir = reverb::generate(room, static_cast<float>(input.rate));
+            const float scale = reverb::normalizationScale(ir);
+            const size_t frames = ours.size() / 2;
+            std::vector<float> ch(frames), out(frames);
+            for (int c = 0; c < 2; ++c) {
+                for (size_t i = 0; i < frames; ++i) ch[i] = input.samples[i * 2 + c];
+                Convolver conv;
+                conv.init(c == 0 ? ir.left.data() : ir.right.data(), ir.length(), scale);
+                for (size_t pos = 0; pos < frames; pos += 441) conv.process(ch.data() + pos, out.data() + pos, std::min<size_t>(441, frames - pos));
+                for (size_t i = 0; i < frames; ++i) ours[i * 2 + c] = out[i];
+            }
+        } else {
+            Reverb rv(static_cast<float>(input.rate));
+            rv.setRoom(room);
+            rv.setWet(wet);
+            for (size_t pos = 0; pos < ours.size() / 2; pos += 441)
+                rv.process(ours.data() + pos * 2, std::min<size_t>(441, ours.size() / 2 - pos));
+        }
+        const auto cmp = compareTo(chrome.samples, ours);
+        worst = std::max(worst, cmp.residualDb);
+        CHECK(cmp.residualDb <= -60, "%s: resíduo %.1f dB do pico", entry.path().string().c_str(), cmp.residualDb);
+        const std::string sig = entry.path().stem().string();
+        if (sig == "impulse") {
+            // a cauda começa depois do impulso (o seco é uma amostra só, em 0,1 s)
+            const size_t at = static_cast<size_t>(std::lround(0.1 * input.rate)) + 1;
+            const double rc = rt60(chrome.samples, at, input.rate), ro = rt60(ours, at, input.rate);
+            worstRt = std::max(worstRt, std::fabs(ro / rc - 1));
+            CHECK(std::fabs(ro / rc - 1) <= 0.05, "%s: RT60 %.3f s, Chrome %.3f s", entry.path().string().c_str(), ro, rc);
+            double ec = 0, eo = 0;
+            for (size_t i = at * 2; i < chrome.samples.size(); ++i) {
+                ec += double(chrome.samples[i]) * chrome.samples[i];
+                eo += double(ours[i]) * ours[i];
+            }
+            const double mixDb = 10 * std::log10(eo / ec);
+            worstMix = std::max(worstMix, std::fabs(mixDb));
+            CHECK(std::fabs(mixDb) <= 0.1, "%s: molhado %.3f dB diferente do Chrome", entry.path().string().c_str(), mixDb);
+            std::printf("Reverb %s %s Hz (%s): RT60 %.3f s (Chrome %.3f s), molhado %+.4f dB, resíduo %.1f dB\n", name.c_str(),
+                        rateDir.c_str(), stage.c_str(), ro, rc, mixDb, cmp.residualDb);
+        }
+    }
+    std::printf("Chrome (reverb): %d arquivos, resíduo máx. %.1f dB do pico, RT60 até %.2f%%, molhado até %.4f dB\n", files,
+                worst, worstRt * 100, worstMix);
+    return files;
+}
+
+static void testReverbCost() {
+    using namespace slowcore;
+    const float rate = 48000.f;
+    const size_t frames = static_cast<size_t>(rate) * 60, block = 1024;
+    std::vector<float> data(frames * 2);
+    uint32_t seed = 7;
+    for (auto &v : data) {
+        seed = seed * 1664525u + 1013904223u;
+        v = (static_cast<float>(seed >> 8) / 8388608.f - 1.f) * 0.3f;
+    }
+    for (ReverbRoom room : {ReverbRoom::Room, ReverbRoom::Cathedral}) {
+        Reverb rv(rate);
+        rv.setRoom(room);
+        rv.setWet(0.5);
+        auto work = data;
+        std::vector<double> ms;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (size_t pos = 0; pos < frames; pos += block) {
+            const auto b0 = std::chrono::steady_clock::now();
+            rv.process(work.data() + pos * 2, std::min(block, frames - pos));
+            ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - b0).count());
+        }
+        const double total = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        const double blockMs = total * 1000 / ms.size();
+        const double first = ms[0];
+        std::vector<double> rest(ms.begin() + 1, ms.end());
+        std::sort(rest.begin(), rest.end());
+        std::printf("Custo do reverb (%s, 48 kHz, blocos de 1024 = 21,3 ms): média %.3f ms, 99%% até %.3f ms, pior %.3f ms "
+                    "(1º bloco %.3f ms), %.2f%% de um núcleo do PC\n",
+                    room == ReverbRoom::Room ? "sala" : "catedral", blockMs, rest[rest.size() * 99 / 100], rest.back(), first,
+                    total / 60 * 100);
+        CHECK(total < 60.0 * 0.2, "reverb lento demais no PC: %.1f s para 60 s de som", total);
+    }
+}
+
 // Compara com as renderizações do Chrome só com os 5 filtros (npm run reference:web -- --set stages).
 static int testChromeFilters(const fs::path &stagesDir, const fs::path &signalsDir) {
     int files = 0, identical = 0;
@@ -1012,6 +1212,8 @@ int main(int argc, char **argv) {
     testSaturationCurveAndHarmonics();
     testSaturationBlocksAndLive();
     testImpulseResponseBasics();
+    testConvolverExact();
+    testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -1033,6 +1235,8 @@ int main(int argc, char **argv) {
         CHECK(satFiles > 0, "nenhuma renderização só com saturação em %s", stages.c_str());
         const int irFiles = fs::is_directory(stages) ? testChromeImpulseResponses(stages, signals) : 0;
         CHECK(irFiles > 0, "nenhuma resposta ao impulso do Chrome em %s", stages.c_str());
+        const int reverbFiles = fs::is_directory(stages) ? testChromeReverb(stages, signals) : 0;
+        CHECK(reverbFiles > 0, "nenhuma renderização do reverb do Chrome em %s", stages.c_str());
     }
     std::printf("%d conferências, %d falhas\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
