@@ -38,6 +38,7 @@
 #include <string>
 #include <vector>
 
+#include "crossfade.h"
 #include "engine.h"
 #include "filters.h"
 #include "pan8d.h"
@@ -2060,6 +2061,146 @@ static void testEngineMasterGuard() {
     std::printf("Trava do volume geral no motor: −6 dBFS igual bit a bit; 0 dBFS sai com pico %.2f dBFS\n", peakDb);
 }
 
+// N4.7c2: a mistura da passagem suave contra o Chrome (duas faixas sem efeito, rampas lineares e a trava)
+static int testChromeCrossfade(const fs::path &stagesDir, const fs::path &signalsDir) {
+    using namespace slowcore;
+    int files = 0, identical = 0;
+    double worst = -400;
+    EngineConfig cfg;
+    for (const auto &entry : fs::recursive_directory_iterator(stagesDir)) {
+        if (!entry.is_regular_file() || entry.path().extension() != ".wav") continue;
+        const fs::path paramsDir = entry.path().parent_path();
+        if (paramsDir.parent_path().filename() != "crossfade") continue;
+        const std::string rateDir = paramsDir.parent_path().parent_path().filename().string();
+        // next<B>_fade<F>_gain<G>
+        const std::string name = paramsDir.filename().string();
+        const size_t f = name.find("_fade"), g = name.find("_gain");
+        const std::string next = name.substr(4, f - 4);
+        const double fade = std::stod(name.substr(f + 5, g - f - 5));
+        const float gain = std::stof(name.substr(g + 5));
+        WavF chrome, a, b;
+        const fs::path dir = stagesDir / rateDir / "speed" / "speed1_cents0";
+        if (!readWavFloat(entry.path(), chrome) || !readWavFloat(dir / entry.path().filename(), a) ||
+            !readWavFloat(dir / (next + ".wav"), b)) {
+            CHECK(false, "não consegui ler %s ou as entradas", entry.path().string().c_str());
+            continue;
+        }
+        // as entradas de 1x do Chrome têm uma sobra no fim: corta no tamanho do sinal
+        WavF sa, sb;
+        if (!readWavFloat(signalsDir / rateDir / entry.path().filename(), sa) || !readWavFloat(signalsDir / rateDir / (next + ".wav"), sb)) {
+            CHECK(false, "não consegui ler os sinais de %s", entry.path().string().c_str());
+            continue;
+        }
+        a.samples.resize(sa.samples.size());
+        b.samples.resize(sb.samples.size());
+        ++files;
+        const size_t rampFrames = static_cast<size_t>(std::llround(fade * a.rate));
+        const size_t start = a.samples.size() / 2 - rampFrames;
+        const size_t total = start + b.samples.size() / 2;
+        CHECK(chrome.samples.size() / 2 == total, "%s: %zu quadros, esperado %zu", entry.path().string().c_str(),
+              chrome.samples.size() / 2, total);
+        // antes da passagem: só A pela trava (o mesmo caminho da saída normal)
+        std::vector<float> ours(total * 2);
+        std::vector<float> w(a.samples.begin(), a.samples.begin() + static_cast<std::ptrdiff_t>(start * 2));
+        for (auto &v : w) v *= gain;
+        MasterGuard().process(w.data(), start);
+        std::copy(w.begin(), w.end(), ours.begin());
+        // a passagem e o resto de B, em blocos de 1000, pela mistura do motor (em 16 bits só no fim, para comparar em float)
+        cfg.sampleRate = static_cast<float>(a.rate);
+        Engine dummy(cfg);
+        Crossfade xf(dummy, nullptr, 0, static_cast<double>(rampFrames));
+        std::vector<float> fa, fb;
+        for (size_t at = start; at < total; at += 1000) {
+            const size_t n = std::min<size_t>(1000, total - at);
+            fa.assign(n * 2, 0.0f);
+            fb.assign(n * 2, 0.0f);
+            for (size_t i = 0; i < n; ++i) {
+                for (size_t c = 0; c < 2; ++c) {
+                    const size_t ia = (at + i) * 2 + c, ib = (at + i - start) * 2 + c;
+                    if (ia < a.samples.size()) fa[i * 2 + c] = a.samples[ia] * gain;
+                    fb[i * 2 + c] = b.samples[ib] * gain;
+                }
+            }
+            const bool aEnded = at >= a.samples.size() / 2;
+            xf.mixFloat(aEnded ? nullptr : fa.data(), fb.data(), n, ours.data() + at * 2);
+        }
+        const auto cmp = compareTo(chrome.samples, ours);
+        if (chrome.samples == ours) ++identical;
+        worst = std::max(worst, cmp.residualDb);
+        double peak = 0;
+        for (float v : ours) peak = std::max(peak, std::fabs(double(v)));
+        CHECK(cmp.residualDb <= -110, "%s: resíduo %.1f dB do pico", entry.path().string().c_str(), cmp.residualDb);
+        CHECK(peak <= std::pow(10.0, MasterGuard::kCeilingDb / 20.0), "%s: pico acima do teto", entry.path().string().c_str());
+    }
+    std::printf("Chrome (passagem suave): %d arquivos, %d idênticos bit a bit, resíduo máx. %.1f dB do pico\n", files, identical,
+                worst);
+    return files;
+}
+
+// N4.7c2: a faixa que entra, puxada aos pedaços do começo dela, sai igual ao mesmo motor processando tudo de uma vez;
+// a soma em 16 bits é a trava de A × (1 − x) + B × x
+static void testEngineCrossfade() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    EngineConfig cfg;
+    cfg.maxBlockFrames = 4096;
+    const auto headIn = noiseInt16(sec * 3);
+    const auto f = filters(120, 9000, 3, -1, 1);
+    auto setUp = [&](Engine &e) {
+        e.setSpeed(0.85f, 0.0f);
+        e.setEffects(true, f, 0.2, ReverbRoom::Hall, 0.35);
+        e.reset();
+    };
+    // a referência: o motor de B processando o começo inteiro de uma vez, em float
+    Engine whole(cfg);
+    setUp(whole);
+    std::vector<float> ref(sec * 4 * 2);
+    const size_t refFrames = whole.processFloat(headIn.data(), headIn.size() / 2, ref.data(), ref.size() / 2);
+    // pela passagem: blocos de tamanhos variados, puxando só o que cada bloco pede
+    Engine incoming(cfg);
+    setUp(incoming);
+    Crossfade xf(incoming, headIn.data(), headIn.size() / 2, 2.0 * sec);
+    std::vector<float> got, tmp;
+    size_t blocks[] = {1, 7, 333, 1024, 4096, 4100, 50};
+    for (size_t k = 0; got.size() / 2 < refFrames; ++k) {
+        const size_t n = std::min(blocks[k % 7], refFrames - got.size() / 2);
+        tmp.assign(n * 2, 0.0f);
+        const size_t w = xf.pullHead(tmp.data(), n);
+        CHECK(w == n, "puxar %zu quadros devolveu %zu antes do fim do começo", n, w);
+        got.insert(got.end(), tmp.begin(), tmp.end());
+    }
+    size_t diffs = 0;
+    for (size_t i = 0; i < got.size(); ++i) diffs += got[i] != ref[i];
+    CHECK(diffs == 0, "puxar aos pedaços mudou o som da faixa que entra (%zu amostras)", diffs);
+    CHECK(xf.headConsumed() <= headIn.size() / 2, "leu além do começo");
+    // o começo acaba: o resto sai em zero e o pedido não passa do fim
+    tmp.assign(sec * 2 * 2, 1.0f);
+    const size_t last = xf.pullHead(tmp.data(), sec * 2);
+    bool zeros = true;
+    for (size_t i = last * 2; i < tmp.size(); ++i) zeros &= tmp[i] == 0.0f;
+    CHECK(last < sec * 2 && zeros, "depois do fim do começo: %zu quadros e o resto %s", last, zeros ? "zero" : "com som");
+    // a soma em 16 bits: rampa de 1000 quadros, A constante 0,5, B constante 0,3, sobre 1500 quadros
+    Engine dummy(cfg);
+    Crossfade mixOnly(dummy, nullptr, 0, 1000.0);
+    std::vector<float> a(1500 * 2, 0.5f), b(1500 * 2, 0.3f);
+    std::vector<int16_t> out(1500 * 2);
+    mixOnly.mix(a.data(), b.data(), 700, out.data());
+    mixOnly.mix(a.data(), b.data(), 800, out.data() + 1400);
+    bool rampOk = true;
+    const MasterGuard guard;
+    for (size_t i = 0; i < 1500; ++i) {
+        const double x = std::min(1.0, i / 1000.0);
+        float v[2];
+        v[0] = v[1] = 0.5f * static_cast<float>(1.0 - x) + 0.3f * static_cast<float>(x);
+        guard.process(v, 1);
+        rampOk &= out[2 * i] == toInt16(v[0]);
+    }
+    CHECK(rampOk, "a soma com as rampas não deu A × (1 − x) + B × x");
+    CHECK(mixOnly.rampDone(), "a rampa não terminou depois de 1000 quadros");
+    std::printf("Passagem suave no motor: a faixa que entra puxada em pedaços é igual bit a bit (%zu quadros); "
+                "a soma segue as rampas\n", refFrames);
+}
+
 static void testLimiterBehaviour() {
     using namespace slowcore;
     const float sr = 44100;
@@ -2168,6 +2309,7 @@ int main(int argc, char **argv) {
     testEngineLimiter();
     testEngineInputGain();
     testEngineMasterGuard();
+    testEngineCrossfade();
     testReverbCost();
     std::string pcm16, stages, signals;
     for (int i = 1; i < argc; ++i) {
@@ -2200,6 +2342,8 @@ int main(int argc, char **argv) {
         CHECK(meterFiles > 0, "nenhuma renderização do medidor da chuva do Chrome em %s", stages.c_str());
         const int limiterFiles = fs::is_directory(stages) ? testChromeLimiter(stages) : 0;
         CHECK(limiterFiles > 0, "nenhuma renderização do limitador do Chrome em %s", stages.c_str());
+        const int crossfadeFiles = fs::is_directory(stages) && fs::is_directory(signals) ? testChromeCrossfade(stages, signals) : 0;
+        CHECK(crossfadeFiles > 0, "nenhuma renderização da passagem suave do Chrome em %s", stages.c_str());
         const int masterFiles = fs::is_directory(stages) ? testChromeMaster(stages) : 0;
         CHECK(masterFiles > 0, "nenhuma renderização da trava do volume geral do Chrome em %s", stages.c_str());
     }

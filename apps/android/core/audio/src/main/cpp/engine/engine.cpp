@@ -237,7 +237,8 @@ void Engine::setSpeed(float speed, float detuneCents) { speed_.setRate(Varispeed
 
 size_t Engine::maxOutputFrames(size_t inputFrames) const { return speed_.pendingOutputFrames(inputFrames) + 1; }
 
-size_t Engine::drain(int16_t *out, size_t outCapacityFrames, bool endOfStream) {
+template <typename Out>
+size_t Engine::drainTo(Out *out, size_t outCapacityFrames, bool endOfStream) {
     size_t written = 0;
     while (written < outCapacityFrames) {
         float *w = work_.data();
@@ -245,39 +246,75 @@ size_t Engine::drain(int16_t *out, size_t outCapacityFrames, bool endOfStream) {
         if (n == 0) break;
         // 2) filtros (N4.3) e, depois, os demais efeitos da cadeia, no bloco w[0 .. n)
         applyEffects(w, n);
-        // 3) a trava do volume geral (N4.7c1), o último passo do tocador antigo antes da saída
-        if (masterGuardOn_) masterGuard_.process(w, n);
-        int16_t *dst = out + written * 2;
-        for (size_t i = 0; i < n * 2; ++i) dst[i] = toInt16(w[i]);
+        // 3) a trava do volume geral (N4.7c1, só na saída em 16 bits) e a conversão
+        emit(w, n, out + written * 2);
         written += n;
     }
     return written;
 }
 
-size_t Engine::process(const int16_t *in, size_t inputFrames, int16_t *out, size_t outCapacityFrames) {
+void Engine::guardToInt16(float *w, size_t frames, int16_t *out) const {
+    // o último passo do tocador antigo antes da saída
+    if (masterGuardOn_) masterGuard_.process(w, frames);
+    for (size_t i = 0; i < frames * 2; ++i) out[i] = toInt16(w[i]);
+}
+
+void Engine::pushInput(const int16_t *src, size_t frames) {
+    // 1) entrada → float estéreo, direto na fila da velocidade
+    const size_t channels = static_cast<size_t>(config_.inputChannels);
+    float *w = speed_.inputSlot(frames);
+    if (channels == 2) {
+        for (size_t i = 0; i < frames * 2; ++i) w[i] = toFloat(src[i]);
+    } else {
+        for (size_t i = 0; i < frames; ++i) {
+            const float v = toFloat(src[i]);
+            w[2 * i] = v;
+            w[2 * i + 1] = v;
+        }
+    }
+    applyInputGain(w, frames);
+    speed_.commit(frames);
+}
+
+template <typename Out>
+size_t Engine::processTo(const int16_t *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut) {
     const size_t channels = static_cast<size_t>(config_.inputChannels);
     size_t consumed = 0;
     size_t written = 0;
     for (;;) {
-        written += drain(out + written * 2, outCapacityFrames - written, false);
+        written += drainTo(out + written * 2, outCapacityFrames - written, false);
         if (consumed == inputFrames) break;
         const size_t frames = std::min({inputFrames - consumed, speed_.freeFrames(), config_.maxBlockFrames});
         if (frames == 0) break;  // saída cheia e entrada guardada no limite
-        // 1) entrada → float estéreo, direto na fila da velocidade
-        const int16_t *src = in + consumed * channels;
-        float *w = speed_.inputSlot(frames);
-        if (channels == 2) {
-            for (size_t i = 0; i < frames * 2; ++i) w[i] = toFloat(src[i]);
-        } else {
-            for (size_t i = 0; i < frames; ++i) {
-                const float v = toFloat(src[i]);
-                w[2 * i] = v;
-                w[2 * i + 1] = v;
-            }
-        }
-        applyInputGain(w, frames);
-        speed_.commit(frames);
+        pushInput(in + consumed * channels, frames);
         consumed += frames;
+    }
+    if (consumedOut) *consumedOut = consumed;
+    return written;
+}
+
+size_t Engine::process(const int16_t *in, size_t inputFrames, int16_t *out, size_t outCapacityFrames) {
+    return processTo(in, inputFrames, out, outCapacityFrames, nullptr);
+}
+
+size_t Engine::processFloat(const int16_t *in, size_t inputFrames, float *out, size_t outCapacityFrames) {
+    return processTo(in, inputFrames, out, outCapacityFrames, nullptr);
+}
+
+size_t Engine::finishFloat(float *out, size_t outCapacityFrames) { return drainTo(out, outCapacityFrames, true); }
+
+size_t Engine::pullFloat(const int16_t *in, size_t inputFrames, size_t &consumed, float *out, size_t frames) {
+    const size_t channels = static_cast<size_t>(config_.inputChannels);
+    consumed = 0;
+    size_t written = 0;
+    for (;;) {
+        written += drainTo(out + written * 2, frames - written, false);
+        if (written == frames || consumed == inputFrames) break;
+        // só o que falta (mais um pouco para a leitura entre amostras): a entrada que sobra fica para depois
+        const size_t frames2 = std::min({inputFrames - consumed, speed_.freeFrames(), config_.maxBlockFrames, kPullChunk});
+        if (frames2 == 0) break;
+        pushInput(in + consumed * channels, frames2);
+        consumed += frames2;
     }
     return written;
 }
@@ -308,7 +345,7 @@ void Engine::applyInputGain(float *w, size_t frames) {
     inputGain_ = static_cast<float>(g);
 }
 
-size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drain(out, outCapacityFrames, true); }
+size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drainTo(out, outCapacityFrames, true); }
 
 void Engine::reset() {
     speed_.reset();

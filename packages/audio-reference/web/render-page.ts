@@ -94,6 +94,44 @@ async function renderMasterStage(input: AudioBuffer, gain: number): Promise<Audi
 }
 
 /**
+ * N4.7c2: a passagem suave do tocador do Arquivo Local (checkCrossfadeTrigger), só a mistura: a faixa A
+ * toca inteira; `fade` segundos antes do fim dela a faixa B começa, o volume de A desce em linha reta de 1
+ * a 0 e o de B sobe de 0 a 1 (linearRampToValueAtTime), e a soma passa pela trava do volume geral. As duas
+ * faixas sem efeito (o motor de cada uma já foi conferido), multiplicadas por `gain` antes.
+ */
+async function renderCrossfadeStage(a: AudioBuffer, nextId: string, fade: number, gain: number): Promise<AudioBuffer> {
+  const rate = a.sampleRate;
+  const s = generateSignal(nextId as TestSignalId, rate);
+  const fadeFrames = Math.round(fade * rate);
+  const startFrame = a.length - fadeFrames;
+  const ctx = new OfflineAudioContext(2, startFrame + s.channels[0].length, rate);
+  const b = ctx.createBuffer(2, s.channels[0].length, rate);
+  b.copyToChannel(s.channels[0], 0);
+  b.copyToChannel(s.channels[1], 1);
+  const guard = createCrossfadeGuard(ctx);
+  guard.output.connect(ctx.destination);
+  const t0 = startFrame / rate;
+  const t1 = (startFrame + fadeFrames) / rate;
+  const deck = (buffer: AudioBuffer, from: number, to: number, start: number) => {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const pre = ctx.createGain();
+    pre.gain.value = gain;
+    const deckGain = ctx.createGain();
+    deckGain.gain.value = from;
+    deckGain.gain.setValueAtTime(from, t0);
+    deckGain.gain.linearRampToValueAtTime(to, t1);
+    source.connect(pre);
+    pre.connect(deckGain);
+    deckGain.connect(guard.input);
+    source.start(start);
+  };
+  deck(a, 1, 0, 0);
+  deck(b, 0, 1, t0);
+  return ctx.startRendering();
+}
+
+/**
  * N4.6c: o que o AnalyserNode do medidor de chuva recebe (ensureLoudnessMeter): passa-alta 38 Hz (Q 0,5),
  * prateleira de agudos +4 dB em 1,5 kHz e a mistura dos 2 lados em mono (o destino de 1 canal faz a
  * mesma mistura "speakers" que o analisador).
@@ -330,6 +368,8 @@ async function run(): Promise<void> {
                           ? await renderMeterStage(input)
                         : job.stage === 'limiter' && job.params
                           ? await renderLimiterStage(input, Number(job.params.gain))
+                        : job.stage === 'crossfade' && job.params
+                          ? await renderCrossfadeStage(input, String(job.params.next), Number(job.params.fade), Number(job.params.gain))
                         : job.stage === 'master' && job.params
                           ? await renderMasterStage(input, Number(job.params.gain))
           : (await renderAudioOffline(input, { ...job.settings, enabled: true }, { normalize: false })).renderedBuffer;

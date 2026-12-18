@@ -4,8 +4,10 @@
 #include <limits>
 #include <memory>
 
+#include "crossfade.h"
 #include "engine.h"
 
+using slowcore::Crossfade;
 using slowcore::Engine;
 using slowcore::EngineConfig;
 
@@ -151,4 +153,85 @@ Java_com_slowcore_core_audio_NativeEngine_rainGain(JNIEnv *, jobject, jlong hand
     auto *engine = reinterpret_cast<Engine *>(handle);
     if (engine == nullptr || kind < 0 || kind > 1) return 0.0;
     return engine->rainGain(static_cast<slowcore::RainKind>(kind));
+}
+
+// ---------- N4.7c2: passagem suave ----------
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_processFloat(JNIEnv *env, jobject, jlong handle, jobject input, jint inputBytes,
+                                                       jobject output, jint outputCapacityFrames) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    auto *in = static_cast<const int16_t *>(env->GetDirectBufferAddress(input));
+    auto *out = static_cast<float *>(env->GetDirectBufferAddress(output));
+    if (engine == nullptr || in == nullptr || out == nullptr) return 0;
+    const size_t channels = static_cast<size_t>(engine->config().inputChannels);
+    slowcore::ScopedFlushToZero ftz;
+    return static_cast<jint>(engine->processFloat(in, static_cast<size_t>(inputBytes) / (2 * channels), out,
+                                                  static_cast<size_t>(outputCapacityFrames)));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_finishFloat(JNIEnv *env, jobject, jlong handle, jobject output,
+                                                      jint outputCapacityFrames) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    auto *out = static_cast<float *>(env->GetDirectBufferAddress(output));
+    if (engine == nullptr || out == nullptr) return 0;
+    slowcore::ScopedFlushToZero ftz;
+    return static_cast<jint>(engine->finishFloat(out, static_cast<size_t>(outputCapacityFrames)));
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeCreate(JNIEnv *env, jobject, jlong incoming, jobject head,
+                                                          jint headFrames, jdouble rampFrames) {
+    auto *engine = reinterpret_cast<Engine *>(incoming);
+    auto *pcm = static_cast<const int16_t *>(env->GetDirectBufferAddress(head));
+    if (engine == nullptr || pcm == nullptr) return 0;
+    return reinterpret_cast<jlong>(new Crossfade(*engine, pcm, static_cast<size_t>(headFrames), rampFrames));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadePullHead(JNIEnv *env, jobject, jlong xf, jobject output, jint frames) {
+    auto *c = reinterpret_cast<Crossfade *>(xf);
+    auto *out = static_cast<float *>(env->GetDirectBufferAddress(output));
+    if (c == nullptr || out == nullptr) return 0;
+    slowcore::ScopedFlushToZero ftz;
+    return static_cast<jint>(c->pullHead(out, static_cast<size_t>(frames)));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeFeedHead(JNIEnv *env, jobject, jlong xf, jint frames, jobject output,
+                                                            jint outputCapacityFrames) {
+    auto *c = reinterpret_cast<Crossfade *>(xf);
+    auto *out = static_cast<float *>(env->GetDirectBufferAddress(output));
+    if (c == nullptr || out == nullptr) return 0;
+    slowcore::ScopedFlushToZero ftz;
+    return static_cast<jint>(c->feedHead(static_cast<size_t>(frames), out, static_cast<size_t>(outputCapacityFrames)));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeMix(JNIEnv *env, jobject, jlong xf, jobject outgoing, jobject incoming,
+                                                       jint frames, jobject output) {
+    auto *c = reinterpret_cast<Crossfade *>(xf);
+    auto *a = outgoing ? static_cast<const float *>(env->GetDirectBufferAddress(outgoing)) : nullptr;
+    auto *b = static_cast<const float *>(env->GetDirectBufferAddress(incoming));
+    auto *out = static_cast<int16_t *>(env->GetDirectBufferAddress(output));
+    if (c == nullptr || b == nullptr || out == nullptr) return;
+    c->mix(a, b, static_cast<size_t>(frames), out);
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeHeadConsumed(JNIEnv *, jobject, jlong xf) {
+    auto *c = reinterpret_cast<Crossfade *>(xf);
+    return c ? static_cast<jlong>(c->headConsumed()) : 0;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeRampDone(JNIEnv *, jobject, jlong xf) {
+    auto *c = reinterpret_cast<Crossfade *>(xf);
+    return c == nullptr || c->rampDone() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_crossfadeRelease(JNIEnv *, jobject, jlong xf) {
+    delete reinterpret_cast<Crossfade *>(xf);
 }

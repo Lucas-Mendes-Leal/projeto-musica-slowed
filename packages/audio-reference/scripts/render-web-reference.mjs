@@ -97,6 +97,12 @@ if (set === 'stages') {
     for (const sig of ['music', 'music-hot', 'drums', 'sweep', 'pink-noise']) addStage('master', sig, 44100, { gain });
   }
   for (const sig of ['music', 'sweep']) addStage('master', sig, 48000, { gain: 4 });
+  // N4.7c2: a passagem suave (duas faixas sem efeito, rampas lineares e a trava do volume geral na soma)
+  addStage('crossfade', 'music', 44100, { next: 'chord', fade: 4, gain: 1 });
+  addStage('crossfade', 'music-hot', 44100, { next: 'drums', fade: 2, gain: 1 });
+  addStage('crossfade', 'music', 44100, { next: 'music', fade: 3, gain: 2 });
+  addStage('crossfade', 'sweep', 44100, { next: 'pink-noise', fade: 1.5, gain: 2 });
+  addStage('crossfade', 'music', 48000, { next: 'sweep', fade: 4, gain: 2 });
 
   // N4.6c: os filtros do medidor de volume da chuva (passa-alta 38 Hz, prateleira +4 dB) e a média dos 2 lados
   for (const sig of ['music', 'pink-noise', 'sweep', 'drums']) addStage('meter', sig, 44100, { k: 1 });

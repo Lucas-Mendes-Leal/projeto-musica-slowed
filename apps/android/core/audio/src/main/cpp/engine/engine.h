@@ -97,6 +97,20 @@ public:
     /** Fim do fluxo: entrega as últimas amostras que esperavam a próxima entrada. */
     size_t finish(int16_t *out, size_t outCapacityFrames);
 
+    /**
+     * N4.7c2: o mesmo que `process`/`finish`, mas a saída fica em float estéreo e antes da trava do volume
+     * geral: é o que cada faixa entrega para a mistura da passagem suave ([Crossfade]).
+     */
+    size_t processFloat(const int16_t *in, size_t inputFrames, float *out, size_t outCapacityFrames);
+    size_t finishFloat(float *out, size_t outCapacityFrames);
+    /**
+     * Entrega exatamente `frames` quadros (float, antes da trava), lendo de `in` só o que precisar; `consumed`
+     * diz quantos quadros de entrada foram usados. Menos que `frames` só quando a entrada acaba.
+     */
+    size_t pullFloat(const int16_t *in, size_t inputFrames, size_t &consumed, float *out, size_t frames);
+    /** A trava do volume geral (se ligada) e a conversão para 16 bits de um bloco em float. */
+    void guardToInt16(float *w, size_t frames, int16_t *out) const;
+
     /** Posição de leitura na entrada, em quadros desde o último reset (para o mapa de posição). */
     double readPosition() const { return speed_.readPosition(); }
 
@@ -105,6 +119,8 @@ public:
 
     /** Constante de tempo das trocas ao vivo (LIVE_PARAM_SMOOTH_TIME_CONSTANT do motor web). */
     static constexpr double kSmoothSeconds = 0.015;
+    /** `pullFloat` entrega a entrada à velocidade em pedaços deste tamanho. */
+    static constexpr size_t kPullChunk = 64;
 
 private:
     struct Effects {
@@ -125,7 +141,13 @@ private:
         double panDepth() const { return active && pan8d ? Pan8D::kDepth : 0.0; }
     };
 
-    size_t drain(int16_t *out, size_t outCapacityFrames, bool endOfStream);
+    template <typename Out>
+    size_t drainTo(Out *out, size_t outCapacityFrames, bool endOfStream);
+    template <typename Out>
+    size_t processTo(const int16_t *in, size_t inputFrames, Out *out, size_t outCapacityFrames, size_t *consumedOut);
+    void pushInput(const int16_t *src, size_t frames);
+    void emit(float *w, size_t frames, int16_t *dst) const { guardToInt16(w, frames, dst); }
+    void emit(const float *w, size_t frames, float *dst) const { std::copy(w, w + frames * 2, dst); }
     void applyInputGain(float *w, size_t frames);
     void applyEffects(float *w, size_t frames);
     /** O caminho dos efeitos em `w`; devolve true quando `dry_` tem a parte do som original a somar. */

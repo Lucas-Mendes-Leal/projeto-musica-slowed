@@ -77,4 +77,30 @@ internal object NativeEngine {
 
     /** Ganho atual de uma camada de chuva (0 = chuva, 1 = tempestade). */
     external fun rainGain(handle: Long, kind: Int): Double
+
+    // ---------- N4.7c2: passagem suave ----------
+
+    /** Como [process], com a saída em float estéreo antes da trava (buffer direto); devolve os quadros escritos. */
+    external fun processFloat(handle: Long, input: ByteBuffer, inputBytes: Int, output: ByteBuffer, outputCapacityFrames: Int): Int
+
+    /** Como [finish], com a saída em float antes da trava; devolve os quadros escritos. */
+    external fun finishFloat(handle: Long, output: ByteBuffer, outputCapacityFrames: Int): Int
+
+    /** A mistura: `incoming` é o motor da faixa que entra, lendo o começo dela (`head`, 16 bits, buffer direto). */
+    external fun crossfadeCreate(incoming: Long, head: ByteBuffer, headFrames: Int, rampFrames: Double): Long
+
+    /** Puxa `frames` quadros (float) da faixa que entra; o que faltar sai em zero. Devolve os quadros com som. */
+    external fun crossfadePullHead(xf: Long, output: ByteBuffer, frames: Int): Int
+
+    /** Entrega ao motor que entra os próximos `frames` quadros do começo inteiros; devolve os quadros de saída. */
+    external fun crossfadeFeedHead(xf: Long, frames: Int, output: ByteBuffer, outputCapacityFrames: Int): Int
+
+    /** Soma (A × rampa que desce + B × rampa que sobe), a trava e 16 bits; `outgoing` nulo = A já acabou. */
+    external fun crossfadeMix(xf: Long, outgoing: ByteBuffer?, incoming: ByteBuffer, frames: Int, output: ByteBuffer)
+
+    external fun crossfadeHeadConsumed(xf: Long): Long
+
+    external fun crossfadeRampDone(xf: Long): Boolean
+
+    external fun crossfadeRelease(xf: Long)
 }

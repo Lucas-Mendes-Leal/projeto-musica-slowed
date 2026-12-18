@@ -243,6 +243,54 @@
    "invalidSamples": 0,
    "hash": "b0090bf6"
   },
+  "stages/44100/crossfade/nextchord_fade4_gain1/music": {
+   "frames": 529200,
+   "seconds": 12,
+   "samplePeakDb": -3,
+   "truePeakDb": -2.79,
+   "rmsDb": [
+    -17.05,
+    -17.02
+   ],
+   "invalidSamples": 0,
+   "hash": "f2be7e9e"
+  },
+  "stages/44100/crossfade/nextdrums_fade2_gain1/music-hot": {
+   "frames": 793800,
+   "seconds": 18,
+   "samplePeakDb": -1.1,
+   "truePeakDb": 3.09,
+   "rmsDb": [
+    -7.64,
+    -7.42
+   ],
+   "invalidSamples": 0,
+   "hash": "efa62b52"
+  },
+  "stages/44100/crossfade/nextmusic_fade3_gain2/music": {
+   "frames": 926100,
+   "seconds": 21,
+   "samplePeakDb": -1.1,
+   "truePeakDb": 1.33,
+   "rmsDb": [
+    -10.78,
+    -10.68
+   ],
+   "invalidSamples": 0,
+   "hash": "6e37a51c"
+  },
+  "stages/44100/crossfade/nextpink-noise_fade1.5_gain2/sweep": {
+   "frames": 595350,
+   "seconds": 13.5,
+   "samplePeakDb": -1.77,
+   "truePeakDb": -1.47,
+   "rmsDb": [
+    -10.21,
+    -10.21
+   ],
+   "invalidSamples": 0,
+   "hash": "f9e0745d"
+  },
   "stages/44100/filters/hp1200_lp20000_bass0_mid0_treble0/impulse": {
    "frames": 220500,
    "seconds": 5,
@@ -4585,7 +4633,7 @@
     -16.55
    ],
    "invalidSamples": 0,
-   "hash": "818a7def"
+   "hash": "68e3e417"
   },
   "stages/44100/tape/wow0.25/sine-1000": {
    "frames": 132300,
@@ -4693,7 +4741,7 @@
     -16.55
    ],
    "invalidSamples": 0,
-   "hash": "7674a79c"
+   "hash": "49d55cb9"
   },
   "stages/44100/tape/wow1/sine-1000": {
    "frames": 132300,
@@ -4705,7 +4753,7 @@
     -15.09
    ],
    "invalidSamples": 0,
-   "hash": "77f0a469"
+   "hash": "ab461255"
   },
   "stages/44100/tape/wow1/sweep": {
    "frames": 441000,
@@ -4717,7 +4765,7 @@
     -15.37
    ],
    "invalidSamples": 0,
-   "hash": "b273addd"
+   "hash": "b3f9ae21"
   },
   "stages/48000/convolver/roomcathedral/impulse": {
    "frames": 240000,
@@ -4814,6 +4862,18 @@
    ],
    "invalidSamples": 0,
    "hash": "9fbdda83"
+  },
+  "stages/48000/crossfade/nextsweep_fade4_gain2/music": {
+   "frames": 864000,
+   "seconds": 18,
+   "samplePeakDb": -1.1,
+   "truePeakDb": 1.18,
+   "rmsDb": [
+    -10.14,
+    -10.1
+   ],
+   "invalidSamples": 0,
+   "hash": "5ddd75a7"
   },
   "stages/48000/filters/hp20_lp14000_bass2.5_mid0_treble-0.5/impulse": {
    "frames": 240000,
@@ -5317,7 +5377,7 @@
     -15.34
    ],
    "invalidSamples": 0,
-   "hash": "f5eca259"
+   "hash": "ae8f7269"
   }
  }
 }

@@ -69,6 +69,13 @@ normalizar) e `stages/convolver` o `ConvolverNode` sozinho, com `normalize = tru
 `stages/convolver`, 51 renderizações; o motor C++ fica a −126 dB do pico ou menos, com o mesmo RT60 e a
 mesma proporção seco/molhado (a FFT é outra, então não é bit a bit).
 
+## Passagem suave (N4.7c2)
+A etapa `crossfade` do Chrome toca o sinal A (× ganho) e, nos últimos `fade` segundos dele, começa o sinal
+`next`: cada um passa por um GainNode com `linearRampToValueAtTime` (A de 1 a 0, B de 0 a 1) e a soma
+pela trava do volume geral, como o tocador do Arquivo Local. Pasta `next<B>_fade<F>_gain<G>`; o arquivo tem
+o nome de A. Resultado (Chrome 159, 2026-12-18): 5 gravações, a mistura do motor C++ fica a no máximo
+−118,6 dB do pico (a diferença é o arredondamento da rampa em float).
+
 ## Trava do volume geral (N4.7c1)
 A etapa `master` das gravações do Chrome passa o sinal (× 1, 2 ou 4) só pela trava do volume geral do
 tocador do Arquivo Local (`createCrossfadeGuard`: ganho de 1/4 → WaveShaper com joelho −1,45 e teto
