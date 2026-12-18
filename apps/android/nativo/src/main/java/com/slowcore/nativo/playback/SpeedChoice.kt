@@ -2,14 +2,15 @@ package com.slowcore.nativo.playback
 
 import com.slowcore.core.audio.EngineSettings
 import com.slowcore.core.audio.EngineSpeed
+import com.slowcore.core.presets.AudioSettings
 import com.slowcore.core.presets.PresetCatalog
 import java.util.Locale
 
 /**
  * O preset de velocidade escolhido, do catálogo (fonte única em `packages/audio-presets`), como o
  * motor web faz: o "Normal" fica em 1x sem efeitos (som original); os outros usam a velocidade, o tom
- * (semitons × 100 cents) e, desde a N4.3b a N4.5c, os 5 filtros, a saturação e o reverb do preset.
- * Os demais efeitos (8D, fita, chuva...) entram nas próximas etapas.
+ * (semitons × 100 cents) e os efeitos do preset (filtros, saturação, reverb, 8D, fita e chuva).
+ * Os ambientes misturados por cima ficam em [EffectChoice].
  */
 object SpeedChoice {
     const val NORMAL = "normal"
@@ -27,32 +28,32 @@ object SpeedChoice {
             if (p.id == NORMAL || !s.enabled) {
                 Option(p.id, p.label, EngineSettings()) // Normal: sem efeitos, como o "bypass" do motor web
             } else {
-                Option(
-                    p.id,
-                    p.label,
-                    EngineSettings(
-                        speed = s.speed.toFloat(),
-                        detuneCents = (s.pitchSemitones * 100).toFloat(),
-                        effectsOn = true,
-                        highPassHz = s.highPassHz.toFloat(),
-                        lowPassHz = s.lowPassHz.toFloat(),
-                        bassBoostDb = s.bassBoostDb.toFloat(),
-                        midGainDb = s.midGainDb.toFloat(),
-                        trebleGainDb = s.trebleGainDb.toFloat(),
-                        saturation = s.saturation,
-                        reverbRoom = s.reverbRoom,
-                        reverbWet = s.reverbWet,
-                        pan8d = s.pan8dEnabled,
-                        pan8dRateHz = s.pan8dRateHz,
-                        wowFlutter = s.wowFlutter,
-                        tapeHiss = s.tapeHiss,
-                        rainLevel = s.rainLevel,
-                        stormLevel = s.stormLevel,
-                    ),
-                )
+                Option(p.id, p.label, engineFor(s))
             }
         }
     }
+
+    /** As configurações do catálogo (um preset ou uma mistura com ambientes) no motor nativo. */
+    fun engineFor(s: AudioSettings): EngineSettings =
+        EngineSettings(
+            speed = s.speed.toFloat(),
+            detuneCents = (s.pitchSemitones * 100).toFloat(),
+            effectsOn = true,
+            highPassHz = s.highPassHz.toFloat(),
+            lowPassHz = s.lowPassHz.toFloat(),
+            bassBoostDb = s.bassBoostDb.toFloat(),
+            midGainDb = s.midGainDb.toFloat(),
+            trebleGainDb = s.trebleGainDb.toFloat(),
+            saturation = s.saturation,
+            reverbRoom = s.reverbRoom,
+            reverbWet = s.reverbWet,
+            pan8d = s.pan8dEnabled,
+            pan8dRateHz = s.pan8dRateHz,
+            wowFlutter = s.wowFlutter,
+            tapeHiss = s.tapeHiss,
+            rainLevel = s.rainLevel,
+            stormLevel = s.stormLevel,
+        )
 
     /** Id desconhecido (ou de um preset que não é de velocidade) vira Normal. */
     fun byId(id: String?): Option = options.firstOrNull { it.id == id } ?: options.first { it.id == NORMAL }

@@ -151,6 +151,13 @@
     "tape",
     "rain"
   ],
+  "ambienceGroupLabels": {
+    "timbre": "Timbre",
+    "place": "Lugar",
+    "bass": "Grave",
+    "tape": "Fita",
+    "rain": "Chuva"
+  },
   "blockedAmbiencePairs": [
     {
       "a": "vintage-radio",

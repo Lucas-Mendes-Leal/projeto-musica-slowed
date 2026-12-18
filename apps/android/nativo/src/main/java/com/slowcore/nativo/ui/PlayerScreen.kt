@@ -62,7 +62,11 @@ import com.slowcore.nativo.playback.PlayerFormat
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.SpeedChoice
+import com.slowcore.core.presets.PresetCatalog
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * A aba Player com o motor nativo. N4.1a: escolher músicas do celular, tocar, pular e arrastar.
@@ -177,7 +181,7 @@ fun PlayerScreen(connection: PlayerConnection) {
             )
             ChipButton(R.drawable.ic_section, state.sectionLabel, on = state.loop.sectionActive) { dialog = PlayerDialog.Section }
             ChipButton(R.drawable.ic_bedtime, state.sleepLabel(now), on = state.sleepMode != SleepTimerMode.OFF) { dialog = PlayerDialog.Sleep }
-            ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL) { dialog = PlayerDialog.Speed }
+            ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL || state.ambienceIds.isNotEmpty()) { dialog = PlayerDialog.Speed }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,7 +216,7 @@ fun PlayerScreen(connection: PlayerConnection) {
     when (dialog) {
         PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
-        PlayerDialog.Speed -> SpeedDialog(state.speedPresetId, connection) { dialog = null }
+        PlayerDialog.Speed -> EffectDialog(state.effect, connection) { dialog = null }
         null -> Unit
     }
 }
@@ -320,24 +324,24 @@ private fun SectionDialog(loop: com.slowcore.studio.LoopState, connection: Playe
     )
 }
 
-/** N4.2b: provisório até o Estúdio (N5.3). Só a velocidade e o tom de cada preset. */
+/**
+ * N4.2b/N4.6d: provisório até o Estúdio (N5.3). O preset de velocidade e até 2 ambientes, com as
+ * regras de mistura do catálogo; a janela fica aberta para escolher os dois.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SpeedDialog(selected: String, connection: PlayerConnection, onDismiss: () -> Unit) {
+private fun EffectDialog(effect: EffectChoice, connection: PlayerConnection, onDismiss: () -> Unit) {
+    var why by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StudioColors.Card,
-        title = { Text("Velocidade", color = StudioColors.Text) },
+        title = { Text("Efeito", color = StudioColors.Text) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    "Por enquanto: velocidade, tom, equalização (graves, médios, agudos e o corte do chiado), saturação e eco (reverb) de cada preset. O 8D, a fita e a chuva chegam nas próximas etapas.",
-                    color = StudioColors.Muted,
-                    fontSize = 14.sp,
-                )
-                Spacer(Modifier.height(8.dp))
+                Text("Velocidade", color = StudioColors.Muted, fontSize = 14.sp)
                 SpeedChoice.options.forEach { option ->
-                    val on = option.id == selected
-                    TextButton(onClick = { connection.setSpeed(option.id); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                    val on = option.id == effect.speedId
+                    TextButton(onClick = { why = null; connection.setSpeed(option.id) }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             option.label,
                             color = if (on) StudioColors.VioletLight else StudioColors.Text,
@@ -347,10 +351,55 @@ private fun SpeedDialog(selected: String, connection: PlayerConnection, onDismis
                         Text(option.rateLabel, color = if (on) StudioColors.VioletLight else StudioColors.Muted, fontSize = 16.sp)
                     }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text("Ambiente (até 2)", color = StudioColors.Muted, fontSize = 14.sp)
+                // o motivo fica logo abaixo do título, à vista mesmo com a lista rolada
+                val hint = why ?: EffectChoice.NEEDS_SPEED_REASON.takeIf { !effect.canMix }
+                hint?.let { Text(it, color = if (why != null) StudioColors.VioletLight else StudioColors.Muted, fontSize = 13.sp) }
+                Spacer(Modifier.height(6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EffectChoice.ambienceIds.forEach { id ->
+                        val chip = effect.chip(id)
+                        val name = PresetCatalog.byId(id)?.shortLabel ?: id
+                        AmbienceChip(name, chip.active, chip.disabled) {
+                            if (chip.disabled) {
+                                why = chip.reason
+                            } else {
+                                why = null
+                                connection.toggleAmbience(id)
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
     )
+}
+
+/** Chip de ambiente: apagado continua tocável, para mostrar o motivo. */
+@Composable
+private fun AmbienceChip(label: String, on: Boolean, disabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, if (on) StudioColors.Violet else StudioColors.Border),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (on) StudioColors.Violet.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
+        ),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.height(48.dp).semantics { if (disabled) stateDescription = "indisponível" else if (on) stateDescription = "ligado" },
+    ) {
+        Text(
+            label,
+            color = when {
+                on -> StudioColors.VioletLight
+                disabled -> StudioColors.Muted.copy(alpha = 0.6f)
+                else -> StudioColors.Text
+            },
+            fontSize = 14.sp,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable

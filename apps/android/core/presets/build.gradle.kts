@@ -135,6 +135,11 @@ val generatePresetCatalog by tasks.registering {
                 appendLine("        ${kStr(g)} to listOf(${ids.joinToString(", ") { kStr(it) }}),")
             }
             appendLine("    )")
+            appendLine("    val AMBIENCE_GROUP_LABELS: Map<String, String> = linkedMapOf(")
+            for ((g, label) in data["ambienceGroupLabels"] as Map<String, Any?>) {
+                appendLine("        ${kStr(g)} to ${kStr(label)},")
+            }
+            appendLine("    )")
             appendLine("    val BLOCKED_AMBIENCE_PAIRS: List<BlockedAmbiencePair> = listOf(")
             for (b in data["blockedAmbiencePairs"] as List<Map<String, Any?>>) {
                 appendLine("        BlockedAmbiencePair(a = ${kStr(b["a"])}, b = ${kStr(b["b"])}, reason = ${kStr(b["reason"])}),")

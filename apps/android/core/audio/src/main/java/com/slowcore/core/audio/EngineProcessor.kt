@@ -143,6 +143,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
             if (texture != 0L) {
                 NativeEngine.setRainTexture(handle, kind.code, texture)
                 rainAttached[kind.code] = true
+                Log.i(TAG, "${kind.name.lowercase()} ligada no motor (nível $level, ${inputAudioFormat.sampleRate} Hz)")
             }
         }
     }

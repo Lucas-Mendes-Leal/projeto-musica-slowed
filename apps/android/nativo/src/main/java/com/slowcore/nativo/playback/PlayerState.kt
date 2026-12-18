@@ -20,6 +20,7 @@ data class PlayerUiState(
     val sleepEndElapsedMs: Long = 0,
     val sleepFading: Boolean = false,
     val speedPresetId: String = SpeedChoice.NORMAL,
+    val ambienceIds: List<String> = emptyList(),
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 
@@ -30,8 +31,10 @@ data class PlayerUiState(
 
     val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
 
-    /** "Velocidade 1x", "Velocidade 0,85x". */
-    val speedLabel: String get() = "Velocidade " + SpeedChoice.byId(speedPresetId).rateLabel
+    val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds)
+
+    /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva". */
+    val speedLabel: String get() = effect.label
 
     /** "Timer", "Timer 14:32", "Timer: fim da música". */
     fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {

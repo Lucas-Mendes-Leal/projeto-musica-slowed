@@ -50,7 +50,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var processor: EngineProcessor
     private lateinit var reporting: SpeedReportingPlayer
-    private var speed = SpeedChoice.byId(SpeedChoice.NORMAL)
+    private var effect = EffectChoice()
     private val handler = Handler(Looper.getMainLooper())
 
     private var loop = LoopState.EMPTY
@@ -139,6 +139,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SLEEP_END_OF_TRACK -> startSleepEndOfTrack().let { true }
                 PlaybackCommands.SLEEP_CANCEL -> cancelSleep().let { true }
                 PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
+                PlaybackCommands.TOGGLE_AMBIENCE -> toggleAmbience(args.getString(PlaybackCommands.ARG_AMBIENCE))
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -305,19 +306,27 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    // ---- velocidade (N4.2b) ----
+    // ---- velocidade (N4.2b) e ambientes (N4.6d) ----
 
     private fun setSpeed(presetId: String?): Boolean {
         if (SpeedChoice.options.none { it.id == presetId }) return false
-        applySpeed(SpeedChoice.byId(presetId))
+        applyEffect(effect.withSpeed(presetId!!))
         save()
         return true
     }
 
-    private fun applySpeed(choice: SpeedChoice.Option) {
-        speed = choice
-        processor.setSettings(choice.engine) // velocidade, tom e filtros do preset (N4.3b)
-        reporting.setRate(choice.rate)
+    private fun toggleAmbience(ambienceId: String?): Boolean {
+        val next = ambienceId?.let { effect.toggle(it) } ?: return false
+        applyEffect(next)
+        save()
+        return true
+    }
+
+    private fun applyEffect(choice: EffectChoice) {
+        effect = choice
+        processor.setSettings(choice.engine) // velocidade, tom e efeitos do preset com os ambientes
+        reporting.setRate(choice.speed.rate)
+        Log.i(TAG, "efeito: ${choice.speedId} ${choice.ambiences}")
         publishExtras()
     }
 
@@ -333,7 +342,8 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_SLEEP_MODE, sleep.modeWireValue())
             putLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS, sleep.endAtElapsedMs)
             putBoolean(PlaybackCommands.EXTRA_SLEEP_FADING, sleep.fadeStarted)
-            putString(PlaybackCommands.EXTRA_SPEED_PRESET, speed.id)
+            putString(PlaybackCommands.EXTRA_SPEED_PRESET, effect.speedId)
+            putStringArrayList(PlaybackCommands.EXTRA_AMBIENCES, ArrayList(effect.ambiences))
         }
         session?.setSessionExtras(extras)
     }
@@ -352,7 +362,8 @@ class PlaybackService : MediaSessionService() {
             index = player.currentMediaItemIndex,
             positionMs = player.currentPosition,
             repeatTrack = player.repeatMode == Player.REPEAT_MODE_ONE,
-            speedPresetId = speed.id,
+            speedPresetId = effect.speedId,
+            ambienceIds = effect.ambiences,
         )
         prefs.edit().putString(KEY_MEMORY, memory.toJson()).apply()
     }
@@ -360,7 +371,7 @@ class PlaybackService : MediaSessionService() {
     private fun restore() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
-        applySpeed(SpeedChoice.byId(saved.speedPresetId)) // a velocidade volta mesmo sem fila
+        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds)) // o efeito volta mesmo sem fila
         val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
         player.setMediaItems(memory.items.map { it.toMediaItem() }, memory.index, memory.positionMs)

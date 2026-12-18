@@ -27,6 +27,17 @@ class PlaybackMemoryTest {
     }
 
     @Test
+    fun ambiencesAreRemembered() {
+        val m = PlaybackMemory(listOf(PlaybackMemory.Item("content://x/a", "A")), speedPresetId = "slowed-reverb", ambienceIds = listOf("cassette", "rain"))
+        assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+        val gone = m.keepOnly { false }
+        assertEquals(listOf("cassette", "rain"), gone.ambienceIds)
+        assertEquals(listOf("cassette", "rain"), PlaybackMemory.fromJson(gone.toJson()).ambienceIds)
+        // guardado antes da N4.6d: sem ambientes
+        assertEquals(emptyList<String>(), PlaybackMemory.fromJson("""{"version":1,"speedPresetId":"nightcore","items":[{"uri":"content://x/a"}]}""").ambienceIds)
+    }
+
+    @Test
     fun anythingStrangeIsNothingSaved() {
         assertTrue(PlaybackMemory.fromJson(null).isEmpty)
         assertTrue(PlaybackMemory.fromJson("").isEmpty)

@@ -21,7 +21,7 @@ class PresetCatalogParityTest {
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
     private fun keys(o: JSONObject) = o.keys().asSequence().toList()
 
-    private fun assertSettings(where: String, json: JSONObject, s: AudioSettings) {
+    internal fun assertSettings(where: String, json: JSONObject, s: AudioSettings) {
         assertEquals(where, json.getString("presetId"), s.presetId)
         assertEquals(where, json.getBoolean("enabled"), s.enabled)
         assertEquals(where, json.getBoolean("preservePitch"), s.preservePitch)
@@ -113,6 +113,9 @@ class PresetCatalogParityTest {
         assertEquals(keys(groups).toSet(), PresetCatalog.ambienceGroups.keys)
         assertEquals(PresetCatalog.ambienceGroupOrder, PresetCatalog.ambienceGroups.keys.toList())
         for (g in keys(groups)) assertEquals(g, strings(groups.getJSONArray(g)), PresetCatalog.ambienceGroups[g])
+        val labels = limitsJson.getJSONObject("ambienceGroupLabels")
+        assertEquals(PresetCatalog.ambienceGroupOrder.toSet(), keys(labels).toSet())
+        for (g in keys(labels)) assertEquals(g, labels.getString(g), PresetCatalog.ambienceGroupLabels[g])
         val blocked = limitsJson.getJSONArray("blockedAmbiencePairs")
         assertEquals(blocked.length(), PresetCatalog.blockedAmbiencePairs.size)
         for (i in 0 until blocked.length()) {

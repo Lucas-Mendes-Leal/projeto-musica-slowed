@@ -11,6 +11,7 @@ object PresetCatalog {
     val ambiencePresetIds: List<String> get() = GeneratedPresetData.AMBIENCE_PRESET_IDS
     val ambienceGroups: Map<String, List<String>> get() = GeneratedPresetData.AMBIENCE_GROUPS
     val ambienceGroupOrder: List<String> get() = GeneratedPresetData.AMBIENCE_GROUP_ORDER
+    val ambienceGroupLabels: Map<String, String> get() = GeneratedPresetData.AMBIENCE_GROUP_LABELS
     val blockedAmbiencePairs: List<BlockedAmbiencePair> get() = GeneratedPresetData.BLOCKED_AMBIENCE_PAIRS
     val reverbRoomTypes: List<String> get() = GeneratedPresetData.REVERB_ROOM_TYPES
     val presetFamilies: List<String> get() = GeneratedPresetData.PRESET_FAMILIES

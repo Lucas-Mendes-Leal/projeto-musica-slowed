@@ -1,5 +1,6 @@
 import { BLOCKED_AMBIENCE_PAIRS, COMBINATION_LIMITS, DEFAULT_AUDIO_SETTINGS } from './presets.js';
 import {
+  AMBIENCE_GROUP_LABELS,
   AMBIENCE_GROUP_ORDER,
   AMBIENCE_GROUPS,
   AMBIENCE_PRESET_IDS,
@@ -25,6 +26,7 @@ export function buildAudioLimitsExport() {
     ambiencePresetIds: AMBIENCE_PRESET_IDS,
     ambienceGroups: AMBIENCE_GROUPS,
     ambienceGroupOrder: AMBIENCE_GROUP_ORDER,
+    ambienceGroupLabels: AMBIENCE_GROUP_LABELS,
     blockedAmbiencePairs: BLOCKED_AMBIENCE_PAIRS.map(([a, b, reason]) => ({ a, b, reason })),
     reverbRoomTypes: REVERB_ROOM_TYPES,
     presetFamilies: PRESET_FAMILIES,
