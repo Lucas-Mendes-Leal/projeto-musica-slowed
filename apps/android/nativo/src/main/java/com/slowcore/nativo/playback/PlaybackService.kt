@@ -617,6 +617,7 @@ class PlaybackService : MediaSessionService() {
             putBoolean(PlaybackCommands.EXTRA_SECTION_ACTIVE, loop.sectionActive)
             putString(PlaybackCommands.EXTRA_SLEEP_MODE, sleep.modeWireValue())
             putLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS, sleep.endAtElapsedMs)
+            putLong(PlaybackCommands.EXTRA_SLEEP_TOTAL_MS, sleep.totalDurationMs)
             putBoolean(PlaybackCommands.EXTRA_SLEEP_FADING, sleep.fadeStarted)
             putString(PlaybackCommands.EXTRA_SPEED_PRESET, effect.speedId)
             putStringArrayList(PlaybackCommands.EXTRA_AMBIENCES, ArrayList(effect.ambiences))

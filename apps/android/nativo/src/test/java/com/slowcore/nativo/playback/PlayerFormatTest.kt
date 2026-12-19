@@ -26,12 +26,6 @@ class PlayerFormatTest {
     }
 
     @Test
-    fun queueLabel() {
-        assertEquals("", PlayerUiState().queueLabel)
-        assertEquals("2 de 3", PlayerUiState(index = 1, queueTitles = listOf("a", "b", "c")).queueLabel)
-    }
-
-    @Test
     fun buttonLabels() {
         val s = PlayerUiState()
         assertEquals("Normal · 1x", s.effectLabel)
@@ -43,13 +37,29 @@ class PlayerFormatTest {
         assertEquals("timer ligado", s.copy(sleepMode = SleepTimerMode.END_OF_TRACK).moreActive)
         assertEquals(false, s.copy(queueTitles = listOf("a")).canShuffle)
         assertEquals("Fila (2)", s.copy(queueTitles = listOf("a", "b")).queueButtonLabel)
-        assertEquals("Trecho: Escolher", s.sectionLabel)
-        assertEquals("Trecho: 0:10–0:30 · ligado", s.copy(loop = LoopState(section = LoopSection(10.0, 30.0), sectionActive = true)).sectionLabel)
-        assertEquals("Timer", s.sleepLabel(0))
-        assertEquals("Timer: fim da música", s.copy(sleepMode = SleepTimerMode.END_OF_TRACK).sleepLabel(0))
-        val running = s.copy(sleepMode = SleepTimerMode.DURATION, sleepEndElapsedMs = 1_000_000)
-        assertEquals("Timer 14:32", running.sleepLabel(1_000_000 - 872_000))
-        assertEquals("Timer 00:00", running.sleepLabel(2_000_000))
+        assertEquals("0,8x", mixed.rateLabel)
+    }
+
+    @Test
+    fun sleepAndCrossfadeStatus() {
+        val s = PlayerUiState()
+        assertEquals("Desligado", s.sleepStatus(0))
+        val endOfTrack = s.copy(sleepMode = SleepTimerMode.END_OF_TRACK)
+        assertEquals("Pausa no fim desta música", endOfTrack.sleepStatus(0))
+        assertEquals(null, endOfTrack.sleepTotalMinutes)
+        val running = s.copy(sleepMode = SleepTimerMode.DURATION, sleepEndElapsedMs = 1_000_000, sleepTotalMs = 900_000)
+        assertEquals("Faltam 14:32", running.sleepStatus(1_000_000 - 872_000))
+        assertEquals("Faltam 00:00", running.sleepStatus(2_000_000))
+        assertEquals("Abaixando o volume · 00:12", running.copy(sleepFading = true).sleepStatus(1_000_000 - 12_000))
+        assertEquals(15, running.sleepTotalMinutes)
+
+        assertEquals("Passagem direta, sem silêncio entre as músicas", s.crossfadeStatus)
+        val on = s.copy(crossfade = CrossfadeSetting(enabled = true, seconds = 4))
+        assertEquals("Mistura as músicas por 4 s, com proteção de volume", on.crossfadeStatus)
+        assertEquals("Parada enquanto a música estiver repetindo", on.copy(repeatTrack = true).crossfadeStatus)
+        val section = LoopState(section = LoopSection(10.0, 30.0), sectionActive = true)
+        assertEquals("Parada enquanto o trecho estiver repetindo", on.copy(loop = section).crossfadeStatus)
+        assertEquals("Parada: o timer vai pausar no fim desta música", on.copy(sleepMode = SleepTimerMode.END_OF_TRACK).crossfadeStatus)
     }
 
     @Test

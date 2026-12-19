@@ -163,23 +163,29 @@ fun PlayerScreen(connection: PlayerConnection) {
             state,
             connection,
             onAdd = { adder.launch(AUDIO_TYPES) },
-            onReplace = { picker.launch(AUDIO_TYPES) },
             onDismiss = { sheet = null },
         )
-        PlayerSheet.More -> MoreSheet(state, connection, now, onOpen = { dialog = it }, onDismiss = { sheet = null })
+        PlayerSheet.More -> MoreSheet(
+            state,
+            connection,
+            now,
+            onExport = { dialog = PlayerDialog.Export },
+            onReplace = {
+                sheet = null
+                picker.launch(AUDIO_TYPES)
+            },
+            onDismiss = { sheet = null },
+        )
         null -> Unit
     }
     when (dialog) {
-        PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
-        PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
         PlayerDialog.Speed -> EffectDialog(state, connection) { dialog = null }
-        PlayerDialog.Crossfade -> CrossfadeDialog(state.crossfade, state.repeatTrack, connection) { dialog = null }
         PlayerDialog.Export -> ExportDialog(state, connection) { dialog = null }
         null -> Unit
     }
 }
 
-internal enum class PlayerDialog { Section, Sleep, Speed, Crossfade, Export }
+internal enum class PlayerDialog { Speed, Export }
 
 internal enum class PlayerSheet { Queue, More }
 

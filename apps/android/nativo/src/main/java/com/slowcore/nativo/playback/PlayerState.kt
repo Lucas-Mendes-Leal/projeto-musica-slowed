@@ -1,6 +1,5 @@
 package com.slowcore.nativo.playback
 
-import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopState
 import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
@@ -26,6 +25,7 @@ data class PlayerUiState(
     val loop: LoopState = LoopState.EMPTY,
     val sleepMode: SleepTimerMode = SleepTimerMode.OFF,
     val sleepEndElapsedMs: Long = 0,
+    val sleepTotalMs: Long = 0,
     val sleepFading: Boolean = false,
     val speedPresetId: String = SpeedChoice.NORMAL,
     val ambienceIds: List<String> = emptyList(),
@@ -46,9 +46,6 @@ data class PlayerUiState(
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
 
-    /** "2 de 5" quando há fila. */
-    val queueLabel: String get() = if (hasQueue) "${index + 1} de ${queueTitles.size}" else ""
-
     /** "Fila (3)", como no app antigo. */
     val queueButtonLabel: String get() = "Fila (${queueTitles.size})"
 
@@ -61,17 +58,27 @@ data class PlayerUiState(
     val canShuffle: Boolean get() = queueTitles.size > 1
 
     /** N5.1a: o botão do efeito, como no app antigo: "Slowed + Reverb · 0,8x", "Slowed + Chuva · 0,8x". */
-    val effectLabel: String get() = effect.title + " · " + SpeedChoice.rateLabel(rate ?: effect.speed.rate)
+    val effectLabel: String get() = effect.title + " · " + rateLabel
 
-    val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
+    /** "0,82x", ao lado da música atual na fila. */
+    val rateLabel: String get() = SpeedChoice.rateLabel(rate ?: effect.speed.rate)
 
     val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto)
 
     /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva", "Auto 0,82x". */
     val speedLabel: String get() = effect.label(rate)
 
-    /** "Mesmo volume: +2,1 dB", como o botão do app antigo. */
-    val sameVolumeLabel: String get() = SameVolume.label(sameVolume, sameVolumeDb)
+    /** "Ligado: +2,1 dB nesta música". */
+    val sameVolumeStatus: String get() = SameVolume.status(sameVolume, sameVolumeDb)
+
+    /** N5.1d: o que a passagem suave está fazendo, ou por que não vale agora (`CrossfadeSetting.allowed`). */
+    val crossfadeStatus: String get() = when {
+        !crossfade.enabled -> "Passagem direta, sem silêncio entre as músicas"
+        repeatTrack -> "Parada enquanto a música estiver repetindo"
+        loop.sectionActive -> "Parada enquanto o trecho estiver repetindo"
+        sleepMode == SleepTimerMode.END_OF_TRACK -> "Parada: o timer vai pausar no fim desta música"
+        else -> "Mistura as músicas por ${crossfade.seconds} s, com proteção de volume"
+    }
 
     /** O ritmo que vale: o corrigido à mão ou o detectado. */
     val effectiveBpm: Int? get() = manualBpm ?: bpm?.takeIf { it > 0 }
@@ -102,12 +109,17 @@ data class PlayerUiState(
         else -> autoText.orEmpty()
     }
 
-    /** "Timer", "Timer 14:32", "Timer: fim da música". */
-    fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {
-        SleepTimerMode.OFF -> "Timer"
-        SleepTimerMode.END_OF_TRACK -> "Timer: fim da música"
-        SleepTimerMode.DURATION -> "Timer " + SleepTimerLogic.formatRemaining((sleepEndElapsedMs - nowElapsedMs).coerceAtLeast(0))
+    /** N5.1d: "Desligado", "Faltam 14:32", "Abaixando o volume · 00:12", "Pausa no fim desta música". */
+    fun sleepStatus(nowElapsedMs: Long): String = when (sleepMode) {
+        SleepTimerMode.OFF -> "Desligado"
+        SleepTimerMode.END_OF_TRACK -> "Pausa no fim desta música"
+        SleepTimerMode.DURATION ->
+            (if (sleepFading) "Abaixando o volume · " else "Faltam ") +
+                SleepTimerLogic.formatRemaining((sleepEndElapsedMs - nowElapsedMs).coerceAtLeast(0))
     }
+
+    /** O tempo escolhido no timer, para marcar o botão dele; null se for "fim da música" ou estiver desligado. */
+    val sleepTotalMinutes: Int? get() = (sleepTotalMs / 60_000).toInt().takeIf { sleepMode == SleepTimerMode.DURATION }
 }
 
 object PlayerFormat {

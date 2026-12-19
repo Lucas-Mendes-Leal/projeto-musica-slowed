@@ -11,9 +11,6 @@ data class CrossfadeSetting(val enabled: Boolean = false, val seconds: Int = DEF
     /** O mesmo ajuste com a duração dentro do permitido. */
     fun normalized(): CrossfadeSetting = copy(seconds = clampSeconds(seconds.toDouble()))
 
-    /** "Passagem suave: 4 s" ou "Passagem suave: não". */
-    val label: String get() = if (enabled) "Passagem suave: $seconds s" else "Passagem suave: não"
-
     companion object {
         const val DEFAULT_SECONDS = 4
         const val MIN_SECONDS = 2

@@ -99,6 +99,42 @@ object LoopRange {
         return state.copy(section = section, sectionActive = true)
     }
 
+    /** O tempo do início ou do fim, como aparece no campo; vazio sem trecho. */
+    fun formatSectionPoint(state: LoopState, point: LoopPoint): String {
+        val section = state.section ?: return ""
+        return formatClock(if (point == LoopPoint.START) section.start else section.end)
+    }
+
+    /**
+     * A pessoa digitou um tempo no início ou no fim (N5.1d). `null` quando não há nada a mudar: texto igual ao
+     * mostrado (não arredonda o que foi marcado), vazio ou inválido. Digitar não liga a repetição sozinho.
+     */
+    fun applyTypedLoopTime(state: LoopState, point: LoopPoint, text: String, duration: Double? = null): LoopState? {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || trimmed == formatSectionPoint(state, point)) return null
+        val seconds = parseClock(trimmed) ?: return null
+        val next = applyLoopPoint(state, point, seconds, duration)
+        if (next.section == state.section) return null
+        return next.copy(sectionActive = state.sectionActive && next.section != null)
+    }
+
+    private val WHOLE = Regex("[0-9]+")
+    private val SECONDS = Regex("[0-9]+(\\.[0-9]+)?")
+
+    /** Lê "65", "1:05", "1:05,5" ou "1:02:05"; `null` se não for um tempo. */
+    fun parseClock(text: String): Double? {
+        val parts = text.trim().replaceFirst(',', '.').split(':')
+        if (parts.size > 3) return null
+        var total = 0.0
+        parts.forEachIndexed { i, part ->
+            if (!(if (i == parts.lastIndex) SECONDS else WHOLE).matches(part)) return null
+            val value = part.toDouble()
+            if (i > 0 && value >= 60) return null
+            total = total * 60 + value
+        }
+        return total.takeIf { it.isFinite() }
+    }
+
     /** 65.4 → "1:05"; 3725 → "1:02:05". Valores inválidos viram "0:00". */
     fun formatClock(seconds: Double): String {
         val total = if (seconds.isFinite() && seconds > 0) seconds.toLong() else 0L

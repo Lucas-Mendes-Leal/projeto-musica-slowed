@@ -77,4 +77,11 @@ class SleepTimerStateTest {
         assertEquals("14:59", SleepTimerLogic.formatRemaining(899_000L))
         assertEquals("1:00:00", SleepTimerLogic.formatRemaining(3_600_000L))
     }
+
+    @Test
+    fun readsTypedMinutes() {
+        for (bad in listOf("", "0", "-10", "481", "15.5", "99999999999")) assertNull(bad, SleepTimerLogic.parseCustomMinutes(bad))
+        assertEquals(45, SleepTimerLogic.parseCustomMinutes(" 45 "))
+        assertEquals(480, SleepTimerLogic.parseCustomMinutes("480"))
+    }
 }

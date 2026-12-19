@@ -92,6 +92,7 @@ class PlayerConnection(context: Context) {
             loop = readLoop(c.sessionExtras),
             sleepMode = PlayerFormat.sleepMode(c.sessionExtras.getString(PlaybackCommands.EXTRA_SLEEP_MODE)),
             sleepEndElapsedMs = c.sessionExtras.getLong(PlaybackCommands.EXTRA_SLEEP_END_ELAPSED_MS),
+            sleepTotalMs = c.sessionExtras.getLong(PlaybackCommands.EXTRA_SLEEP_TOTAL_MS),
             sleepFading = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SLEEP_FADING),
             speedPresetId = c.sessionExtras.getString(PlaybackCommands.EXTRA_SPEED_PRESET) ?: SpeedChoice.NORMAL,
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
@@ -140,10 +141,16 @@ class PlayerConnection(context: Context) {
     /** "Marcar início" / "Marcar fim" com a posição atual (regras de `LoopRange`, como no app antigo). */
     fun markSection(point: LoopPoint) {
         val c = controller ?: return
-        val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }
-        val next = LoopRange.applyLoopPoint(state.loop, point, c.currentPosition / 1000.0, duration)
-        sendSection(next)
+        sendSection(LoopRange.applyLoopPoint(state.loop, point, c.currentPosition / 1000.0, durationSeconds(c)))
     }
+
+    /** O início ou o fim digitado (N5.1d); um texto que não é tempo não muda nada. */
+    fun typeSection(point: LoopPoint, text: String) {
+        val c = controller ?: return
+        LoopRange.applyTypedLoopTime(state.loop, point, text, durationSeconds(c))?.let(::sendSection)
+    }
+
+    private fun durationSeconds(c: MediaController): Double? = c.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { it / 1000.0 }
 
     fun setSectionActive(active: Boolean) = sendSection(state.loop.copy(sectionActive = active && state.loop.section != null))
 

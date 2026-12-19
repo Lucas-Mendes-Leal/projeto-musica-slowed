@@ -42,6 +42,7 @@ object PlaybackCommands {
     const val EXTRA_SECTION_ACTIVE = "section.active"
     const val EXTRA_SLEEP_MODE = "sleep.mode"
     const val EXTRA_SLEEP_END_ELAPSED_MS = "sleep.endAt"
+    const val EXTRA_SLEEP_TOTAL_MS = "sleep.total"
     const val EXTRA_SLEEP_FADING = "sleep.fading"
     const val EXTRA_SPEED_PRESET = "speed.preset"
     const val EXTRA_AMBIENCES = "ambiences"

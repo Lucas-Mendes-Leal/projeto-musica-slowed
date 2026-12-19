@@ -62,6 +62,10 @@ object SleepTimerLogic {
     const val FADE_DURATION_MS = FADE_DURATION_SECONDS * 1_000L
     val PRESET_MINUTES = listOf(15, 30, 60)
 
+    /** O tempo digitado (N5.1d), de 1 a 480 minutos; `null` se não valer. */
+    fun parseCustomMinutes(raw: String): Int? =
+        raw.trim().takeIf { it.matches(Regex("[0-9]+")) }?.toIntOrNull()?.takeIf { it in MIN_CUSTOM_MINUTES..MAX_CUSTOM_MINUTES }
+
     fun startMinutes(minutes: Int, nowElapsedMs: Long): SleepTimerSnapshot? {
         if (minutes < MIN_CUSTOM_MINUTES || minutes > MAX_CUSTOM_MINUTES) {
             return null

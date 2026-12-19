@@ -8,14 +8,14 @@ import org.json.JSONObject
 /**
  * N4.7b: o "mesmo volume" do app antigo (ligado por padrão): cada música é medida uma vez (volume em
  * LUFS e pico) e toca com o ganho que a leva a −14 LUFS sem passar de −1 dBFS ([TrackLoudness]).
- * Aqui ficam as partes sem Android: o rótulo do botão e o que fica guardado de cada música.
+ * Aqui ficam as partes sem Android: o texto do estado e o que fica guardado de cada música.
  */
 object SameVolume {
-    /** Como o botão do app antigo: "Mesmo volume: Desligado", "…: Ligado" (sem medida) ou "…: +2,1 dB". */
-    fun label(enabled: Boolean, gainDb: Double?): String = when {
-        !enabled -> "Mesmo volume: Desligado"
-        gainDb == null || !gainDb.isFinite() -> "Mesmo volume: Ligado"
-        else -> "Mesmo volume: " + TrackLoudness.gainLabel(gainDb)
+    /** O estado em Mais: "Desligado", "Ligado" (sem medida) ou "+2,1 dB nesta música". */
+    fun status(enabled: Boolean, gainDb: Double?): String = when {
+        !enabled -> "Desligado"
+        gainDb == null || !gainDb.isFinite() -> "Ligado"
+        else -> TrackLoudness.gainLabel(gainDb) + " nesta música"
     }
 
     /**

@@ -8,11 +8,11 @@ import org.junit.Test
 class SameVolumeTest {
     @Test
     fun labelLikeTheOldApp() {
-        assertEquals("Mesmo volume: Desligado", SameVolume.label(false, 3.0))
-        assertEquals("Mesmo volume: Ligado", SameVolume.label(true, null))
-        assertEquals("Mesmo volume: Ligado", SameVolume.label(true, Double.NaN))
-        assertEquals("Mesmo volume: +2,1 dB", SameVolume.label(true, 2.06))
-        assertEquals("Mesmo volume: -7,9 dB", SameVolume.label(true, -7.94))
+        assertEquals("Desligado", SameVolume.status(false, 3.0))
+        assertEquals("Ligado", SameVolume.status(true, null))
+        assertEquals("Ligado", SameVolume.status(true, Double.NaN))
+        assertEquals("+2,1 dB nesta música", SameVolume.status(true, 2.06))
+        assertEquals("-7,9 dB nesta música", SameVolume.status(true, -7.94))
     }
 
     @Test

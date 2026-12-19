@@ -62,4 +62,27 @@ class LoopRangeTest {
         assertEquals("1:02:05", LoopRange.formatClock(3725.0))
         assertEquals("0:00", LoopRange.formatClock(Double.NaN))
     }
+
+    @Test
+    fun readsTypedTimes() {
+        assertEquals(65.0, LoopRange.parseClock("65")!!, 0.0)
+        assertEquals(65.0, LoopRange.parseClock(" 1:05 ")!!, 0.0)
+        assertEquals(65.5, LoopRange.parseClock("1:05,5")!!, 0.0)
+        assertEquals(3725.0, LoopRange.parseClock("1:02:05")!!, 0.0)
+        for (bad in listOf("", "abc", "1:75", "1:2:3:4", "-5", "1.5:10", "1:", ":30")) assertNull(bad, LoopRange.parseClock(bad))
+    }
+
+    @Test
+    fun typingAdjustsTheSection() {
+        val state = LoopState(section = LoopSection(10.4, 30.2), sectionActive = true)
+        assertEquals("0:10", LoopRange.formatSectionPoint(state, LoopPoint.START))
+        assertEquals("", LoopRange.formatSectionPoint(LoopState.EMPTY, LoopPoint.END))
+        assertNull("texto igual não arredonda", LoopRange.applyTypedLoopTime(state, LoopPoint.START, " 0:10 ", 200.0))
+        assertNull(LoopRange.applyTypedLoopTime(state, LoopPoint.END, "", 200.0))
+        assertNull(LoopRange.applyTypedLoopTime(state, LoopPoint.END, "abc", 200.0))
+        assertEquals(state.copy(section = LoopSection(10.4, 45.0)), LoopRange.applyTypedLoopTime(state, LoopPoint.END, "45", 200.0))
+        assertFalse(LoopRange.applyTypedLoopTime(state.copy(sectionActive = false), LoopPoint.END, "45", 200.0)!!.sectionActive)
+        // digitar o fim sem trecho não liga a repetição sozinho
+        assertEquals(LoopState(section = LoopSection(0.0, 20.0)), LoopRange.applyTypedLoopTime(LoopState.EMPTY, LoopPoint.END, "0:20", 200.0))
+    }
 }

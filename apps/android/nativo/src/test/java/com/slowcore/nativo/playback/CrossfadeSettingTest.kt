@@ -11,8 +11,6 @@ class CrossfadeSettingTest {
         val s = CrossfadeSetting()
         assertFalse(s.enabled)
         assertEquals(4, s.seconds)
-        assertEquals("Passagem suave: não", s.label)
-        assertEquals("Passagem suave: 4 s", s.copy(enabled = true).label)
     }
 
     @Test
