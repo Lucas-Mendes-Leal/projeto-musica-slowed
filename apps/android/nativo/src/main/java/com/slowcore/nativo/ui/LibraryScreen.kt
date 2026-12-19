@@ -1,14 +1,13 @@
 package com.slowcore.nativo.ui
 
 import android.net.Uri
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,133 +16,236 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
 import com.slowcore.nativo.library.LibraryFormat
-import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
-/** A aba Playlists: "Todas as músicas" (N5.2a), que tocam a partir da escolhida, em ordem ou no aleatório (N5.2b). */
+/** A aba Playlists (N5.2c): "Todas as músicas", Favoritas e as criadas; tocar numa abre as músicas dela. */
 @Composable
-fun LibraryScreen(library: MusicLibrary, player: PlayerConnection, listState: LazyListState) {
+fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var editor by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    // guardado: com pouca memória, o Android pode fechar o app enquanto o seletor está aberto
+    var importTo by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-        library.import(uris)
+        library.import(uris, importTo)
     }
+    val pick = { playlistId: String? ->
+        importTo = playlistId
+        picker.launch(AUDIO_TYPES)
+    }
+    val grid = rememberLazyGridState()
+
     val tracks = library.tracks ?: return // lendo do disco: uma fração de segundo, sem piscar a tela vazia
-    val importing = library.importing
-    // a posição muda duas vezes por segundo; a lista só se redesenha quando muda a música
-    val currentUri by remember(player) { derivedStateOf { player.state.currentUri } }
-    var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val playlists = library.playlists
+    val all = remember(tracks) { Collection.all(tracks) }
+    // uma playlist que acabou de ser excluída volta sozinha para a lista
+    val detail = if (opened == Collection.ALL) all else playlists.firstOrNull { it.id == opened }?.let(Collection::of)
+
     Column(Modifier.fillMaxSize()) {
-        if (importing > 0) ImportingRow(importing)
-        if (tracks.isEmpty()) {
-            EmptyMessage(
+        if (library.importing > 0) ImportingRow(library.importing)
+        when {
+            detail != null -> {
+                BackHandler { opened = null }
+                key(detail.id) {
+                    PlaylistDetail(detail, library, player, onBack = { opened = null }, onPick = { pick(detail.playlist?.id) }, onEdit = { editor = detail.id })
+                }
+            }
+            tracks.isEmpty() && playlists.all { it.isFavorites } -> EmptyMessage(
                 icon = AppTab.Playlists.icon,
                 title = AppTab.Playlists.emptyTitle,
                 text = AppTab.Playlists.emptyText,
                 action = "Adicionar do celular",
-                enabled = importing == 0,
-                onAction = { picker.launch(AUDIO_TYPES) },
+                enabled = library.importing == 0,
+                onAction = { pick(null) },
             )
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                // o cabeçalho sobe junto: com o celular deitado, sobra lugar para as músicas
-                item(key = "header") { LibraryHeader(tracks, player, onAdd = { picker.launch(AUDIO_TYPES) }) }
-                itemsIndexed(tracks, key = { _, it -> it.id }) { i, track ->
-                    TrackRow(track, current = track.uri == currentUri, onPlay = { player.playTracks(tracks, i) }, onMore = { actionsFor = track.id })
-                }
+            else -> Collections(
+                listOf(all) + playlists.map(Collection::of),
+                library,
+                grid,
+                onAdd = { adding = true },
+                onOpen = { opened = it },
+                onEdit = { editor = it },
+                onPlay = { player.playTracks(it.tracks) },
+            )
+        }
+    }
+
+    if (adding) {
+        Sheet("Adicionar", onDismiss = { adding = false }) {
+            OptionRow(R.drawable.ic_tab_playlists, "Nova playlist", "Com nome, cor e capa") {
+                adding = false
+                editor = NEW_PLAYLIST
+            }
+            OptionRow(R.drawable.ic_folder, "Adicionar do celular", "O app guarda uma cópia da música") {
+                adding = false
+                pick(null)
             }
         }
     }
-    tracks.firstOrNull { it.id == actionsFor }?.let { track -> TrackActions(track, player, onDismiss = { actionsFor = null }) }
-}
-
-/** O que dá para fazer com uma música. Favoritar, salvar e excluir chegam na N5.2d. */
-@Composable
-private fun TrackActions(track: LibraryTrack, player: PlayerConnection, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    Sheet(track.title, onDismiss) {
-        OptionRow(R.drawable.ic_add, "Adicionar à fila", "Toca depois das que já estão na fila") {
-            player.addTrack(track)
-            Toast.makeText(context, "Adicionada à fila.", Toast.LENGTH_SHORT).show()
-            onDismiss()
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LibraryHeader(tracks: List<LibraryTrack>, player: PlayerConnection, onAdd: () -> Unit) {
-    // em pé, os botões descem para a linha de baixo; deitado, cabe tudo numa só
-    FlowRow(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.align(Alignment.CenterVertically).padding(end = 16.dp)) {
-            Text(
-                "Todas as músicas",
-                color = StudioColors.Text,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
+    editor?.let { id ->
+        val editing = playlists.firstOrNull { it.id == id }
+        if (id == NEW_PLAYLIST || editing != null) {
+            PlaylistForm(
+                editing,
+                tracks,
+                library,
+                // a playlist nova já abre, para escolher as músicas dela
+                onSaved = { saved ->
+                    editor = null
+                    if (id == NEW_PLAYLIST) opened = saved
+                },
+                onDismiss = { editor = null },
             )
-            Text(LibraryFormat.summary(tracks), color = StudioColors.Muted, fontSize = 13.sp)
-        }
-        Row(
-            if (LocalConfiguration.current.screenWidthDp < 480) Modifier.fillMaxWidth() else Modifier,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SmallButton("Adicionar", icon = R.drawable.ic_add, spoken = "Adicionar do celular", onClick = onAdd)
-            Spacer(Modifier.weight(1f, fill = LocalConfiguration.current.screenWidthDp < 480))
-            IconButton(
-                onClick = { player.playTracks(tracks, shuffle = true) },
-                colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Card, contentColor = StudioColors.Text),
-                modifier = Modifier.size(48.dp),
-            ) { Icon(painterResource(R.drawable.ic_shuffle), "Tocar no aleatório", modifier = Modifier.size(22.dp)) }
-            IconButton(
-                onClick = { player.playTracks(tracks) },
-                colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
-                modifier = Modifier.size(56.dp),
-            ) { Icon(painterResource(R.drawable.ic_play), "Tocar tudo", modifier = Modifier.size(30.dp)) }
         }
     }
+}
+
+private const val NEW_PLAYLIST = "new"
+
+@Composable
+private fun Collections(
+    collections: List<Collection>,
+    library: MusicLibrary,
+    state: LazyGridState,
+    onAdd: () -> Unit,
+    onOpen: (String) -> Unit,
+    onEdit: (String) -> Unit,
+    onPlay: (Collection) -> Unit,
+) {
+    val asGrid = library.asGrid
+    LazyVerticalGrid(
+        // em pé: 2 capas por linha ou 1 linha de lista; deitado, cabem mais
+        columns = GridCells.Adaptive(if (asGrid) 150.dp else 300.dp),
+        state = state,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Playlists",
+                    color = StudioColors.Text,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
+                )
+                SmallButton(
+                    if (asGrid) "Lista" else "Capas",
+                    icon = if (asGrid) R.drawable.ic_list else R.drawable.ic_grid,
+                    spoken = if (asGrid) "Ver como lista" else "Ver como capas",
+                ) { library.showAsGrid(!asGrid) }
+                IconButton(
+                    onClick = onAdd,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
+                    modifier = Modifier.size(48.dp),
+                ) { Icon(painterResource(R.drawable.ic_add), "Nova playlist ou música") }
+            }
+        }
+        items(collections, key = { it.id }) { collection ->
+            CollectionCard(collection, asGrid, onOpen = { onOpen(collection.id) }, onEdit = { onEdit(collection.id) }, onPlay = { onPlay(collection) })
+        }
+    }
+}
+
+@Composable
+private fun CollectionCard(collection: Collection, asGrid: Boolean, onOpen: () -> Unit, onEdit: () -> Unit, onPlay: () -> Unit) {
+    val border = if (collection.playlist == null || collection.playlist.isFavorites) StudioColors.Border else collection.color.copy(alpha = 0.35f)
+    Surface(color = StudioColors.Card, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, border)) {
+        val open = Modifier.clickable(onClickLabel = "abrir", role = Role.Button, onClick = onOpen)
+        if (asGrid) {
+            Column {
+                Column(open.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlaylistCover(collection, Modifier.fillMaxWidth())
+                    CardText(collection)
+                }
+                Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    CardButtons(collection, onEdit, onPlay)
+                }
+            }
+        } else {
+            Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    open
+                        .weight(1f)
+                        .heightIn(min = 72.dp)
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlaylistCover(collection, Modifier.size(56.dp))
+                    CardText(collection)
+                }
+                CardButtons(collection, onEdit, onPlay)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardText(collection: Collection) = Column {
+    Text(collection.name, color = StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(LibraryFormat.count(collection.tracks.size), color = StudioColors.Muted, fontSize = 13.sp)
+}
+
+@Composable
+private fun CardButtons(collection: Collection, onEdit: () -> Unit, onPlay: () -> Unit) {
+    if (collection.playlist != null) {
+        IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_edit), "Editar ${collection.name}", tint = StudioColors.Muted, modifier = Modifier.size(20.dp))
+        }
+    }
+    IconButton(
+        onClick = onPlay,
+        enabled = collection.tracks.isNotEmpty(),
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = StudioColors.Violet,
+            contentColor = Color.White,
+            disabledContainerColor = StudioColors.Violet.copy(alpha = 0.3f),
+            disabledContentColor = Color.White.copy(alpha = 0.4f),
+        ),
+        modifier = Modifier.size(48.dp).padding(2.dp),
+    ) { Icon(painterResource(R.drawable.ic_play), "Tocar ${collection.name}") }
 }
 
 @Composable
@@ -158,31 +260,5 @@ private fun ImportingRow(count: Int) {
     ) {
         CircularProgressIndicator(Modifier.size(20.dp), color = StudioColors.VioletLight, strokeWidth = 2.dp)
         Text(LibraryFormat.importing(count), color = StudioColors.Text, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun TrackRow(track: LibraryTrack, current: Boolean, onPlay: () -> Unit, onMore: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(onClickLabel = "tocar", role = Role.Button, onClick = onPlay)
-                .semantics { if (current) stateDescription = "música atual" }
-                .heightIn(min = 60.dp)
-                .padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Thumbnail(track.coverPath, 44.dp)
-            Column(Modifier.weight(1f)) {
-                Text(track.title, color = if (current) StudioColors.VioletLight else StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.subtitle, color = StudioColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_more_horiz), "Mais ações de ${track.title}", tint = StudioColors.Muted)
-        }
     }
 }

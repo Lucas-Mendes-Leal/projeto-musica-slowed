@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,6 +26,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +47,7 @@ fun AppScaffold() {
     val player = remember { PlayerConnection(context) }
     DisposableEffect(Unit) { onDispose { player.release() } }
     val library = remember { MusicLibrary.get(context) }
-    val libraryList = rememberLazyListState() // aqui em cima, a lista não volta ao começo ao trocar de aba
+    val tabs = rememberSaveableStateHolder() // a playlist aberta e o ponto da lista continuam ao trocar de aba
     Scaffold(
         containerColor = StudioColors.Bg,
         bottomBar = {
@@ -78,13 +78,16 @@ fun AppScaffold() {
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            when (selected) {
-                AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists })
-                AppTab.Playlists -> Column {
-                    Box(Modifier.weight(1f)) { LibraryScreen(library, player, libraryList) }
-                    MiniPlayer(player, onOpen = { selected = AppTab.Player })
+            val tab = selected
+            tabs.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists })
+                    AppTab.Playlists -> Column {
+                        Box(Modifier.weight(1f)) { LibraryScreen(library, player) }
+                        MiniPlayer(player, onOpen = { selected = AppTab.Player })
+                    }
+                    else -> EmptyState(tab)
                 }
-                else -> EmptyState(tab = selected)
             }
         }
     }

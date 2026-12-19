@@ -37,10 +37,12 @@ data class LibraryTrack(
 object LibraryFormat {
     /** "1 música", "25 músicas · 1 h 20 min". */
     fun summary(tracks: List<LibraryTrack>): String {
-        val count = if (tracks.size == 1) "1 música" else "${tracks.size} músicas"
+        val count = count(tracks.size)
         val total = totalDuration(tracks.sumOf { it.durationSeconds.coerceAtLeast(0).toLong() })
         return if (total.isEmpty()) count else "$count · $total"
     }
+
+    fun count(songs: Int) = if (songs == 1) "1 música" else "$songs músicas"
 
     fun totalDuration(seconds: Long): String {
         if (seconds <= 0) return ""
@@ -69,5 +71,6 @@ object LibraryFormat {
         }
     }
 
+    const val SAVE_FAILED = "Não foi possível salvar a playlist agora."
     const val LOW_SPACE = "Pouco espaço livre. Libere 20 MB para adicionar músicas."
 }

@@ -36,13 +36,7 @@ import kotlinx.coroutines.withContext
 /** A capa pequena de uma linha da lista, lida já reduzida; sem capa (ou com ela estragada), a nota musical. */
 @Composable
 fun Thumbnail(path: String?, side: Dp, modifier: Modifier = Modifier) {
-    val px = with(LocalDensity.current) { side.roundToPx() }
-    val key = path?.let { "$it@$px" }
-    var image by remember(key) { mutableStateOf(key?.let(Thumbnails.ready::get)) }
-    if (path != null && key != null && image == null && key !in Thumbnails.broken) {
-        // a linha que sai da tela cancela a leitura que ainda estava na espera
-        LaunchedEffect(key) { image = withContext(Thumbnails.reader) { Thumbnails.load(path, px, key) } }
-    }
+    val image = rememberCover(path, side)
     val shape = RoundedCornerShape(8.dp)
     Box(
         modifier
@@ -52,18 +46,32 @@ fun Thumbnail(path: String?, side: Dp, modifier: Modifier = Modifier) {
             .border(1.dp, StudioColors.Border, shape),
         contentAlignment = Alignment.Center,
     ) {
-        val cover = image
-        if (cover != null) {
-            Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (image != null) {
+            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(side / 2))
         }
     }
 }
 
+/** A imagem reduzida para caber em [side]; null enquanto é lida, sem capa ou com ela estragada. */
+@Composable
+internal fun rememberCover(path: String?, side: Dp): ImageBitmap? {
+    val px = with(LocalDensity.current) { side.roundToPx() }
+    val key = path?.let { "$it@$px" }
+    var image by remember(key) { mutableStateOf(key?.let(Thumbnails.ready::get)) }
+    if (path != null && key != null && image == null && key !in Thumbnails.broken) {
+        // a linha que sai da tela cancela a leitura que ainda estava na espera
+        LaunchedEffect(key) { image = withContext(Thumbnails.reader) { Thumbnails.load(path, px, key) } }
+    }
+    return image
+}
+
 private object Thumbnails {
-    /** Umas 10 telas de lista; o resto é lido de novo ao voltar. */
-    val ready = LruCache<String, ImageBitmap>(120)
+    /** 32 MB de imagens prontas (várias telas de lista); o resto é lido de novo ao voltar. */
+    val ready = object : LruCache<String, ImageBitmap>(32 * 1024) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height / 256 + 1 // em KB, 4 bytes por ponto
+    }
     val broken: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,8 +81,8 @@ private object Thumbnails {
         val image = runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, bounds)
-            // o dobro do lado: capa larga é cortada no meio e não pode ficar borrada
-            TrackDetails.sampleSize(bounds.outWidth, bounds.outHeight, px * 2)?.let { sample ->
+            // na miniatura, o dobro do lado: capa larga é cortada no meio e não pode ficar borrada
+            TrackDetails.sampleSize(bounds.outWidth, bounds.outHeight, minOf(px * 2, maxOf(px, 400)))?.let { sample ->
                 BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
             }
         }.getOrNull()

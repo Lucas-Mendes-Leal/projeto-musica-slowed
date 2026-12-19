@@ -1,0 +1,69 @@
+package com.slowcore.nativo.library
+
+import com.slowcore.studio.playlist.PlaylistCollectionStore
+import com.slowcore.studio.playlist.UserPlaylist
+
+/** N5.2c: uma playlist pronta para a tela, só com as músicas que ainda estão no aparelho. */
+data class LibraryPlaylist(
+    val id: String,
+    val name: String,
+    /** "#8B5CF6" (sempre válida: o `PlaylistCollectionStore` confere). */
+    val color: String,
+    /** A música que empresta a capa; vazio = automática. */
+    val coverTrackId: String,
+    val tracks: List<LibraryTrack>,
+    /** 1 imagem (a escolhida ou a única) ou até 4 para a montagem. */
+    val covers: List<String>,
+) {
+    val isFavorites: Boolean get() = id == PlaylistCollectionStore.FAVORITES_ID
+
+    companion object {
+        fun from(playlist: UserPlaylist, byId: Map<String, LibraryTrack>): LibraryPlaylist {
+            val tracks = playlist.trackIds.mapNotNull(byId::get)
+            return LibraryPlaylist(
+                id = playlist.id,
+                name = playlist.name,
+                color = playlist.color,
+                coverTrackId = playlist.coverTrackId,
+                tracks = tracks,
+                covers = covers(tracks, byId[playlist.coverTrackId]?.coverPath),
+            )
+        }
+
+        /** Como no app antigo: a capa escolhida ou as 4 primeiras diferentes. */
+        fun covers(tracks: List<LibraryTrack>, chosen: String? = null): List<String> =
+            if (chosen != null) listOf(chosen) else tracks.asSequence().mapNotNull { it.coverPath }.distinct().take(4).toList()
+    }
+}
+
+/**
+ * As mudanças nas playlists, sempre a partir do que está guardado agora (e não do que a tela mostrava): dois
+ * toques seguidos em "subir" valem os dois. Chamar fora da linha da tela.
+ */
+class PlaylistEdits(private val store: PlaylistCollectionStore) {
+    /** Cria ([id] null) ou edita. O efeito da playlist continua o mesmo; sem nome, null. */
+    fun save(id: String?, name: String, color: String, coverTrackId: String): String? =
+        store.save(id, name, color, coverTrackId, effect = id?.let(store::findById)?.effect)?.id
+
+    /** Só a playlist; a de Favoritas não sai (false). */
+    fun delete(playlistId: String): Boolean = store.delete(playlistId)
+
+    fun add(playlistId: String, trackIds: List<String>) {
+        val playlist = store.findById(playlistId) ?: return
+        store.setTracks(playlistId, playlist.trackIds + trackIds)
+    }
+
+    fun remove(playlistId: String, trackId: String) {
+        store.removeTrack(playlistId, trackId)
+    }
+
+    /** Troca a música com a vizinha que aparece na tela; as que não estão mais no aparelho ([existing]) saem. */
+    fun move(playlistId: String, trackId: String, step: Int, existing: Set<String>) {
+        val ids = store.findById(playlistId)?.trackIds?.filter { it in existing }?.toMutableList() ?: return
+        val from = ids.indexOf(trackId)
+        val to = from + step
+        if (from < 0 || to !in ids.indices) return
+        ids[from] = ids[to].also { ids[to] = ids[from] }
+        store.setTracks(playlistId, ids)
+    }
+}

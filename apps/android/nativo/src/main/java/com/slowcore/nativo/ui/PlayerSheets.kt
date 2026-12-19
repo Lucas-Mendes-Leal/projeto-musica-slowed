@@ -174,7 +174,7 @@ private fun QueueRow(
 }
 
 @Composable
-private fun OrganizeButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun OrganizeButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         enabled = enabled,
@@ -498,7 +498,7 @@ internal fun SmallButton(
 }
 
 @Composable
-private fun Field(
+internal fun Field(
     value: String,
     label: String,
     modifier: Modifier,
@@ -529,4 +529,4 @@ private fun Field(
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, color = StudioColors.Muted, fontSize = 13.sp)
+internal fun Hint(text: String) = Text(text, color = StudioColors.Muted, fontSize = 13.sp)

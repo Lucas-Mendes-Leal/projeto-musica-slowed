@@ -24,6 +24,16 @@ class MusicLibrary private constructor(private val context: Context) {
     var tracks by mutableStateOf<List<LibraryTrack>?>(null)
         private set
 
+    /** N5.2c: Favoritas primeiro, depois as criadas. Lidas junto com [tracks]. */
+    var playlists by mutableStateOf<List<LibraryPlaylist>>(emptyList())
+        private set
+
+    private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+
+    /** Ver as playlists como capas; desligado, como lista (o padrão do app antigo). */
+    var asGrid by mutableStateOf(prefs.getBoolean(KEY_GRID, false))
+        private set
+
     /** Quantos arquivos escolhidos ainda estão sendo copiados. */
     var importing by mutableIntStateOf(0)
         private set
@@ -32,13 +42,56 @@ class MusicLibrary private constructor(private val context: Context) {
     private val reader = Executors.newSingleThreadExecutor { r -> Thread(r, "slowcore-library").apply { isDaemon = true } }
     private val reloadPending = AtomicBoolean(false)
 
+    /** As músicas da última leitura, pelo id. Só a linha [reader] mexe aqui. */
+    private var byId: Map<String, LibraryTrack> = emptyMap()
+
     init {
         PersonalPlaylistManager.addListener(::reload)
         reload()
     }
 
-    /** Copia as músicas escolhidas para dentro do app (as repetidas não entram duas vezes). */
-    fun import(uris: List<Uri>) {
+    fun showAsGrid(grid: Boolean) {
+        asGrid = grid
+        prefs.edit().putBoolean(KEY_GRID, grid).apply()
+    }
+
+    // ---- playlists (N5.2c) ----
+
+    /** Cria ([id] null) ou edita; [onDone] recebe o id, ou null se não deu para guardar. */
+    fun savePlaylist(id: String?, name: String, color: String, coverTrackId: String, onDone: (String?) -> Unit) {
+        change({ save(id, name, color, coverTrackId) }, onDone)
+    }
+
+    /** Apaga só a playlist: as músicas continuam no aparelho. */
+    fun deletePlaylist(id: String) = change({ check(delete(id)) })
+
+    fun addToPlaylist(id: String, trackIds: List<String>) = change({ add(id, trackIds) })
+
+    fun removeFromPlaylist(id: String, trackId: String) = change({ remove(id, trackId) })
+
+    fun moveInPlaylist(id: String, trackId: String, step: Int) = change({ move(id, trackId, step, byId.keys) })
+
+    /**
+     * Uma mudança por vez, na ordem dos toques. Relê só as playlists: reler também as músicas a cada toque
+     * atrasaria o "subir" e o "descer" numa biblioteca grande.
+     */
+    private fun <T> change(action: PlaylistEdits.() -> T, onDone: (T?) -> Unit = {}) {
+        reader.execute {
+            val result = runCatching { PlaylistEdits(PersonalPlaylistManager.getCollectionStore(context)).action() }
+            result.exceptionOrNull()?.let { Log.w(TAG, "não deu para guardar a playlist: ${it.javaClass.simpleName}") }
+            val lists = readPlaylists()
+            main.post {
+                playlists = lists
+                if (result.isFailure) tell(LibraryFormat.SAVE_FAILED)
+                onDone(result.getOrNull())
+            }
+        }
+    }
+
+    private fun readPlaylists() = PersonalPlaylistManager.getCollectionStore(context).list().map { LibraryPlaylist.from(it, byId) }
+
+    /** Copia as músicas escolhidas para dentro do app (as repetidas não entram duas vezes) e, se for o caso, põe na playlist. */
+    fun import(uris: List<Uri>, playlistId: String? = null) {
         if (uris.isEmpty()) return
         if (!StorageHygiene.hasEnoughFreeSpace(PersonalPlaylistManager.playlistDir(context), StorageHygiene.MIN_IMPORT_FREE_BYTES)) {
             tell(LibraryFormat.LOW_SPACE)
@@ -46,7 +99,7 @@ class MusicLibrary private constructor(private val context: Context) {
         }
         importing += uris.size
         val started = System.nanoTime()
-        PersonalPlaylistManager.importDeviceAudioFiles(context, uris) { result ->
+        PersonalPlaylistManager.importDeviceAudioFiles(context, uris, playlistId) { result ->
             Log.i(TAG, "${uris.size} arquivos em ${(System.nanoTime() - started) / 1_000_000} ms")
             main.post {
                 importing -= uris.size
@@ -62,7 +115,12 @@ class MusicLibrary private constructor(private val context: Context) {
             reloadPending.set(false)
             val folder = PersonalPlaylistManager.playlistDir(context)
             val read = PersonalPlaylistManager.getStore(context).list().map { LibraryTrack.from(it, folder) }
-            main.post { if (read != tracks) tracks = read }
+            byId = read.associateBy { it.id }
+            val lists = readPlaylists()
+            main.post {
+                if (read != tracks) tracks = read
+                if (lists != playlists) playlists = lists
+            }
         }
     }
 
@@ -70,6 +128,7 @@ class MusicLibrary private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "SlowCoreLibrary"
+        private const val KEY_GRID = "grid"
 
         @Volatile private var instance: MusicLibrary? = null
 
