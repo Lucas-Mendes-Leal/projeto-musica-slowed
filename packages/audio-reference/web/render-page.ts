@@ -330,14 +330,19 @@ async function renderSpeedStage(input: AudioBuffer, speed: number, cents: number
   return ctx.startRendering();
 }
 
-setRainTextureUrlResolver((path) => `/${path}`);
+const textureUrl = (path: string) => `/${path}`;
+setRainTextureUrlResolver(textureUrl);
 
 /**
  * N4.8a: o loop de chuva como o Chrome decodifica (decodeAudioData já converte para a taxa do contexto).
  * O teste da cadeia inteira usa este, para comparar o motor e não o decodificador do aparelho.
  */
 async function renderTextureStage(rate: number, kind: 'rain' | 'storm'): Promise<AudioBuffer> {
+  // o motor web guarda o loop na taxa em que decodificou primeiro: aqui cada taxa é decodificada de novo, e
+  // as gravações seguintes também não herdam a desta etapa
+  setRainTextureUrlResolver(textureUrl);
   const buffer = await loadRainTexture(new OfflineAudioContext(2, 1, rate), kind);
+  setRainTextureUrlResolver(textureUrl);
   if (!buffer) throw new Error(`não deu para decodificar a textura ${kind}`);
   if (buffer.sampleRate !== rate) throw new Error(`textura ${kind} em ${buffer.sampleRate} Hz, esperado ${rate}`);
   return buffer;
