@@ -72,6 +72,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.slowcore.nativo.export.Exports
 import com.slowcore.nativo.playback.CrossfadeSetting
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.SpeedChoice
@@ -202,6 +203,8 @@ fun PlayerScreen(connection: PlayerConnection) {
             ChipButton(R.drawable.ic_volume, state.sameVolumeLabel, on = state.sameVolume) { connection.setSameVolume(!state.sameVolume) }
             // N4.7c3: mistura o fim de uma música com o começo da próxima
             ChipButton(R.drawable.ic_crossfade, state.crossfade.label, on = state.crossfade.enabled) { dialog = PlayerDialog.Crossfade }
+            // N4.10c: a música com o efeito num arquivo
+            ChipButton(R.drawable.ic_export, exportLabel(Exports.status), on = Exports.running) { dialog = PlayerDialog.Export }
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,11 +241,12 @@ fun PlayerScreen(connection: PlayerConnection) {
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
         PlayerDialog.Speed -> EffectDialog(state, connection) { dialog = null }
         PlayerDialog.Crossfade -> CrossfadeDialog(state.crossfade, state.repeatTrack, connection) { dialog = null }
+        PlayerDialog.Export -> ExportDialog(state, connection) { dialog = null }
         null -> Unit
     }
 }
 
-private enum class PlayerDialog { Section, Sleep, Speed, Crossfade }
+private enum class PlayerDialog { Section, Sleep, Speed, Crossfade, Export }
 
 @Composable
 private fun ChipButton(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {

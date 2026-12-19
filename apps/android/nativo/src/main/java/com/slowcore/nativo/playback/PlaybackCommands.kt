@@ -16,8 +16,10 @@ object PlaybackCommands {
     const val SET_CROSSFADE = "slowcore.crossfade.set"
     const val SET_AUTO = "slowcore.auto.set"
     const val SET_BPM = "slowcore.bpm.set"
+    /** N4.10c: exporta a música atual com o efeito de agora. */
+    const val EXPORT = "slowcore.export"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM)
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT)
 
     // argumentos
     const val ARG_START_S = "start"

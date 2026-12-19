@@ -16,14 +16,11 @@ inline float magnitude(Four x) {
 }
 }  // namespace
 
-PeakGuard::PeakGuard(float sampleRate)
-    : ceiling_(static_cast<float>(std::pow(10.0, kCeilingDb / 20))),
-      release_(static_cast<float>(1.0 - std::exp(-1.0 / (kReleaseSeconds * sampleRate)))) {
+BetweenSamples::BetweenSamples() {
     constexpr double kPi = 3.141592653589793;
     constexpr int kHalf = static_cast<int>(kTaps) / 2;
     // seno cardinal com janela de Hann nos pontos a 1/4, 1/2 e 3/4 do caminho; a soma dos pesos é 1
     std::array<std::array<double, kTaps>, 3> h{};
-    double most = 1;
     for (size_t p = 0; p < h.size(); ++p) {
         double sum = 0, absSum = 0;
         for (int k = 0; k < static_cast<int>(kTaps); ++k) {
@@ -35,7 +32,7 @@ PeakGuard::PeakGuard(float sampleRate)
             v /= sum;
             absSum += std::fabs(v);
         }
-        most = std::max(most, absSum);
+        most_ = std::max(most_, absSum);
     }
     for (size_t k = 0; k < kTaps / 2; ++k) {
         const double near = h[0][k], mirrored = h[0][kTaps - 1 - k];
@@ -43,7 +40,12 @@ PeakGuard::PeakGuard(float sampleRate)
         even_[k] = static_cast<float>((near + mirrored) / 2);
         odd_[k] = static_cast<float>((near - mirrored) / 2);
     }
-    quiet_ = static_cast<float>(ceiling_ / most * 0.9999);
+}
+
+PeakGuard::PeakGuard(float sampleRate)
+    : ceiling_(static_cast<float>(std::pow(10.0, kCeilingDb / 20))),
+      release_(static_cast<float>(1.0 - std::exp(-1.0 / (kReleaseSeconds * sampleRate)))) {
+    quiet_ = static_cast<float>(ceiling_ / between_.most() * 0.9999);
     reset();
 }
 
@@ -62,7 +64,7 @@ void PeakGuard::reset() {
  * os dois lados, e o de 1/4 é o espelho do de 3/4: somando e subtraindo as amostras espelhadas, metade das
  * contas some (dos dois pontos espelhados, o maior é |E| + |O|).
  */
-float PeakGuard::peakBetween(const float *x) const {
+float BetweenSamples::peak(const float *x) const {
     constexpr size_t kPairs = kTaps / 2;
     Four m = zeros(), e = zeros(), o = zeros();
     for (size_t k = 0; k < kPairs; k += 4) {
@@ -73,6 +75,28 @@ float PeakGuard::peakBetween(const float *x) const {
         o = add(o, mul(load(&odd_[k]), diff));
     }
     return std::max({std::fabs(x[kPairs - 1]), magnitude(m), magnitude(e) + magnitude(o)});
+}
+
+void TruePeakMeter::add(const float *s, size_t frames) {
+    for (size_t i = 0; i < frames; ++i, ++at_) {
+        const size_t w = at_ % kTaps;
+        for (size_t c = 0; c < 2; ++c) {
+            const float x = s[i * 2 + c];
+            auto &r = ring_[c];
+            r[w] = r[w + kTaps] = x;
+            peak_ = std::max(peak_, std::fabs(x));
+            // só entre amostras que chegam à metade do pico cabe um pico novo
+            const float *last = &r[w + 1];
+            if (std::max(std::fabs(last[kTaps / 2 - 1]), std::fabs(last[kTaps / 2])) >= peak_ * 0.5f)
+                peak_ = std::max(peak_, between_.peak(last));
+        }
+    }
+}
+
+float TruePeakMeter::finish() {
+    const std::array<float, kTaps> silence{};
+    add(silence.data(), kTaps / 2);
+    return peak_;
 }
 
 /** O menor volume pedido nos últimos 66 quadros; só procura de novo quando o menor de todos sai da janela. */
@@ -119,7 +143,7 @@ void PeakGuard::processAll(float *s, size_t frames) {
         if (loudLeft_ > 0) {
             --loudLeft_;
             const size_t first = w + kRing + 1 - kTaps;
-            const float peak = std::max(peakBetween(&ring_[0][first]), peakBetween(&ring_[1][first]));
+            const float peak = std::max(between_.peak(&ring_[0][first]), between_.peak(&ring_[1][first]));
             if (peak > ceiling_) need = ceiling_ / peak;
         }
         const float g = nextGain(need);

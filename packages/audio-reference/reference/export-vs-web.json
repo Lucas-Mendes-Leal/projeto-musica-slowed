@@ -1,0 +1,291 @@
+{
+ "description": "N4.10c: os WAV exportados pelo app nativo no celular contra os do app antigo (renderAudioOffline + wavEncoder).",
+ "summary": {
+  "files": 38,
+  "allSameLength": true,
+  "residualDb": [
+   -85.193,
+   -68.258
+  ],
+  "volumeDb": [
+   -0.457,
+   0
+  ],
+  "truePeakDb": [
+   -1.011,
+   -0.937
+  ],
+  "oldTruePeakDb": [
+   -1,
+   -0.55
+  ]
+ },
+ "renders": {
+  "44100/8d-audio/music": {
+   "sameLength": true,
+   "residualDb": -75.502,
+   "volumeDb": -0.455,
+   "truePeakDb": -1.006,
+   "oldTruePeakDb": -0.55
+  },
+  "44100/bass-boost/music": {
+   "sameLength": true,
+   "residualDb": -70.636,
+   "volumeDb": -0.457,
+   "truePeakDb": -1.011,
+   "oldTruePeakDb": -0.554
+  },
+  "44100/cassette/music": {
+   "sameLength": true,
+   "residualDb": -81.379,
+   "volumeDb": -0.009,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.991
+  },
+  "44100/concert-hall/music": {
+   "sameLength": true,
+   "residualDb": -79.801,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/daycore/music": {
+   "sameLength": true,
+   "residualDb": -74.002,
+   "volumeDb": -0.045,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.954
+  },
+  "44100/empty-mall/music": {
+   "sameLength": true,
+   "residualDb": -83.971,
+   "volumeDb": -0.004,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.996
+  },
+  "44100/lofi/music": {
+   "sameLength": true,
+   "residualDb": -85.193,
+   "volumeDb": -0.009,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.991
+  },
+  "44100/muffled/music": {
+   "sameLength": true,
+   "residualDb": -81.762,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/nightcore/music": {
+   "sameLength": true,
+   "residualDb": -73.76,
+   "volumeDb": -0.016,
+   "truePeakDb": -0.999,
+   "oldTruePeakDb": -0.984
+  },
+  "44100/normal/music": {
+   "sameLength": true,
+   "residualDb": -80.943,
+   "volumeDb": -0.146,
+   "truePeakDb": -0.937,
+   "oldTruePeakDb": -0.79
+  },
+  "44100/phonk-drive/music": {
+   "sameLength": true,
+   "residualDb": -73.347,
+   "volumeDb": -0.015,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.985
+  },
+  "44100/rain/music": {
+   "sameLength": true,
+   "residualDb": -70.134,
+   "volumeDb": -0.002,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.997
+  },
+  "44100/slowed-reverb+8d-audio/music": {
+   "sameLength": true,
+   "residualDb": -74.621,
+   "volumeDb": -0.033,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.967
+  },
+  "44100/slowed-reverb+bass-boost/music": {
+   "sameLength": true,
+   "residualDb": -72.402,
+   "volumeDb": -0.057,
+   "truePeakDb": -0.999,
+   "oldTruePeakDb": -0.942
+  },
+  "44100/slowed-reverb+cassette/music": {
+   "sameLength": true,
+   "residualDb": -81.369,
+   "volumeDb": -0.026,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.975
+  },
+  "44100/slowed-reverb+concert-hall/music": {
+   "sameLength": true,
+   "residualDb": -79.797,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+empty-mall/music": {
+   "sameLength": true,
+   "residualDb": -83.234,
+   "volumeDb": -0.004,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.996
+  },
+  "44100/slowed-reverb+lofi/music": {
+   "sameLength": true,
+   "residualDb": -84.725,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+muffled/music": {
+   "sameLength": true,
+   "residualDb": -81.758,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+phonk-drive/music": {
+   "sameLength": true,
+   "residualDb": -74.948,
+   "volumeDb": -0.078,
+   "truePeakDb": -1.006,
+   "oldTruePeakDb": -0.927
+  },
+  "44100/slowed-reverb+rain/music": {
+   "sameLength": true,
+   "residualDb": -70.079,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+storm/music": {
+   "sameLength": true,
+   "residualDb": -68.258,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+underwater/music": {
+   "sameLength": true,
+   "residualDb": -79.147,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/slowed-reverb+vintage-radio/music": {
+   "sameLength": true,
+   "residualDb": -79.093,
+   "volumeDb": -0.003,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.997
+  },
+  "44100/slowed-reverb/music": {
+   "sameLength": true,
+   "residualDb": -73.684,
+   "volumeDb": -0.055,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.945
+  },
+  "44100/sped-up/music": {
+   "sameLength": true,
+   "residualDb": -74.135,
+   "volumeDb": -0.069,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.931
+  },
+  "44100/storm/music": {
+   "sameLength": true,
+   "residualDb": -68.746,
+   "volumeDb": -0.005,
+   "truePeakDb": -1.001,
+   "oldTruePeakDb": -0.996
+  },
+  "44100/super-slowed/music": {
+   "sameLength": true,
+   "residualDb": -73.661,
+   "volumeDb": -0.023,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.977
+  },
+  "44100/ultra-slowed/music": {
+   "sameLength": true,
+   "residualDb": -74.324,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/underwater/music": {
+   "sameLength": true,
+   "residualDb": -79.736,
+   "volumeDb": 0,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -1
+  },
+  "44100/vintage-radio/music": {
+   "sameLength": true,
+   "residualDb": -81.085,
+   "volumeDb": -0.01,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.989
+  },
+  "48000/daycore/music": {
+   "sameLength": true,
+   "residualDb": -73.001,
+   "volumeDb": -0.049,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.951
+  },
+  "48000/nightcore/music": {
+   "sameLength": true,
+   "residualDb": -72.743,
+   "volumeDb": -0.038,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.962
+  },
+  "48000/normal/music": {
+   "sameLength": true,
+   "residualDb": -81.031,
+   "volumeDb": -0.092,
+   "truePeakDb": -0.985,
+   "oldTruePeakDb": -0.893
+  },
+  "48000/slowed-reverb/music": {
+   "sameLength": true,
+   "residualDb": -72.194,
+   "volumeDb": -0.016,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.984
+  },
+  "48000/sped-up/music": {
+   "sameLength": true,
+   "residualDb": -72.953,
+   "volumeDb": -0.099,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.902
+  },
+  "48000/super-slowed/music": {
+   "sameLength": true,
+   "residualDb": -73.104,
+   "volumeDb": -0.013,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.987
+  },
+  "48000/ultra-slowed/music": {
+   "sameLength": true,
+   "residualDb": -72.895,
+   "volumeDb": -0.003,
+   "truePeakDb": -1,
+   "oldTruePeakDb": -0.997
+  }
+ }
+}

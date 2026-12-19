@@ -13,12 +13,47 @@
 
 namespace slowcore {
 
+/** Os pontos a 1/4, 1/2 e 3/4 do caminho entre duas amostras (seno cardinal com janela de Hann, 48 pontos). */
+class BetweenSamples {
+public:
+    static constexpr size_t kTaps = 48;
+    BetweenSamples();
+    /** O maior valor entre as duas amostras do meio de `x[0..48)`, com a primeira delas junto. */
+    float peak(const float *x) const;
+    /** O quanto um ponto do meio pode passar da maior das 48 amostras. */
+    double most() const { return most_; }
+
+private:
+    // metade dos pesos: o ponto do meio, e a parte igual e a oposta dos pontos a 1/4 e 3/4
+    std::array<float, kTaps / 2> middle_{}, even_{}, odd_{};
+    double most_ = 1;
+};
+
+/**
+ * N4.10c: o pico verdadeiro de um som inteiro, medido aos pedaços. A exportação usa para deixar o arquivo em
+ * −1 dBTP. O medidor dos testes (`truePeak` de packages/audio-reference/src/meter.ts) olha os mesmos pontos com
+ * outra janela no filtro: os dois ficam a menos de 0,1 dB um do outro.
+ */
+class TruePeakMeter {
+public:
+    void add(const float *stereo, size_t frames);
+    /** O pico (1 = 0 dBFS) de tudo o que entrou, contando o fim do som. Chamar uma vez, no fim. */
+    float finish();
+
+private:
+    static constexpr size_t kTaps = BetweenSamples::kTaps;
+    BetweenSamples between_;
+    std::array<std::array<float, kTaps * 2>, 2> ring_{};  // guardado duas vezes: as últimas 48 sempre em sequência
+    size_t at_ = 0;
+    float peak_ = 0;
+};
+
 class PeakGuard {
 public:
     // um pouco abaixo de −1: sobra para a própria mudança de volume; é o teto da trava do volume geral
     static constexpr double kCeilingDb = -1.1;
     static constexpr double kReleaseSeconds = 0.05;
-    static constexpr size_t kTaps = 48;        // pontos do filtro entre as amostras, os mesmos do medidor dos testes
+    static constexpr size_t kTaps = BetweenSamples::kTaps;  // os mesmos pontos do medidor dos testes
     static constexpr size_t kRampFrames = 64;  // a descida do volume
     static constexpr size_t kDelayFrames = kTaps / 2 + kRampFrames;
 
@@ -38,14 +73,12 @@ private:
     // o volume fica baixo até a amostra dos dois lados do pico sair
     static constexpr size_t kHoldFrames = kRampFrames + 2;
 
-    float peakBetween(const float *x) const;
     void updateLowest(float need);
     float nextGain(float need);
 
     float ceiling_, release_;
     float quiet_ = 0;  // com as 48 amostras abaixo disto, nenhum ponto entre elas chega ao teto
-    // metade dos pesos: o ponto do meio, e a parte igual e a oposta dos pontos a 1/4 e 3/4
-    std::array<float, kTaps / 2> middle_{}, even_{}, odd_{};
+    BetweenSamples between_;
     // anel guardado duas vezes: as últimas 48 amostras estão sempre em sequência
     std::array<std::array<float, kRing * 2>, 2> ring_{};
     std::array<float, kRing> need_{};

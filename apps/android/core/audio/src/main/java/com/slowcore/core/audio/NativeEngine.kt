@@ -78,6 +78,24 @@ internal object NativeEngine {
     /** Ganho atual de uma camada de chuva (0 = chuva, 1 = tempestade). */
     external fun rainGain(handle: Long, kind: Int): Double
 
+    // ---------- N4.10c: exportar ----------
+
+    /** A chuva segue um volume fixo da música (o da música inteira), em vez do medidor ao vivo. */
+    external fun setFixedMusicLoudness(handle: Long, lufs: Double)
+
+    /** Depois do fim da música: `frames` quadros do que os efeitos ainda soam (float, buffer direto). */
+    external fun tailFloat(handle: Long, output: ByteBuffer, frames: Int)
+
+    /** O atraso da trava extra de pico, que só existe com os efeitos ligados. */
+    external fun peakGuardDelayFrames(): Int
+
+    /** Medidor de pico verdadeiro (estéreo em float); [truePeakFinish] devolve o pico e solta o medidor. */
+    external fun truePeakCreate(): Long
+
+    external fun truePeakAdd(meter: Long, stereo: ByteBuffer, offsetFrames: Int, frames: Int)
+
+    external fun truePeakFinish(meter: Long): Float
+
     // ---------- N4.7c2: passagem suave ----------
 
     /** Como [process], com a saída em float estéreo antes da trava (buffer direto); devolve os quadros escritos. */

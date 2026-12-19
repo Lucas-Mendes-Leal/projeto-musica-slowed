@@ -2449,6 +2449,31 @@ static void testPeakGuard() {
                 d, worstIn, worst, loud / 60 * 100, busy / 60 * 100);
 }
 
+/** N4.10c: o medidor de pico verdadeiro da exportação. */
+static void testTruePeakMeter() {
+    using namespace slowcore;
+    // seno a 1/4 da taxa com as amostras a 45 graus: as amostras param em 0,707 e o som chega a 1
+    std::vector<float> s(44100 * 2);
+    for (size_t i = 0; i < s.size() / 2; ++i) {
+        s[i * 2] = float(0.8 * std::sin(1.5707963267948966 * double(i) + 0.7853981633974483));
+        s[i * 2 + 1] = s[i * 2] * 0.5f;
+    }
+    for (size_t chunk : {size_t(1), size_t(37), size_t(8192), s.size() / 2}) {
+        TruePeakMeter m;
+        for (size_t at = 0; at < s.size() / 2; at += chunk) m.add(s.data() + at * 2, std::min(chunk, s.size() / 2 - at));
+        const float peak = m.finish();
+        // o começo de repente do seno passa um pouco do valor dele
+        CHECK(peak > 0.79f && peak < 0.9f, "pico verdadeiro em pedaços de %zu: %.4f", chunk, peak);
+    }
+    // o último quadro conta, e o silêncio é 0
+    TruePeakMeter last, silent;
+    const float one[4] = {0.f, 0.f, 0.f, -0.5f}, zero[4] = {};
+    last.add(one, 2);
+    silent.add(zero, 2);
+    CHECK(std::fabs(last.finish() - 0.5f) < 1e-6f, "pico no último quadro");
+    CHECK(silent.finish() == 0.0f, "pico do silêncio");
+}
+
 static void testEnginePeakGuard() {
     using namespace slowcore;
     const size_t sec = 44100;
@@ -2886,6 +2911,7 @@ int main(int argc, char **argv) {
     testEngineLimiter();
     testPeakGuard();
     testEnginePeakGuard();
+    testTruePeakMeter();
     testEngineInputGain();
     testEngineMasterGuard();
     testEngineCrossfade();

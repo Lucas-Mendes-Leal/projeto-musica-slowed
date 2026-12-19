@@ -1,8 +1,10 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.core.audio.TrackRhythm
 import com.slowcore.core.presets.AmbienceMix
 import com.slowcore.core.presets.AutoBpm
 import com.slowcore.core.presets.PresetCatalog
+import com.slowcore.nativo.export.ExportJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -115,5 +117,24 @@ class EffectChoiceTest {
         assertEquals(90, on.copy(bpm = 180, manualBpm = 90).effectiveBpm)
         assertEquals("Ritmo: ~90 BPM (corrigido)", on.copy(bpm = 180, manualBpm = 90).rhythmLabel)
         assertNull(on.copy(bpm = 0).effectiveBpm)
+    }
+
+    @Test
+    fun exportMeasuresOnlyWhatIsMissing() {
+        val rhythm = TrackRhythm.Result(TrackRhythm.Rhythm(120, 1.0), null)
+        val plain = ExportJob("content://x/a", "A", slowed)
+        assertFalse("preset fixo não precisa de medida", plain.needsAnalysis())
+        assertTrue("Automático sem ritmo", plain.copy(effect = slowed.copy(auto = true)).needsAnalysis())
+        assertFalse(plain.copy(effect = slowed.copy(auto = true), rhythm = rhythm).needsAnalysis())
+        assertFalse("Normal não segue o ritmo", plain.copy(effect = EffectChoice(auto = true)).needsAnalysis())
+        val rain = slowed.toggle("rain")!!
+        assertTrue("a chuva segue o volume da música", plain.copy(effect = rain).needsAnalysis())
+        assertFalse(plain.copy(effect = rain, lufs = -14.0).needsAnalysis())
+    }
+
+    @Test
+    fun exportEstimateFollowsTheSpeed() {
+        val state = PlayerUiState(durationMs = 160_000, speedPresetId = "slowed-reverb", rate = 0.8)
+        assertEquals("Arquivo de 3:20, cerca de 38 MB, salvo na pasta Música.", state.exportEstimate)
     }
 }

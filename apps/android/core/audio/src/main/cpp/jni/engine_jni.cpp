@@ -155,6 +155,50 @@ Java_com_slowcore_core_audio_NativeEngine_rainGain(JNIEnv *, jobject, jlong hand
     return engine->rainGain(static_cast<slowcore::RainKind>(kind));
 }
 
+// ---------- N4.10c: exportar ----------
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_setFixedMusicLoudness(JNIEnv *, jobject, jlong handle, jdouble lufs) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    if (engine != nullptr) engine->setFixedMusicLoudness(lufs);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_tailFloat(JNIEnv *env, jobject, jlong handle, jobject output, jint frames) {
+    auto *engine = reinterpret_cast<Engine *>(handle);
+    auto *out = static_cast<float *>(env->GetDirectBufferAddress(output));
+    if (engine == nullptr || out == nullptr || frames <= 0) return;
+    slowcore::ScopedFlushToZero ftz;
+    engine->tailFloat(out, static_cast<size_t>(frames));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_slowcore_core_audio_NativeEngine_peakGuardDelayFrames(JNIEnv *, jobject) {
+    return static_cast<jint>(slowcore::PeakGuard::kDelayFrames);
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_slowcore_core_audio_NativeEngine_truePeakCreate(JNIEnv *, jobject) {
+    return reinterpret_cast<jlong>(new slowcore::TruePeakMeter());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_slowcore_core_audio_NativeEngine_truePeakAdd(JNIEnv *env, jobject, jlong meter, jobject stereo, jint offsetFrames,
+                                                      jint frames) {
+    auto *m = reinterpret_cast<slowcore::TruePeakMeter *>(meter);
+    auto *in = static_cast<const float *>(env->GetDirectBufferAddress(stereo));
+    if (m == nullptr || in == nullptr || frames <= 0) return;
+    m->add(in + static_cast<size_t>(offsetFrames) * 2, static_cast<size_t>(frames));
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_slowcore_core_audio_NativeEngine_truePeakFinish(JNIEnv *, jobject, jlong meter) {
+    auto *m = reinterpret_cast<slowcore::TruePeakMeter *>(meter);
+    const float peak = m != nullptr ? m->finish() : 0.0f;
+    delete m;
+    return peak;
+}
+
 // ---------- N4.7c2: passagem suave ----------
 
 extern "C" JNIEXPORT jint JNICALL

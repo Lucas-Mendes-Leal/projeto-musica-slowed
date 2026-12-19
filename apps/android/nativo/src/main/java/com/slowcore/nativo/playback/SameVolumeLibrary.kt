@@ -67,6 +67,8 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
     /** O ganho em dB de uma música, se já foi medida (para o rótulo do botão). */
     fun gainDbFor(uri: String?): Double? = uri?.let { known[it]?.gainDb }
 
+    fun lufsFor(uri: String?): Double? = uri?.let { known[it]?.lufs }
+
     /** O ritmo e o timbre de uma música, se já foram achados. */
     fun rhythmFor(uri: String?): TrackRhythm.Result? = uri?.let { known[it]?.rhythm ?: earlyRhythm[it] }
 

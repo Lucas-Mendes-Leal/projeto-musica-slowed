@@ -32,6 +32,8 @@ import com.slowcore.core.audio.SlowCoreAudio
 import com.slowcore.core.audio.TrackHead
 import com.slowcore.core.presets.AutoBpm
 import com.slowcore.nativo.MainActivity
+import com.slowcore.nativo.export.ExportJob
+import com.slowcore.nativo.export.Exports
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
 import com.slowcore.studio.LoopState
@@ -82,7 +84,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        processor = EngineProcessor(RainTextures(assets, cacheDir))
+        processor = EngineProcessor(RainTextures.shared(this))
         sameVolume = SameVolumeLibrary(this) {
             // a música atual pode ter acabado de ser medida, já tocando: desliza devagar para o volume dela
             processor.refreshTrackGain(EngineProcessor.LATE_GLIDE_SECONDS)
@@ -180,6 +182,7 @@ class PlaybackService : MediaSessionService() {
                 ).let { true }
                 PlaybackCommands.SET_AUTO -> setAuto(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
                 PlaybackCommands.SET_BPM -> setBpm(args.getInt(PlaybackCommands.ARG_BPM))
+                PlaybackCommands.EXPORT -> export()
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -396,6 +399,20 @@ class PlaybackService : MediaSessionService() {
         val rate = currentRate()
         reporting.setRate(rate)
         Log.i(TAG, "efeito: ${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}, ${SpeedChoice.rateLabel(rate)}")
+    }
+
+    /** N4.10c: a música atual com o efeito de agora, aproveitando o que já foi medido dela. */
+    private fun export(): Boolean {
+        val item = player.currentMediaItem ?: return false
+        val job = ExportJob(
+            uri = item.mediaId,
+            title = item.mediaMetadata.title?.toString().orEmpty(),
+            effect = effect,
+            manualBpm = sameVolume.manualBpmFor(item.mediaId),
+            rhythm = sameVolume.rhythmFor(item.mediaId),
+            lufs = sameVolume.lufsFor(item.mediaId),
+        )
+        return Exports.start(this, job)
     }
 
     // ---- modo Automático (N4.10b) ----

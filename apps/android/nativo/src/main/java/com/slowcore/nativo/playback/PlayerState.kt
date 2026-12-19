@@ -62,6 +62,13 @@ data class PlayerUiState(
         else -> "Ritmo: ~$bpm BPM"
     }
 
+    /** N4.10c: "Arquivo de 3:14, cerca de 37 MB, salvo na pasta Música." */
+    val exportEstimate: String get() {
+        val seconds = durationMs / 1000.0 / (rate ?: effect.speed.rate)
+        val megabytes = maxOf(1, Math.round(seconds * 48_000 * 4 / 1e6))
+        return "Arquivo de ${PlayerFormat.time((seconds * 1000).toLong())}, cerca de $megabytes MB, salvo na pasta Música."
+    }
+
     /** O que o Automático está fazendo com a música atual. */
     val autoExplanation: String get() = when {
         !auto -> "Ligado, a velocidade, o eco e os filtros se ajustam a cada música."

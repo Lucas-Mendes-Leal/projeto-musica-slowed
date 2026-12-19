@@ -181,6 +181,8 @@ class PlayerConnection(context: Context) {
 
     fun doubleBpm() = setBpm(TrackRhythm.double(state.effectiveBpm ?: DEFAULT_BPM))
 
+    fun export() = send(PlaybackCommands.EXPORT)
+
     // ---- timer para dormir ----
 
     fun setSameVolume(enabled: Boolean) = send(PlaybackCommands.SET_SAME_VOLUME, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })

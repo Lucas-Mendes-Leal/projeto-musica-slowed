@@ -1,5 +1,6 @@
 package com.slowcore.core.audio
 
+import android.content.Context
 import android.content.res.AssetManager
 import android.media.MediaExtractor
 import android.os.Build
@@ -49,6 +50,13 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
         ready[key]?.let { return it }
         if (SUPPORTED && loading.add(key)) worker.execute { prepare(key) }
         return 0L
+    }
+
+    /** Como [textureFor], mas espera o loop ficar pronto (a exportação não pode começar sem ele). */
+    fun awaitTexture(kind: Kind, sampleRate: Int): Long {
+        textureFor(kind, sampleRate).takeIf { it != 0L }?.let { return it }
+        worker.submit {}.get() // a fila é de uma linha só: quando este termina, o loop já foi preparado
+        return ready[kind to sampleRate] ?: 0L
     }
 
     private fun prepare(key: Pair<Kind, Int>) {
@@ -101,6 +109,13 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
 
     companion object {
         private const val TAG = "SlowCoreRain"
+
+        @Volatile private var sharedInstance: RainTextures? = null
+
+        /** Um só por app: o tocador e a exportação usam os mesmos loops na memória. */
+        fun shared(context: Context): RainTextures = sharedInstance ?: synchronized(this) {
+            sharedInstance ?: context.applicationContext.let { RainTextures(it.assets, it.cacheDir) }.also { sharedInstance = it }
+        }
 
         /** Opus dentro de Ogg: o `MediaExtractor` lê a partir do Android 10. */
         val SUPPORTED: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q

@@ -198,6 +198,15 @@ A etapa `master` das gravações do Chrome passa o sinal (× 1, 2 ou 4) só pela
 tocador do Arquivo Local (`createCrossfadeGuard`: ganho de 1/4 → WaveShaper com joelho −1,45 e teto
 −1,1 dBFS). O motor nativo tem que sair igual bit a bit.
 
+## Exportar igual ao app antigo (N4.10c)
+`npm run reference:export --workspace=@slowcore/audio-reference -- <pasta> [--write]` compara os WAV exportados pelo
+app nativo no celular com os do app antigo: a gravação do `renderAudioOffline` no Chrome passada pelo
+`encodeWavFromChannels` da extensão. Os WAV do celular saem do `TrackExporterDeviceTest`, com `-e signalsDir <pasta>`
+(a pasta tem `44100/music.wav` e `48000/music.wav` em PCM 16 bits e o `full-settings.tsv`), em `files/export` do app
+de teste. Resultado em `reference/export-vs-web.json` (2026-12-19, moto g05): 38 arquivos com o mesmo número de
+quadros e diferença de −68 a −85 dB durante a música. O volume fica até 0,46 dB mais baixo, porque o app nativo ajusta
+pelo pico verdadeiro (entre as amostras): os arquivos do app antigo chegavam a −0,55 dBTP, os novos ficam em −0,94 ou menos.
+
 ## Ritmo e timbre iguais ao app antigo (N4.10a)
 `reference/analysis-web.json` guarda o BPM e o perfil do som que o app antigo acha (`bpmEstimator.ts`) em sinais
 descritos por regras e nos 13 sinais de teste em PCM 16 bits. `tests/analysisReference.test.ts` confere o arquivo

@@ -62,12 +62,12 @@ object TrackAnalyzer {
         }
     }
 
-    private fun audioFormat(extractor: MediaExtractor): MediaFormat? =
+    internal fun audioFormat(extractor: MediaExtractor): MediaFormat? =
         (0 until extractor.trackCount).map(extractor::getTrackFormat)
             .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
 
     /** Quantos quadros a música tem depois de decodificada, pela duração escrita no arquivo; 0 se não houver. */
-    private fun expectedFrames(format: MediaFormat?, rate: Int): Long {
+    internal fun expectedFrames(format: MediaFormat?, rate: Int): Long {
         if (format == null || !format.containsKey(MediaFormat.KEY_DURATION)) return 0L
         val declared = Math.round(format.getLong(MediaFormat.KEY_DURATION) * rate / 1e6)
         fun trimmed(key: String) = format.containsKey(key) && format.getInteger(key) > 0
