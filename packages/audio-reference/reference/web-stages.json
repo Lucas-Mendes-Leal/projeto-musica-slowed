@@ -5858,6 +5858,30 @@
    ],
    "invalidSamples": 0,
    "hash": "f5eca259"
+  },
+  "stages/48000/texture/kindrain/music": {
+   "frames": 2064000,
+   "seconds": 43,
+   "samplePeakDb": -5.29,
+   "truePeakDb": -5.29,
+   "rmsDb": [
+    -24.75,
+    -24.71
+   ],
+   "invalidSamples": 0,
+   "hash": "84a239ab"
+  },
+  "stages/48000/texture/kindstorm/music": {
+   "frames": 1824000,
+   "seconds": 38,
+   "samplePeakDb": -3.53,
+   "truePeakDb": -3.49,
+   "rmsDb": [
+    -27.3,
+    -29.46
+   ],
+   "invalidSamples": 0,
+   "hash": "a90dd83d"
   }
  }
 }

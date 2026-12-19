@@ -1,0 +1,3577 @@
+{
+ "description": "N4.8b: a cadeia inteira do motor nativo no celular (ARM, NEON) contra a mesma cadeia no PC, nas gravações da N1. peakDb = pico da diferença ÷ pico do PC; energyDb = energia da diferença ÷ energia do som; null = igual bit a bit; differing = % de amostras diferentes; jump = trecho com diferença acima de 1e-5 (o limitador desempatou para o outro lado).",
+ "device": "moto g05 (arm64-v8a, Android 15)",
+ "compared": 1166,
+ "identical": 107,
+ "invalid": 0,
+ "worst": {
+  "peakDb": {
+   "value": -53.1,
+   "key": "44100/sped-up+lofi+cassette/music-hot"
+  },
+  "energyDb": {
+   "value": -88.66,
+   "key": "44100/sped-up+lofi+cassette/music-hot"
+  },
+  "maxAbsDiff": {
+   "value": 0.001525,
+   "key": "44100/sped-up+lofi+cassette/music-hot"
+  }
+ },
+ "jumps": [
+  "44100/daycore+underwater+empty-mall/music",
+  "44100/sped-up+lofi+cassette/music-hot"
+ ],
+ "byPreset": {
+  "8d-audio": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -113.98,
+   "energyDb": -109.48
+  },
+  "bass-boost": {
+   "identical": 9,
+   "of": 13,
+   "peakDb": -122.55,
+   "energyDb": -146.67
+  },
+  "cassette": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -119.38,
+   "energyDb": -125.93
+  },
+  "concert-hall": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -110.31,
+   "energyDb": -108.85
+  },
+  "daycore": {
+   "identical": 24,
+   "of": 26,
+   "peakDb": -124.29,
+   "energyDb": -153.41
+  },
+  "daycore+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -113.84,
+   "energyDb": -111.35
+  },
+  "daycore+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.1,
+   "energyDb": -133.19
+  },
+  "daycore+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.39,
+   "energyDb": -131.19
+  },
+  "daycore+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.3,
+   "energyDb": -132.86
+  },
+  "daycore+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.21,
+   "energyDb": -131.47
+  },
+  "daycore+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.69,
+   "energyDb": -131.36
+  },
+  "daycore+bass-boost": {
+   "identical": 1,
+   "of": 3,
+   "peakDb": -123.09,
+   "energyDb": -156.03
+  },
+  "daycore+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.93,
+   "energyDb": -146.04
+  },
+  "daycore+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.01,
+   "energyDb": -140.59
+  },
+  "daycore+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.23,
+   "energyDb": -143.12
+  },
+  "daycore+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.9,
+   "energyDb": -128.3
+  },
+  "daycore+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.99,
+   "energyDb": -140
+  },
+  "daycore+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.27,
+   "energyDb": -142.03
+  },
+  "daycore+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -114.94,
+   "energyDb": -110.21
+  },
+  "daycore+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.53,
+   "energyDb": -133.02
+  },
+  "daycore+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.99,
+   "energyDb": -133.62
+  },
+  "daycore+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.43,
+   "energyDb": -133.04
+  },
+  "daycore+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.98,
+   "energyDb": -131.37
+  },
+  "daycore+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.59,
+   "energyDb": -130.87
+  },
+  "daycore+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -113.44,
+   "energyDb": -107.85
+  },
+  "daycore+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.69,
+   "energyDb": -131.29
+  },
+  "daycore+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.75,
+   "energyDb": -130.09
+  },
+  "daycore+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.5,
+   "energyDb": -130.16
+  },
+  "daycore+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.94,
+   "energyDb": -130.4
+  },
+  "daycore+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.75,
+   "energyDb": -130.26
+  },
+  "daycore+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -119.27,
+   "energyDb": -123.23
+  },
+  "daycore+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.9,
+   "energyDb": -130.07
+  },
+  "daycore+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.02,
+   "energyDb": -139.13
+  },
+  "daycore+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.02,
+   "energyDb": -137.87
+  },
+  "daycore+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.6,
+   "energyDb": -131.21
+  },
+  "daycore+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.04,
+   "energyDb": -128.9
+  },
+  "daycore+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.08,
+   "energyDb": -137.51
+  },
+  "daycore+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.05,
+   "energyDb": -137.69
+  },
+  "daycore+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.66,
+   "energyDb": -136.86
+  },
+  "daycore+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -107.44,
+   "energyDb": -117.17
+  },
+  "daycore+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.29,
+   "energyDb": -131.34
+  },
+  "daycore+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.13,
+   "energyDb": -138.98
+  },
+  "daycore+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.1,
+   "energyDb": -138.52
+  },
+  "daycore+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.41,
+   "energyDb": -133.14
+  },
+  "daycore+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.63,
+   "energyDb": -130.03
+  },
+  "daycore+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.03,
+   "energyDb": -139.31
+  },
+  "daycore+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.44,
+   "energyDb": -136.87
+  },
+  "daycore+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.95,
+   "energyDb": -138.37
+  },
+  "daycore+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -122.98,
+   "energyDb": -127.26
+  },
+  "daycore+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.98,
+   "energyDb": -144.09
+  },
+  "daycore+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -140.36
+  },
+  "daycore+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.18,
+   "energyDb": -141.82
+  },
+  "daycore+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.14,
+   "energyDb": -122.89
+  },
+  "daycore+storm": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -121.72,
+   "energyDb": -133.93
+  },
+  "daycore+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -90.99,
+   "energyDb": -103.61
+  },
+  "daycore+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.67,
+   "energyDb": -129.08
+  },
+  "daycore+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.69,
+   "energyDb": -130.53
+  },
+  "daycore+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.27,
+   "energyDb": -131.36
+  },
+  "daycore+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.07,
+   "energyDb": -129.13
+  },
+  "daycore+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -73.4,
+   "energyDb": -108.76
+  },
+  "daycore+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.46,
+   "energyDb": -130.99
+  },
+  "daycore+vintage-radio": {
+   "identical": 2,
+   "of": 3,
+   "peakDb": -123.07,
+   "energyDb": -157.42
+  },
+  "daycore+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.98,
+   "energyDb": -128.08
+  },
+  "daycore+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -139.95
+  },
+  "daycore+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.09,
+   "energyDb": -129.67
+  },
+  "daycore+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.87,
+   "energyDb": -127.65
+  },
+  "daycore+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.15,
+   "energyDb": -135
+  },
+  "daycore+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -137.08
+  },
+  "empty-mall": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -107.19,
+   "energyDb": -105.3
+  },
+  "lofi": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -107.52,
+   "energyDb": -121.28
+  },
+  "muffled": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -78.1,
+   "energyDb": -117.35
+  },
+  "nightcore": {
+   "identical": 4,
+   "of": 26,
+   "peakDb": -114.63,
+   "energyDb": -139.4
+  },
+  "nightcore+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -111.09,
+   "energyDb": -106.2
+  },
+  "nightcore+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.44,
+   "energyDb": -130.26
+  },
+  "nightcore+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.3,
+   "energyDb": -130.71
+  },
+  "nightcore+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.66,
+   "energyDb": -131.43
+  },
+  "nightcore+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.17,
+   "energyDb": -129.56
+  },
+  "nightcore+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.14,
+   "energyDb": -130.61
+  },
+  "nightcore+bass-boost": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -123.03,
+   "energyDb": -128.93
+  },
+  "nightcore+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.99,
+   "energyDb": -144.82
+  },
+  "nightcore+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.04,
+   "energyDb": -139.41
+  },
+  "nightcore+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.12,
+   "energyDb": -140.86
+  },
+  "nightcore+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -117.07,
+   "energyDb": -125.79
+  },
+  "nightcore+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.01,
+   "energyDb": -138.79
+  },
+  "nightcore+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.25,
+   "energyDb": -140.47
+  },
+  "nightcore+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.67,
+   "energyDb": -107.3
+  },
+  "nightcore+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.07,
+   "energyDb": -132.98
+  },
+  "nightcore+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.84,
+   "energyDb": -131.88
+  },
+  "nightcore+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.77,
+   "energyDb": -131.96
+  },
+  "nightcore+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.6,
+   "energyDb": -130.04
+  },
+  "nightcore+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.14,
+   "energyDb": -130.07
+  },
+  "nightcore+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -108.05,
+   "energyDb": -103.51
+  },
+  "nightcore+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109,
+   "energyDb": -128.16
+  },
+  "nightcore+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.45,
+   "energyDb": -128.53
+  },
+  "nightcore+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.12,
+   "energyDb": -129.03
+  },
+  "nightcore+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.97,
+   "energyDb": -128.69
+  },
+  "nightcore+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.91,
+   "energyDb": -128.71
+  },
+  "nightcore+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -119.82,
+   "energyDb": -128.31
+  },
+  "nightcore+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.74,
+   "energyDb": -131.46
+  },
+  "nightcore+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -138.95
+  },
+  "nightcore+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.29,
+   "energyDb": -136.8
+  },
+  "nightcore+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.68,
+   "energyDb": -132
+  },
+  "nightcore+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.07,
+   "energyDb": -128.88
+  },
+  "nightcore+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.18,
+   "energyDb": -139.26
+  },
+  "nightcore+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.17,
+   "energyDb": -138.34
+  },
+  "nightcore+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.13,
+   "energyDb": -138.28
+  },
+  "nightcore+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -101.71,
+   "energyDb": -116.27
+  },
+  "nightcore+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.96,
+   "energyDb": -131.69
+  },
+  "nightcore+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.96,
+   "energyDb": -138.58
+  },
+  "nightcore+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.03,
+   "energyDb": -137.55
+  },
+  "nightcore+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.86,
+   "energyDb": -131.71
+  },
+  "nightcore+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.85,
+   "energyDb": -128.28
+  },
+  "nightcore+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.11,
+   "energyDb": -138.2
+  },
+  "nightcore+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.9,
+   "energyDb": -137.42
+  },
+  "nightcore+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.93,
+   "energyDb": -137.17
+  },
+  "nightcore+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -122.53,
+   "energyDb": -121.89
+  },
+  "nightcore+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.05,
+   "energyDb": -142.71
+  },
+  "nightcore+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.16,
+   "energyDb": -138.78
+  },
+  "nightcore+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.27,
+   "energyDb": -140.99
+  },
+  "nightcore+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.77,
+   "energyDb": -121.61
+  },
+  "nightcore+storm": {
+   "identical": 1,
+   "of": 3,
+   "peakDb": -122.74,
+   "energyDb": -138.79
+  },
+  "nightcore+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -85.14,
+   "energyDb": -101.05
+  },
+  "nightcore+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.03,
+   "energyDb": -129.51
+  },
+  "nightcore+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.14,
+   "energyDb": -130.21
+  },
+  "nightcore+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.31,
+   "energyDb": -128.29
+  },
+  "nightcore+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.05,
+   "energyDb": -128.35
+  },
+  "nightcore+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.26,
+   "energyDb": -128.59
+  },
+  "nightcore+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.18,
+   "energyDb": -130.27
+  },
+  "nightcore+vintage-radio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -115.58,
+   "energyDb": -123.97
+  },
+  "nightcore+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.93,
+   "energyDb": -128.3
+  },
+  "nightcore+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.06,
+   "energyDb": -139.41
+  },
+  "nightcore+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.2,
+   "energyDb": -128.46
+  },
+  "nightcore+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.81,
+   "energyDb": -126.47
+  },
+  "nightcore+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.2,
+   "energyDb": -136.25
+  },
+  "nightcore+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -117.2,
+   "energyDb": -137.29
+  },
+  "normal": {
+   "identical": 26,
+   "of": 26,
+   "peakDb": null,
+   "energyDb": null
+  },
+  "phonk-drive": {
+   "identical": 1,
+   "of": 13,
+   "peakDb": -110.32,
+   "energyDb": -135.08
+  },
+  "rain": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -112.21,
+   "energyDb": -129.04
+  },
+  "slowed-reverb": {
+   "identical": 0,
+   "of": 26,
+   "peakDb": -113.01,
+   "energyDb": -110.48
+  },
+  "slowed-reverb+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -117.02,
+   "energyDb": -114.73
+  },
+  "slowed-reverb+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.48,
+   "energyDb": -132.77
+  },
+  "slowed-reverb+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.79,
+   "energyDb": -133.08
+  },
+  "slowed-reverb+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.62,
+   "energyDb": -133.21
+  },
+  "slowed-reverb+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.4,
+   "energyDb": -132.12
+  },
+  "slowed-reverb+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.27,
+   "energyDb": -133.35
+  },
+  "slowed-reverb+bass-boost": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -120.7,
+   "energyDb": -114.06
+  },
+  "slowed-reverb+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.03,
+   "energyDb": -133.97
+  },
+  "slowed-reverb+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.03,
+   "energyDb": -135.15
+  },
+  "slowed-reverb+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -134.38
+  },
+  "slowed-reverb+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -111.5,
+   "energyDb": -115.66
+  },
+  "slowed-reverb+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.07,
+   "energyDb": -134.18
+  },
+  "slowed-reverb+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.85,
+   "energyDb": -132.54
+  },
+  "slowed-reverb+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -111.06,
+   "energyDb": -110.47
+  },
+  "slowed-reverb+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -116.9,
+   "energyDb": -134.42
+  },
+  "slowed-reverb+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -117.04,
+   "energyDb": -132.95
+  },
+  "slowed-reverb+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.57,
+   "energyDb": -131.22
+  },
+  "slowed-reverb+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.14,
+   "energyDb": -131.07
+  },
+  "slowed-reverb+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.05,
+   "energyDb": -131.09
+  },
+  "slowed-reverb+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.67,
+   "energyDb": -106.81
+  },
+  "slowed-reverb+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.57,
+   "energyDb": -131.11
+  },
+  "slowed-reverb+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.76,
+   "energyDb": -129.13
+  },
+  "slowed-reverb+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.95,
+   "energyDb": -130.24
+  },
+  "slowed-reverb+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -117.69,
+   "energyDb": -129.52
+  },
+  "slowed-reverb+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.86,
+   "energyDb": -129.53
+  },
+  "slowed-reverb+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.58,
+   "energyDb": -112.94
+  },
+  "slowed-reverb+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.88,
+   "energyDb": -131.95
+  },
+  "slowed-reverb+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.05,
+   "energyDb": -133.39
+  },
+  "slowed-reverb+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -117.1,
+   "energyDb": -132.31
+  },
+  "slowed-reverb+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.06,
+   "energyDb": -131.4
+  },
+  "slowed-reverb+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.98,
+   "energyDb": -128.52
+  },
+  "slowed-reverb+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.72,
+   "energyDb": -132.04
+  },
+  "slowed-reverb+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.71,
+   "energyDb": -131.49
+  },
+  "slowed-reverb+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.59,
+   "energyDb": -131.94
+  },
+  "slowed-reverb+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -100.23,
+   "energyDb": -106.46
+  },
+  "slowed-reverb+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.86,
+   "energyDb": -133.07
+  },
+  "slowed-reverb+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.4,
+   "energyDb": -135.14
+  },
+  "slowed-reverb+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.49,
+   "energyDb": -133.94
+  },
+  "slowed-reverb+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.83,
+   "energyDb": -132.66
+  },
+  "slowed-reverb+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.62,
+   "energyDb": -129.6
+  },
+  "slowed-reverb+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.58,
+   "energyDb": -133.77
+  },
+  "slowed-reverb+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.45,
+   "energyDb": -133.57
+  },
+  "slowed-reverb+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.69,
+   "energyDb": -133.62
+  },
+  "slowed-reverb+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -122.92,
+   "energyDb": -115.52
+  },
+  "slowed-reverb+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.23,
+   "energyDb": -133.9
+  },
+  "slowed-reverb+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.23,
+   "energyDb": -133.99
+  },
+  "slowed-reverb+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.2,
+   "energyDb": -133.65
+  },
+  "slowed-reverb+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -113.28,
+   "energyDb": -118.23
+  },
+  "slowed-reverb+storm": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.02,
+   "energyDb": -120.51
+  },
+  "slowed-reverb+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -90.59,
+   "energyDb": -100.91
+  },
+  "slowed-reverb+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.77,
+   "energyDb": -129.71
+  },
+  "slowed-reverb+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.78,
+   "energyDb": -131.11
+  },
+  "slowed-reverb+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.76,
+   "energyDb": -129.31
+  },
+  "slowed-reverb+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.01,
+   "energyDb": -129.54
+  },
+  "slowed-reverb+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.23,
+   "energyDb": -128.69
+  },
+  "slowed-reverb+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.95,
+   "energyDb": -131.3
+  },
+  "slowed-reverb+vintage-radio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.78,
+   "energyDb": -115.78
+  },
+  "slowed-reverb+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.57,
+   "energyDb": -128.79
+  },
+  "slowed-reverb+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.83,
+   "energyDb": -130.13
+  },
+  "slowed-reverb+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.79,
+   "energyDb": -129.04
+  },
+  "slowed-reverb+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.53,
+   "energyDb": -127.19
+  },
+  "slowed-reverb+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.84,
+   "energyDb": -129.68
+  },
+  "slowed-reverb+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.18,
+   "energyDb": -129.94
+  },
+  "sped-up": {
+   "identical": 24,
+   "of": 26,
+   "peakDb": -124.25,
+   "energyDb": -152.35
+  },
+  "sped-up+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.14,
+   "energyDb": -107.69
+  },
+  "sped-up+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.13,
+   "energyDb": -132.02
+  },
+  "sped-up+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.14,
+   "energyDb": -129.74
+  },
+  "sped-up+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.34,
+   "energyDb": -130.02
+  },
+  "sped-up+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.93,
+   "energyDb": -130.97
+  },
+  "sped-up+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.43,
+   "energyDb": -130.73
+  },
+  "sped-up+bass-boost": {
+   "identical": 2,
+   "of": 3,
+   "peakDb": -123,
+   "energyDb": -162.07
+  },
+  "sped-up+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.01,
+   "energyDb": -144.67
+  },
+  "sped-up+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.01,
+   "energyDb": -140.01
+  },
+  "sped-up+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -141.82
+  },
+  "sped-up+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -123.04,
+   "energyDb": -126.05
+  },
+  "sped-up+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.07,
+   "energyDb": -138.89
+  },
+  "sped-up+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.04,
+   "energyDb": -141.05
+  },
+  "sped-up+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.53,
+   "energyDb": -108.89
+  },
+  "sped-up+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.02,
+   "energyDb": -133.14
+  },
+  "sped-up+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.77,
+   "energyDb": -129.9
+  },
+  "sped-up+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.21,
+   "energyDb": -132.67
+  },
+  "sped-up+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.08,
+   "energyDb": -129.73
+  },
+  "sped-up+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.07,
+   "energyDb": -129.52
+  },
+  "sped-up+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.4,
+   "energyDb": -104.8
+  },
+  "sped-up+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.32,
+   "energyDb": -127.72
+  },
+  "sped-up+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.32,
+   "energyDb": -129.79
+  },
+  "sped-up+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.56,
+   "energyDb": -129.43
+  },
+  "sped-up+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.97,
+   "energyDb": -129.02
+  },
+  "sped-up+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.28,
+   "energyDb": -129.62
+  },
+  "sped-up+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -115.94,
+   "energyDb": -116.7
+  },
+  "sped-up+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.57,
+   "energyDb": -130.08
+  },
+  "sped-up+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.03,
+   "energyDb": -139.33
+  },
+  "sped-up+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -53.1,
+   "energyDb": -88.66
+  },
+  "sped-up+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.7,
+   "energyDb": -130.48
+  },
+  "sped-up+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.28,
+   "energyDb": -127.72
+  },
+  "sped-up+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.11,
+   "energyDb": -139.53
+  },
+  "sped-up+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.02,
+   "energyDb": -138.3
+  },
+  "sped-up+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.17,
+   "energyDb": -138.14
+  },
+  "sped-up+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -103.57,
+   "energyDb": -115.09
+  },
+  "sped-up+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.94,
+   "energyDb": -131.66
+  },
+  "sped-up+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.94,
+   "energyDb": -139.03
+  },
+  "sped-up+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.94,
+   "energyDb": -137.85
+  },
+  "sped-up+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.41,
+   "energyDb": -131.46
+  },
+  "sped-up+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.98,
+   "energyDb": -129.64
+  },
+  "sped-up+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.1,
+   "energyDb": -138.47
+  },
+  "sped-up+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.9,
+   "energyDb": -137.05
+  },
+  "sped-up+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.12,
+   "energyDb": -137.02
+  },
+  "sped-up+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -122.91,
+   "energyDb": -125.87
+  },
+  "sped-up+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.99,
+   "energyDb": -143.77
+  },
+  "sped-up+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.43,
+   "energyDb": -137.83
+  },
+  "sped-up+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.21,
+   "energyDb": -134.14
+  },
+  "sped-up+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -118.12,
+   "energyDb": -131.72
+  },
+  "sped-up+storm": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.11,
+   "energyDb": -127.88
+  },
+  "sped-up+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -87.03,
+   "energyDb": -99.39
+  },
+  "sped-up+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.22,
+   "energyDb": -130.19
+  },
+  "sped-up+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.81,
+   "energyDb": -130.79
+  },
+  "sped-up+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.85,
+   "energyDb": -129.61
+  },
+  "sped-up+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.53,
+   "energyDb": -129.46
+  },
+  "sped-up+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.74,
+   "energyDb": -128.97
+  },
+  "sped-up+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.59,
+   "energyDb": -131.29
+  },
+  "sped-up+vintage-radio": {
+   "identical": 2,
+   "of": 3,
+   "peakDb": -123.03,
+   "energyDb": -158.65
+  },
+  "sped-up+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.2,
+   "energyDb": -128.35
+  },
+  "sped-up+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.08,
+   "energyDb": -141.03
+  },
+  "sped-up+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.68,
+   "energyDb": -128.77
+  },
+  "sped-up+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.5,
+   "energyDb": -128.12
+  },
+  "sped-up+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.13,
+   "energyDb": -135.84
+  },
+  "sped-up+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.23,
+   "energyDb": -137.82
+  },
+  "storm": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -115.78,
+   "energyDb": -127.97
+  },
+  "super-slowed": {
+   "identical": 0,
+   "of": 26,
+   "peakDb": -110.07,
+   "energyDb": -107.57
+  },
+  "super-slowed+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -112.58,
+   "energyDb": -111.48
+  },
+  "super-slowed+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.93,
+   "energyDb": -134.26
+  },
+  "super-slowed+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.59,
+   "energyDb": -134.35
+  },
+  "super-slowed+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -133.4
+  },
+  "super-slowed+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.13,
+   "energyDb": -131.69
+  },
+  "super-slowed+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.63,
+   "energyDb": -133.6
+  },
+  "super-slowed+bass-boost": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -119.33,
+   "energyDb": -112.33
+  },
+  "super-slowed+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.41,
+   "energyDb": -133.58
+  },
+  "super-slowed+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.99,
+   "energyDb": -134.64
+  },
+  "super-slowed+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.73,
+   "energyDb": -133.23
+  },
+  "super-slowed+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -111.35,
+   "energyDb": -115.32
+  },
+  "super-slowed+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.7,
+   "energyDb": -132.74
+  },
+  "super-slowed+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.66,
+   "energyDb": -134.3
+  },
+  "super-slowed+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -112.05,
+   "energyDb": -109.57
+  },
+  "super-slowed+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.37,
+   "energyDb": -133.85
+  },
+  "super-slowed+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.33,
+   "energyDb": -133.03
+  },
+  "super-slowed+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.55,
+   "energyDb": -133.65
+  },
+  "super-slowed+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.06,
+   "energyDb": -132.78
+  },
+  "super-slowed+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.09,
+   "energyDb": -132.57
+  },
+  "super-slowed+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -113.82,
+   "energyDb": -107.29
+  },
+  "super-slowed+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.61,
+   "energyDb": -130.51
+  },
+  "super-slowed+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.59,
+   "energyDb": -129.87
+  },
+  "super-slowed+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.83,
+   "energyDb": -129.85
+  },
+  "super-slowed+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.69,
+   "energyDb": -130.16
+  },
+  "super-slowed+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.68,
+   "energyDb": -129.99
+  },
+  "super-slowed+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.75,
+   "energyDb": -113.57
+  },
+  "super-slowed+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.12,
+   "energyDb": -131.56
+  },
+  "super-slowed+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.82,
+   "energyDb": -130.85
+  },
+  "super-slowed+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.65,
+   "energyDb": -131.57
+  },
+  "super-slowed+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.75,
+   "energyDb": -131.5
+  },
+  "super-slowed+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.03,
+   "energyDb": -127.75
+  },
+  "super-slowed+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.25,
+   "energyDb": -132.38
+  },
+  "super-slowed+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.86,
+   "energyDb": -130.94
+  },
+  "super-slowed+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.76,
+   "energyDb": -130.21
+  },
+  "super-slowed+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -100.56,
+   "energyDb": -109.67
+  },
+  "super-slowed+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.27,
+   "energyDb": -134.53
+  },
+  "super-slowed+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.75,
+   "energyDb": -134.54
+  },
+  "super-slowed+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.34,
+   "energyDb": -133.03
+  },
+  "super-slowed+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.36,
+   "energyDb": -133.57
+  },
+  "super-slowed+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.82,
+   "energyDb": -130.57
+  },
+  "super-slowed+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.47,
+   "energyDb": -133.61
+  },
+  "super-slowed+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.54,
+   "energyDb": -132.83
+  },
+  "super-slowed+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.56,
+   "energyDb": -134.26
+  },
+  "super-slowed+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.57,
+   "energyDb": -115.45
+  },
+  "super-slowed+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.52,
+   "energyDb": -131.74
+  },
+  "super-slowed+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -133.71
+  },
+  "super-slowed+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.84,
+   "energyDb": -132.25
+  },
+  "super-slowed+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -113.71,
+   "energyDb": -117.2
+  },
+  "super-slowed+storm": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.05,
+   "energyDb": -121.84
+  },
+  "super-slowed+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -91.61,
+   "energyDb": -101.8
+  },
+  "super-slowed+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.62,
+   "energyDb": -130.4
+  },
+  "super-slowed+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.74,
+   "energyDb": -131.58
+  },
+  "super-slowed+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -115.66,
+   "energyDb": -131.9
+  },
+  "super-slowed+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.81,
+   "energyDb": -130.2
+  },
+  "super-slowed+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.52,
+   "energyDb": -130.2
+  },
+  "super-slowed+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.38,
+   "energyDb": -129.93
+  },
+  "super-slowed+vintage-radio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.69,
+   "energyDb": -114.72
+  },
+  "super-slowed+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -112.16,
+   "energyDb": -129.58
+  },
+  "super-slowed+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.85,
+   "energyDb": -129.24
+  },
+  "super-slowed+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.69,
+   "energyDb": -129.32
+  },
+  "super-slowed+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.36,
+   "energyDb": -126.85
+  },
+  "super-slowed+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -107.09,
+   "energyDb": -128.99
+  },
+  "super-slowed+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.86,
+   "energyDb": -129.34
+  },
+  "ultra-slowed": {
+   "identical": 0,
+   "of": 26,
+   "peakDb": -109.25,
+   "energyDb": -106.63
+  },
+  "ultra-slowed+8d-audio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -108.87,
+   "energyDb": -108.46
+  },
+  "ultra-slowed+8d-audio+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.9,
+   "energyDb": -131.83
+  },
+  "ultra-slowed+8d-audio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.48,
+   "energyDb": -131.09
+  },
+  "ultra-slowed+8d-audio+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.1,
+   "energyDb": -131.53
+  },
+  "ultra-slowed+8d-audio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.84,
+   "energyDb": -129.77
+  },
+  "ultra-slowed+8d-audio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.94,
+   "energyDb": -131.42
+  },
+  "ultra-slowed+bass-boost": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.68,
+   "energyDb": -109.38
+  },
+  "ultra-slowed+bass-boost+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -130.41
+  },
+  "ultra-slowed+bass-boost+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.16,
+   "energyDb": -131.39
+  },
+  "ultra-slowed+bass-boost+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.7,
+   "energyDb": -131.92
+  },
+  "ultra-slowed+cassette": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.7,
+   "energyDb": -112.11
+  },
+  "ultra-slowed+cassette+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.74,
+   "energyDb": -130.78
+  },
+  "ultra-slowed+cassette+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.19,
+   "energyDb": -131.1
+  },
+  "ultra-slowed+concert-hall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -108.37,
+   "energyDb": -107.35
+  },
+  "ultra-slowed+concert-hall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.64,
+   "energyDb": -131.33
+  },
+  "ultra-slowed+concert-hall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.12,
+   "energyDb": -130.25
+  },
+  "ultra-slowed+concert-hall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.78,
+   "energyDb": -130.06
+  },
+  "ultra-slowed+concert-hall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.86,
+   "energyDb": -131.03
+  },
+  "ultra-slowed+concert-hall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.94,
+   "energyDb": -131.06
+  },
+  "ultra-slowed+empty-mall": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -109.51,
+   "energyDb": -107.73
+  },
+  "ultra-slowed+empty-mall+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -130.76
+  },
+  "ultra-slowed+empty-mall+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.73,
+   "energyDb": -130.61
+  },
+  "ultra-slowed+empty-mall+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.82,
+   "energyDb": -129.97
+  },
+  "ultra-slowed+empty-mall+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111.55,
+   "energyDb": -131.31
+  },
+  "ultra-slowed+empty-mall+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.81,
+   "energyDb": -130.94
+  },
+  "ultra-slowed+lofi": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.02,
+   "energyDb": -110.64
+  },
+  "ultra-slowed+lofi+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.34,
+   "energyDb": -128.25
+  },
+  "ultra-slowed+lofi+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.37,
+   "energyDb": -128.74
+  },
+  "ultra-slowed+lofi+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -123.22,
+   "energyDb": -129.94
+  },
+  "ultra-slowed+lofi+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.02,
+   "energyDb": -129.19
+  },
+  "ultra-slowed+lofi+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.46,
+   "energyDb": -128.69
+  },
+  "ultra-slowed+lofi+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.05,
+   "energyDb": -129.78
+  },
+  "ultra-slowed+lofi+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.7,
+   "energyDb": -129.48
+  },
+  "ultra-slowed+lofi+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.01,
+   "energyDb": -128.87
+  },
+  "ultra-slowed+muffled": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -100.79,
+   "energyDb": -104.5
+  },
+  "ultra-slowed+muffled+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.24,
+   "energyDb": -131.41
+  },
+  "ultra-slowed+muffled+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.56,
+   "energyDb": -131.83
+  },
+  "ultra-slowed+muffled+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.74,
+   "energyDb": -131.22
+  },
+  "ultra-slowed+muffled+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -119.31,
+   "energyDb": -132.09
+  },
+  "ultra-slowed+muffled+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -122.81,
+   "energyDb": -131.81
+  },
+  "ultra-slowed+muffled+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.33,
+   "energyDb": -130.13
+  },
+  "ultra-slowed+muffled+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.67,
+   "energyDb": -131.5
+  },
+  "ultra-slowed+muffled+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.83,
+   "energyDb": -131.25
+  },
+  "ultra-slowed+phonk-drive": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.31,
+   "energyDb": -112.17
+  },
+  "ultra-slowed+phonk-drive+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.69,
+   "energyDb": -130.84
+  },
+  "ultra-slowed+phonk-drive+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.4,
+   "energyDb": -129.78
+  },
+  "ultra-slowed+phonk-drive+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.96,
+   "energyDb": -129.87
+  },
+  "ultra-slowed+rain": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -111.85,
+   "energyDb": -114.51
+  },
+  "ultra-slowed+storm": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.04,
+   "energyDb": -117.27
+  },
+  "ultra-slowed+underwater": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -92.28,
+   "energyDb": -103.15
+  },
+  "ultra-slowed+underwater+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -114.7,
+   "energyDb": -131.77
+  },
+  "ultra-slowed+underwater+bass-boost": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -111,
+   "energyDb": -131.68
+  },
+  "ultra-slowed+underwater+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.53,
+   "energyDb": -131.54
+  },
+  "ultra-slowed+underwater+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.86,
+   "energyDb": -130.78
+  },
+  "ultra-slowed+underwater+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -113.98,
+   "energyDb": -131.52
+  },
+  "ultra-slowed+underwater+phonk-drive": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.81,
+   "energyDb": -130.6
+  },
+  "ultra-slowed+vintage-radio": {
+   "identical": 0,
+   "of": 3,
+   "peakDb": -110.18,
+   "energyDb": -113.52
+  },
+  "ultra-slowed+vintage-radio+8d-audio": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.63,
+   "energyDb": -127.77
+  },
+  "ultra-slowed+vintage-radio+cassette": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.55,
+   "energyDb": -125.78
+  },
+  "ultra-slowed+vintage-radio+concert-hall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.18,
+   "energyDb": -127.38
+  },
+  "ultra-slowed+vintage-radio+empty-mall": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -109.36,
+   "energyDb": -127.18
+  },
+  "ultra-slowed+vintage-radio+rain": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -108.69,
+   "energyDb": -127.22
+  },
+  "ultra-slowed+vintage-radio+storm": {
+   "identical": 0,
+   "of": 2,
+   "peakDb": -110.2,
+   "energyDb": -127.69
+  },
+  "underwater": {
+   "identical": 0,
+   "of": 13,
+   "peakDb": -64.38,
+   "energyDb": -99.15
+  },
+  "vintage-radio": {
+   "identical": 11,
+   "of": 13,
+   "peakDb": -122.73,
+   "energyDb": -159.78
+  }
+ },
+ "renders": {
+  "44100/8d-audio/chord": {"peakDb":-122.73,"energyDb":-127.83,"maxAbsDiff":4.768e-7,"differing":2.72},
+  "44100/8d-audio/drums": {"peakDb":-117.49,"energyDb":-129.65,"maxAbsDiff":9.537e-7,"differing":0.6},
+  "44100/8d-audio/impulse": {"peakDb":-116.44,"energyDb":-112.78,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/8d-audio/impulse-left": {"peakDb":-115.42,"energyDb":-109.48,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/8d-audio/music": {"peakDb":-123.25,"energyDb":-130.37,"maxAbsDiff":4.768e-7,"differing":1.76},
+  "44100/8d-audio/music-hot": {"peakDb":-124.7,"energyDb":-131.08,"maxAbsDiff":4.768e-7,"differing":4.26},
+  "44100/8d-audio/pink-noise": {"peakDb":-120.52,"energyDb":-126.49,"maxAbsDiff":4.768e-7,"differing":0.95},
+  "44100/8d-audio/sine-100": {"peakDb":-120.05,"energyDb":-141.83,"maxAbsDiff":4.768e-7,"differing":0.14},
+  "44100/8d-audio/sine-1000": {"peakDb":-113.98,"energyDb":-123.41,"maxAbsDiff":4.768e-7,"differing":1.84},
+  "44100/8d-audio/sine-10000": {"peakDb":-118.8,"energyDb":-133.46,"maxAbsDiff":4.768e-7,"differing":0.69},
+  "44100/8d-audio/sine-440": {"peakDb":-117.86,"energyDb":-128.1,"maxAbsDiff":4.768e-7,"differing":1.91},
+  "44100/8d-audio/sine-5000": {"peakDb":-120.78,"energyDb":-133.1,"maxAbsDiff":4.768e-7,"differing":1.15},
+  "44100/8d-audio/sweep": {"peakDb":-123.01,"energyDb":-132.93,"maxAbsDiff":4.768e-7,"differing":1.62},
+  "44100/bass-boost/chord": {"peakDb":-122.77,"energyDb":-155.24,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/bass-boost/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/music-hot": {"peakDb":-123.6,"energyDb":-161.29,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/bass-boost/pink-noise": {"peakDb":-122.96,"energyDb":-154.23,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/bass-boost/sine-100": {"peakDb":-122.55,"energyDb":-146.67,"maxAbsDiff":4.768e-7,"differing":0.42},
+  "44100/bass-boost/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/bass-boost/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/cassette/chord": {"peakDb":-122.92,"energyDb":-139.6,"maxAbsDiff":4.768e-7,"differing":0.69},
+  "44100/cassette/drums": {"peakDb":-122.97,"energyDb":-147.05,"maxAbsDiff":4.768e-7,"differing":0.06},
+  "44100/cassette/impulse": {"peakDb":-120.55,"energyDb":-125.93,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/cassette/impulse-left": {"peakDb":-126.54,"energyDb":-132.59,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/cassette/music": {"peakDb":-123.03,"energyDb":-144.92,"maxAbsDiff":4.768e-7,"differing":0.29},
+  "44100/cassette/music-hot": {"peakDb":-123.02,"energyDb":-145.17,"maxAbsDiff":4.768e-7,"differing":0.66},
+  "44100/cassette/pink-noise": {"peakDb":-122.73,"energyDb":-140.95,"maxAbsDiff":4.768e-7,"differing":0.24},
+  "44100/cassette/sine-100": {"peakDb":-122.5,"energyDb":-149.63,"maxAbsDiff":4.768e-7,"differing":0.14},
+  "44100/cassette/sine-1000": {"peakDb":-122.09,"energyDb":-144.38,"maxAbsDiff":4.768e-7,"differing":0.41},
+  "44100/cassette/sine-10000": {"peakDb":-119.38,"energyDb":-143.94,"maxAbsDiff":4.768e-7,"differing":0.17},
+  "44100/cassette/sine-440": {"peakDb":-121.98,"energyDb":-143.78,"maxAbsDiff":4.768e-7,"differing":0.44},
+  "44100/cassette/sine-5000": {"peakDb":-121.96,"energyDb":-144.55,"maxAbsDiff":4.768e-7,"differing":0.35},
+  "44100/cassette/sweep": {"peakDb":-122.63,"energyDb":-145.93,"maxAbsDiff":4.768e-7,"differing":0.3},
+  "44100/concert-hall/chord": {"peakDb":-120.37,"energyDb":-127.09,"maxAbsDiff":4.768e-7,"differing":2.33},
+  "44100/concert-hall/drums": {"peakDb":-121.75,"energyDb":-132.63,"maxAbsDiff":4.768e-7,"differing":0.35},
+  "44100/concert-hall/impulse": {"peakDb":-113.8,"energyDb":-110.2,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/concert-hall/impulse-left": {"peakDb":-113.8,"energyDb":-108.85,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/concert-hall/music": {"peakDb":-122.67,"energyDb":-130.02,"maxAbsDiff":4.768e-7,"differing":1.57},
+  "44100/concert-hall/music-hot": {"peakDb":-110.31,"energyDb":-131.26,"maxAbsDiff":0.000002384,"differing":4.65},
+  "44100/concert-hall/pink-noise": {"peakDb":-117.23,"energyDb":-126.16,"maxAbsDiff":4.768e-7,"differing":0.85},
+  "44100/concert-hall/sine-100": {"peakDb":-114.3,"energyDb":-140.04,"maxAbsDiff":4.768e-7,"differing":0.13},
+  "44100/concert-hall/sine-1000": {"peakDb":-112.69,"energyDb":-122.39,"maxAbsDiff":4.768e-7,"differing":1.9},
+  "44100/concert-hall/sine-10000": {"peakDb":-114.36,"energyDb":-130.54,"maxAbsDiff":4.768e-7,"differing":0.78},
+  "44100/concert-hall/sine-440": {"peakDb":-118.25,"energyDb":-130.61,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/concert-hall/sine-5000": {"peakDb":-115.23,"energyDb":-130.35,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/concert-hall/sweep": {"peakDb":-120.32,"energyDb":-130.88,"maxAbsDiff":4.768e-7,"differing":1.42},
+  "44100/daycore+8d-audio+bass-boost/music": {"peakDb":-114.1,"energyDb":-133.19,"maxAbsDiff":0.000001431,"differing":2.95},
+  "44100/daycore+8d-audio+bass-boost/music-hot": {"peakDb":-123.95,"energyDb":-133.67,"maxAbsDiff":4.768e-7,"differing":4.02},
+  "44100/daycore+8d-audio+cassette/music": {"peakDb":-109.6,"energyDb":-131.19,"maxAbsDiff":0.000002384,"differing":3.27},
+  "44100/daycore+8d-audio+cassette/music-hot": {"peakDb":-108.39,"energyDb":-131.64,"maxAbsDiff":0.000002861,"differing":4.68},
+  "44100/daycore+8d-audio+phonk-drive/music": {"peakDb":-112.8,"energyDb":-133.13,"maxAbsDiff":0.000001669,"differing":3.94},
+  "44100/daycore+8d-audio+phonk-drive/music-hot": {"peakDb":-109.3,"energyDb":-132.86,"maxAbsDiff":0.000002623,"differing":4.65},
+  "44100/daycore+8d-audio+rain/music": {"peakDb":-123.21,"energyDb":-131.47,"maxAbsDiff":4.768e-7,"differing":1.6},
+  "44100/daycore+8d-audio+rain/music-hot": {"peakDb":-124.75,"energyDb":-131.83,"maxAbsDiff":4.768e-7,"differing":3.75},
+  "44100/daycore+8d-audio+storm/music": {"peakDb":-123.26,"energyDb":-131.36,"maxAbsDiff":4.768e-7,"differing":1.6},
+  "44100/daycore+8d-audio+storm/music-hot": {"peakDb":-112.69,"energyDb":-131.77,"maxAbsDiff":0.000001907,"differing":3.76},
+  "44100/daycore+8d-audio/impulse": {"peakDb":-117.25,"energyDb":-111.35,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+8d-audio/music": {"peakDb":-123.2,"energyDb":-131.05,"maxAbsDiff":4.768e-7,"differing":1.64},
+  "44100/daycore+8d-audio/music-hot": {"peakDb":-113.84,"energyDb":-131.71,"maxAbsDiff":0.000001669,"differing":3.87},
+  "44100/daycore+bass-boost+cassette/music": {"peakDb":-123,"energyDb":-146.13,"maxAbsDiff":4.768e-7,"differing":0.35},
+  "44100/daycore+bass-boost+cassette/music-hot": {"peakDb":-122.93,"energyDb":-146.04,"maxAbsDiff":4.768e-7,"differing":0.69},
+  "44100/daycore+bass-boost+rain/music": {"peakDb":-123.01,"energyDb":-141.5,"maxAbsDiff":4.768e-7,"differing":0.74},
+  "44100/daycore+bass-boost+rain/music-hot": {"peakDb":-123.46,"energyDb":-140.59,"maxAbsDiff":4.768e-7,"differing":1.64},
+  "44100/daycore+bass-boost+storm/music": {"peakDb":-123.23,"energyDb":-143.45,"maxAbsDiff":4.768e-7,"differing":0.46},
+  "44100/daycore+bass-boost+storm/music-hot": {"peakDb":-123.53,"energyDb":-143.12,"maxAbsDiff":4.768e-7,"differing":1},
+  "44100/daycore+bass-boost/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore+bass-boost/music": {"peakDb":-123.09,"energyDb":-156.03,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "44100/daycore+bass-boost/music-hot": {"peakDb":-123.18,"energyDb":-167.62,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+cassette+rain/music": {"peakDb":-122.99,"energyDb":-140,"maxAbsDiff":4.768e-7,"differing":0.93},
+  "44100/daycore+cassette+rain/music-hot": {"peakDb":-123.55,"energyDb":-140.27,"maxAbsDiff":4.768e-7,"differing":1.66},
+  "44100/daycore+cassette+storm/music": {"peakDb":-123.27,"energyDb":-142.03,"maxAbsDiff":4.768e-7,"differing":0.58},
+  "44100/daycore+cassette+storm/music-hot": {"peakDb":-123.73,"energyDb":-142.32,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/daycore+cassette/impulse": {"peakDb":-121.44,"energyDb":-128.3,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+cassette/music": {"peakDb":-122.96,"energyDb":-145.2,"maxAbsDiff":4.768e-7,"differing":0.3},
+  "44100/daycore+cassette/music-hot": {"peakDb":-109.9,"energyDb":-143.34,"maxAbsDiff":0.000002146,"differing":0.71},
+  "44100/daycore+concert-hall+bass-boost/music": {"peakDb":-116.95,"energyDb":-134.84,"maxAbsDiff":9.537e-7,"differing":2.48},
+  "44100/daycore+concert-hall+bass-boost/music-hot": {"peakDb":-109.53,"energyDb":-133.02,"maxAbsDiff":0.000002384,"differing":5.18},
+  "44100/daycore+concert-hall+cassette/music": {"peakDb":-122.99,"energyDb":-133.62,"maxAbsDiff":4.768e-7,"differing":2.89},
+  "44100/daycore+concert-hall+cassette/music-hot": {"peakDb":-123.51,"energyDb":-133.79,"maxAbsDiff":4.768e-7,"differing":5},
+  "44100/daycore+concert-hall+phonk-drive/music": {"peakDb":-111.12,"energyDb":-133.04,"maxAbsDiff":0.000001907,"differing":4.19},
+  "44100/daycore+concert-hall+phonk-drive/music-hot": {"peakDb":-110.43,"energyDb":-133.31,"maxAbsDiff":0.000002146,"differing":5.36},
+  "44100/daycore+concert-hall+rain/music": {"peakDb":-122.77,"energyDb":-131.37,"maxAbsDiff":4.768e-7,"differing":1.2},
+  "44100/daycore+concert-hall+rain/music-hot": {"peakDb":-111.98,"energyDb":-132.77,"maxAbsDiff":0.000001907,"differing":3.52},
+  "44100/daycore+concert-hall+storm/music": {"peakDb":-122.74,"energyDb":-131.4,"maxAbsDiff":4.768e-7,"differing":1.2},
+  "44100/daycore+concert-hall+storm/music-hot": {"peakDb":-108.59,"energyDb":-130.87,"maxAbsDiff":0.000002861,"differing":4.2},
+  "44100/daycore+concert-hall/impulse": {"peakDb":-114.94,"energyDb":-110.21,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+concert-hall/music": {"peakDb":-122.73,"energyDb":-131.27,"maxAbsDiff":4.768e-7,"differing":1.2},
+  "44100/daycore+concert-hall/music-hot": {"peakDb":-124.06,"energyDb":-132.93,"maxAbsDiff":4.768e-7,"differing":3.63},
+  "44100/daycore+empty-mall+bass-boost/music": {"peakDb":-123.05,"energyDb":-131.85,"maxAbsDiff":4.768e-7,"differing":4.23},
+  "44100/daycore+empty-mall+bass-boost/music-hot": {"peakDb":-109.69,"energyDb":-131.29,"maxAbsDiff":0.000002384,"differing":6.5},
+  "44100/daycore+empty-mall+cassette/music": {"peakDb":-113.68,"energyDb":-130.68,"maxAbsDiff":0.000001431,"differing":4.7},
+  "44100/daycore+empty-mall+cassette/music-hot": {"peakDb":-109.75,"energyDb":-130.09,"maxAbsDiff":0.000002384,"differing":6.93},
+  "44100/daycore+empty-mall+phonk-drive/music": {"peakDb":-109.5,"energyDb":-130.55,"maxAbsDiff":0.000002384,"differing":5.77},
+  "44100/daycore+empty-mall+phonk-drive/music-hot": {"peakDb":-109.86,"energyDb":-130.16,"maxAbsDiff":0.000002384,"differing":7.35},
+  "44100/daycore+empty-mall+rain/music": {"peakDb":-122.94,"energyDb":-130.4,"maxAbsDiff":4.768e-7,"differing":3.41},
+  "44100/daycore+empty-mall+rain/music-hot": {"peakDb":-123.79,"energyDb":-130.91,"maxAbsDiff":4.768e-7,"differing":5.95},
+  "44100/daycore+empty-mall+storm/music": {"peakDb":-116.95,"energyDb":-130.26,"maxAbsDiff":9.537e-7,"differing":3.51},
+  "44100/daycore+empty-mall+storm/music-hot": {"peakDb":-110.75,"energyDb":-130.66,"maxAbsDiff":0.000002146,"differing":6.18},
+  "44100/daycore+empty-mall/impulse": {"peakDb":-113.44,"energyDb":-107.85,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/daycore+empty-mall/music": {"peakDb":-122.87,"energyDb":-130.48,"maxAbsDiff":4.768e-7,"differing":3.37},
+  "44100/daycore+empty-mall/music-hot": {"peakDb":-123.66,"energyDb":-130.83,"maxAbsDiff":4.768e-7,"differing":6.34},
+  "44100/daycore+lofi+8d-audio/music": {"peakDb":-112.9,"energyDb":-130.07,"maxAbsDiff":0.000001669,"differing":4.14},
+  "44100/daycore+lofi+8d-audio/music-hot": {"peakDb":-124.33,"energyDb":-130.37,"maxAbsDiff":4.768e-7,"differing":5.69},
+  "44100/daycore+lofi+bass-boost/music": {"peakDb":-123.02,"energyDb":-139.13,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/daycore+lofi+bass-boost/music-hot": {"peakDb":-123.19,"energyDb":-139.65,"maxAbsDiff":4.768e-7,"differing":2.05},
+  "44100/daycore+lofi+cassette/music": {"peakDb":-123.02,"energyDb":-137.87,"maxAbsDiff":4.768e-7,"differing":1.15},
+  "44100/daycore+lofi+cassette/music-hot": {"peakDb":-123.21,"energyDb":-138.62,"maxAbsDiff":4.768e-7,"differing":2.25},
+  "44100/daycore+lofi+concert-hall/music": {"peakDb":-123.05,"energyDb":-131.83,"maxAbsDiff":4.768e-7,"differing":3.51},
+  "44100/daycore+lofi+concert-hall/music-hot": {"peakDb":-109.6,"energyDb":-131.21,"maxAbsDiff":0.000002384,"differing":5.83},
+  "44100/daycore+lofi+empty-mall/music": {"peakDb":-112.51,"energyDb":-129.05,"maxAbsDiff":0.000001669,"differing":6.16},
+  "44100/daycore+lofi+empty-mall/music-hot": {"peakDb":-110.04,"energyDb":-128.9,"maxAbsDiff":0.000002384,"differing":8.22},
+  "44100/daycore+lofi+phonk-drive/music": {"peakDb":-109.08,"energyDb":-137.51,"maxAbsDiff":0.000002384,"differing":1.68},
+  "44100/daycore+lofi+phonk-drive/music-hot": {"peakDb":-123.25,"energyDb":-139,"maxAbsDiff":4.768e-7,"differing":2.63},
+  "44100/daycore+lofi+rain/music": {"peakDb":-123.05,"energyDb":-137.69,"maxAbsDiff":4.768e-7,"differing":1.19},
+  "44100/daycore+lofi+rain/music-hot": {"peakDb":-123.47,"energyDb":-138.51,"maxAbsDiff":4.768e-7,"differing":2.04},
+  "44100/daycore+lofi+storm/music": {"peakDb":-123.11,"energyDb":-138.11,"maxAbsDiff":4.768e-7,"differing":1.06},
+  "44100/daycore+lofi+storm/music-hot": {"peakDb":-109.66,"energyDb":-136.86,"maxAbsDiff":0.000002384,"differing":2.25},
+  "44100/daycore+lofi/impulse": {"peakDb":-119.27,"energyDb":-123.23,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+lofi/music": {"peakDb":-123.01,"energyDb":-138.36,"maxAbsDiff":4.768e-7,"differing":1.02},
+  "44100/daycore+lofi/music-hot": {"peakDb":-123.24,"energyDb":-138.32,"maxAbsDiff":4.768e-7,"differing":2.43},
+  "44100/daycore+muffled+8d-audio/music": {"peakDb":-123.33,"energyDb":-132.43,"maxAbsDiff":4.768e-7,"differing":2.55},
+  "44100/daycore+muffled+8d-audio/music-hot": {"peakDb":-108.29,"energyDb":-131.34,"maxAbsDiff":0.000002861,"differing":4.35},
+  "44100/daycore+muffled+bass-boost/music": {"peakDb":-122.9,"energyDb":-140.23,"maxAbsDiff":4.768e-7,"differing":1.05},
+  "44100/daycore+muffled+bass-boost/music-hot": {"peakDb":-110.13,"energyDb":-138.98,"maxAbsDiff":0.000002146,"differing":2.37},
+  "44100/daycore+muffled+cassette/music": {"peakDb":-122.91,"energyDb":-139.25,"maxAbsDiff":4.768e-7,"differing":1.16},
+  "44100/daycore+muffled+cassette/music-hot": {"peakDb":-111.1,"energyDb":-138.52,"maxAbsDiff":0.000001907,"differing":2.47},
+  "44100/daycore+muffled+concert-hall/music": {"peakDb":-122.84,"energyDb":-133.14,"maxAbsDiff":4.768e-7,"differing":1.85},
+  "44100/daycore+muffled+concert-hall/music-hot": {"peakDb":-112.41,"energyDb":-133.6,"maxAbsDiff":0.000001669,"differing":4.65},
+  "44100/daycore+muffled+empty-mall/music": {"peakDb":-113.39,"energyDb":-130.03,"maxAbsDiff":0.000001431,"differing":3.77},
+  "44100/daycore+muffled+empty-mall/music-hot": {"peakDb":-111.63,"energyDb":-130.37,"maxAbsDiff":0.000001907,"differing":6.5},
+  "44100/daycore+muffled+phonk-drive/music": {"peakDb":-123.03,"energyDb":-140.15,"maxAbsDiff":4.768e-7,"differing":1.68},
+  "44100/daycore+muffled+phonk-drive/music-hot": {"peakDb":-123.17,"energyDb":-139.31,"maxAbsDiff":4.768e-7,"differing":2.8},
+  "44100/daycore+muffled+rain/music": {"peakDb":-122.94,"energyDb":-138.27,"maxAbsDiff":4.768e-7,"differing":0.77},
+  "44100/daycore+muffled+rain/music-hot": {"peakDb":-110.44,"energyDb":-136.87,"maxAbsDiff":0.000002146,"differing":2.09},
+  "44100/daycore+muffled+storm/music": {"peakDb":-122.95,"energyDb":-138.37,"maxAbsDiff":4.768e-7,"differing":0.74},
+  "44100/daycore+muffled+storm/music-hot": {"peakDb":-123.58,"energyDb":-138.79,"maxAbsDiff":4.768e-7,"differing":1.99},
+  "44100/daycore+muffled/impulse": {"peakDb":-107.44,"energyDb":-117.17,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/daycore+muffled/music": {"peakDb":-122.84,"energyDb":-138.6,"maxAbsDiff":4.768e-7,"differing":0.7},
+  "44100/daycore+muffled/music-hot": {"peakDb":-123.14,"energyDb":-138.73,"maxAbsDiff":4.768e-7,"differing":2.23},
+  "44100/daycore+phonk-drive+cassette/music": {"peakDb":-122.98,"energyDb":-145.49,"maxAbsDiff":4.768e-7,"differing":0.52},
+  "44100/daycore+phonk-drive+cassette/music-hot": {"peakDb":-123.25,"energyDb":-144.09,"maxAbsDiff":4.768e-7,"differing":1.16},
+  "44100/daycore+phonk-drive+rain/music": {"peakDb":-123.1,"energyDb":-141.3,"maxAbsDiff":4.768e-7,"differing":1.23},
+  "44100/daycore+phonk-drive+rain/music-hot": {"peakDb":-123.53,"energyDb":-140.36,"maxAbsDiff":4.768e-7,"differing":2.02},
+  "44100/daycore+phonk-drive+storm/music": {"peakDb":-123.18,"energyDb":-142.21,"maxAbsDiff":4.768e-7,"differing":0.99},
+  "44100/daycore+phonk-drive+storm/music-hot": {"peakDb":-123.5,"energyDb":-141.82,"maxAbsDiff":4.768e-7,"differing":1.57},
+  "44100/daycore+phonk-drive/impulse": {"peakDb":-123.13,"energyDb":-127.26,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+phonk-drive/music": {"peakDb":-122.98,"energyDb":-144.31,"maxAbsDiff":4.768e-7,"differing":0.65},
+  "44100/daycore+phonk-drive/music-hot": {"peakDb":-123.29,"energyDb":-144.3,"maxAbsDiff":4.768e-7,"differing":1.02},
+  "44100/daycore+rain/impulse": {"peakDb":-114.39,"energyDb":-122.89,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+rain/music": {"peakDb":-122.81,"energyDb":-138.14,"maxAbsDiff":4.768e-7,"differing":0.35},
+  "44100/daycore+rain/music-hot": {"peakDb":-110.14,"energyDb":-137.29,"maxAbsDiff":0.000002384,"differing":1.15},
+  "44100/daycore+storm/impulse": {"peakDb":-121.72,"energyDb":-133.93,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/daycore+storm/music": {"peakDb":-122.87,"energyDb":-139.93,"maxAbsDiff":4.768e-7,"differing":0.23},
+  "44100/daycore+storm/music-hot": {"peakDb":-124.33,"energyDb":-140.78,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "44100/daycore+underwater+8d-audio/music": {"peakDb":-113.77,"energyDb":-129.74,"maxAbsDiff":0.000001431,"differing":2.34},
+  "44100/daycore+underwater+8d-audio/music-hot": {"peakDb":-108.67,"energyDb":-129.08,"maxAbsDiff":0.000002861,"differing":5.32},
+  "44100/daycore+underwater+bass-boost/music": {"peakDb":-123.14,"energyDb":-132.2,"maxAbsDiff":4.768e-7,"differing":4.22},
+  "44100/daycore+underwater+bass-boost/music-hot": {"peakDb":-109.69,"energyDb":-130.53,"maxAbsDiff":0.000002384,"differing":6.37},
+  "44100/daycore+underwater+cassette/music": {"peakDb":-123.27,"energyDb":-131.37,"maxAbsDiff":4.768e-7,"differing":4.83},
+  "44100/daycore+underwater+cassette/music-hot": {"peakDb":-123.72,"energyDb":-131.36,"maxAbsDiff":4.768e-7,"differing":6.9},
+  "44100/daycore+underwater+concert-hall/music": {"peakDb":-122.87,"energyDb":-129.13,"maxAbsDiff":4.768e-7,"differing":2.26},
+  "44100/daycore+underwater+concert-hall/music-hot": {"peakDb":-110.07,"energyDb":-129.68,"maxAbsDiff":0.000002384,"differing":6.12},
+  "44100/daycore+underwater+empty-mall/music": {"peakDb":-73.4,"energyDb":-108.76,"maxAbsDiff":0.0001435,"differing":4.25,"jump":{"frame":410883,"ms":31.34}},
+  "44100/daycore+underwater+empty-mall/music-hot": {"peakDb":-109.87,"energyDb":-129.77,"maxAbsDiff":0.000002384,"differing":6.89},
+  "44100/daycore+underwater+phonk-drive/music": {"peakDb":-110.46,"energyDb":-130.99,"maxAbsDiff":0.000002146,"differing":6.08},
+  "44100/daycore+underwater+phonk-drive/music-hot": {"peakDb":-123.87,"energyDb":-131.43,"maxAbsDiff":4.768e-7,"differing":6.84},
+  "44100/daycore+underwater/impulse": {"peakDb":-90.99,"energyDb":-103.61,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/daycore+underwater/music": {"peakDb":-122.87,"energyDb":-129.01,"maxAbsDiff":4.768e-7,"differing":2.24},
+  "44100/daycore+underwater/music-hot": {"peakDb":-108.55,"energyDb":-129.11,"maxAbsDiff":0.000002861,"differing":6.33},
+  "44100/daycore+vintage-radio+8d-audio/music": {"peakDb":-111.85,"energyDb":-128.08,"maxAbsDiff":0.000001907,"differing":4.21},
+  "44100/daycore+vintage-radio+8d-audio/music-hot": {"peakDb":-108.98,"energyDb":-128.53,"maxAbsDiff":0.000002861,"differing":6.48},
+  "44100/daycore+vintage-radio+cassette/music": {"peakDb":-123.1,"energyDb":-139.95,"maxAbsDiff":4.768e-7,"differing":0.39},
+  "44100/daycore+vintage-radio+cassette/music-hot": {"peakDb":-123.15,"energyDb":-141.38,"maxAbsDiff":4.768e-7,"differing":0.97},
+  "44100/daycore+vintage-radio+concert-hall/music": {"peakDb":-123.09,"energyDb":-129.67,"maxAbsDiff":4.768e-7,"differing":3.83},
+  "44100/daycore+vintage-radio+concert-hall/music-hot": {"peakDb":-123.88,"energyDb":-130.15,"maxAbsDiff":4.768e-7,"differing":7.18},
+  "44100/daycore+vintage-radio+empty-mall/music": {"peakDb":-114.12,"energyDb":-127.75,"maxAbsDiff":0.000001431,"differing":6.23},
+  "44100/daycore+vintage-radio+empty-mall/music-hot": {"peakDb":-108.87,"energyDb":-127.65,"maxAbsDiff":0.000002861,"differing":9.06},
+  "44100/daycore+vintage-radio+rain/music": {"peakDb":-123.15,"energyDb":-135,"maxAbsDiff":4.768e-7,"differing":1.15},
+  "44100/daycore+vintage-radio+rain/music-hot": {"peakDb":-123.6,"energyDb":-135.91,"maxAbsDiff":4.768e-7,"differing":2.71},
+  "44100/daycore+vintage-radio+storm/music": {"peakDb":-123.1,"energyDb":-137.08,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "44100/daycore+vintage-radio+storm/music-hot": {"peakDb":-123.95,"energyDb":-138.17,"maxAbsDiff":4.768e-7,"differing":1.81},
+  "44100/daycore+vintage-radio/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore+vintage-radio/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore+vintage-radio/music-hot": {"peakDb":-123.07,"energyDb":-157.42,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "44100/daycore/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/music-hot": {"peakDb":-124.29,"energyDb":-153.41,"maxAbsDiff":4.768e-7,"differing":0.04},
+  "44100/daycore/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/daycore/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/empty-mall/chord": {"peakDb":-113.78,"energyDb":-127.02,"maxAbsDiff":0.000001431,"differing":5.31},
+  "44100/empty-mall/drums": {"peakDb":-121.75,"energyDb":-128.81,"maxAbsDiff":4.768e-7,"differing":0.86},
+  "44100/empty-mall/impulse": {"peakDb":-111.78,"energyDb":-105.89,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/empty-mall/impulse-left": {"peakDb":-111.78,"energyDb":-105.3,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/empty-mall/music": {"peakDb":-122.88,"energyDb":-128.95,"maxAbsDiff":4.768e-7,"differing":3.97},
+  "44100/empty-mall/music-hot": {"peakDb":-123.84,"energyDb":-129.76,"maxAbsDiff":4.768e-7,"differing":7.06},
+  "44100/empty-mall/pink-noise": {"peakDb":-120.57,"energyDb":-124.96,"maxAbsDiff":4.768e-7,"differing":1.99},
+  "44100/empty-mall/sine-100": {"peakDb":-117.26,"energyDb":-137.59,"maxAbsDiff":4.768e-7,"differing":0.38},
+  "44100/empty-mall/sine-1000": {"peakDb":-120.92,"energyDb":-125.42,"maxAbsDiff":4.768e-7,"differing":3.77},
+  "44100/empty-mall/sine-10000": {"peakDb":-107.19,"energyDb":-124.09,"maxAbsDiff":4.768e-7,"differing":0.54},
+  "44100/empty-mall/sine-440": {"peakDb":-122.51,"energyDb":-129.63,"maxAbsDiff":4.768e-7,"differing":3.92},
+  "44100/empty-mall/sine-5000": {"peakDb":-121.58,"energyDb":-130.88,"maxAbsDiff":4.768e-7,"differing":2.66},
+  "44100/empty-mall/sweep": {"peakDb":-123.42,"energyDb":-129.22,"maxAbsDiff":4.768e-7,"differing":3.15},
+  "44100/lofi/chord": {"peakDb":-122.99,"energyDb":-136.14,"maxAbsDiff":4.768e-7,"differing":1.7},
+  "44100/lofi/drums": {"peakDb":-122.86,"energyDb":-136.82,"maxAbsDiff":4.768e-7,"differing":0.18},
+  "44100/lofi/impulse": {"peakDb":-117.89,"energyDb":-121.28,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/lofi/impulse-left": {"peakDb":-123.91,"energyDb":-129.41,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/lofi/music": {"peakDb":-122.99,"energyDb":-138.38,"maxAbsDiff":4.768e-7,"differing":1.16},
+  "44100/lofi/music-hot": {"peakDb":-123.25,"energyDb":-138.94,"maxAbsDiff":4.768e-7,"differing":2.25},
+  "44100/lofi/pink-noise": {"peakDb":-122.68,"energyDb":-135.81,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "44100/lofi/sine-100": {"peakDb":-120.74,"energyDb":-150.14,"maxAbsDiff":4.768e-7,"differing":0.09},
+  "44100/lofi/sine-1000": {"peakDb":-122.65,"energyDb":-137.35,"maxAbsDiff":4.768e-7,"differing":2.29},
+  "44100/lofi/sine-10000": {"peakDb":-107.52,"energyDb":-134.5,"maxAbsDiff":4.768e-7,"differing":0.09},
+  "44100/lofi/sine-440": {"peakDb":-122.59,"energyDb":-137.55,"maxAbsDiff":4.768e-7,"differing":2.36},
+  "44100/lofi/sine-5000": {"peakDb":-120.84,"energyDb":-138.86,"maxAbsDiff":4.768e-7,"differing":1.08},
+  "44100/lofi/sweep": {"peakDb":-122.88,"energyDb":-138.01,"maxAbsDiff":4.768e-7,"differing":1.38},
+  "44100/muffled/chord": {"peakDb":-122.24,"energyDb":-134.14,"maxAbsDiff":4.768e-7,"differing":1.33},
+  "44100/muffled/drums": {"peakDb":-122.72,"energyDb":-141.67,"maxAbsDiff":4.768e-7,"differing":0.13},
+  "44100/muffled/impulse": {"peakDb":-105.85,"energyDb":-120.35,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/muffled/impulse-left": {"peakDb":-105.85,"energyDb":-117.35,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/muffled/music": {"peakDb":-122.87,"energyDb":-137.8,"maxAbsDiff":4.768e-7,"differing":0.78},
+  "44100/muffled/music-hot": {"peakDb":-123.16,"energyDb":-138.4,"maxAbsDiff":4.768e-7,"differing":2.26},
+  "44100/muffled/pink-noise": {"peakDb":-119.14,"energyDb":-133.45,"maxAbsDiff":4.768e-7,"differing":0.4},
+  "44100/muffled/sine-100": {"peakDb":-119.28,"energyDb":-147.14,"maxAbsDiff":4.768e-7,"differing":0.12},
+  "44100/muffled/sine-1000": {"peakDb":-117.34,"energyDb":-136.48,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "44100/muffled/sine-10000": {"peakDb":-78.1,"energyDb":-117.7,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/muffled/sine-440": {"peakDb":-117.19,"energyDb":-134.01,"maxAbsDiff":4.768e-7,"differing":1.26},
+  "44100/muffled/sine-5000": {"peakDb":-88.96,"energyDb":-123.25,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/muffled/sweep": {"peakDb":-121.15,"energyDb":-138.78,"maxAbsDiff":4.768e-7,"differing":0.49},
+  "44100/nightcore+8d-audio+bass-boost/music": {"peakDb":-113.99,"energyDb":-131.46,"maxAbsDiff":0.000001431,"differing":3.06},
+  "44100/nightcore+8d-audio+bass-boost/music-hot": {"peakDb":-108.44,"energyDb":-130.26,"maxAbsDiff":0.000002861,"differing":4.66},
+  "44100/nightcore+8d-audio+cassette/music": {"peakDb":-123.83,"energyDb":-131.39,"maxAbsDiff":4.768e-7,"differing":3.4},
+  "44100/nightcore+8d-audio+cassette/music-hot": {"peakDb":-109.3,"energyDb":-130.71,"maxAbsDiff":0.000002623,"differing":4.81},
+  "44100/nightcore+8d-audio+phonk-drive/music": {"peakDb":-123.91,"energyDb":-132.07,"maxAbsDiff":4.768e-7,"differing":4.02},
+  "44100/nightcore+8d-audio+phonk-drive/music-hot": {"peakDb":-108.66,"energyDb":-131.43,"maxAbsDiff":0.000002861,"differing":4.76},
+  "44100/nightcore+8d-audio+rain/music": {"peakDb":-123.32,"energyDb":-130.55,"maxAbsDiff":4.768e-7,"differing":1.69},
+  "44100/nightcore+8d-audio+rain/music-hot": {"peakDb":-109.17,"energyDb":-129.56,"maxAbsDiff":0.000002861,"differing":4.28},
+  "44100/nightcore+8d-audio+storm/music": {"peakDb":-123.14,"energyDb":-130.61,"maxAbsDiff":4.768e-7,"differing":1.65},
+  "44100/nightcore+8d-audio+storm/music-hot": {"peakDb":-124.74,"energyDb":-131.06,"maxAbsDiff":4.768e-7,"differing":3.96},
+  "44100/nightcore+8d-audio/impulse": {"peakDb":-111.09,"energyDb":-106.2,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+8d-audio/music": {"peakDb":-123.21,"energyDb":-130.41,"maxAbsDiff":4.768e-7,"differing":1.67},
+  "44100/nightcore+8d-audio/music-hot": {"peakDb":-111.37,"energyDb":-130.66,"maxAbsDiff":0.000002146,"differing":4.16},
+  "44100/nightcore+bass-boost+cassette/music": {"peakDb":-122.99,"energyDb":-144.82,"maxAbsDiff":4.768e-7,"differing":0.33},
+  "44100/nightcore+bass-boost+cassette/music-hot": {"peakDb":-123.05,"energyDb":-144.97,"maxAbsDiff":4.768e-7,"differing":0.7},
+  "44100/nightcore+bass-boost+rain/music": {"peakDb":-123.04,"energyDb":-139.46,"maxAbsDiff":4.768e-7,"differing":0.8},
+  "44100/nightcore+bass-boost+rain/music-hot": {"peakDb":-123.53,"energyDb":-139.41,"maxAbsDiff":4.768e-7,"differing":1.74},
+  "44100/nightcore+bass-boost+storm/music": {"peakDb":-123.12,"energyDb":-140.86,"maxAbsDiff":4.768e-7,"differing":0.58},
+  "44100/nightcore+bass-boost+storm/music-hot": {"peakDb":-123.55,"energyDb":-141.75,"maxAbsDiff":4.768e-7,"differing":1.08},
+  "44100/nightcore+bass-boost/impulse": {"peakDb":-123.1,"energyDb":-128.93,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/nightcore+bass-boost/music": {"peakDb":-123.03,"energyDb":-145.88,"maxAbsDiff":4.768e-7,"differing":0.18},
+  "44100/nightcore+bass-boost/music-hot": {"peakDb":-123.35,"energyDb":-145.51,"maxAbsDiff":4.768e-7,"differing":0.55},
+  "44100/nightcore+cassette+rain/music": {"peakDb":-123.01,"energyDb":-138.79,"maxAbsDiff":4.768e-7,"differing":1.09},
+  "44100/nightcore+cassette+rain/music-hot": {"peakDb":-123.52,"energyDb":-139,"maxAbsDiff":4.768e-7,"differing":2.01},
+  "44100/nightcore+cassette+storm/music": {"peakDb":-123.25,"energyDb":-140.56,"maxAbsDiff":4.768e-7,"differing":0.71},
+  "44100/nightcore+cassette+storm/music-hot": {"peakDb":-123.81,"energyDb":-140.47,"maxAbsDiff":4.768e-7,"differing":1.5},
+  "44100/nightcore+cassette/impulse": {"peakDb":-117.07,"energyDb":-125.79,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+cassette/music": {"peakDb":-122.99,"energyDb":-143.21,"maxAbsDiff":4.768e-7,"differing":0.41},
+  "44100/nightcore+cassette/music-hot": {"peakDb":-123.08,"energyDb":-143.78,"maxAbsDiff":4.768e-7,"differing":0.85},
+  "44100/nightcore+concert-hall+bass-boost/music": {"peakDb":-123.07,"energyDb":-132.98,"maxAbsDiff":4.768e-7,"differing":2.79},
+  "44100/nightcore+concert-hall+bass-boost/music-hot": {"peakDb":-123.62,"energyDb":-133.26,"maxAbsDiff":4.768e-7,"differing":5.07},
+  "44100/nightcore+concert-hall+cassette/music": {"peakDb":-113.5,"energyDb":-131.88,"maxAbsDiff":0.000001431,"differing":3.62},
+  "44100/nightcore+concert-hall+cassette/music-hot": {"peakDb":-109.84,"energyDb":-132.04,"maxAbsDiff":0.000002384,"differing":5.61},
+  "44100/nightcore+concert-hall+phonk-drive/music": {"peakDb":-111.27,"energyDb":-132.75,"maxAbsDiff":0.000001907,"differing":4.52},
+  "44100/nightcore+concert-hall+phonk-drive/music-hot": {"peakDb":-109.77,"energyDb":-131.96,"maxAbsDiff":0.000002384,"differing":6.04},
+  "44100/nightcore+concert-hall+rain/music": {"peakDb":-122.6,"energyDb":-130.04,"maxAbsDiff":4.768e-7,"differing":1.49},
+  "44100/nightcore+concert-hall+rain/music-hot": {"peakDb":-124.13,"energyDb":-131.85,"maxAbsDiff":4.768e-7,"differing":4.28},
+  "44100/nightcore+concert-hall+storm/music": {"peakDb":-122.53,"energyDb":-130.07,"maxAbsDiff":4.768e-7,"differing":1.5},
+  "44100/nightcore+concert-hall+storm/music-hot": {"peakDb":-110.14,"energyDb":-131.62,"maxAbsDiff":0.000002384,"differing":4.33},
+  "44100/nightcore+concert-hall/impulse": {"peakDb":-109.67,"energyDb":-107.3,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+concert-hall/music": {"peakDb":-122.5,"energyDb":-129.91,"maxAbsDiff":4.768e-7,"differing":1.49},
+  "44100/nightcore+concert-hall/music-hot": {"peakDb":-111.05,"energyDb":-131.27,"maxAbsDiff":0.000002146,"differing":4.77},
+  "44100/nightcore+empty-mall+bass-boost/music": {"peakDb":-123.04,"energyDb":-129.73,"maxAbsDiff":4.768e-7,"differing":4.64},
+  "44100/nightcore+empty-mall+bass-boost/music-hot": {"peakDb":-109,"energyDb":-128.16,"maxAbsDiff":0.000002623,"differing":7.5},
+  "44100/nightcore+empty-mall+cassette/music": {"peakDb":-111.3,"energyDb":-128.53,"maxAbsDiff":0.000001907,"differing":5.81},
+  "44100/nightcore+empty-mall+cassette/music-hot": {"peakDb":-108.45,"energyDb":-128.58,"maxAbsDiff":0.000002861,"differing":7.76},
+  "44100/nightcore+empty-mall+phonk-drive/music": {"peakDb":-111.56,"energyDb":-129.64,"maxAbsDiff":0.000001907,"differing":6.69},
+  "44100/nightcore+empty-mall+phonk-drive/music-hot": {"peakDb":-110.12,"energyDb":-129.03,"maxAbsDiff":0.000002384,"differing":7.91},
+  "44100/nightcore+empty-mall+rain/music": {"peakDb":-122.96,"energyDb":-128.69,"maxAbsDiff":4.768e-7,"differing":3.56},
+  "44100/nightcore+empty-mall+rain/music-hot": {"peakDb":-109.97,"energyDb":-128.85,"maxAbsDiff":0.000002384,"differing":7.17},
+  "44100/nightcore+empty-mall+storm/music": {"peakDb":-122.96,"energyDb":-128.71,"maxAbsDiff":4.768e-7,"differing":3.59},
+  "44100/nightcore+empty-mall+storm/music-hot": {"peakDb":-109.91,"energyDb":-129.22,"maxAbsDiff":0.000002384,"differing":7.04},
+  "44100/nightcore+empty-mall/impulse": {"peakDb":-108.05,"energyDb":-103.51,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/nightcore+empty-mall/music": {"peakDb":-122.87,"energyDb":-128.55,"maxAbsDiff":4.768e-7,"differing":3.65},
+  "44100/nightcore+empty-mall/music-hot": {"peakDb":-123.89,"energyDb":-129.66,"maxAbsDiff":4.768e-7,"differing":7.31},
+  "44100/nightcore+lofi+8d-audio/music": {"peakDb":-123.74,"energyDb":-131.46,"maxAbsDiff":4.768e-7,"differing":3.57},
+  "44100/nightcore+lofi+8d-audio/music-hot": {"peakDb":-124.15,"energyDb":-131.84,"maxAbsDiff":4.768e-7,"differing":4.8},
+  "44100/nightcore+lofi+bass-boost/music": {"peakDb":-123.1,"energyDb":-138.95,"maxAbsDiff":4.768e-7,"differing":1.31},
+  "44100/nightcore+lofi+bass-boost/music-hot": {"peakDb":-123.25,"energyDb":-139.57,"maxAbsDiff":4.768e-7,"differing":2.27},
+  "44100/nightcore+lofi+cassette/music": {"peakDb":-123.03,"energyDb":-138.34,"maxAbsDiff":4.768e-7,"differing":1.32},
+  "44100/nightcore+lofi+cassette/music-hot": {"peakDb":-109.29,"energyDb":-136.8,"maxAbsDiff":0.000002384,"differing":2.41},
+  "44100/nightcore+lofi+concert-hall/music": {"peakDb":-123.18,"energyDb":-132.05,"maxAbsDiff":4.768e-7,"differing":4.22},
+  "44100/nightcore+lofi+concert-hall/music-hot": {"peakDb":-109.68,"energyDb":-132,"maxAbsDiff":0.000002384,"differing":6.15},
+  "44100/nightcore+lofi+empty-mall/music": {"peakDb":-112.5,"energyDb":-128.88,"maxAbsDiff":0.000001669,"differing":6.18},
+  "44100/nightcore+lofi+empty-mall/music-hot": {"peakDb":-110.07,"energyDb":-128.89,"maxAbsDiff":0.000002384,"differing":8.04},
+  "44100/nightcore+lofi+phonk-drive/music": {"peakDb":-123.18,"energyDb":-139.26,"maxAbsDiff":4.768e-7,"differing":1.57},
+  "44100/nightcore+lofi+phonk-drive/music-hot": {"peakDb":-123.36,"energyDb":-139.64,"maxAbsDiff":4.768e-7,"differing":2.45},
+  "44100/nightcore+lofi+rain/music": {"peakDb":-123.17,"energyDb":-138.34,"maxAbsDiff":4.768e-7,"differing":1.25},
+  "44100/nightcore+lofi+rain/music-hot": {"peakDb":-123.52,"energyDb":-139.12,"maxAbsDiff":4.768e-7,"differing":2.02},
+  "44100/nightcore+lofi+storm/music": {"peakDb":-123.13,"energyDb":-138.28,"maxAbsDiff":4.768e-7,"differing":1.25},
+  "44100/nightcore+lofi+storm/music-hot": {"peakDb":-123.76,"energyDb":-139.12,"maxAbsDiff":4.768e-7,"differing":2.08},
+  "44100/nightcore+lofi/impulse": {"peakDb":-119.82,"energyDb":-128.31,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/nightcore+lofi/music": {"peakDb":-123.08,"energyDb":-138.58,"maxAbsDiff":4.768e-7,"differing":1.23},
+  "44100/nightcore+lofi/music-hot": {"peakDb":-123.25,"energyDb":-139.13,"maxAbsDiff":4.768e-7,"differing":2.31},
+  "44100/nightcore+muffled+8d-audio/music": {"peakDb":-123.45,"energyDb":-131.69,"maxAbsDiff":4.768e-7,"differing":2.61},
+  "44100/nightcore+muffled+8d-audio/music-hot": {"peakDb":-111.96,"energyDb":-131.79,"maxAbsDiff":0.000001907,"differing":4.49},
+  "44100/nightcore+muffled+bass-boost/music": {"peakDb":-122.96,"energyDb":-138.89,"maxAbsDiff":4.768e-7,"differing":0.94},
+  "44100/nightcore+muffled+bass-boost/music-hot": {"peakDb":-123.24,"energyDb":-138.58,"maxAbsDiff":4.768e-7,"differing":2.37},
+  "44100/nightcore+muffled+cassette/music": {"peakDb":-123.03,"energyDb":-137.55,"maxAbsDiff":4.768e-7,"differing":1.46},
+  "44100/nightcore+muffled+cassette/music-hot": {"peakDb":-123.35,"energyDb":-138.05,"maxAbsDiff":4.768e-7,"differing":2.68},
+  "44100/nightcore+muffled+concert-hall/music": {"peakDb":-122.86,"energyDb":-131.71,"maxAbsDiff":4.768e-7,"differing":2.3},
+  "44100/nightcore+muffled+concert-hall/music-hot": {"peakDb":-123.62,"energyDb":-132.65,"maxAbsDiff":4.768e-7,"differing":5.21},
+  "44100/nightcore+muffled+empty-mall/music": {"peakDb":-116.84,"energyDb":-128.49,"maxAbsDiff":9.537e-7,"differing":3.98},
+  "44100/nightcore+muffled+empty-mall/music-hot": {"peakDb":-109.85,"energyDb":-128.28,"maxAbsDiff":0.000002384,"differing":7.5},
+  "44100/nightcore+muffled+phonk-drive/music": {"peakDb":-123.11,"energyDb":-138.2,"maxAbsDiff":4.768e-7,"differing":1.99},
+  "44100/nightcore+muffled+phonk-drive/music-hot": {"peakDb":-123.26,"energyDb":-138.38,"maxAbsDiff":4.768e-7,"differing":2.97},
+  "44100/nightcore+muffled+rain/music": {"peakDb":-122.9,"energyDb":-137.42,"maxAbsDiff":4.768e-7,"differing":0.79},
+  "44100/nightcore+muffled+rain/music-hot": {"peakDb":-123.56,"energyDb":-137.96,"maxAbsDiff":4.768e-7,"differing":2},
+  "44100/nightcore+muffled+storm/music": {"peakDb":-122.93,"energyDb":-137.17,"maxAbsDiff":4.768e-7,"differing":0.83},
+  "44100/nightcore+muffled+storm/music-hot": {"peakDb":-123.56,"energyDb":-137.88,"maxAbsDiff":4.768e-7,"differing":2.08},
+  "44100/nightcore+muffled/impulse": {"peakDb":-101.71,"energyDb":-116.27,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/nightcore+muffled/music": {"peakDb":-122.87,"energyDb":-137.41,"maxAbsDiff":4.768e-7,"differing":0.81},
+  "44100/nightcore+muffled/music-hot": {"peakDb":-123.3,"energyDb":-137.88,"maxAbsDiff":4.768e-7,"differing":2.29},
+  "44100/nightcore+phonk-drive+cassette/music": {"peakDb":-123.05,"energyDb":-142.71,"maxAbsDiff":4.768e-7,"differing":0.77},
+  "44100/nightcore+phonk-drive+cassette/music-hot": {"peakDb":-123.07,"energyDb":-143.41,"maxAbsDiff":4.768e-7,"differing":1.14},
+  "44100/nightcore+phonk-drive+rain/music": {"peakDb":-123.16,"energyDb":-138.78,"maxAbsDiff":4.768e-7,"differing":1.67},
+  "44100/nightcore+phonk-drive+rain/music-hot": {"peakDb":-123.56,"energyDb":-139.76,"maxAbsDiff":4.768e-7,"differing":2.01},
+  "44100/nightcore+phonk-drive+storm/music": {"peakDb":-123.27,"energyDb":-140.99,"maxAbsDiff":4.768e-7,"differing":1.02},
+  "44100/nightcore+phonk-drive+storm/music-hot": {"peakDb":-123.52,"energyDb":-142.51,"maxAbsDiff":4.768e-7,"differing":1.16},
+  "44100/nightcore+phonk-drive/impulse": {"peakDb":-122.53,"energyDb":-121.89,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+phonk-drive/music": {"peakDb":-123.07,"energyDb":-144.1,"maxAbsDiff":4.768e-7,"differing":0.52},
+  "44100/nightcore+phonk-drive/music-hot": {"peakDb":-123.39,"energyDb":-143.41,"maxAbsDiff":4.768e-7,"differing":1.11},
+  "44100/nightcore+rain/impulse": {"peakDb":-109.77,"energyDb":-121.61,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+rain/music": {"peakDb":-122.8,"energyDb":-136.85,"maxAbsDiff":4.768e-7,"differing":0.39},
+  "44100/nightcore+rain/music-hot": {"peakDb":-124.21,"energyDb":-137.99,"maxAbsDiff":4.768e-7,"differing":1.21},
+  "44100/nightcore+storm/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/nightcore+storm/music": {"peakDb":-122.74,"energyDb":-138.79,"maxAbsDiff":4.768e-7,"differing":0.26},
+  "44100/nightcore+storm/music-hot": {"peakDb":-124.1,"energyDb":-140.31,"maxAbsDiff":4.768e-7,"differing":0.72},
+  "44100/nightcore+underwater+8d-audio/music": {"peakDb":-123.03,"energyDb":-129.51,"maxAbsDiff":4.768e-7,"differing":2.34},
+  "44100/nightcore+underwater+8d-audio/music-hot": {"peakDb":-124.14,"energyDb":-130.35,"maxAbsDiff":4.768e-7,"differing":5.04},
+  "44100/nightcore+underwater+bass-boost/music": {"peakDb":-111.14,"energyDb":-130.21,"maxAbsDiff":0.000001907,"differing":4.47},
+  "44100/nightcore+underwater+bass-boost/music-hot": {"peakDb":-123.75,"energyDb":-131.08,"maxAbsDiff":4.768e-7,"differing":6.65},
+  "44100/nightcore+underwater+cassette/music": {"peakDb":-111.28,"energyDb":-128.88,"maxAbsDiff":0.000001907,"differing":6.05},
+  "44100/nightcore+underwater+cassette/music-hot": {"peakDb":-108.31,"energyDb":-128.29,"maxAbsDiff":0.000002861,"differing":8.12},
+  "44100/nightcore+underwater+concert-hall/music": {"peakDb":-122.73,"energyDb":-128.35,"maxAbsDiff":4.768e-7,"differing":2.4},
+  "44100/nightcore+underwater+concert-hall/music-hot": {"peakDb":-112.05,"energyDb":-129.75,"maxAbsDiff":0.000001907,"differing":6.43},
+  "44100/nightcore+underwater+empty-mall/music": {"peakDb":-122.89,"energyDb":-128.59,"maxAbsDiff":4.768e-7,"differing":4.1},
+  "44100/nightcore+underwater+empty-mall/music-hot": {"peakDb":-108.26,"energyDb":-128.93,"maxAbsDiff":0.000002861,"differing":7.89},
+  "44100/nightcore+underwater+phonk-drive/music": {"peakDb":-111.42,"energyDb":-130.27,"maxAbsDiff":0.000001907,"differing":6.72},
+  "44100/nightcore+underwater+phonk-drive/music-hot": {"peakDb":-110.18,"energyDb":-130.59,"maxAbsDiff":0.000002384,"differing":7.07},
+  "44100/nightcore+underwater/impulse": {"peakDb":-85.14,"energyDb":-101.05,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+underwater/music": {"peakDb":-122.68,"energyDb":-128.23,"maxAbsDiff":4.768e-7,"differing":2.39},
+  "44100/nightcore+underwater/music-hot": {"peakDb":-108.43,"energyDb":-127.42,"maxAbsDiff":0.000002861,"differing":7.08},
+  "44100/nightcore+vintage-radio+8d-audio/music": {"peakDb":-124.21,"energyDb":-128.92,"maxAbsDiff":4.768e-7,"differing":4.48},
+  "44100/nightcore+vintage-radio+8d-audio/music-hot": {"peakDb":-108.93,"energyDb":-128.3,"maxAbsDiff":0.000002861,"differing":6.51},
+  "44100/nightcore+vintage-radio+cassette/music": {"peakDb":-113.57,"energyDb":-139.41,"maxAbsDiff":0.000001431,"differing":0.68},
+  "44100/nightcore+vintage-radio+cassette/music-hot": {"peakDb":-110.06,"energyDb":-139.8,"maxAbsDiff":0.000002146,"differing":1.41},
+  "44100/nightcore+vintage-radio+concert-hall/music": {"peakDb":-111.49,"energyDb":-129.18,"maxAbsDiff":0.000001907,"differing":5.03},
+  "44100/nightcore+vintage-radio+concert-hall/music-hot": {"peakDb":-110.2,"energyDb":-128.46,"maxAbsDiff":0.000002384,"differing":7.43},
+  "44100/nightcore+vintage-radio+empty-mall/music": {"peakDb":-112.8,"energyDb":-127.48,"maxAbsDiff":0.000001669,"differing":7.13},
+  "44100/nightcore+vintage-radio+empty-mall/music-hot": {"peakDb":-108.81,"energyDb":-126.47,"maxAbsDiff":0.000002861,"differing":9.29},
+  "44100/nightcore+vintage-radio+rain/music": {"peakDb":-123.2,"energyDb":-136.25,"maxAbsDiff":4.768e-7,"differing":1.59},
+  "44100/nightcore+vintage-radio+rain/music-hot": {"peakDb":-123.64,"energyDb":-137.05,"maxAbsDiff":4.768e-7,"differing":2.68},
+  "44100/nightcore+vintage-radio+storm/music": {"peakDb":-117.2,"energyDb":-137.29,"maxAbsDiff":9.537e-7,"differing":1.22},
+  "44100/nightcore+vintage-radio+storm/music-hot": {"peakDb":-123.63,"energyDb":-139.03,"maxAbsDiff":4.768e-7,"differing":1.87},
+  "44100/nightcore+vintage-radio/impulse": {"peakDb":-115.58,"energyDb":-123.97,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/nightcore+vintage-radio/music": {"peakDb":-123.12,"energyDb":-141.52,"maxAbsDiff":4.768e-7,"differing":0.51},
+  "44100/nightcore+vintage-radio/music-hot": {"peakDb":-123.09,"energyDb":-142.04,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/nightcore/chord": {"peakDb":-119.98,"energyDb":-141.21,"maxAbsDiff":4.768e-7,"differing":0.13},
+  "44100/nightcore/drums": {"peakDb":-122.71,"energyDb":-144.05,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "44100/nightcore/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/nightcore/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/nightcore/music": {"peakDb":-122.74,"energyDb":-142.21,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "44100/nightcore/music-hot": {"peakDb":-124.26,"energyDb":-142.24,"maxAbsDiff":4.768e-7,"differing":0.49},
+  "44100/nightcore/pink-noise": {"peakDb":-119.02,"energyDb":-139.4,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "44100/nightcore/sine-100": {"peakDb":-114.9,"energyDb":-147.38,"maxAbsDiff":4.768e-7,"differing":0.04},
+  "44100/nightcore/sine-1000": {"peakDb":-115.12,"energyDb":-142.51,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "44100/nightcore/sine-10000": {"peakDb":-116.37,"energyDb":-145.32,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "44100/nightcore/sine-440": {"peakDb":-114.7,"energyDb":-142.35,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "44100/nightcore/sine-5000": {"peakDb":-115.41,"energyDb":-143.36,"maxAbsDiff":4.768e-7,"differing":0.1},
+  "44100/nightcore/sweep": {"peakDb":-117.1,"energyDb":-143.52,"maxAbsDiff":4.768e-7,"differing":0.12},
+  "44100/normal/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/music-hot": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/normal/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/phonk-drive/chord": {"peakDb":-123.12,"energyDb":-140.01,"maxAbsDiff":4.768e-7,"differing":0.85},
+  "44100/phonk-drive/drums": {"peakDb":-123.31,"energyDb":-146.27,"maxAbsDiff":4.768e-7,"differing":0.16},
+  "44100/phonk-drive/impulse": {"peakDb":-129.11,"energyDb":-135.08,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/phonk-drive/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/phonk-drive/music": {"peakDb":-123.06,"energyDb":-143.71,"maxAbsDiff":4.768e-7,"differing":0.67},
+  "44100/phonk-drive/music-hot": {"peakDb":-110.32,"energyDb":-142.83,"maxAbsDiff":0.000002146,"differing":1.08},
+  "44100/phonk-drive/pink-noise": {"peakDb":-123.12,"energyDb":-141.32,"maxAbsDiff":4.768e-7,"differing":0.53},
+  "44100/phonk-drive/sine-100": {"peakDb":-122.78,"energyDb":-148.69,"maxAbsDiff":4.768e-7,"differing":0.22},
+  "44100/phonk-drive/sine-1000": {"peakDb":-122.57,"energyDb":-141.49,"maxAbsDiff":4.768e-7,"differing":1.01},
+  "44100/phonk-drive/sine-10000": {"peakDb":-122.83,"energyDb":-142.81,"maxAbsDiff":4.768e-7,"differing":0.65},
+  "44100/phonk-drive/sine-440": {"peakDb":-110.71,"energyDb":-137.69,"maxAbsDiff":0.000001907,"differing":1.69},
+  "44100/phonk-drive/sine-5000": {"peakDb":-122.72,"energyDb":-142.32,"maxAbsDiff":4.768e-7,"differing":0.86},
+  "44100/phonk-drive/sweep": {"peakDb":-123.05,"energyDb":-143.31,"maxAbsDiff":4.768e-7,"differing":0.86},
+  "44100/rain/chord": {"peakDb":-121.69,"energyDb":-133.97,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "44100/rain/drums": {"peakDb":-122.52,"energyDb":-140.16,"maxAbsDiff":4.768e-7,"differing":0.09},
+  "44100/rain/impulse": {"peakDb":-120.43,"energyDb":-129.51,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/rain/impulse-left": {"peakDb":-120.43,"energyDb":-129.04,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/rain/music": {"peakDb":-122.77,"energyDb":-136.88,"maxAbsDiff":4.768e-7,"differing":0.39},
+  "44100/rain/music-hot": {"peakDb":-112.21,"energyDb":-136.96,"maxAbsDiff":0.000001907,"differing":1.45},
+  "44100/rain/pink-noise": {"peakDb":-117.15,"energyDb":-133.03,"maxAbsDiff":4.768e-7,"differing":0.26},
+  "44100/rain/sine-100": {"peakDb":-118.19,"energyDb":-146.89,"maxAbsDiff":4.768e-7,"differing":0.05},
+  "44100/rain/sine-1000": {"peakDb":-117.13,"energyDb":-134.42,"maxAbsDiff":4.768e-7,"differing":0.52},
+  "44100/rain/sine-10000": {"peakDb":-118.84,"energyDb":-136.73,"maxAbsDiff":4.768e-7,"differing":0.31},
+  "44100/rain/sine-440": {"peakDb":-118.49,"energyDb":-135.32,"maxAbsDiff":4.768e-7,"differing":0.69},
+  "44100/rain/sine-5000": {"peakDb":-119.76,"energyDb":-137.1,"maxAbsDiff":4.768e-7,"differing":0.45},
+  "44100/rain/sweep": {"peakDb":-119.39,"energyDb":-137.88,"maxAbsDiff":4.768e-7,"differing":0.4},
+  "44100/slowed-reverb+8d-audio+bass-boost/music": {"peakDb":-123.46,"energyDb":-135.22,"maxAbsDiff":4.768e-7,"differing":2.07},
+  "44100/slowed-reverb+8d-audio+bass-boost/music-hot": {"peakDb":-108.48,"energyDb":-132.77,"maxAbsDiff":0.000002861,"differing":3.71},
+  "44100/slowed-reverb+8d-audio+cassette/music": {"peakDb":-109.79,"energyDb":-133.08,"maxAbsDiff":0.000002384,"differing":2.67},
+  "44100/slowed-reverb+8d-audio+cassette/music-hot": {"peakDb":-110.86,"energyDb":-133.34,"maxAbsDiff":0.000002146,"differing":3.81},
+  "44100/slowed-reverb+8d-audio+phonk-drive/music": {"peakDb":-109.62,"energyDb":-133.84,"maxAbsDiff":0.000002384,"differing":3.06},
+  "44100/slowed-reverb+8d-audio+phonk-drive/music-hot": {"peakDb":-110.14,"energyDb":-133.21,"maxAbsDiff":0.000002384,"differing":4},
+  "44100/slowed-reverb+8d-audio+rain/music": {"peakDb":-123.27,"energyDb":-133.24,"maxAbsDiff":4.768e-7,"differing":1.14},
+  "44100/slowed-reverb+8d-audio+rain/music-hot": {"peakDb":-110.4,"energyDb":-132.12,"maxAbsDiff":0.000002384,"differing":2.85},
+  "44100/slowed-reverb+8d-audio+storm/music": {"peakDb":-123.27,"energyDb":-133.35,"maxAbsDiff":4.768e-7,"differing":1.09},
+  "44100/slowed-reverb+8d-audio+storm/music-hot": {"peakDb":-124.42,"energyDb":-133.71,"maxAbsDiff":4.768e-7,"differing":2.76},
+  "44100/slowed-reverb+8d-audio/impulse": {"peakDb":-117.02,"energyDb":-114.73,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+8d-audio/music": {"peakDb":-123.24,"energyDb":-133.03,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/slowed-reverb+8d-audio/music-hot": {"peakDb":-124.5,"energyDb":-133.63,"maxAbsDiff":4.768e-7,"differing":2.86},
+  "44100/slowed-reverb+bass-boost+cassette/music": {"peakDb":-111.03,"energyDb":-133.97,"maxAbsDiff":0.000001907,"differing":3.28},
+  "44100/slowed-reverb+bass-boost+cassette/music-hot": {"peakDb":-123.46,"energyDb":-135.04,"maxAbsDiff":4.768e-7,"differing":4.72},
+  "44100/slowed-reverb+bass-boost+rain/music": {"peakDb":-123.03,"energyDb":-135.45,"maxAbsDiff":4.768e-7,"differing":2.18},
+  "44100/slowed-reverb+bass-boost+rain/music-hot": {"peakDb":-123.65,"energyDb":-135.15,"maxAbsDiff":4.768e-7,"differing":4.07},
+  "44100/slowed-reverb+bass-boost+storm/music": {"peakDb":-117.1,"energyDb":-135.25,"maxAbsDiff":9.537e-7,"differing":2.12},
+  "44100/slowed-reverb+bass-boost+storm/music-hot": {"peakDb":-109.63,"energyDb":-134.38,"maxAbsDiff":0.000002384,"differing":4.46},
+  "44100/slowed-reverb+bass-boost/impulse": {"peakDb":-120.7,"energyDb":-114.06,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+bass-boost/music": {"peakDb":-122.95,"energyDb":-135.72,"maxAbsDiff":4.768e-7,"differing":1.98},
+  "44100/slowed-reverb+bass-boost/music-hot": {"peakDb":-123.72,"energyDb":-135.19,"maxAbsDiff":4.768e-7,"differing":4.4},
+  "44100/slowed-reverb+cassette+rain/music": {"peakDb":-123.07,"energyDb":-134.18,"maxAbsDiff":4.768e-7,"differing":2.9},
+  "44100/slowed-reverb+cassette+rain/music-hot": {"peakDb":-123.73,"energyDb":-134.3,"maxAbsDiff":4.768e-7,"differing":4.57},
+  "44100/slowed-reverb+cassette+storm/music": {"peakDb":-117.12,"energyDb":-133.58,"maxAbsDiff":9.537e-7,"differing":3.08},
+  "44100/slowed-reverb+cassette+storm/music-hot": {"peakDb":-109.85,"energyDb":-132.54,"maxAbsDiff":0.000002384,"differing":4.46},
+  "44100/slowed-reverb+cassette/impulse": {"peakDb":-119.65,"energyDb":-115.66,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/slowed-reverb+cassette/music": {"peakDb":-123.06,"energyDb":-134.26,"maxAbsDiff":4.768e-7,"differing":2.91},
+  "44100/slowed-reverb+cassette/music-hot": {"peakDb":-111.5,"energyDb":-133.53,"maxAbsDiff":0.000001907,"differing":5.06},
+  "44100/slowed-reverb+concert-hall+bass-boost/music": {"peakDb":-116.9,"energyDb":-134.8,"maxAbsDiff":9.537e-7,"differing":2.43},
+  "44100/slowed-reverb+concert-hall+bass-boost/music-hot": {"peakDb":-123.49,"energyDb":-134.42,"maxAbsDiff":4.768e-7,"differing":4.91},
+  "44100/slowed-reverb+concert-hall+cassette/music": {"peakDb":-117.04,"energyDb":-132.95,"maxAbsDiff":9.537e-7,"differing":3.52},
+  "44100/slowed-reverb+concert-hall+cassette/music-hot": {"peakDb":-123.57,"energyDb":-133.63,"maxAbsDiff":4.768e-7,"differing":5.24},
+  "44100/slowed-reverb+concert-hall+phonk-drive/music": {"peakDb":-111.17,"energyDb":-133.64,"maxAbsDiff":0.000001907,"differing":4.46},
+  "44100/slowed-reverb+concert-hall+phonk-drive/music-hot": {"peakDb":-109.57,"energyDb":-131.22,"maxAbsDiff":0.000002384,"differing":6.01},
+  "44100/slowed-reverb+concert-hall+rain/music": {"peakDb":-122.8,"energyDb":-131.07,"maxAbsDiff":4.768e-7,"differing":1.28},
+  "44100/slowed-reverb+concert-hall+rain/music-hot": {"peakDb":-113.14,"energyDb":-132.82,"maxAbsDiff":0.000001669,"differing":3.82},
+  "44100/slowed-reverb+concert-hall+storm/music": {"peakDb":-122.82,"energyDb":-131.09,"maxAbsDiff":4.768e-7,"differing":1.3},
+  "44100/slowed-reverb+concert-hall+storm/music-hot": {"peakDb":-110.05,"energyDb":-132.65,"maxAbsDiff":0.000002384,"differing":3.83},
+  "44100/slowed-reverb+concert-hall/impulse": {"peakDb":-114.87,"energyDb":-110.47,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+concert-hall/music": {"peakDb":-122.73,"energyDb":-130.98,"maxAbsDiff":4.768e-7,"differing":1.29},
+  "44100/slowed-reverb+concert-hall/music-hot": {"peakDb":-111.06,"energyDb":-131.14,"maxAbsDiff":0.000002146,"differing":4.35},
+  "44100/slowed-reverb+empty-mall+bass-boost/music": {"peakDb":-116.97,"energyDb":-131.67,"maxAbsDiff":9.537e-7,"differing":4.01},
+  "44100/slowed-reverb+empty-mall+bass-boost/music-hot": {"peakDb":-111.57,"energyDb":-131.11,"maxAbsDiff":0.000001907,"differing":6.67},
+  "44100/slowed-reverb+empty-mall+cassette/music": {"peakDb":-113.65,"energyDb":-129.13,"maxAbsDiff":0.000001431,"differing":5.5},
+  "44100/slowed-reverb+empty-mall+cassette/music-hot": {"peakDb":-111.76,"energyDb":-130.63,"maxAbsDiff":0.000001907,"differing":6.76},
+  "44100/slowed-reverb+empty-mall+phonk-drive/music": {"peakDb":-111.35,"energyDb":-131.05,"maxAbsDiff":0.000001907,"differing":6.21},
+  "44100/slowed-reverb+empty-mall+phonk-drive/music-hot": {"peakDb":-109.95,"energyDb":-130.24,"maxAbsDiff":0.000002384,"differing":7.37},
+  "44100/slowed-reverb+empty-mall+rain/music": {"peakDb":-122.85,"energyDb":-129.52,"maxAbsDiff":4.768e-7,"differing":3.26},
+  "44100/slowed-reverb+empty-mall+rain/music-hot": {"peakDb":-117.69,"energyDb":-130.53,"maxAbsDiff":9.537e-7,"differing":6.75},
+  "44100/slowed-reverb+empty-mall+storm/music": {"peakDb":-122.86,"energyDb":-129.53,"maxAbsDiff":4.768e-7,"differing":3.29},
+  "44100/slowed-reverb+empty-mall+storm/music-hot": {"peakDb":-123.65,"energyDb":-130.65,"maxAbsDiff":4.768e-7,"differing":6.74},
+  "44100/slowed-reverb+empty-mall/impulse": {"peakDb":-113.16,"energyDb":-106.81,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/slowed-reverb+empty-mall/music": {"peakDb":-122.85,"energyDb":-129.49,"maxAbsDiff":4.768e-7,"differing":3.26},
+  "44100/slowed-reverb+empty-mall/music-hot": {"peakDb":-109.67,"energyDb":-130.3,"maxAbsDiff":0.000002384,"differing":7.07},
+  "44100/slowed-reverb+lofi+8d-audio/music": {"peakDb":-114.06,"energyDb":-132.05,"maxAbsDiff":0.000001431,"differing":3.11},
+  "44100/slowed-reverb+lofi+8d-audio/music-hot": {"peakDb":-109.88,"energyDb":-131.95,"maxAbsDiff":0.000002384,"differing":4.86},
+  "44100/slowed-reverb+lofi+bass-boost/music": {"peakDb":-123.05,"energyDb":-133.39,"maxAbsDiff":4.768e-7,"differing":3.38},
+  "44100/slowed-reverb+lofi+bass-boost/music-hot": {"peakDb":-123.52,"energyDb":-133.5,"maxAbsDiff":4.768e-7,"differing":5.5},
+  "44100/slowed-reverb+lofi+cassette/music": {"peakDb":-117.1,"energyDb":-132.31,"maxAbsDiff":9.537e-7,"differing":3.48},
+  "44100/slowed-reverb+lofi+cassette/music-hot": {"peakDb":-123.62,"energyDb":-132.71,"maxAbsDiff":4.768e-7,"differing":5.48},
+  "44100/slowed-reverb+lofi+concert-hall/music": {"peakDb":-123.03,"energyDb":-131.4,"maxAbsDiff":4.768e-7,"differing":3.69},
+  "44100/slowed-reverb+lofi+concert-hall/music-hot": {"peakDb":-114.06,"energyDb":-131.69,"maxAbsDiff":0.000001431,"differing":6.31},
+  "44100/slowed-reverb+lofi+empty-mall/music": {"peakDb":-117.05,"energyDb":-128.52,"maxAbsDiff":9.537e-7,"differing":6.21},
+  "44100/slowed-reverb+lofi+empty-mall/music-hot": {"peakDb":-109.98,"energyDb":-128.86,"maxAbsDiff":0.000002384,"differing":8.52},
+  "44100/slowed-reverb+lofi+phonk-drive/music": {"peakDb":-113.66,"energyDb":-132.98,"maxAbsDiff":0.000001431,"differing":4.52},
+  "44100/slowed-reverb+lofi+phonk-drive/music-hot": {"peakDb":-109.72,"energyDb":-132.04,"maxAbsDiff":0.000002384,"differing":6.23},
+  "44100/slowed-reverb+lofi+rain/music": {"peakDb":-117.02,"energyDb":-132.1,"maxAbsDiff":9.537e-7,"differing":3.35},
+  "44100/slowed-reverb+lofi+rain/music-hot": {"peakDb":-109.71,"energyDb":-131.49,"maxAbsDiff":0.000002384,"differing":5.42},
+  "44100/slowed-reverb+lofi+storm/music": {"peakDb":-123.09,"energyDb":-132.4,"maxAbsDiff":4.768e-7,"differing":3.21},
+  "44100/slowed-reverb+lofi+storm/music-hot": {"peakDb":-111.59,"energyDb":-131.94,"maxAbsDiff":0.000001907,"differing":5.75},
+  "44100/slowed-reverb+lofi/impulse": {"peakDb":-117.73,"energyDb":-112.94,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/slowed-reverb+lofi/music": {"peakDb":-123.04,"energyDb":-132.42,"maxAbsDiff":4.768e-7,"differing":3.2},
+  "44100/slowed-reverb+lofi/music-hot": {"peakDb":-109.58,"energyDb":-131.93,"maxAbsDiff":0.000002384,"differing":5.7},
+  "44100/slowed-reverb+muffled+8d-audio/music": {"peakDb":-123.31,"energyDb":-134.12,"maxAbsDiff":4.768e-7,"differing":1.83},
+  "44100/slowed-reverb+muffled+8d-audio/music-hot": {"peakDb":-108.86,"energyDb":-133.07,"maxAbsDiff":0.000002623,"differing":3.6},
+  "44100/slowed-reverb+muffled+bass-boost/music": {"peakDb":-113.4,"energyDb":-135.14,"maxAbsDiff":0.000001431,"differing":2.27},
+  "44100/slowed-reverb+muffled+bass-boost/music-hot": {"peakDb":-123.35,"energyDb":-135.33,"maxAbsDiff":4.768e-7,"differing":4.42},
+  "44100/slowed-reverb+muffled+cassette/music": {"peakDb":-113.44,"energyDb":-133.94,"maxAbsDiff":0.000001431,"differing":3.07},
+  "44100/slowed-reverb+muffled+cassette/music-hot": {"peakDb":-109.49,"energyDb":-134.09,"maxAbsDiff":0.000002384,"differing":4.8},
+  "44100/slowed-reverb+muffled+concert-hall/music": {"peakDb":-122.83,"energyDb":-132.66,"maxAbsDiff":4.768e-7,"differing":1.93},
+  "44100/slowed-reverb+muffled+concert-hall/music-hot": {"peakDb":-123.5,"energyDb":-133.55,"maxAbsDiff":4.768e-7,"differing":5.01},
+  "44100/slowed-reverb+muffled+empty-mall/music": {"peakDb":-122.87,"energyDb":-129.76,"maxAbsDiff":4.768e-7,"differing":3.34},
+  "44100/slowed-reverb+muffled+empty-mall/music-hot": {"peakDb":-109.62,"energyDb":-129.6,"maxAbsDiff":0.000002384,"differing":7.35},
+  "44100/slowed-reverb+muffled+phonk-drive/music": {"peakDb":-123.21,"energyDb":-135.5,"maxAbsDiff":4.768e-7,"differing":3.79},
+  "44100/slowed-reverb+muffled+phonk-drive/music-hot": {"peakDb":-109.58,"energyDb":-133.77,"maxAbsDiff":0.000002384,"differing":5.42},
+  "44100/slowed-reverb+muffled+rain/music": {"peakDb":-122.94,"energyDb":-133.68,"maxAbsDiff":4.768e-7,"differing":1.72},
+  "44100/slowed-reverb+muffled+rain/music-hot": {"peakDb":-110.45,"energyDb":-133.57,"maxAbsDiff":0.000002146,"differing":4.18},
+  "44100/slowed-reverb+muffled+storm/music": {"peakDb":-123.03,"energyDb":-133.62,"maxAbsDiff":4.768e-7,"differing":1.74},
+  "44100/slowed-reverb+muffled+storm/music-hot": {"peakDb":-111.69,"energyDb":-134.37,"maxAbsDiff":0.000001907,"differing":4.15},
+  "44100/slowed-reverb+muffled/impulse": {"peakDb":-100.23,"energyDb":-106.46,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+muffled/music": {"peakDb":-122.87,"energyDb":-133.62,"maxAbsDiff":4.768e-7,"differing":1.74},
+  "44100/slowed-reverb+muffled/music-hot": {"peakDb":-113.88,"energyDb":-134.44,"maxAbsDiff":0.000001431,"differing":4.38},
+  "44100/slowed-reverb+phonk-drive+cassette/music": {"peakDb":-111.23,"energyDb":-133.9,"maxAbsDiff":0.000001907,"differing":3.88},
+  "44100/slowed-reverb+phonk-drive+cassette/music-hot": {"peakDb":-123.61,"energyDb":-134.33,"maxAbsDiff":4.768e-7,"differing":5.59},
+  "44100/slowed-reverb+phonk-drive+rain/music": {"peakDb":-109.23,"energyDb":-133.99,"maxAbsDiff":0.000002384,"differing":3.87},
+  "44100/slowed-reverb+phonk-drive+rain/music-hot": {"peakDb":-109.68,"energyDb":-134.11,"maxAbsDiff":0.000002384,"differing":4.84},
+  "44100/slowed-reverb+phonk-drive+storm/music": {"peakDb":-111.2,"energyDb":-133.65,"maxAbsDiff":0.000001907,"differing":4.07},
+  "44100/slowed-reverb+phonk-drive+storm/music-hot": {"peakDb":-123.71,"energyDb":-134.67,"maxAbsDiff":4.768e-7,"differing":4.92},
+  "44100/slowed-reverb+phonk-drive/impulse": {"peakDb":-122.92,"energyDb":-115.52,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/slowed-reverb+phonk-drive/music": {"peakDb":-123.21,"energyDb":-135.47,"maxAbsDiff":4.768e-7,"differing":3.64},
+  "44100/slowed-reverb+phonk-drive/music-hot": {"peakDb":-123.79,"energyDb":-134.61,"maxAbsDiff":4.768e-7,"differing":5.21},
+  "44100/slowed-reverb+rain/impulse": {"peakDb":-113.28,"energyDb":-118.23,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+rain/music": {"peakDb":-122.87,"energyDb":-132.01,"maxAbsDiff":4.768e-7,"differing":1.11},
+  "44100/slowed-reverb+rain/music-hot": {"peakDb":-124.02,"energyDb":-133.51,"maxAbsDiff":4.768e-7,"differing":3.41},
+  "44100/slowed-reverb+storm/impulse": {"peakDb":-114.75,"energyDb":-120.51,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+storm/music": {"peakDb":-122.84,"energyDb":-132.08,"maxAbsDiff":4.768e-7,"differing":1.08},
+  "44100/slowed-reverb+storm/music-hot": {"peakDb":-110.02,"energyDb":-129.63,"maxAbsDiff":0.000002384,"differing":3.76},
+  "44100/slowed-reverb+underwater+8d-audio/music": {"peakDb":-113.79,"energyDb":-130.14,"maxAbsDiff":0.000001431,"differing":2.16},
+  "44100/slowed-reverb+underwater+8d-audio/music-hot": {"peakDb":-108.77,"energyDb":-129.71,"maxAbsDiff":0.000002861,"differing":4.61},
+  "44100/slowed-reverb+underwater+bass-boost/music": {"peakDb":-123.08,"energyDb":-132.36,"maxAbsDiff":4.768e-7,"differing":4.09},
+  "44100/slowed-reverb+underwater+bass-boost/music-hot": {"peakDb":-109.78,"energyDb":-131.11,"maxAbsDiff":0.000002384,"differing":6.31},
+  "44100/slowed-reverb+underwater+cassette/music": {"peakDb":-123.36,"energyDb":-131.24,"maxAbsDiff":4.768e-7,"differing":4.8},
+  "44100/slowed-reverb+underwater+cassette/music-hot": {"peakDb":-109.76,"energyDb":-129.31,"maxAbsDiff":0.000002384,"differing":7.33},
+  "44100/slowed-reverb+underwater+concert-hall/music": {"peakDb":-122.85,"energyDb":-129.54,"maxAbsDiff":4.768e-7,"differing":2.15},
+  "44100/slowed-reverb+underwater+concert-hall/music-hot": {"peakDb":-110.01,"energyDb":-130.69,"maxAbsDiff":0.000002384,"differing":5.65},
+  "44100/slowed-reverb+underwater+empty-mall/music": {"peakDb":-122.83,"energyDb":-129.6,"maxAbsDiff":4.768e-7,"differing":3.53},
+  "44100/slowed-reverb+underwater+empty-mall/music-hot": {"peakDb":-108.23,"energyDb":-128.69,"maxAbsDiff":0.000002801,"differing":7.82},
+  "44100/slowed-reverb+underwater+phonk-drive/music": {"peakDb":-111.48,"energyDb":-131.47,"maxAbsDiff":0.000001907,"differing":5.6},
+  "44100/slowed-reverb+underwater+phonk-drive/music-hot": {"peakDb":-109.95,"energyDb":-131.3,"maxAbsDiff":0.000002384,"differing":6.86},
+  "44100/slowed-reverb+underwater/impulse": {"peakDb":-90.59,"energyDb":-100.91,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb+underwater/music": {"peakDb":-122.85,"energyDb":-129.47,"maxAbsDiff":4.768e-7,"differing":2.1},
+  "44100/slowed-reverb+underwater/music-hot": {"peakDb":-110.07,"energyDb":-129.05,"maxAbsDiff":0.000002384,"differing":6.08},
+  "44100/slowed-reverb+vintage-radio+8d-audio/music": {"peakDb":-111.83,"energyDb":-128.79,"maxAbsDiff":0.000001907,"differing":3.33},
+  "44100/slowed-reverb+vintage-radio+8d-audio/music-hot": {"peakDb":-108.57,"energyDb":-130.23,"maxAbsDiff":0.000002861,"differing":5.02},
+  "44100/slowed-reverb+vintage-radio+cassette/music": {"peakDb":-123.21,"energyDb":-130.13,"maxAbsDiff":4.768e-7,"differing":3.49},
+  "44100/slowed-reverb+vintage-radio+cassette/music-hot": {"peakDb":-110.83,"energyDb":-130.26,"maxAbsDiff":0.000002146,"differing":6.69},
+  "44100/slowed-reverb+vintage-radio+concert-hall/music": {"peakDb":-123.14,"energyDb":-129.04,"maxAbsDiff":4.768e-7,"differing":3.84},
+  "44100/slowed-reverb+vintage-radio+concert-hall/music-hot": {"peakDb":-111.79,"energyDb":-129.71,"maxAbsDiff":0.000001907,"differing":6.91},
+  "44100/slowed-reverb+vintage-radio+empty-mall/music": {"peakDb":-123.75,"energyDb":-127.86,"maxAbsDiff":4.768e-7,"differing":5.9},
+  "44100/slowed-reverb+vintage-radio+empty-mall/music-hot": {"peakDb":-109.53,"energyDb":-127.19,"maxAbsDiff":0.000002623,"differing":9.15},
+  "44100/slowed-reverb+vintage-radio+rain/music": {"peakDb":-119.69,"energyDb":-129.68,"maxAbsDiff":7.153e-7,"differing":3.39},
+  "44100/slowed-reverb+vintage-radio+rain/music-hot": {"peakDb":-111.84,"energyDb":-130.21,"maxAbsDiff":0.000001907,"differing":6.31},
+  "44100/slowed-reverb+vintage-radio+storm/music": {"peakDb":-123.18,"energyDb":-129.94,"maxAbsDiff":4.768e-7,"differing":3.23},
+  "44100/slowed-reverb+vintage-radio+storm/music-hot": {"peakDb":-123.77,"energyDb":-130.69,"maxAbsDiff":4.768e-7,"differing":6.27},
+  "44100/slowed-reverb+vintage-radio/impulse": {"peakDb":-118.97,"energyDb":-115.78,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/slowed-reverb+vintage-radio/music": {"peakDb":-111.11,"energyDb":-129.56,"maxAbsDiff":0.000001907,"differing":3.37},
+  "44100/slowed-reverb+vintage-radio/music-hot": {"peakDb":-109.78,"energyDb":-129.87,"maxAbsDiff":0.000002384,"differing":6.79},
+  "44100/slowed-reverb/chord": {"peakDb":-118.5,"energyDb":-126.89,"maxAbsDiff":4.768e-7,"differing":1.93},
+  "44100/slowed-reverb/drums": {"peakDb":-122.54,"energyDb":-135.83,"maxAbsDiff":4.768e-7,"differing":0.24},
+  "44100/slowed-reverb/impulse": {"peakDb":-115.69,"energyDb":-111.56,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb/impulse-left": {"peakDb":-115.69,"energyDb":-112.95,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/slowed-reverb/music": {"peakDb":-122.74,"energyDb":-131.69,"maxAbsDiff":4.768e-7,"differing":1.1},
+  "44100/slowed-reverb/music-hot": {"peakDb":-124.12,"energyDb":-133.68,"maxAbsDiff":4.768e-7,"differing":3.49},
+  "44100/slowed-reverb/pink-noise": {"peakDb":-118.31,"energyDb":-127.98,"maxAbsDiff":4.768e-7,"differing":0.76},
+  "44100/slowed-reverb/sine-100": {"peakDb":-115.3,"energyDb":-144.06,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "44100/slowed-reverb/sine-1000": {"peakDb":-115.63,"energyDb":-129.33,"maxAbsDiff":4.768e-7,"differing":1.5},
+  "44100/slowed-reverb/sine-10000": {"peakDb":-114.07,"energyDb":-131.86,"maxAbsDiff":4.768e-7,"differing":0.63},
+  "44100/slowed-reverb/sine-440": {"peakDb":-113.01,"energyDb":-124.76,"maxAbsDiff":4.768e-7,"differing":2.23},
+  "44100/slowed-reverb/sine-5000": {"peakDb":-116.42,"energyDb":-131.04,"maxAbsDiff":4.768e-7,"differing":1.37},
+  "44100/slowed-reverb/sweep": {"peakDb":-120.5,"energyDb":-132.61,"maxAbsDiff":4.768e-7,"differing":1.21},
+  "44100/sped-up+8d-audio+bass-boost/music": {"peakDb":-108.13,"energyDb":-132.02,"maxAbsDiff":0.000002861,"differing":2.8},
+  "44100/sped-up+8d-audio+bass-boost/music-hot": {"peakDb":-124.06,"energyDb":-132.96,"maxAbsDiff":4.768e-7,"differing":4.12},
+  "44100/sped-up+8d-audio+cassette/music": {"peakDb":-108.14,"energyDb":-129.74,"maxAbsDiff":0.000002861,"differing":3.49},
+  "44100/sped-up+8d-audio+cassette/music-hot": {"peakDb":-110.11,"energyDb":-131.37,"maxAbsDiff":0.000002384,"differing":4.89},
+  "44100/sped-up+8d-audio+phonk-drive/music": {"peakDb":-108.34,"energyDb":-130.02,"maxAbsDiff":0.000002861,"differing":4.16},
+  "44100/sped-up+8d-audio+phonk-drive/music-hot": {"peakDb":-108.65,"energyDb":-130.99,"maxAbsDiff":0.000002861,"differing":4.86},
+  "44100/sped-up+8d-audio+rain/music": {"peakDb":-123.26,"energyDb":-130.97,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/sped-up+8d-audio+rain/music-hot": {"peakDb":-114.93,"energyDb":-131.1,"maxAbsDiff":0.000001431,"differing":3.97},
+  "44100/sped-up+8d-audio+storm/music": {"peakDb":-123.26,"energyDb":-130.91,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/sped-up+8d-audio+storm/music-hot": {"peakDb":-111.43,"energyDb":-130.73,"maxAbsDiff":0.000002146,"differing":4.07},
+  "44100/sped-up+8d-audio/impulse": {"peakDb":-113.77,"energyDb":-107.69,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+8d-audio/music": {"peakDb":-123.23,"energyDb":-130.81,"maxAbsDiff":4.768e-7,"differing":1.75},
+  "44100/sped-up+8d-audio/music-hot": {"peakDb":-109.14,"energyDb":-129.9,"maxAbsDiff":0.000002861,"differing":4.1},
+  "44100/sped-up+bass-boost+cassette/music": {"peakDb":-123.01,"energyDb":-144.67,"maxAbsDiff":4.768e-7,"differing":0.37},
+  "44100/sped-up+bass-boost+cassette/music-hot": {"peakDb":-123.03,"energyDb":-146.51,"maxAbsDiff":4.768e-7,"differing":0.51},
+  "44100/sped-up+bass-boost+rain/music": {"peakDb":-123.01,"energyDb":-140.5,"maxAbsDiff":4.768e-7,"differing":0.66},
+  "44100/sped-up+bass-boost+rain/music-hot": {"peakDb":-123.41,"energyDb":-140.01,"maxAbsDiff":4.768e-7,"differing":1.59},
+  "44100/sped-up+bass-boost+storm/music": {"peakDb":-123.1,"energyDb":-142.34,"maxAbsDiff":4.768e-7,"differing":0.44},
+  "44100/sped-up+bass-boost+storm/music-hot": {"peakDb":-123.52,"energyDb":-141.82,"maxAbsDiff":4.768e-7,"differing":1.09},
+  "44100/sped-up+bass-boost/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up+bass-boost/music": {"peakDb":-123,"energyDb":-162.07,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/sped-up+bass-boost/music-hot": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up+cassette+rain/music": {"peakDb":-123.07,"energyDb":-138.89,"maxAbsDiff":4.768e-7,"differing":1.05},
+  "44100/sped-up+cassette+rain/music-hot": {"peakDb":-123.52,"energyDb":-139.57,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/sped-up+cassette+storm/music": {"peakDb":-123.04,"energyDb":-141.05,"maxAbsDiff":4.768e-7,"differing":0.65},
+  "44100/sped-up+cassette+storm/music-hot": {"peakDb":-123.68,"energyDb":-141.37,"maxAbsDiff":4.768e-7,"differing":1.29},
+  "44100/sped-up+cassette/impulse": {"peakDb":-124.86,"energyDb":-126.05,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/sped-up+cassette/music": {"peakDb":-123.04,"energyDb":-143.9,"maxAbsDiff":4.768e-7,"differing":0.36},
+  "44100/sped-up+cassette/music-hot": {"peakDb":-123.04,"energyDb":-145.02,"maxAbsDiff":4.768e-7,"differing":0.67},
+  "44100/sped-up+concert-hall+bass-boost/music": {"peakDb":-123.02,"energyDb":-133.14,"maxAbsDiff":4.768e-7,"differing":2.6},
+  "44100/sped-up+concert-hall+bass-boost/music-hot": {"peakDb":-123.45,"energyDb":-133.2,"maxAbsDiff":4.768e-7,"differing":4.96},
+  "44100/sped-up+concert-hall+cassette/music": {"peakDb":-123.04,"energyDb":-132.54,"maxAbsDiff":4.768e-7,"differing":3.2},
+  "44100/sped-up+concert-hall+cassette/music-hot": {"peakDb":-109.77,"energyDb":-129.9,"maxAbsDiff":0.000002384,"differing":5.92},
+  "44100/sped-up+concert-hall+phonk-drive/music": {"peakDb":-111.21,"energyDb":-132.67,"maxAbsDiff":0.000001907,"differing":4.3},
+  "44100/sped-up+concert-hall+phonk-drive/music-hot": {"peakDb":-123.6,"energyDb":-132.88,"maxAbsDiff":4.768e-7,"differing":5.78},
+  "44100/sped-up+concert-hall+rain/music": {"peakDb":-122.72,"energyDb":-129.73,"maxAbsDiff":4.768e-7,"differing":1.43},
+  "44100/sped-up+concert-hall+rain/music-hot": {"peakDb":-112.08,"energyDb":-130.81,"maxAbsDiff":0.000001907,"differing":4.4},
+  "44100/sped-up+concert-hall+storm/music": {"peakDb":-122.7,"energyDb":-129.88,"maxAbsDiff":4.768e-7,"differing":1.43},
+  "44100/sped-up+concert-hall+storm/music-hot": {"peakDb":-110.07,"energyDb":-129.52,"maxAbsDiff":0.000002384,"differing":4.66},
+  "44100/sped-up+concert-hall/impulse": {"peakDb":-110.53,"energyDb":-108.89,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+concert-hall/music": {"peakDb":-122.67,"energyDb":-129.6,"maxAbsDiff":4.768e-7,"differing":1.43},
+  "44100/sped-up+concert-hall/music-hot": {"peakDb":-124.09,"energyDb":-131.87,"maxAbsDiff":4.768e-7,"differing":4.26},
+  "44100/sped-up+empty-mall+bass-boost/music": {"peakDb":-113.69,"energyDb":-129.82,"maxAbsDiff":0.000001431,"differing":4.58},
+  "44100/sped-up+empty-mall+bass-boost/music-hot": {"peakDb":-108.32,"energyDb":-127.72,"maxAbsDiff":0.000002861,"differing":7.17},
+  "44100/sped-up+empty-mall+cassette/music": {"peakDb":-123.32,"energyDb":-129.79,"maxAbsDiff":4.768e-7,"differing":5.13},
+  "44100/sped-up+empty-mall+cassette/music-hot": {"peakDb":-123.9,"energyDb":-130.17,"maxAbsDiff":4.768e-7,"differing":6.79},
+  "44100/sped-up+empty-mall+phonk-drive/music": {"peakDb":-109.6,"energyDb":-129.47,"maxAbsDiff":0.000002384,"differing":6.18},
+  "44100/sped-up+empty-mall+phonk-drive/music-hot": {"peakDb":-108.56,"energyDb":-129.43,"maxAbsDiff":0.000002861,"differing":7.03},
+  "44100/sped-up+empty-mall+rain/music": {"peakDb":-123.05,"energyDb":-129.58,"maxAbsDiff":4.768e-7,"differing":3.5},
+  "44100/sped-up+empty-mall+rain/music-hot": {"peakDb":-109.97,"energyDb":-129.02,"maxAbsDiff":0.000002384,"differing":6.6},
+  "44100/sped-up+empty-mall+storm/music": {"peakDb":-122.96,"energyDb":-129.62,"maxAbsDiff":4.768e-7,"differing":3.48},
+  "44100/sped-up+empty-mall+storm/music-hot": {"peakDb":-108.28,"energyDb":-129.66,"maxAbsDiff":0.000002861,"differing":6.63},
+  "44100/sped-up+empty-mall/impulse": {"peakDb":-109.4,"energyDb":-104.8,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/sped-up+empty-mall/music": {"peakDb":-122.89,"energyDb":-129.5,"maxAbsDiff":4.768e-7,"differing":3.54},
+  "44100/sped-up+empty-mall/music-hot": {"peakDb":-110.84,"energyDb":-130,"maxAbsDiff":0.000002146,"differing":6.64},
+  "44100/sped-up+lofi+8d-audio/music": {"peakDb":-109.77,"energyDb":-130.08,"maxAbsDiff":0.000002384,"differing":3.76},
+  "44100/sped-up+lofi+8d-audio/music-hot": {"peakDb":-108.57,"energyDb":-131.53,"maxAbsDiff":0.000002861,"differing":5.01},
+  "44100/sped-up+lofi+bass-boost/music": {"peakDb":-123.03,"energyDb":-139.33,"maxAbsDiff":4.768e-7,"differing":1.24},
+  "44100/sped-up+lofi+bass-boost/music-hot": {"peakDb":-123.2,"energyDb":-140.1,"maxAbsDiff":4.768e-7,"differing":2.02},
+  "44100/sped-up+lofi+cassette/music": {"peakDb":-122.99,"energyDb":-138.69,"maxAbsDiff":4.768e-7,"differing":1.18},
+  "44100/sped-up+lofi+cassette/music-hot": {"peakDb":-53.1,"energyDb":-88.66,"maxAbsDiff":0.001525,"differing":2.51,"jump":{"frame":94240,"ms":16.05}},
+  "44100/sped-up+lofi+concert-hall/music": {"peakDb":-113.68,"energyDb":-131.5,"maxAbsDiff":0.000001431,"differing":3.97},
+  "44100/sped-up+lofi+concert-hall/music-hot": {"peakDb":-109.7,"energyDb":-130.48,"maxAbsDiff":0.000002384,"differing":6.14},
+  "44100/sped-up+lofi+empty-mall/music": {"peakDb":-111.46,"energyDb":-128.91,"maxAbsDiff":0.000001907,"differing":5.74},
+  "44100/sped-up+lofi+empty-mall/music-hot": {"peakDb":-109.28,"energyDb":-127.72,"maxAbsDiff":0.000002623,"differing":7.81},
+  "44100/sped-up+lofi+phonk-drive/music": {"peakDb":-123.11,"energyDb":-139.53,"maxAbsDiff":4.768e-7,"differing":1.52},
+  "44100/sped-up+lofi+phonk-drive/music-hot": {"peakDb":-123.2,"energyDb":-139.8,"maxAbsDiff":4.768e-7,"differing":2.36},
+  "44100/sped-up+lofi+rain/music": {"peakDb":-123.02,"energyDb":-138.3,"maxAbsDiff":4.768e-7,"differing":1.24},
+  "44100/sped-up+lofi+rain/music-hot": {"peakDb":-123.44,"energyDb":-138.69,"maxAbsDiff":4.768e-7,"differing":2.18},
+  "44100/sped-up+lofi+storm/music": {"peakDb":-123.17,"energyDb":-138.14,"maxAbsDiff":4.768e-7,"differing":1.25},
+  "44100/sped-up+lofi+storm/music-hot": {"peakDb":-123.62,"energyDb":-138.87,"maxAbsDiff":4.768e-7,"differing":2.16},
+  "44100/sped-up+lofi/impulse": {"peakDb":-115.94,"energyDb":-116.7,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+lofi/music": {"peakDb":-123.03,"energyDb":-138.45,"maxAbsDiff":4.768e-7,"differing":1.25},
+  "44100/sped-up+lofi/music-hot": {"peakDb":-123.2,"energyDb":-139.27,"maxAbsDiff":4.768e-7,"differing":2.21},
+  "44100/sped-up+muffled+8d-audio/music": {"peakDb":-111.36,"energyDb":-131.71,"maxAbsDiff":0.000001907,"differing":2.67},
+  "44100/sped-up+muffled+8d-audio/music-hot": {"peakDb":-109.94,"energyDb":-131.66,"maxAbsDiff":0.000002384,"differing":4.52},
+  "44100/sped-up+muffled+bass-boost/music": {"peakDb":-122.94,"energyDb":-139.03,"maxAbsDiff":4.768e-7,"differing":0.96},
+  "44100/sped-up+muffled+bass-boost/music-hot": {"peakDb":-123.17,"energyDb":-139.36,"maxAbsDiff":4.768e-7,"differing":2.07},
+  "44100/sped-up+muffled+cassette/music": {"peakDb":-122.94,"energyDb":-137.85,"maxAbsDiff":4.768e-7,"differing":1.37},
+  "44100/sped-up+muffled+cassette/music-hot": {"peakDb":-123.22,"energyDb":-138.05,"maxAbsDiff":4.768e-7,"differing":2.76},
+  "44100/sped-up+muffled+concert-hall/music": {"peakDb":-122.85,"energyDb":-131.46,"maxAbsDiff":4.768e-7,"differing":2.18},
+  "44100/sped-up+muffled+concert-hall/music-hot": {"peakDb":-111.41,"energyDb":-132.13,"maxAbsDiff":0.000001907,"differing":5.13},
+  "44100/sped-up+muffled+empty-mall/music": {"peakDb":-122.98,"energyDb":-129.64,"maxAbsDiff":4.768e-7,"differing":3.74},
+  "44100/sped-up+muffled+empty-mall/music-hot": {"peakDb":-123.79,"energyDb":-130.23,"maxAbsDiff":4.768e-7,"differing":6.6},
+  "44100/sped-up+muffled+phonk-drive/music": {"peakDb":-123.1,"energyDb":-138.86,"maxAbsDiff":4.768e-7,"differing":1.84},
+  "44100/sped-up+muffled+phonk-drive/music-hot": {"peakDb":-123.27,"energyDb":-138.47,"maxAbsDiff":4.768e-7,"differing":2.98},
+  "44100/sped-up+muffled+rain/music": {"peakDb":-122.9,"energyDb":-137.05,"maxAbsDiff":4.768e-7,"differing":0.84},
+  "44100/sped-up+muffled+rain/music-hot": {"peakDb":-123.51,"energyDb":-137.81,"maxAbsDiff":4.768e-7,"differing":2.14},
+  "44100/sped-up+muffled+storm/music": {"peakDb":-123.01,"energyDb":-137.02,"maxAbsDiff":4.768e-7,"differing":0.85},
+  "44100/sped-up+muffled+storm/music-hot": {"peakDb":-114.12,"energyDb":-137.61,"maxAbsDiff":0.000001431,"differing":2.23},
+  "44100/sped-up+muffled/impulse": {"peakDb":-103.57,"energyDb":-115.09,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/sped-up+muffled/music": {"peakDb":-122.88,"energyDb":-136.89,"maxAbsDiff":4.768e-7,"differing":0.87},
+  "44100/sped-up+muffled/music-hot": {"peakDb":-123.21,"energyDb":-138.1,"maxAbsDiff":4.768e-7,"differing":2.28},
+  "44100/sped-up+phonk-drive+cassette/music": {"peakDb":-122.99,"energyDb":-143.77,"maxAbsDiff":4.768e-7,"differing":0.64},
+  "44100/sped-up+phonk-drive+cassette/music-hot": {"peakDb":-123.09,"energyDb":-144.33,"maxAbsDiff":4.768e-7,"differing":0.93},
+  "44100/sped-up+phonk-drive+rain/music": {"peakDb":-123.13,"energyDb":-140.29,"maxAbsDiff":4.768e-7,"differing":1.28},
+  "44100/sped-up+phonk-drive+rain/music-hot": {"peakDb":-111.43,"energyDb":-137.83,"maxAbsDiff":0.000001907,"differing":2.25},
+  "44100/sped-up+phonk-drive+storm/music": {"peakDb":-109.21,"energyDb":-134.14,"maxAbsDiff":0.000002384,"differing":1.31},
+  "44100/sped-up+phonk-drive+storm/music-hot": {"peakDb":-123.59,"energyDb":-141.99,"maxAbsDiff":4.768e-7,"differing":1.34},
+  "44100/sped-up+phonk-drive/impulse": {"peakDb":-122.91,"energyDb":-125.87,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+phonk-drive/music": {"peakDb":-123.04,"energyDb":-143.3,"maxAbsDiff":4.768e-7,"differing":0.67},
+  "44100/sped-up+phonk-drive/music-hot": {"peakDb":-123.3,"energyDb":-143.9,"maxAbsDiff":4.768e-7,"differing":1.02},
+  "44100/sped-up+rain/impulse": {"peakDb":-118.12,"energyDb":-131.72,"maxAbsDiff":2.384e-7,"differing":0},
+  "44100/sped-up+rain/music": {"peakDb":-122.81,"energyDb":-136.64,"maxAbsDiff":4.768e-7,"differing":0.39},
+  "44100/sped-up+rain/music-hot": {"peakDb":-124.04,"energyDb":-137.87,"maxAbsDiff":4.768e-7,"differing":1.25},
+  "44100/sped-up+storm/impulse": {"peakDb":-113.02,"energyDb":-127.88,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+storm/music": {"peakDb":-122.8,"energyDb":-138.43,"maxAbsDiff":4.768e-7,"differing":0.27},
+  "44100/sped-up+storm/music-hot": {"peakDb":-110.11,"energyDb":-134.07,"maxAbsDiff":0.000002384,"differing":1.19},
+  "44100/sped-up+underwater+8d-audio/music": {"peakDb":-123.31,"energyDb":-130.39,"maxAbsDiff":4.768e-7,"differing":2.29},
+  "44100/sped-up+underwater+8d-audio/music-hot": {"peakDb":-112.22,"energyDb":-130.19,"maxAbsDiff":0.000001907,"differing":5.01},
+  "44100/sped-up+underwater+bass-boost/music": {"peakDb":-123.11,"energyDb":-131.3,"maxAbsDiff":4.768e-7,"differing":4.17},
+  "44100/sped-up+underwater+bass-boost/music-hot": {"peakDb":-109.81,"energyDb":-130.79,"maxAbsDiff":0.000002384,"differing":5.97},
+  "44100/sped-up+underwater+cassette/music": {"peakDb":-111.13,"energyDb":-130.41,"maxAbsDiff":0.000001907,"differing":5.1},
+  "44100/sped-up+underwater+cassette/music-hot": {"peakDb":-109.85,"energyDb":-129.61,"maxAbsDiff":0.000002384,"differing":7.44},
+  "44100/sped-up+underwater+concert-hall/music": {"peakDb":-122.8,"energyDb":-129.46,"maxAbsDiff":4.768e-7,"differing":2.33},
+  "44100/sped-up+underwater+concert-hall/music-hot": {"peakDb":-114.53,"energyDb":-130.32,"maxAbsDiff":0.000001431,"differing":5.9},
+  "44100/sped-up+underwater+empty-mall/music": {"peakDb":-113.38,"energyDb":-128.97,"maxAbsDiff":0.000001431,"differing":4.27},
+  "44100/sped-up+underwater+empty-mall/music-hot": {"peakDb":-110.74,"energyDb":-129.96,"maxAbsDiff":0.000002146,"differing":6.91},
+  "44100/sped-up+underwater+phonk-drive/music": {"peakDb":-123.59,"energyDb":-131.42,"maxAbsDiff":4.768e-7,"differing":5.46},
+  "44100/sped-up+underwater+phonk-drive/music-hot": {"peakDb":-124.05,"energyDb":-131.29,"maxAbsDiff":4.768e-7,"differing":6.6},
+  "44100/sped-up+underwater/impulse": {"peakDb":-87.03,"energyDb":-99.39,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/sped-up+underwater/music": {"peakDb":-122.79,"energyDb":-129.39,"maxAbsDiff":4.768e-7,"differing":2.31},
+  "44100/sped-up+underwater/music-hot": {"peakDb":-116.09,"energyDb":-130.37,"maxAbsDiff":0.000001192,"differing":5.75},
+  "44100/sped-up+vintage-radio+8d-audio/music": {"peakDb":-109.2,"energyDb":-128.35,"maxAbsDiff":0.000002623,"differing":4.37},
+  "44100/sped-up+vintage-radio+8d-audio/music-hot": {"peakDb":-112.51,"energyDb":-129.81,"maxAbsDiff":0.000001907,"differing":5.6},
+  "44100/sped-up+vintage-radio+cassette/music": {"peakDb":-123.08,"energyDb":-141.03,"maxAbsDiff":4.768e-7,"differing":0.5},
+  "44100/sped-up+vintage-radio+cassette/music-hot": {"peakDb":-123.17,"energyDb":-141.58,"maxAbsDiff":4.768e-7,"differing":1.18},
+  "44100/sped-up+vintage-radio+concert-hall/music": {"peakDb":-119.88,"energyDb":-129.54,"maxAbsDiff":7.153e-7,"differing":4.71},
+  "44100/sped-up+vintage-radio+concert-hall/music-hot": {"peakDb":-108.68,"energyDb":-128.77,"maxAbsDiff":0.000002801,"differing":7.51},
+  "44100/sped-up+vintage-radio+empty-mall/music": {"peakDb":-114.14,"energyDb":-128.12,"maxAbsDiff":0.000001431,"differing":6.56},
+  "44100/sped-up+vintage-radio+empty-mall/music-hot": {"peakDb":-110.5,"energyDb":-128.59,"maxAbsDiff":0.000002384,"differing":8.09},
+  "44100/sped-up+vintage-radio+rain/music": {"peakDb":-123.13,"energyDb":-135.84,"maxAbsDiff":4.768e-7,"differing":1.48},
+  "44100/sped-up+vintage-radio+rain/music-hot": {"peakDb":-123.58,"energyDb":-136.61,"maxAbsDiff":4.768e-7,"differing":2.83},
+  "44100/sped-up+vintage-radio+storm/music": {"peakDb":-123.23,"energyDb":-137.82,"maxAbsDiff":4.768e-7,"differing":0.98},
+  "44100/sped-up+vintage-radio+storm/music-hot": {"peakDb":-123.68,"energyDb":-138.92,"maxAbsDiff":4.768e-7,"differing":1.86},
+  "44100/sped-up+vintage-radio/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up+vintage-radio/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up+vintage-radio/music-hot": {"peakDb":-123.03,"energyDb":-158.65,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "44100/sped-up/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/music-hot": {"peakDb":-124.25,"energyDb":-152.35,"maxAbsDiff":4.768e-7,"differing":0.06},
+  "44100/sped-up/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/sped-up/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/storm/chord": {"peakDb":-122.69,"energyDb":-136.03,"maxAbsDiff":4.768e-7,"differing":0.49},
+  "44100/storm/drums": {"peakDb":-122.71,"energyDb":-142.9,"maxAbsDiff":4.768e-7,"differing":0.06},
+  "44100/storm/impulse": {"peakDb":-115.78,"energyDb":-127.97,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/storm/impulse-left": {"peakDb":-115.78,"energyDb":-128.42,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/storm/music": {"peakDb":-122.8,"energyDb":-138.68,"maxAbsDiff":4.768e-7,"differing":0.29},
+  "44100/storm/music-hot": {"peakDb":-124.19,"energyDb":-139.68,"maxAbsDiff":4.768e-7,"differing":0.87},
+  "44100/storm/pink-noise": {"peakDb":-119.85,"energyDb":-135.77,"maxAbsDiff":4.768e-7,"differing":0.17},
+  "44100/storm/sine-100": {"peakDb":-122.66,"energyDb":-148.27,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "44100/storm/sine-1000": {"peakDb":-122.57,"energyDb":-136.67,"maxAbsDiff":4.768e-7,"differing":0.37},
+  "44100/storm/sine-10000": {"peakDb":-123.05,"energyDb":-139.55,"maxAbsDiff":4.768e-7,"differing":0.25},
+  "44100/storm/sine-440": {"peakDb":-122.74,"energyDb":-137.05,"maxAbsDiff":4.768e-7,"differing":0.47},
+  "44100/storm/sine-5000": {"peakDb":-122.85,"energyDb":-138.87,"maxAbsDiff":4.768e-7,"differing":0.29},
+  "44100/storm/sweep": {"peakDb":-122.87,"energyDb":-140.36,"maxAbsDiff":4.768e-7,"differing":0.26},
+  "44100/super-slowed+8d-audio+bass-boost/music": {"peakDb":-111.49,"energyDb":-134.56,"maxAbsDiff":0.000001907,"differing":2.12},
+  "44100/super-slowed+8d-audio+bass-boost/music-hot": {"peakDb":-108.93,"energyDb":-134.26,"maxAbsDiff":0.000002623,"differing":3.66},
+  "44100/super-slowed+8d-audio+cassette/music": {"peakDb":-123.59,"energyDb":-134.43,"maxAbsDiff":4.768e-7,"differing":2.54},
+  "44100/super-slowed+8d-audio+cassette/music-hot": {"peakDb":-123.79,"energyDb":-134.35,"maxAbsDiff":4.768e-7,"differing":3.93},
+  "44100/super-slowed+8d-audio+phonk-drive/music": {"peakDb":-109.63,"energyDb":-133.4,"maxAbsDiff":0.000002384,"differing":3.14},
+  "44100/super-slowed+8d-audio+phonk-drive/music-hot": {"peakDb":-109.97,"energyDb":-133.65,"maxAbsDiff":0.000002384,"differing":4.31},
+  "44100/super-slowed+8d-audio+rain/music": {"peakDb":-123.32,"energyDb":-133.78,"maxAbsDiff":4.768e-7,"differing":1.17},
+  "44100/super-slowed+8d-audio+rain/music-hot": {"peakDb":-109.13,"energyDb":-131.69,"maxAbsDiff":0.000002861,"differing":3.02},
+  "44100/super-slowed+8d-audio+storm/music": {"peakDb":-123.29,"energyDb":-133.74,"maxAbsDiff":4.768e-7,"differing":1.17},
+  "44100/super-slowed+8d-audio+storm/music-hot": {"peakDb":-110.63,"energyDb":-133.6,"maxAbsDiff":0.000002384,"differing":2.72},
+  "44100/super-slowed+8d-audio/impulse": {"peakDb":-115.68,"energyDb":-111.48,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+8d-audio/music": {"peakDb":-123.19,"energyDb":-133.46,"maxAbsDiff":4.768e-7,"differing":1.19},
+  "44100/super-slowed+8d-audio/music-hot": {"peakDb":-112.58,"energyDb":-133.7,"maxAbsDiff":0.000001907,"differing":2.77},
+  "44100/super-slowed+bass-boost+cassette/music": {"peakDb":-110.98,"energyDb":-134.9,"maxAbsDiff":0.000001907,"differing":2.87},
+  "44100/super-slowed+bass-boost+cassette/music-hot": {"peakDb":-109.41,"energyDb":-133.58,"maxAbsDiff":0.000002384,"differing":5.36},
+  "44100/super-slowed+bass-boost+rain/music": {"peakDb":-122.99,"energyDb":-135.73,"maxAbsDiff":4.768e-7,"differing":2.18},
+  "44100/super-slowed+bass-boost+rain/music-hot": {"peakDb":-123.55,"energyDb":-134.64,"maxAbsDiff":4.768e-7,"differing":4.35},
+  "44100/super-slowed+bass-boost+storm/music": {"peakDb":-123.01,"energyDb":-135.71,"maxAbsDiff":4.768e-7,"differing":2.09},
+  "44100/super-slowed+bass-boost+storm/music-hot": {"peakDb":-109.73,"energyDb":-133.23,"maxAbsDiff":0.000002384,"differing":4.82},
+  "44100/super-slowed+bass-boost/impulse": {"peakDb":-119.33,"energyDb":-112.33,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+bass-boost/music": {"peakDb":-123,"energyDb":-135.75,"maxAbsDiff":4.768e-7,"differing":2.06},
+  "44100/super-slowed+bass-boost/music-hot": {"peakDb":-123.39,"energyDb":-134.81,"maxAbsDiff":4.768e-7,"differing":4.59},
+  "44100/super-slowed+cassette+rain/music": {"peakDb":-111,"energyDb":-134.17,"maxAbsDiff":0.000001907,"differing":2.74},
+  "44100/super-slowed+cassette+rain/music-hot": {"peakDb":-109.7,"energyDb":-132.74,"maxAbsDiff":0.000002384,"differing":5.1},
+  "44100/super-slowed+cassette+storm/music": {"peakDb":-123.12,"energyDb":-134.62,"maxAbsDiff":4.768e-7,"differing":2.8},
+  "44100/super-slowed+cassette+storm/music-hot": {"peakDb":-111.66,"energyDb":-134.3,"maxAbsDiff":0.000001907,"differing":4.75},
+  "44100/super-slowed+cassette/impulse": {"peakDb":-119.87,"energyDb":-115.32,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+cassette/music": {"peakDb":-113.49,"energyDb":-134.42,"maxAbsDiff":0.000001431,"differing":2.85},
+  "44100/super-slowed+cassette/music-hot": {"peakDb":-111.35,"energyDb":-134.33,"maxAbsDiff":0.000001907,"differing":4.99},
+  "44100/super-slowed+concert-hall+bass-boost/music": {"peakDb":-122.97,"energyDb":-135.97,"maxAbsDiff":4.768e-7,"differing":2.25},
+  "44100/super-slowed+concert-hall+bass-boost/music-hot": {"peakDb":-109.37,"energyDb":-133.85,"maxAbsDiff":0.000002384,"differing":4.78},
+  "44100/super-slowed+concert-hall+cassette/music": {"peakDb":-117.01,"energyDb":-134.2,"maxAbsDiff":9.537e-7,"differing":3},
+  "44100/super-slowed+concert-hall+cassette/music-hot": {"peakDb":-110.33,"energyDb":-133.03,"maxAbsDiff":0.000002146,"differing":5.39},
+  "44100/super-slowed+concert-hall+phonk-drive/music": {"peakDb":-115.27,"energyDb":-135.24,"maxAbsDiff":0.000001192,"differing":3.91},
+  "44100/super-slowed+concert-hall+phonk-drive/music-hot": {"peakDb":-109.55,"energyDb":-133.65,"maxAbsDiff":0.000002384,"differing":5.43},
+  "44100/super-slowed+concert-hall+rain/music": {"peakDb":-122.86,"energyDb":-132.78,"maxAbsDiff":4.768e-7,"differing":1.16},
+  "44100/super-slowed+concert-hall+rain/music-hot": {"peakDb":-111.06,"energyDb":-133.79,"maxAbsDiff":0.000002146,"differing":3.41},
+  "44100/super-slowed+concert-hall+storm/music": {"peakDb":-122.87,"energyDb":-132.82,"maxAbsDiff":4.768e-7,"differing":1.14},
+  "44100/super-slowed+concert-hall+storm/music-hot": {"peakDb":-110.09,"energyDb":-132.57,"maxAbsDiff":0.000002384,"differing":3.64},
+  "44100/super-slowed+concert-hall/impulse": {"peakDb":-113.88,"energyDb":-109.57,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+concert-hall/music": {"peakDb":-122.78,"energyDb":-132.81,"maxAbsDiff":4.768e-7,"differing":1.14},
+  "44100/super-slowed+concert-hall/music-hot": {"peakDb":-112.05,"energyDb":-133.73,"maxAbsDiff":0.000001907,"differing":3.39},
+  "44100/super-slowed+empty-mall+bass-boost/music": {"peakDb":-123,"energyDb":-132.14,"maxAbsDiff":4.768e-7,"differing":3.85},
+  "44100/super-slowed+empty-mall+bass-boost/music-hot": {"peakDb":-109.61,"energyDb":-130.51,"maxAbsDiff":0.000002384,"differing":6.93},
+  "44100/super-slowed+empty-mall+cassette/music": {"peakDb":-113.59,"energyDb":-129.87,"maxAbsDiff":0.000001431,"differing":5.16},
+  "44100/super-slowed+empty-mall+cassette/music-hot": {"peakDb":-123.69,"energyDb":-131.33,"maxAbsDiff":4.768e-7,"differing":6.59},
+  "44100/super-slowed+empty-mall+phonk-drive/music": {"peakDb":-111.26,"energyDb":-131.6,"maxAbsDiff":0.000001907,"differing":5.68},
+  "44100/super-slowed+empty-mall+phonk-drive/music-hot": {"peakDb":-109.83,"energyDb":-129.85,"maxAbsDiff":0.000002384,"differing":7.72},
+  "44100/super-slowed+empty-mall+rain/music": {"peakDb":-122.86,"energyDb":-130.34,"maxAbsDiff":4.768e-7,"differing":3.07},
+  "44100/super-slowed+empty-mall+rain/music-hot": {"peakDb":-109.69,"energyDb":-130.16,"maxAbsDiff":0.000002384,"differing":5.94},
+  "44100/super-slowed+empty-mall+storm/music": {"peakDb":-122.88,"energyDb":-130.42,"maxAbsDiff":4.768e-7,"differing":3.01},
+  "44100/super-slowed+empty-mall+storm/music-hot": {"peakDb":-109.68,"energyDb":-129.99,"maxAbsDiff":0.000002384,"differing":6.42},
+  "44100/super-slowed+empty-mall/impulse": {"peakDb":-113.82,"energyDb":-107.29,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+empty-mall/music": {"peakDb":-122.82,"energyDb":-130.37,"maxAbsDiff":4.768e-7,"differing":3.02},
+  "44100/super-slowed+empty-mall/music-hot": {"peakDb":-123.58,"energyDb":-131.31,"maxAbsDiff":4.768e-7,"differing":6.15},
+  "44100/super-slowed+lofi+8d-audio/music": {"peakDb":-123.51,"energyDb":-131.74,"maxAbsDiff":4.768e-7,"differing":3.14},
+  "44100/super-slowed+lofi+8d-audio/music-hot": {"peakDb":-113.12,"energyDb":-131.56,"maxAbsDiff":0.000001669,"differing":4.67},
+  "44100/super-slowed+lofi+bass-boost/music": {"peakDb":-122.99,"energyDb":-132.95,"maxAbsDiff":4.768e-7,"differing":3.38},
+  "44100/super-slowed+lofi+bass-boost/music-hot": {"peakDb":-108.82,"energyDb":-130.85,"maxAbsDiff":0.000002623,"differing":6.13},
+  "44100/super-slowed+lofi+cassette/music": {"peakDb":-123.07,"energyDb":-132.12,"maxAbsDiff":4.768e-7,"differing":3.38},
+  "44100/super-slowed+lofi+cassette/music-hot": {"peakDb":-109.65,"energyDb":-131.57,"maxAbsDiff":0.000002384,"differing":6.08},
+  "44100/super-slowed+lofi+concert-hall/music": {"peakDb":-110.95,"energyDb":-131.5,"maxAbsDiff":0.000001907,"differing":3.48},
+  "44100/super-slowed+lofi+concert-hall/music-hot": {"peakDb":-109.75,"energyDb":-131.52,"maxAbsDiff":0.000002384,"differing":6.1},
+  "44100/super-slowed+lofi+empty-mall/music": {"peakDb":-123.21,"energyDb":-128.75,"maxAbsDiff":4.768e-7,"differing":5.72},
+  "44100/super-slowed+lofi+empty-mall/music-hot": {"peakDb":-110.03,"energyDb":-127.75,"maxAbsDiff":0.000002384,"differing":8.53},
+  "44100/super-slowed+lofi+phonk-drive/music": {"peakDb":-123.25,"energyDb":-132.68,"maxAbsDiff":4.768e-7,"differing":4.5},
+  "44100/super-slowed+lofi+phonk-drive/music-hot": {"peakDb":-123.74,"energyDb":-132.38,"maxAbsDiff":4.768e-7,"differing":6.22},
+  "44100/super-slowed+lofi+rain/music": {"peakDb":-123,"energyDb":-132.03,"maxAbsDiff":4.768e-7,"differing":3.41},
+  "44100/super-slowed+lofi+rain/music-hot": {"peakDb":-109.86,"energyDb":-130.94,"maxAbsDiff":0.000002384,"differing":5.63},
+  "44100/super-slowed+lofi+storm/music": {"peakDb":-113.41,"energyDb":-131.77,"maxAbsDiff":0.000001431,"differing":3.45},
+  "44100/super-slowed+lofi+storm/music-hot": {"peakDb":-109.76,"energyDb":-130.21,"maxAbsDiff":0.000002384,"differing":6.02},
+  "44100/super-slowed+lofi/impulse": {"peakDb":-118.08,"energyDb":-113.57,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+lofi/music": {"peakDb":-110.95,"energyDb":-131.5,"maxAbsDiff":0.000001907,"differing":3.48},
+  "44100/super-slowed+lofi/music-hot": {"peakDb":-109.75,"energyDb":-131.52,"maxAbsDiff":0.000002384,"differing":6.1},
+  "44100/super-slowed+muffled+8d-audio/music": {"peakDb":-123.27,"energyDb":-134.53,"maxAbsDiff":4.768e-7,"differing":1.89},
+  "44100/super-slowed+muffled+8d-audio/music-hot": {"peakDb":-123.71,"energyDb":-134.55,"maxAbsDiff":4.768e-7,"differing":3.44},
+  "44100/super-slowed+muffled+bass-boost/music": {"peakDb":-119.37,"energyDb":-135.96,"maxAbsDiff":7.153e-7,"differing":2.26},
+  "44100/super-slowed+muffled+bass-boost/music-hot": {"peakDb":-113.75,"energyDb":-134.54,"maxAbsDiff":0.000001431,"differing":5.01},
+  "44100/super-slowed+muffled+cassette/music": {"peakDb":-123.05,"energyDb":-134.9,"maxAbsDiff":4.768e-7,"differing":2.8},
+  "44100/super-slowed+muffled+cassette/music-hot": {"peakDb":-110.34,"energyDb":-133.03,"maxAbsDiff":0.000002146,"differing":5.18},
+  "44100/super-slowed+muffled+concert-hall/music": {"peakDb":-122.8,"energyDb":-134.32,"maxAbsDiff":4.768e-7,"differing":1.73},
+  "44100/super-slowed+muffled+concert-hall/music-hot": {"peakDb":-109.36,"energyDb":-133.57,"maxAbsDiff":0.000002384,"differing":4.58},
+  "44100/super-slowed+muffled+empty-mall/music": {"peakDb":-122.82,"energyDb":-130.57,"maxAbsDiff":4.768e-7,"differing":3.12},
+  "44100/super-slowed+muffled+empty-mall/music-hot": {"peakDb":-123.57,"energyDb":-131.06,"maxAbsDiff":4.768e-7,"differing":6.59},
+  "44100/super-slowed+muffled+phonk-drive/music": {"peakDb":-123.18,"energyDb":-135.07,"maxAbsDiff":4.768e-7,"differing":4.1},
+  "44100/super-slowed+muffled+phonk-drive/music-hot": {"peakDb":-109.47,"energyDb":-133.61,"maxAbsDiff":0.000002384,"differing":5.57},
+  "44100/super-slowed+muffled+rain/music": {"peakDb":-122.88,"energyDb":-134.35,"maxAbsDiff":4.768e-7,"differing":1.72},
+  "44100/super-slowed+muffled+rain/music-hot": {"peakDb":-109.54,"energyDb":-132.83,"maxAbsDiff":0.000002384,"differing":4.33},
+  "44100/super-slowed+muffled+storm/music": {"peakDb":-122.91,"energyDb":-134.39,"maxAbsDiff":4.768e-7,"differing":1.71},
+  "44100/super-slowed+muffled+storm/music-hot": {"peakDb":-111.56,"energyDb":-134.26,"maxAbsDiff":0.000001907,"differing":4.16},
+  "44100/super-slowed+muffled/impulse": {"peakDb":-100.56,"energyDb":-109.67,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+muffled/music": {"peakDb":-122.8,"energyDb":-134.32,"maxAbsDiff":4.768e-7,"differing":1.73},
+  "44100/super-slowed+muffled/music-hot": {"peakDb":-109.36,"energyDb":-133.57,"maxAbsDiff":0.000002384,"differing":4.58},
+  "44100/super-slowed+phonk-drive+cassette/music": {"peakDb":-111.15,"energyDb":-134.33,"maxAbsDiff":0.000001907,"differing":3.98},
+  "44100/super-slowed+phonk-drive+cassette/music-hot": {"peakDb":-109.52,"energyDb":-131.74,"maxAbsDiff":0.000002384,"differing":5.79},
+  "44100/super-slowed+phonk-drive+rain/music": {"peakDb":-111.15,"energyDb":-134.82,"maxAbsDiff":0.000001907,"differing":3.91},
+  "44100/super-slowed+phonk-drive+rain/music-hot": {"peakDb":-109.63,"energyDb":-133.71,"maxAbsDiff":0.000002384,"differing":5.41},
+  "44100/super-slowed+phonk-drive+storm/music": {"peakDb":-110.16,"energyDb":-134.4,"maxAbsDiff":0.000002146,"differing":3.91},
+  "44100/super-slowed+phonk-drive+storm/music-hot": {"peakDb":-109.84,"energyDb":-132.25,"maxAbsDiff":0.000002384,"differing":5.42},
+  "44100/super-slowed+phonk-drive/impulse": {"peakDb":-122.68,"energyDb":-115.45,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+phonk-drive/music": {"peakDb":-123.17,"energyDb":-135.13,"maxAbsDiff":4.768e-7,"differing":3.85},
+  "44100/super-slowed+phonk-drive/music-hot": {"peakDb":-109.57,"energyDb":-133.58,"maxAbsDiff":0.000002384,"differing":5.42},
+  "44100/super-slowed+rain/impulse": {"peakDb":-113.71,"energyDb":-117.2,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+rain/music": {"peakDb":-122.88,"energyDb":-132.69,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/super-slowed+rain/music-hot": {"peakDb":-124.09,"energyDb":-133.82,"maxAbsDiff":4.768e-7,"differing":3.39},
+  "44100/super-slowed+storm/impulse": {"peakDb":-113.65,"energyDb":-121.84,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+storm/music": {"peakDb":-122.79,"energyDb":-132.69,"maxAbsDiff":4.768e-7,"differing":1.12},
+  "44100/super-slowed+storm/music-hot": {"peakDb":-110.05,"energyDb":-132.25,"maxAbsDiff":0.000002384,"differing":3.77},
+  "44100/super-slowed+underwater+8d-audio/music": {"peakDb":-113.7,"energyDb":-130.7,"maxAbsDiff":0.000001431,"differing":2.09},
+  "44100/super-slowed+underwater+8d-audio/music-hot": {"peakDb":-108.62,"energyDb":-130.4,"maxAbsDiff":0.000002861,"differing":4.38},
+  "44100/super-slowed+underwater+bass-boost/music": {"peakDb":-113.44,"energyDb":-132.59,"maxAbsDiff":0.000001431,"differing":3.72},
+  "44100/super-slowed+underwater+bass-boost/music-hot": {"peakDb":-109.74,"energyDb":-131.58,"maxAbsDiff":0.000002384,"differing":6.33},
+  "44100/super-slowed+underwater+cassette/music": {"peakDb":-119.61,"energyDb":-132.16,"maxAbsDiff":7.153e-7,"differing":4.5},
+  "44100/super-slowed+underwater+cassette/music-hot": {"peakDb":-115.66,"energyDb":-131.9,"maxAbsDiff":0.000001192,"differing":6.81},
+  "44100/super-slowed+underwater+concert-hall/music": {"peakDb":-122.81,"energyDb":-130.2,"maxAbsDiff":4.768e-7,"differing":1.98},
+  "44100/super-slowed+underwater+concert-hall/music-hot": {"peakDb":-123.88,"energyDb":-131.62,"maxAbsDiff":4.768e-7,"differing":5.21},
+  "44100/super-slowed+underwater+empty-mall/music": {"peakDb":-122.86,"energyDb":-130.2,"maxAbsDiff":4.768e-7,"differing":3.37},
+  "44100/super-slowed+underwater+empty-mall/music-hot": {"peakDb":-110.52,"energyDb":-130.56,"maxAbsDiff":0.000002146,"differing":6.33},
+  "44100/super-slowed+underwater+phonk-drive/music": {"peakDb":-109.38,"energyDb":-131.48,"maxAbsDiff":0.000002384,"differing":5.53},
+  "44100/super-slowed+underwater+phonk-drive/music-hot": {"peakDb":-109.9,"energyDb":-129.93,"maxAbsDiff":0.000002384,"differing":7.15},
+  "44100/super-slowed+underwater/impulse": {"peakDb":-91.61,"energyDb":-101.8,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed+underwater/music": {"peakDb":-122.79,"energyDb":-129.96,"maxAbsDiff":4.768e-7,"differing":1.97},
+  "44100/super-slowed+underwater/music-hot": {"peakDb":-110.84,"energyDb":-131.18,"maxAbsDiff":0.000002146,"differing":5.36},
+  "44100/super-slowed+vintage-radio+8d-audio/music": {"peakDb":-117.7,"energyDb":-129.58,"maxAbsDiff":9.537e-7,"differing":3.28},
+  "44100/super-slowed+vintage-radio+8d-audio/music-hot": {"peakDb":-112.16,"energyDb":-130.27,"maxAbsDiff":0.000001907,"differing":5.39},
+  "44100/super-slowed+vintage-radio+cassette/music": {"peakDb":-117.06,"energyDb":-129.24,"maxAbsDiff":9.537e-7,"differing":3.5},
+  "44100/super-slowed+vintage-radio+cassette/music-hot": {"peakDb":-109.85,"energyDb":-129.74,"maxAbsDiff":0.000002384,"differing":6.87},
+  "44100/super-slowed+vintage-radio+concert-hall/music": {"peakDb":-123.03,"energyDb":-129.32,"maxAbsDiff":4.768e-7,"differing":3.61},
+  "44100/super-slowed+vintage-radio+concert-hall/music-hot": {"peakDb":-110.69,"energyDb":-129.57,"maxAbsDiff":0.000002146,"differing":7.15},
+  "44100/super-slowed+vintage-radio+empty-mall/music": {"peakDb":-113.79,"energyDb":-126.87,"maxAbsDiff":0.000001431,"differing":6.23},
+  "44100/super-slowed+vintage-radio+empty-mall/music-hot": {"peakDb":-109.36,"energyDb":-126.85,"maxAbsDiff":0.000002623,"differing":9.57},
+  "44100/super-slowed+vintage-radio+rain/music": {"peakDb":-117.07,"energyDb":-129.26,"maxAbsDiff":9.537e-7,"differing":3.65},
+  "44100/super-slowed+vintage-radio+rain/music-hot": {"peakDb":-107.09,"energyDb":-128.99,"maxAbsDiff":0.000003338,"differing":6.75},
+  "44100/super-slowed+vintage-radio+storm/music": {"peakDb":-123.07,"energyDb":-129.34,"maxAbsDiff":4.768e-7,"differing":3.63},
+  "44100/super-slowed+vintage-radio+storm/music-hot": {"peakDb":-109.86,"energyDb":-129.72,"maxAbsDiff":0.000002384,"differing":6.77},
+  "44100/super-slowed+vintage-radio/impulse": {"peakDb":-119.12,"energyDb":-114.72,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/super-slowed+vintage-radio/music": {"peakDb":-123.03,"energyDb":-129.32,"maxAbsDiff":4.768e-7,"differing":3.61},
+  "44100/super-slowed+vintage-radio/music-hot": {"peakDb":-110.69,"energyDb":-129.57,"maxAbsDiff":0.000002146,"differing":7.15},
+  "44100/super-slowed/chord": {"peakDb":-118.23,"energyDb":-127.62,"maxAbsDiff":4.768e-7,"differing":1.97},
+  "44100/super-slowed/drums": {"peakDb":-122.63,"energyDb":-136.27,"maxAbsDiff":4.768e-7,"differing":0.25},
+  "44100/super-slowed/impulse": {"peakDb":-113.79,"energyDb":-108.46,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed/impulse-left": {"peakDb":-113.79,"energyDb":-107.57,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/super-slowed/music": {"peakDb":-122.78,"energyDb":-132.39,"maxAbsDiff":4.768e-7,"differing":1.13},
+  "44100/super-slowed/music-hot": {"peakDb":-110.07,"energyDb":-132.23,"maxAbsDiff":0.000002384,"differing":3.5},
+  "44100/super-slowed/pink-noise": {"peakDb":-117.92,"energyDb":-127.27,"maxAbsDiff":4.768e-7,"differing":0.89},
+  "44100/super-slowed/sine-100": {"peakDb":-115.56,"energyDb":-144.9,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "44100/super-slowed/sine-1000": {"peakDb":-115.27,"energyDb":-130.17,"maxAbsDiff":4.768e-7,"differing":1.44},
+  "44100/super-slowed/sine-10000": {"peakDb":-114.84,"energyDb":-129.97,"maxAbsDiff":4.768e-7,"differing":0.84},
+  "44100/super-slowed/sine-440": {"peakDb":-114.58,"energyDb":-127.36,"maxAbsDiff":4.768e-7,"differing":2.19},
+  "44100/super-slowed/sine-5000": {"peakDb":-114.31,"energyDb":-128.67,"maxAbsDiff":4.768e-7,"differing":1.24},
+  "44100/super-slowed/sweep": {"peakDb":-120.57,"energyDb":-132.1,"maxAbsDiff":4.768e-7,"differing":1.35},
+  "44100/ultra-slowed+8d-audio+bass-boost/music": {"peakDb":-113.9,"energyDb":-132.67,"maxAbsDiff":0.000001431,"differing":3.14},
+  "44100/ultra-slowed+8d-audio+bass-boost/music-hot": {"peakDb":-109.9,"energyDb":-131.83,"maxAbsDiff":0.000002384,"differing":4.88},
+  "44100/ultra-slowed+8d-audio+cassette/music": {"peakDb":-111.4,"energyDb":-132.02,"maxAbsDiff":0.000001907,"differing":3.5},
+  "44100/ultra-slowed+8d-audio+cassette/music-hot": {"peakDb":-108.48,"energyDb":-131.09,"maxAbsDiff":0.000002861,"differing":5.31},
+  "44100/ultra-slowed+8d-audio+phonk-drive/music": {"peakDb":-108.1,"energyDb":-131.53,"maxAbsDiff":0.000002861,"differing":4.36},
+  "44100/ultra-slowed+8d-audio+phonk-drive/music-hot": {"peakDb":-114.64,"energyDb":-131.67,"maxAbsDiff":0.000001431,"differing":5.26},
+  "44100/ultra-slowed+8d-audio+rain/music": {"peakDb":-123.26,"energyDb":-132.11,"maxAbsDiff":4.768e-7,"differing":1.73},
+  "44100/ultra-slowed+8d-audio+rain/music-hot": {"peakDb":-108.84,"energyDb":-129.77,"maxAbsDiff":0.000002861,"differing":4.19},
+  "44100/ultra-slowed+8d-audio+storm/music": {"peakDb":-123.37,"energyDb":-131.91,"maxAbsDiff":4.768e-7,"differing":1.76},
+  "44100/ultra-slowed+8d-audio+storm/music-hot": {"peakDb":-108.94,"energyDb":-131.42,"maxAbsDiff":0.000002861,"differing":4.02},
+  "44100/ultra-slowed+8d-audio/impulse": {"peakDb":-115.46,"energyDb":-108.46,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+8d-audio/music": {"peakDb":-123.22,"energyDb":-131.68,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/ultra-slowed+8d-audio/music-hot": {"peakDb":-108.87,"energyDb":-130.83,"maxAbsDiff":0.000002861,"differing":3.93},
+  "44100/ultra-slowed+bass-boost+cassette/music": {"peakDb":-115.11,"energyDb":-132.82,"maxAbsDiff":0.000001192,"differing":4.37},
+  "44100/ultra-slowed+bass-boost+cassette/music-hot": {"peakDb":-109.63,"energyDb":-130.41,"maxAbsDiff":0.000002384,"differing":6.9},
+  "44100/ultra-slowed+bass-boost+rain/music": {"peakDb":-123.01,"energyDb":-133.24,"maxAbsDiff":4.768e-7,"differing":3.29},
+  "44100/ultra-slowed+bass-boost+rain/music-hot": {"peakDb":-108.16,"energyDb":-131.39,"maxAbsDiff":0.000002861,"differing":6.05},
+  "44100/ultra-slowed+bass-boost+storm/music": {"peakDb":-117.11,"energyDb":-132.93,"maxAbsDiff":9.537e-7,"differing":3.41},
+  "44100/ultra-slowed+bass-boost+storm/music-hot": {"peakDb":-110.7,"energyDb":-131.92,"maxAbsDiff":0.000002146,"differing":6.01},
+  "44100/ultra-slowed+bass-boost/impulse": {"peakDb":-118.78,"energyDb":-109.38,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+bass-boost/music": {"peakDb":-116.95,"energyDb":-133.05,"maxAbsDiff":9.537e-7,"differing":3.23},
+  "44100/ultra-slowed+bass-boost/music-hot": {"peakDb":-109.68,"energyDb":-131.18,"maxAbsDiff":0.000002384,"differing":6.23},
+  "44100/ultra-slowed+cassette+rain/music": {"peakDb":-113.55,"energyDb":-131.85,"maxAbsDiff":0.000001431,"differing":4.28},
+  "44100/ultra-slowed+cassette+rain/music-hot": {"peakDb":-109.74,"energyDb":-130.78,"maxAbsDiff":0.000002384,"differing":6.39},
+  "44100/ultra-slowed+cassette+storm/music": {"peakDb":-113.54,"energyDb":-132.27,"maxAbsDiff":0.000001431,"differing":3.97},
+  "44100/ultra-slowed+cassette+storm/music-hot": {"peakDb":-108.19,"energyDb":-131.1,"maxAbsDiff":0.000002861,"differing":6.41},
+  "44100/ultra-slowed+cassette/impulse": {"peakDb":-119.04,"energyDb":-112.11,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+cassette/music": {"peakDb":-111,"energyDb":-132.21,"maxAbsDiff":0.000001907,"differing":4.11},
+  "44100/ultra-slowed+cassette/music-hot": {"peakDb":-109.7,"energyDb":-130.76,"maxAbsDiff":0.000002384,"differing":6.79},
+  "44100/ultra-slowed+concert-hall+bass-boost/music": {"peakDb":-122.95,"energyDb":-133.39,"maxAbsDiff":4.768e-7,"differing":3.4},
+  "44100/ultra-slowed+concert-hall+bass-boost/music-hot": {"peakDb":-109.64,"energyDb":-131.33,"maxAbsDiff":0.000002384,"differing":6.36},
+  "44100/ultra-slowed+concert-hall+cassette/music": {"peakDb":-123.04,"energyDb":-132.87,"maxAbsDiff":4.768e-7,"differing":3.83},
+  "44100/ultra-slowed+concert-hall+cassette/music-hot": {"peakDb":-108.12,"energyDb":-130.25,"maxAbsDiff":0.000002861,"differing":7.12},
+  "44100/ultra-slowed+concert-hall+phonk-drive/music": {"peakDb":-110.26,"energyDb":-131.57,"maxAbsDiff":0.000002146,"differing":5.35},
+  "44100/ultra-slowed+concert-hall+phonk-drive/music-hot": {"peakDb":-109.78,"energyDb":-130.06,"maxAbsDiff":0.000002384,"differing":7.11},
+  "44100/ultra-slowed+concert-hall+rain/music": {"peakDb":-122.86,"energyDb":-131.03,"maxAbsDiff":4.768e-7,"differing":1.77},
+  "44100/ultra-slowed+concert-hall+rain/music-hot": {"peakDb":-124.03,"energyDb":-132.15,"maxAbsDiff":4.768e-7,"differing":4.57},
+  "44100/ultra-slowed+concert-hall+storm/music": {"peakDb":-122.94,"energyDb":-131.06,"maxAbsDiff":4.768e-7,"differing":1.76},
+  "44100/ultra-slowed+concert-hall+storm/music-hot": {"peakDb":-124.03,"energyDb":-132.25,"maxAbsDiff":4.768e-7,"differing":4.52},
+  "44100/ultra-slowed+concert-hall/impulse": {"peakDb":-113.59,"energyDb":-107.35,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+concert-hall/music": {"peakDb":-122.81,"energyDb":-130.96,"maxAbsDiff":4.768e-7,"differing":1.78},
+  "44100/ultra-slowed+concert-hall/music-hot": {"peakDb":-108.37,"energyDb":-130.78,"maxAbsDiff":0.000002861,"differing":4.84},
+  "44100/ultra-slowed+empty-mall+bass-boost/music": {"peakDb":-122.92,"energyDb":-132.94,"maxAbsDiff":4.768e-7,"differing":3.43},
+  "44100/ultra-slowed+empty-mall+bass-boost/music-hot": {"peakDb":-109.63,"energyDb":-130.76,"maxAbsDiff":0.000002384,"differing":6.66},
+  "44100/ultra-slowed+empty-mall+cassette/music": {"peakDb":-112.14,"energyDb":-131.1,"maxAbsDiff":0.000001669,"differing":4.37},
+  "44100/ultra-slowed+empty-mall+cassette/music-hot": {"peakDb":-109.73,"energyDb":-130.61,"maxAbsDiff":0.000002384,"differing":6.66},
+  "44100/ultra-slowed+empty-mall+phonk-drive/music": {"peakDb":-111.28,"energyDb":-131.28,"maxAbsDiff":0.000001907,"differing":5.61},
+  "44100/ultra-slowed+empty-mall+phonk-drive/music-hot": {"peakDb":-109.82,"energyDb":-129.97,"maxAbsDiff":0.000002384,"differing":7.37},
+  "44100/ultra-slowed+empty-mall+rain/music": {"peakDb":-122.87,"energyDb":-131.73,"maxAbsDiff":4.768e-7,"differing":2.71},
+  "44100/ultra-slowed+empty-mall+rain/music-hot": {"peakDb":-111.55,"energyDb":-131.31,"maxAbsDiff":0.000001907,"differing":5.8},
+  "44100/ultra-slowed+empty-mall+storm/music": {"peakDb":-114.89,"energyDb":-131.46,"maxAbsDiff":0.000001192,"differing":2.82},
+  "44100/ultra-slowed+empty-mall+storm/music-hot": {"peakDb":-109.81,"energyDb":-130.94,"maxAbsDiff":0.000002384,"differing":5.79},
+  "44100/ultra-slowed+empty-mall/impulse": {"peakDb":-114.91,"energyDb":-107.73,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+empty-mall/music": {"peakDb":-122.8,"energyDb":-131.8,"maxAbsDiff":4.768e-7,"differing":2.67},
+  "44100/ultra-slowed+empty-mall/music-hot": {"peakDb":-109.51,"energyDb":-131.03,"maxAbsDiff":0.000002384,"differing":5.98},
+  "44100/ultra-slowed+lofi+8d-audio/music": {"peakDb":-111.53,"energyDb":-129.29,"maxAbsDiff":0.000001907,"differing":4.35},
+  "44100/ultra-slowed+lofi+8d-audio/music-hot": {"peakDb":-109.34,"energyDb":-128.25,"maxAbsDiff":0.000002623,"differing":6.35},
+  "44100/ultra-slowed+lofi+bass-boost/music": {"peakDb":-117.19,"energyDb":-130.08,"maxAbsDiff":9.537e-7,"differing":5.09},
+  "44100/ultra-slowed+lofi+bass-boost/music-hot": {"peakDb":-108.37,"energyDb":-128.74,"maxAbsDiff":0.000002861,"differing":7.59},
+  "44100/ultra-slowed+lofi+cassette/music": {"peakDb":-123.22,"energyDb":-129.94,"maxAbsDiff":4.768e-7,"differing":4.81},
+  "44100/ultra-slowed+lofi+cassette/music-hot": {"peakDb":-123.96,"energyDb":-129.96,"maxAbsDiff":4.768e-7,"differing":7.38},
+  "44100/ultra-slowed+lofi+concert-hall/music": {"peakDb":-123.2,"energyDb":-129.9,"maxAbsDiff":4.768e-7,"differing":4.99},
+  "44100/ultra-slowed+lofi+concert-hall/music-hot": {"peakDb":-110.02,"energyDb":-129.19,"maxAbsDiff":0.000002384,"differing":7.52},
+  "44100/ultra-slowed+lofi+empty-mall/music": {"peakDb":-112.31,"energyDb":-128.87,"maxAbsDiff":0.000001669,"differing":5.42},
+  "44100/ultra-slowed+lofi+empty-mall/music-hot": {"peakDb":-108.46,"energyDb":-128.69,"maxAbsDiff":0.000002861,"differing":7.87},
+  "44100/ultra-slowed+lofi+phonk-drive/music": {"peakDb":-110.48,"energyDb":-129.85,"maxAbsDiff":0.000002146,"differing":6.1},
+  "44100/ultra-slowed+lofi+phonk-drive/music-hot": {"peakDb":-110.05,"energyDb":-129.78,"maxAbsDiff":0.000002384,"differing":7.6},
+  "44100/ultra-slowed+lofi+rain/music": {"peakDb":-113.7,"energyDb":-129.48,"maxAbsDiff":0.000001431,"differing":5.1},
+  "44100/ultra-slowed+lofi+rain/music-hot": {"peakDb":-114.45,"energyDb":-129.77,"maxAbsDiff":0.000001431,"differing":7.35},
+  "44100/ultra-slowed+lofi+storm/music": {"peakDb":-115.25,"energyDb":-129.79,"maxAbsDiff":0.000001192,"differing":5},
+  "44100/ultra-slowed+lofi+storm/music-hot": {"peakDb":-110.01,"energyDb":-128.87,"maxAbsDiff":0.000002384,"differing":7.73},
+  "44100/ultra-slowed+lofi/impulse": {"peakDb":-117.73,"energyDb":-110.64,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+lofi/music": {"peakDb":-123.2,"energyDb":-129.9,"maxAbsDiff":4.768e-7,"differing":4.99},
+  "44100/ultra-slowed+lofi/music-hot": {"peakDb":-110.02,"energyDb":-129.19,"maxAbsDiff":0.000002384,"differing":7.52},
+  "44100/ultra-slowed+muffled+8d-audio/music": {"peakDb":-115.25,"energyDb":-132.51,"maxAbsDiff":0.000001192,"differing":2.76},
+  "44100/ultra-slowed+muffled+8d-audio/music-hot": {"peakDb":-108.24,"energyDb":-131.41,"maxAbsDiff":0.000002861,"differing":4.91},
+  "44100/ultra-slowed+muffled+bass-boost/music": {"peakDb":-110.88,"energyDb":-132.21,"maxAbsDiff":0.000001907,"differing":3.66},
+  "44100/ultra-slowed+muffled+bass-boost/music-hot": {"peakDb":-110.56,"energyDb":-131.83,"maxAbsDiff":0.000002146,"differing":6.31},
+  "44100/ultra-slowed+muffled+cassette/music": {"peakDb":-113.57,"energyDb":-132.05,"maxAbsDiff":0.000001431,"differing":4.35},
+  "44100/ultra-slowed+muffled+cassette/music-hot": {"peakDb":-108.74,"energyDb":-131.22,"maxAbsDiff":0.000002623,"differing":6.63},
+  "44100/ultra-slowed+muffled+concert-hall/music": {"peakDb":-119.31,"energyDb":-132.36,"maxAbsDiff":7.153e-7,"differing":2.69},
+  "44100/ultra-slowed+muffled+concert-hall/music-hot": {"peakDb":-123.53,"energyDb":-132.09,"maxAbsDiff":4.768e-7,"differing":5.94},
+  "44100/ultra-slowed+muffled+empty-mall/music": {"peakDb":-122.81,"energyDb":-131.88,"maxAbsDiff":4.768e-7,"differing":2.8},
+  "44100/ultra-slowed+muffled+empty-mall/music-hot": {"peakDb":-123.52,"energyDb":-131.81,"maxAbsDiff":4.768e-7,"differing":6.03},
+  "44100/ultra-slowed+muffled+phonk-drive/music": {"peakDb":-109.33,"energyDb":-131.01,"maxAbsDiff":0.000002384,"differing":5.6},
+  "44100/ultra-slowed+muffled+phonk-drive/music-hot": {"peakDb":-109.76,"energyDb":-130.13,"maxAbsDiff":0.000002384,"differing":7.29},
+  "44100/ultra-slowed+muffled+rain/music": {"peakDb":-122.9,"energyDb":-132.45,"maxAbsDiff":4.768e-7,"differing":2.67},
+  "44100/ultra-slowed+muffled+rain/music-hot": {"peakDb":-109.67,"energyDb":-131.5,"maxAbsDiff":0.000002384,"differing":5.7},
+  "44100/ultra-slowed+muffled+storm/music": {"peakDb":-122.95,"energyDb":-132.36,"maxAbsDiff":4.768e-7,"differing":2.7},
+  "44100/ultra-slowed+muffled+storm/music-hot": {"peakDb":-109.83,"energyDb":-131.25,"maxAbsDiff":0.000002384,"differing":6.01},
+  "44100/ultra-slowed+muffled/impulse": {"peakDb":-100.79,"energyDb":-104.5,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/ultra-slowed+muffled/music": {"peakDb":-119.31,"energyDb":-132.36,"maxAbsDiff":7.153e-7,"differing":2.69},
+  "44100/ultra-slowed+muffled/music-hot": {"peakDb":-123.53,"energyDb":-132.09,"maxAbsDiff":4.768e-7,"differing":5.94},
+  "44100/ultra-slowed+phonk-drive+cassette/music": {"peakDb":-111.25,"energyDb":-132.5,"maxAbsDiff":0.000001907,"differing":5.51},
+  "44100/ultra-slowed+phonk-drive+cassette/music-hot": {"peakDb":-110.69,"energyDb":-130.84,"maxAbsDiff":0.000002146,"differing":7.3},
+  "44100/ultra-slowed+phonk-drive+rain/music": {"peakDb":-109.4,"energyDb":-132.09,"maxAbsDiff":0.000002384,"differing":5.34},
+  "44100/ultra-slowed+phonk-drive+rain/music-hot": {"peakDb":-109.85,"energyDb":-129.78,"maxAbsDiff":0.000002384,"differing":7.05},
+  "44100/ultra-slowed+phonk-drive+storm/music": {"peakDb":-113.91,"energyDb":-132.36,"maxAbsDiff":0.000001431,"differing":5.21},
+  "44100/ultra-slowed+phonk-drive+storm/music-hot": {"peakDb":-109.96,"energyDb":-129.87,"maxAbsDiff":0.000002384,"differing":7.29},
+  "44100/ultra-slowed+phonk-drive/impulse": {"peakDb":-122.3,"energyDb":-112.17,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/ultra-slowed+phonk-drive/music": {"peakDb":-110.31,"energyDb":-131.44,"maxAbsDiff":0.000002146,"differing":5.53},
+  "44100/ultra-slowed+phonk-drive/music-hot": {"peakDb":-111.75,"energyDb":-130.99,"maxAbsDiff":0.000001907,"differing":7.19},
+  "44100/ultra-slowed+rain/impulse": {"peakDb":-113.2,"energyDb":-114.51,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+rain/music": {"peakDb":-122.8,"energyDb":-130.83,"maxAbsDiff":4.768e-7,"differing":1.76},
+  "44100/ultra-slowed+rain/music-hot": {"peakDb":-111.85,"energyDb":-131.94,"maxAbsDiff":0.000001907,"differing":4.59},
+  "44100/ultra-slowed+storm/impulse": {"peakDb":-113.39,"energyDb":-117.27,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "44100/ultra-slowed+storm/music": {"peakDb":-122.84,"energyDb":-130.83,"maxAbsDiff":4.768e-7,"differing":1.72},
+  "44100/ultra-slowed+storm/music-hot": {"peakDb":-110.04,"energyDb":-131.2,"maxAbsDiff":0.000002384,"differing":4.81},
+  "44100/ultra-slowed+underwater+8d-audio/music": {"peakDb":-123.24,"energyDb":-131.77,"maxAbsDiff":4.768e-7,"differing":1.98},
+  "44100/ultra-slowed+underwater+8d-audio/music-hot": {"peakDb":-114.7,"energyDb":-131.9,"maxAbsDiff":0.000001431,"differing":4.03},
+  "44100/ultra-slowed+underwater+bass-boost/music": {"peakDb":-111,"energyDb":-131.68,"maxAbsDiff":0.000001907,"differing":3.88},
+  "44100/ultra-slowed+underwater+bass-boost/music-hot": {"peakDb":-123.59,"energyDb":-131.87,"maxAbsDiff":4.768e-7,"differing":6.32},
+  "44100/ultra-slowed+underwater+cassette/music": {"peakDb":-113.53,"energyDb":-131.54,"maxAbsDiff":0.000001431,"differing":4.73},
+  "44100/ultra-slowed+underwater+cassette/music-hot": {"peakDb":-123.69,"energyDb":-131.78,"maxAbsDiff":4.768e-7,"differing":6.52},
+  "44100/ultra-slowed+underwater+concert-hall/music": {"peakDb":-122.81,"energyDb":-130.78,"maxAbsDiff":4.768e-7,"differing":1.98},
+  "44100/ultra-slowed+underwater+concert-hall/music-hot": {"peakDb":-110.86,"energyDb":-131.28,"maxAbsDiff":0.000002146,"differing":5.09},
+  "44100/ultra-slowed+underwater+empty-mall/music": {"peakDb":-122.85,"energyDb":-131.52,"maxAbsDiff":4.768e-7,"differing":3.01},
+  "44100/ultra-slowed+underwater+empty-mall/music-hot": {"peakDb":-113.98,"energyDb":-131.52,"maxAbsDiff":0.000001431,"differing":6.16},
+  "44100/ultra-slowed+underwater+phonk-drive/music": {"peakDb":-123.33,"energyDb":-132.12,"maxAbsDiff":4.768e-7,"differing":5.73},
+  "44100/ultra-slowed+underwater+phonk-drive/music-hot": {"peakDb":-109.81,"energyDb":-130.6,"maxAbsDiff":0.000002384,"differing":7.34},
+  "44100/ultra-slowed+underwater/impulse": {"peakDb":-92.28,"energyDb":-103.15,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/ultra-slowed+underwater/music": {"peakDb":-122.81,"energyDb":-130.64,"maxAbsDiff":4.768e-7,"differing":1.95},
+  "44100/ultra-slowed+underwater/music-hot": {"peakDb":-109.92,"energyDb":-130.55,"maxAbsDiff":0.000002384,"differing":5.41},
+  "44100/ultra-slowed+vintage-radio+8d-audio/music": {"peakDb":-115.76,"energyDb":-127.89,"maxAbsDiff":0.000001192,"differing":4.82},
+  "44100/ultra-slowed+vintage-radio+8d-audio/music-hot": {"peakDb":-109.63,"energyDb":-127.77,"maxAbsDiff":0.000002623,"differing":7.32},
+  "44100/ultra-slowed+vintage-radio+cassette/music": {"peakDb":-123.15,"energyDb":-127.63,"maxAbsDiff":4.768e-7,"differing":5.28},
+  "44100/ultra-slowed+vintage-radio+cassette/music-hot": {"peakDb":-108.55,"energyDb":-125.78,"maxAbsDiff":0.000002861,"differing":9.43},
+  "44100/ultra-slowed+vintage-radio+concert-hall/music": {"peakDb":-117.09,"energyDb":-127.78,"maxAbsDiff":9.537e-7,"differing":5.41},
+  "44100/ultra-slowed+vintage-radio+concert-hall/music-hot": {"peakDb":-110.18,"energyDb":-127.38,"maxAbsDiff":0.000002384,"differing":9.01},
+  "44100/ultra-slowed+vintage-radio+empty-mall/music": {"peakDb":-117.09,"energyDb":-127.62,"maxAbsDiff":9.537e-7,"differing":5.64},
+  "44100/ultra-slowed+vintage-radio+empty-mall/music-hot": {"peakDb":-109.36,"energyDb":-127.18,"maxAbsDiff":0.000002623,"differing":9.18},
+  "44100/ultra-slowed+vintage-radio+rain/music": {"peakDb":-123.12,"energyDb":-127.86,"maxAbsDiff":4.768e-7,"differing":5.35},
+  "44100/ultra-slowed+vintage-radio+rain/music-hot": {"peakDb":-108.69,"energyDb":-127.22,"maxAbsDiff":0.000002861,"differing":8.67},
+  "44100/ultra-slowed+vintage-radio+storm/music": {"peakDb":-117.08,"energyDb":-127.85,"maxAbsDiff":9.537e-7,"differing":5.38},
+  "44100/ultra-slowed+vintage-radio+storm/music-hot": {"peakDb":-110.2,"energyDb":-127.69,"maxAbsDiff":0.000002384,"differing":8.82},
+  "44100/ultra-slowed+vintage-radio/impulse": {"peakDb":-118.88,"energyDb":-113.52,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/ultra-slowed+vintage-radio/music": {"peakDb":-117.09,"energyDb":-127.78,"maxAbsDiff":9.537e-7,"differing":5.41},
+  "44100/ultra-slowed+vintage-radio/music-hot": {"peakDb":-110.18,"energyDb":-127.38,"maxAbsDiff":0.000002384,"differing":9.01},
+  "44100/ultra-slowed/chord": {"peakDb":-119.87,"energyDb":-126.66,"maxAbsDiff":4.768e-7,"differing":2.53},
+  "44100/ultra-slowed/drums": {"peakDb":-122.56,"energyDb":-133.82,"maxAbsDiff":4.768e-7,"differing":0.4},
+  "44100/ultra-slowed/impulse": {"peakDb":-113.2,"energyDb":-107.51,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/ultra-slowed/impulse-left": {"peakDb":-113.2,"energyDb":-107.35,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/ultra-slowed/music": {"peakDb":-122.71,"energyDb":-130.61,"maxAbsDiff":4.768e-7,"differing":1.72},
+  "44100/ultra-slowed/music-hot": {"peakDb":-109.94,"energyDb":-131.37,"maxAbsDiff":0.000002384,"differing":4.83},
+  "44100/ultra-slowed/pink-noise": {"peakDb":-118.35,"energyDb":-125.14,"maxAbsDiff":4.768e-7,"differing":1.36},
+  "44100/ultra-slowed/sine-100": {"peakDb":-115.59,"energyDb":-144.09,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "44100/ultra-slowed/sine-1000": {"peakDb":-113.28,"energyDb":-123.51,"maxAbsDiff":4.768e-7,"differing":2.24},
+  "44100/ultra-slowed/sine-10000": {"peakDb":-112.91,"energyDb":-122.39,"maxAbsDiff":4.768e-7,"differing":1.6},
+  "44100/ultra-slowed/sine-440": {"peakDb":-116.15,"energyDb":-125.04,"maxAbsDiff":4.768e-7,"differing":2.45},
+  "44100/ultra-slowed/sine-5000": {"peakDb":-114.98,"energyDb":-127.63,"maxAbsDiff":4.768e-7,"differing":1.85},
+  "44100/ultra-slowed/sweep": {"peakDb":-122.9,"energyDb":-130.03,"maxAbsDiff":4.768e-7,"differing":2.14},
+  "44100/underwater/chord": {"peakDb":-122.92,"energyDb":-128.86,"maxAbsDiff":4.768e-7,"differing":3.96},
+  "44100/underwater/drums": {"peakDb":-121.51,"energyDb":-132.87,"maxAbsDiff":4.768e-7,"differing":0.39},
+  "44100/underwater/impulse": {"peakDb":-89.84,"energyDb":-102.98,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/underwater/impulse-left": {"peakDb":-89.84,"energyDb":-105.85,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/underwater/music": {"peakDb":-122.83,"energyDb":-129.14,"maxAbsDiff":4.768e-7,"differing":2.51},
+  "44100/underwater/music-hot": {"peakDb":-108.43,"energyDb":-129.24,"maxAbsDiff":0.000002861,"differing":6.28},
+  "44100/underwater/pink-noise": {"peakDb":-116.2,"energyDb":-124.73,"maxAbsDiff":4.768e-7,"differing":1.01},
+  "44100/underwater/sine-100": {"peakDb":-114.89,"energyDb":-137.97,"maxAbsDiff":4.768e-7,"differing":0.22},
+  "44100/underwater/sine-1000": {"peakDb":-105.92,"energyDb":-122.69,"maxAbsDiff":4.768e-7,"differing":0.83},
+  "44100/underwater/sine-10000": {"peakDb":-64.38,"energyDb":-99.15,"maxAbsDiff":4.768e-7,"differing":0},
+  "44100/underwater/sine-440": {"peakDb":-121.26,"energyDb":-129.72,"maxAbsDiff":4.768e-7,"differing":3.84},
+  "44100/underwater/sine-5000": {"peakDb":-76.68,"energyDb":-108.06,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/underwater/sweep": {"peakDb":-116.87,"energyDb":-130.05,"maxAbsDiff":9.537e-7,"differing":1.37},
+  "44100/vintage-radio/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/music-hot": {"peakDb":-123.05,"energyDb":-159.78,"maxAbsDiff":4.768e-7,"differing":0.02},
+  "44100/vintage-radio/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "44100/vintage-radio/sweep": {"peakDb":-122.73,"energyDb":-163.7,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "48000/daycore/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/music-hot": {"peakDb":-124.31,"energyDb":-154.77,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "48000/daycore/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/daycore/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/nightcore/chord": {"peakDb":-120.07,"energyDb":-140.52,"maxAbsDiff":4.768e-7,"differing":0.15},
+  "48000/nightcore/drums": {"peakDb":-122.49,"energyDb":-144.2,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "48000/nightcore/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/nightcore/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/nightcore/music": {"peakDb":-122.76,"energyDb":-142.56,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "48000/nightcore/music-hot": {"peakDb":-124.29,"energyDb":-141.61,"maxAbsDiff":4.768e-7,"differing":0.56},
+  "48000/nightcore/pink-noise": {"peakDb":-119.15,"energyDb":-139.78,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "48000/nightcore/sine-100": {"peakDb":-114.86,"energyDb":-149.22,"maxAbsDiff":4.768e-7,"differing":0.03},
+  "48000/nightcore/sine-1000": {"peakDb":-114.96,"energyDb":-141.77,"maxAbsDiff":4.768e-7,"differing":0.12},
+  "48000/nightcore/sine-10000": {"peakDb":-116.67,"energyDb":-143.9,"maxAbsDiff":4.768e-7,"differing":0.1},
+  "48000/nightcore/sine-440": {"peakDb":-114.63,"energyDb":-141.83,"maxAbsDiff":4.768e-7,"differing":0.13},
+  "48000/nightcore/sine-5000": {"peakDb":-115.11,"energyDb":-142.59,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "48000/nightcore/sweep": {"peakDb":-117.13,"energyDb":-143.91,"maxAbsDiff":4.768e-7,"differing":0.11},
+  "48000/normal/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/music-hot": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/normal/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/slowed-reverb/chord": {"peakDb":-121.16,"energyDb":-129.68,"maxAbsDiff":4.768e-7,"differing":1.52},
+  "48000/slowed-reverb/drums": {"peakDb":-122.56,"energyDb":-135.88,"maxAbsDiff":4.768e-7,"differing":0.24},
+  "48000/slowed-reverb/impulse": {"peakDb":-116.04,"energyDb":-110.48,"maxAbsDiff":4.768e-7,"differing":0},
+  "48000/slowed-reverb/impulse-left": {"peakDb":-116.04,"energyDb":-112.62,"maxAbsDiff":4.768e-7,"differing":0},
+  "48000/slowed-reverb/music": {"peakDb":-122.64,"energyDb":-132.13,"maxAbsDiff":4.768e-7,"differing":1.08},
+  "48000/slowed-reverb/music-hot": {"peakDb":-118.15,"energyDb":-133.67,"maxAbsDiff":9.537e-7,"differing":3.41},
+  "48000/slowed-reverb/pink-noise": {"peakDb":-118.39,"energyDb":-128.07,"maxAbsDiff":4.768e-7,"differing":0.73},
+  "48000/slowed-reverb/sine-100": {"peakDb":-115.15,"energyDb":-143.59,"maxAbsDiff":4.768e-7,"differing":0.08},
+  "48000/slowed-reverb/sine-1000": {"peakDb":-114.83,"energyDb":-129.29,"maxAbsDiff":4.768e-7,"differing":1.56},
+  "48000/slowed-reverb/sine-10000": {"peakDb":-114.39,"energyDb":-130.74,"maxAbsDiff":4.768e-7,"differing":0.99},
+  "48000/slowed-reverb/sine-440": {"peakDb":-116.14,"energyDb":-131.4,"maxAbsDiff":4.768e-7,"differing":1.2},
+  "48000/slowed-reverb/sine-5000": {"peakDb":-114.63,"energyDb":-128.68,"maxAbsDiff":4.768e-7,"differing":1.42},
+  "48000/slowed-reverb/sweep": {"peakDb":-119.86,"energyDb":-132.78,"maxAbsDiff":4.768e-7,"differing":1.18},
+  "48000/sped-up/chord": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/drums": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/impulse": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/impulse-left": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/music": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/music-hot": {"peakDb":-124.4,"energyDb":-153.92,"maxAbsDiff":4.768e-7,"differing":0.04},
+  "48000/sped-up/pink-noise": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sine-100": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sine-1000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sine-10000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sine-440": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sine-5000": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/sped-up/sweep": {"peakDb":null,"energyDb":null,"maxAbsDiff":0,"differing":0},
+  "48000/super-slowed/chord": {"peakDb":-121.78,"energyDb":-129.45,"maxAbsDiff":4.768e-7,"differing":1.93},
+  "48000/super-slowed/drums": {"peakDb":-122.57,"energyDb":-136.42,"maxAbsDiff":4.768e-7,"differing":0.25},
+  "48000/super-slowed/impulse": {"peakDb":-114.5,"energyDb":-111.26,"maxAbsDiff":4.768e-7,"differing":0},
+  "48000/super-slowed/impulse-left": {"peakDb":-114.5,"energyDb":-111.03,"maxAbsDiff":4.768e-7,"differing":0},
+  "48000/super-slowed/music": {"peakDb":-122.79,"energyDb":-132.7,"maxAbsDiff":4.768e-7,"differing":1.12},
+  "48000/super-slowed/music-hot": {"peakDb":-113.17,"energyDb":-133.5,"maxAbsDiff":0.000001669,"differing":3.45},
+  "48000/super-slowed/pink-noise": {"peakDb":-118.09,"energyDb":-127.51,"maxAbsDiff":4.768e-7,"differing":0.82},
+  "48000/super-slowed/sine-100": {"peakDb":-115.56,"energyDb":-144.98,"maxAbsDiff":4.768e-7,"differing":0.07},
+  "48000/super-slowed/sine-1000": {"peakDb":-117.65,"energyDb":-131.44,"maxAbsDiff":4.768e-7,"differing":1.82},
+  "48000/super-slowed/sine-10000": {"peakDb":-113.79,"energyDb":-130.7,"maxAbsDiff":4.768e-7,"differing":0.96},
+  "48000/super-slowed/sine-440": {"peakDb":-115.21,"energyDb":-128.78,"maxAbsDiff":4.768e-7,"differing":1.84},
+  "48000/super-slowed/sine-5000": {"peakDb":-117.51,"energyDb":-131.28,"maxAbsDiff":4.768e-7,"differing":1.44},
+  "48000/super-slowed/sweep": {"peakDb":-120.75,"energyDb":-132.27,"maxAbsDiff":4.768e-7,"differing":1.3},
+  "48000/ultra-slowed/chord": {"peakDb":-122.48,"energyDb":-129.31,"maxAbsDiff":4.768e-7,"differing":2.94},
+  "48000/ultra-slowed/drums": {"peakDb":-122.53,"energyDb":-134.21,"maxAbsDiff":4.768e-7,"differing":0.36},
+  "48000/ultra-slowed/impulse": {"peakDb":-113.8,"energyDb":-106.63,"maxAbsDiff":4.768e-7,"differing":0.01},
+  "48000/ultra-slowed/impulse-left": {"peakDb":-113.8,"energyDb":-107.02,"maxAbsDiff":4.768e-7,"differing":0},
+  "48000/ultra-slowed/music": {"peakDb":-122.8,"energyDb":-130.48,"maxAbsDiff":4.768e-7,"differing":1.69},
+  "48000/ultra-slowed/music-hot": {"peakDb":-109.25,"energyDb":-131.67,"maxAbsDiff":0.000002623,"differing":5.03},
+  "48000/ultra-slowed/pink-noise": {"peakDb":-118.14,"energyDb":-125.13,"maxAbsDiff":4.768e-7,"differing":1.32},
+  "48000/ultra-slowed/sine-100": {"peakDb":-115.58,"energyDb":-142.76,"maxAbsDiff":4.768e-7,"differing":0.1},
+  "48000/ultra-slowed/sine-1000": {"peakDb":-118.93,"energyDb":-129.18,"maxAbsDiff":4.768e-7,"differing":2.1},
+  "48000/ultra-slowed/sine-10000": {"peakDb":-112.13,"energyDb":-124.54,"maxAbsDiff":4.768e-7,"differing":1.49},
+  "48000/ultra-slowed/sine-440": {"peakDb":-121.7,"energyDb":-130.58,"maxAbsDiff":4.768e-7,"differing":3.8},
+  "48000/ultra-slowed/sine-5000": {"peakDb":-114.76,"energyDb":-126.71,"maxAbsDiff":4.768e-7,"differing":2.06},
+  "48000/ultra-slowed/sweep": {"peakDb":-122.8,"energyDb":-130.08,"maxAbsDiff":4.768e-7,"differing":2.1}
+ }
+}

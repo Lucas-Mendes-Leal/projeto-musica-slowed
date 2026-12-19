@@ -24,6 +24,8 @@
 // Uso: engine_tests [pasta com WAV PCM 16 bits] [--stages <pasta stages do Chrome> --signals <pasta
 //      dos sinais em float>]  (ex.: data/audio-reference/signals-pcm16,
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
+//      engine_tests --dump <full-settings.tsv> <stages> <signals> [i/n]: só toca a cadeia inteira e manda o
+//      som pela saída padrão (N4.8b, usado pelo compare-device.mjs no celular e no PC)
 #include <algorithm>
 #include <functional>
 #include <cctype>
@@ -42,6 +44,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 #include "crossfade.h"
 #include "engine.h"
@@ -2536,8 +2542,64 @@ static int testChromeFull(const fs::path &tsv, const fs::path &coreDir, const fs
     return compared;
 }
 
+// ---------------- N4.8b · a mesma cadeia no celular e no PC ----------------
+
+/**
+ * Toca as gravações da cadeia inteira e manda o som pela saída padrão, sem gravar nada: para cada uma, uma
+ * linha "chave<TAB>taxa<TAB>quadros" e as amostras float estéreo; no fim, "fim<TAB>quantas". O
+ * `compare-device.mjs` roda este modo no celular e no PC ao mesmo tempo e compara amostra a amostra.
+ * `shard` "i/n": só as gravações de índice i, i+n, i+2n... (para usar mais de um núcleo).
+ */
+static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::path &signalsDir, const std::string &shard) {
+    using namespace slowcore;
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    size_t index = 0, count = 1;
+    if (!shard.empty()) {
+        const size_t bar = shard.find('/');
+        if (bar == std::string::npos) return 2;
+        index = std::stoul(shard.substr(0, bar));
+        count = std::stoul(shard.substr(bar + 1));
+        if (count == 0 || index >= count) return 2;
+    }
+    const char *only = std::getenv("SLOWCORE_FULL_ONLY");
+    std::map<std::string, std::shared_ptr<const RainTexture>> textures;
+    std::map<std::string, std::vector<float>> signals;
+    auto texture = [&](int rate, const char *kind, double lufs) {
+        auto &t = textures[std::to_string(rate) + kind];
+        if (!t) t = chromeTexture(stagesDir, rate, kind, lufs);
+        return t;
+    };
+    const auto rows = readFullSettings(tsv);
+    size_t sent = 0;
+    for (size_t i = index; i < rows.size(); i += count) {
+        const auto &r = rows[i];
+        if (only && r.key.find(only) == std::string::npos) continue;
+        const auto rainTex = r.rain > 0 ? texture(r.rate, "rain", rain::kRainLufs) : nullptr;
+        const auto stormTex = r.storm > 0 ? texture(r.rate, "storm", rain::kStormLufs) : nullptr;
+        auto &signal = signals[std::to_string(r.rate) + "/" + r.signal];
+        if (signal.empty()) {
+            WavF s;
+            if (readWavFloat(signalsDir / std::to_string(r.rate) / (r.signal + ".wav"), s)) signal = std::move(s.samples);
+        }
+        if (signal.empty() || (r.rain > 0 && !rainTex) || (r.storm > 0 && !stormTex)) {
+            std::printf("erro\tfalta o sinal ou a chuva de %s\n", r.key.c_str());
+            return 1;
+        }
+        const auto out = renderFull(r, signal, rainTex, stormTex);
+        std::printf("%s\t%d\t%zu\n", r.key.c_str(), r.rate, out.size() / 2);
+        if (std::fwrite(out.data(), sizeof(float), out.size(), stdout) != out.size()) return 1;
+        ++sent;
+    }
+    std::printf("fim\t%zu\n", sent);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc >= 5 && std::string(argv[1]) == "--dump")
+        return dumpFull(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : "");
     testEveryValueStereo();
     testEveryValueMono();
     testResetAndSmallBuffers();

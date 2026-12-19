@@ -78,7 +78,7 @@ zero em 50 ms como o `setTargetAtTime`) e o mesmo tamanho, com a cauda (`tailFlo
   `tests/fullSettings.test.ts` refaz a tabela (`-u` regrava) e o `FullSettingsParityTest` do app nativo
   confere que ele monta os mesmos ajustes.
 - `stages/texture`: os loops de chuva e tempestade como o Chrome decodifica (o teste usa estes, para
-  comparar o motor e não o decodificador do aparelho; o decodificador fica para a N4.8b).
+  comparar o motor e não o decodificador do aparelho; o decodificador é conferido na N4.8b).
 - `stages/padded`: os presets oficiais com `music` e `impulse` e 10 s de silêncio depois do sinal.
   Quando a fonte acaba, o Chrome joga fora o som que ainda estava dentro dos efeitos (no próximo bloco de
   128 quadros: os 12 ms do atraso da fita e os 6 ms do limitador somem de uma vez). Com o silêncio, a
@@ -109,6 +109,41 @@ Resultado (Chrome 159, 2026-12-18), resumo em `reference/native-vs-web.json` (co
 - as 612 misturas de 2 ambientes: pico e RMS iguais (até 0,01 dB); o pico verdadeiro nunca passa o do
   Chrome e fica até 0,97 dB abaixo nas misturas com a fita e a música alta, onde o corte do fim no
   Chrome cria um degrau entre as amostras (na parte com música é igual).
+
+## Cadeia inteira no celular (N4.8b)
+`scripts/compare-device.mjs` roda o mesmo `engine_tests` (modo `--dump`) no celular e no PC ao mesmo tempo, nas
+1166 gravações, e compara o som que chega pelo cabo, sem gravar WAV. O executável do celular é compilado com o
+NDK do app (as mesmas opções do `CMakeLists.txt` do motor):
+```
+cmake -S apps/android/core/audio/src/test/cpp -B build-engine-arm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=<sdk>/ndk/27.3.13750724/build/cmake/android.toolchain.cmake \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
+cmake --build build-engine-arm
+adb shell mkdir -p /data/local/tmp/slowcore-n48b/stages/44100 /data/local/tmp/slowcore-n48b/stages/48000
+adb push build-engine-arm/engine_tests packages/audio-reference/reference/full-settings.tsv \
+  data/audio-reference/signals data/audio-reference/signals-pcm16 /data/local/tmp/slowcore-n48b/
+adb push <web>/<Chrome>/stages/44100/texture /data/local/tmp/slowcore-n48b/stages/44100/
+adb push <web>/<Chrome>/stages/48000/texture /data/local/tmp/slowcore-n48b/stages/48000/
+adb shell "cd /data/local/tmp/slowcore-n48b && chmod 755 engine_tests && ./engine_tests signals-pcm16"
+node packages/audio-reference/scripts/compare-device.mjs --pc <engine_tests do PC> --stages <web>/<Chrome>/stages
+```
+No Git Bash do Windows, use `MSYS_NO_PATHCONV=1` para os caminhos do celular não serem trocados. O resumo fica em
+`reference/device-vs-pc.json`, conferido por `tests/deviceCompare.test.ts`.
+
+Resultado (moto g05, 2026-12-18): os testes do motor passam no celular, e nas 1166 gravações:
+- 107 iguais bit a bit e nenhuma amostra inválida;
+- nas outras, só arredondamento: no máximo 3,3e-6 (−109 dBFS, um nono de um passo de 16 bits). Com música, a
+  energia da diferença fica em −124,7 dB ou menos. Nos impulsos e tons abafados a saída é quase muda e o dB
+  relativo sobe (até −99 dB), mas o erro é o último bit do float (4,8e-7, −126 dBFS);
+- 2 gravações com um trecho de 16 e 31 ms mais diferente (pico de −53 e −73 dB). O limitador decide a cada 32
+  quadros se aperta ou solta o volume; ali os dois números empataram até a sétima casa e o último bit escolheu
+  um lado em cada aparelho (conferido imprimindo a decisão nos dois). É do algoritmo do Chromium; o som volta a
+  ser igual logo depois.
+
+**O decodificador da chuva** (`RainDecoderDeviceTest`, com `-e textureDir .../stages/48000/texture`): contra o
+Chrome a 48 kHz, sem atraso e com a energia da diferença a −70,5 dB (chuva) e −69,2 dB (tempestade). Achado: o
+decodificador do Android entrega 648 quadros a mais no fim (13,5 ms, o enchimento do último pacote Opus), um
+tropeço a cada volta do loop. `OggOpusLength` lê no arquivo o tamanho certo e o app corta o resto.
 
 ## Passagem suave (N4.7c2)
 A etapa `crossfade` do Chrome toca o sinal A (× ganho) e, nos últimos `fade` segundos dele, começa o sinal

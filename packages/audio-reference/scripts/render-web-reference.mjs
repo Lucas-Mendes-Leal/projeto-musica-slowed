@@ -105,7 +105,8 @@ if (set === 'stages') {
   addStage('crossfade', 'music', 48000, { next: 'sweep', fade: 4, gain: 2 });
 
   // N4.8a: os loops de chuva e tempestade como o Chrome decodifica (as gravações da N1 são todas a 44,1 kHz)
-  for (const kind of ['rain', 'storm']) addStage('texture', 'music', 44100, { kind });
+  // (e a 48 kHz, a taxa do arquivo, para conferir o decodificador do celular sem conversão: N4.8b)
+  for (const rate of [44100, 48000]) for (const kind of ['rain', 'storm']) addStage('texture', 'music', rate, { kind });
   // N4.8a: a cadeia inteira com 10 s de silêncio depois do sinal. Quando a fonte acaba, o Chrome joga fora o
   // som que ainda estava dentro dos efeitos (o atraso da fita, os filtros); com o silêncio, a fonte segue
   // tocando e a cauda do motor nativo pode ser conferida amostra a amostra.

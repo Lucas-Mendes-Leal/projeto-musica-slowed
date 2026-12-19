@@ -64,7 +64,8 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
         }
     }
 
-    private fun cacheFile(kind: Kind): File? = cacheDir?.let { File(it, "rain/${kind.name.lowercase()}-v1.pcm") }
+    // v2: a v1 guardava o enchimento do fim do Opus (N4.8b)
+    private fun cacheFile(kind: Kind): File? = cacheDir?.let { File(it, "rain/${kind.name.lowercase()}-v2.pcm") }
 
     /** PCM guardado de uma vez anterior: canais, taxa e as amostras em 16 bits. */
     private fun cached(kind: Kind): Decoded? {
@@ -104,8 +105,21 @@ class RainTextures(private val assets: AssetManager, private val cacheDir: File?
         /** Opus dentro de Ogg: o `MediaExtractor` lê a partir do Android 10. */
         val SUPPORTED: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-        /** Decodifica um asset de áudio inteiro para PCM 16 bits. */
+        /**
+         * Decodifica um loop Opus inteiro para PCM 16 bits, no tamanho que o arquivo declara. O decodificador
+         * do Android entrega também o enchimento do último pacote, que o Chrome corta: num loop, isso seria
+         * um tropeço a cada volta.
+         */
         fun decode(assets: AssetManager, path: String): Decoded {
+            val all = decodeWithPadding(assets, path)
+            val frames = OggOpusLength.frames(assets.open(path).use { it.readBytes() }) ?: return all
+            // o tamanho declarado é sempre a 48 kHz; em outra taxa não há corte exato
+            if (all.sampleRate != OggOpusLength.SAMPLE_RATE || frames >= all.frames) return all
+            return Decoded(all.pcm.copyOf(frames.toInt() * all.channels), all.channels, all.sampleRate)
+        }
+
+        /** Tudo o que sai do decodificador, com o enchimento do fim. */
+        internal fun decodeWithPadding(assets: AssetManager, path: String): Decoded {
             val extractor = MediaExtractor()
             try {
                 assets.openFd(path).use { fd -> extractor.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
