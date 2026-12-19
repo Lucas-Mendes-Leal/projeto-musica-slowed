@@ -9,6 +9,7 @@ on:
       - 'apps/android/**'
       - 'apps/extension/**'
       - 'packages/audio-presets/**'
+      - 'packages/audio-reference/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
