@@ -81,6 +81,8 @@ class PlayerConnection(context: Context) {
         state = PlayerUiState(
             connected = true,
             title = c.mediaMetadata.title?.toString().orEmpty(),
+            artist = TrackDetails.cleanArtist(c.mediaMetadata.artist?.toString()),
+            coverUri = c.mediaMetadata.artworkUri?.toString(),
             isPlaying = c.isPlaying,
             positionMs = c.currentPosition,
             durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: 0,

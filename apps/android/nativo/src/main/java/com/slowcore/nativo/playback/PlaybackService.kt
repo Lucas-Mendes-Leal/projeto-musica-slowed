@@ -54,6 +54,8 @@ import java.util.concurrent.Future
  * N4.7b: "mesmo volume" entre as músicas ([SameVolumeLibrary]), ligado por padrão.
  * N4.10b: modo Automático: a velocidade e os efeitos de cada música saem do ritmo e do timbre dela; o motor
  * pede os ajustes no começo de cada uma ([engineFor]), para a troca cair na emenda.
+ * N5.1b: o artista e a capa saem do arquivo ([TrackDetailsLibrary]) e entram na música da fila, de onde a tela, a
+ * notificação e a tela bloqueada leem.
  * N4.7c3: passagem suave ([CrossfadeSetting]): uns 30 s antes, o começo da próxima é decodificado fora da
  * linha do áudio e entregue ao motor, que mistura as duas no fim da música.
  */
@@ -64,6 +66,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var processor: EngineProcessor
     private lateinit var reporting: SpeedReportingPlayer
     private lateinit var sameVolume: SameVolumeLibrary
+    private lateinit var details: TrackDetailsLibrary
     /** Lido também na linha do áudio (os ajustes de cada música, N4.10b). */
     @Volatile private var effect = EffectChoice()
     private val handler = Handler(Looper.getMainLooper())
@@ -94,6 +97,7 @@ class PlaybackService : MediaSessionService() {
             refreshTrackEffect(if (player.isPlaying) AUTO_GLIDE_SECONDS else 0.0)
             publishExtras()
         }
+        details = TrackDetailsLibrary(this, ::applyDetails)
         processor.trackGain = sameVolume::gainFor
         processor.trackSettings = { engineFor(it.mediaId) }
         player = SlowCoreAudio.playerBuilder(this, processor)
@@ -135,6 +139,7 @@ class PlaybackService : MediaSessionService() {
         save()
         handler.removeCallbacksAndMessages(null)
         sameVolume.release()
+        details.release()
         headTask?.cancel(true)
         headExecutor.shutdownNow()
         session?.run {
@@ -157,7 +162,7 @@ class PlaybackService : MediaSessionService() {
             if (mediaItems.any { it.localConfiguration == null }) {
                 super.onAddMediaItems(mediaSession, controller, mediaItems)
             } else {
-                Futures.immediateFuture(mediaItems.map { it.withQueueId() }.toMutableList())
+                Futures.immediateFuture(mediaItems.map { it.withQueueId().withDetails() }.toMutableList())
             }
 
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
@@ -211,6 +216,7 @@ class PlaybackService : MediaSessionService() {
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && loop.section != null) setLoopSection(null, false)
             reporting.setRate(currentRate()) // no Automático cada música tem a sua velocidade
             measureQueue()
+            wantDetails()
             refreshCrossfade()
             publishExtras()
             save()
@@ -223,6 +229,7 @@ class PlaybackService : MediaSessionService() {
             originalOrder = order
             if (turnedOff) publishExtras()
             measureQueue()
+            wantDetails()
             refreshCrossfade()
             save()
         }
@@ -573,6 +580,31 @@ class PlaybackService : MediaSessionService() {
         sameVolume.want(order.map { player.getMediaItemAt(it).mediaId })
     }
 
+    // ---- artista e capa (N5.1b) ----
+
+    /** A música atual e as vizinhas: quando a próxima começar, a capa dela já está pronta. */
+    private fun detailIndexes(): List<Int> {
+        val current = player.currentMediaItemIndex
+        return listOf(current, nextIndex(), current + 1, current - 1).filter { it in 0 until player.mediaItemCount }.distinct()
+    }
+
+    private fun wantDetails() = details.want(detailIndexes().map { player.getMediaItemAt(it).mediaId })
+
+    /** Põe nas músicas da fila o que foi lido. O arquivo continua o mesmo, então o som não para. */
+    private fun applyDetails() {
+        for (i in detailIndexes()) {
+            val item = player.getMediaItemAt(i)
+            val updated = item.withDetails()
+            if (updated != item) player.replaceMediaItem(i, updated)
+        }
+    }
+
+    private fun MediaItem.withDetails(): MediaItem {
+        val found = details.detailsFor(mediaId) ?: return this
+        val metadata = mediaMetadata.buildUpon().setArtist(found.artist).setArtworkUri(details.coverUri(found)).build()
+        return if (metadata == mediaMetadata) this else buildUpon().setMediaMetadata(metadata).build()
+    }
+
     // ---- estado para a tela ----
 
     private fun publishExtras() {
@@ -636,7 +668,7 @@ class PlaybackService : MediaSessionService() {
         crossfade = saved.crossfade.normalized()
         val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
-        val items = memory.items.map { it.toMediaItem() }
+        val items = memory.items.map { it.toMediaItem().withDetails() }
         originalOrder = memory.originalOrder?.map { items[it].queueId }
         player.setMediaItems(items, memory.index, memory.positionMs)
         player.repeatMode = if (memory.repeatTrack) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF

@@ -1,10 +1,12 @@
 package com.slowcore.nativo.ui
 
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,17 +53,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -70,7 +79,9 @@ import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.studio.SleepTimerMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * A aba Player (N5.1a), com o visual do app antigo (`MobilePlayerView.tsx`): capa, título, botão do efeito,
@@ -122,7 +133,7 @@ fun PlayerScreen(connection: PlayerConnection) {
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(side)
+                Cover(state.coverUri, side)
                 Column(
                     Modifier
                         .weight(1f)
@@ -134,7 +145,7 @@ fun PlayerScreen(connection: PlayerConnection) {
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
-            val side = minOf(maxHeight - 400.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
+            val side = minOf(maxHeight - 426.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
             Column(
                 Modifier
                     .widthIn(max = 480.dp)
@@ -144,7 +155,7 @@ fun PlayerScreen(connection: PlayerConnection) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Cover(side)
+                Cover(state.coverUri, side)
                 PlayerControls(state, connection, compact = false, onEffect = { dialog = PlayerDialog.Speed }, onSheet = { sheet = it })
             }
         }
@@ -177,26 +188,38 @@ internal enum class PlayerSheet { Queue, More }
 
 private val AUDIO_TYPES = arrayOf("audio/*")
 
-/** O lugar da capa; a imagem do arquivo chega na N5.1b. */
+/** A capa do arquivo da música (N5.1b) ou, sem ela, o degradê com a nota. */
 @Composable
-private fun Cover(side: Dp) {
+private fun Cover(uri: String?, side: Dp) {
+    // na troca de música a capa de antes fica até a nova abrir, sem piscar o degradê
+    var image by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri) {
+        val path = uri?.toUri()?.path
+        image = if (path == null) null else withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path)?.asImageBitmap() }
+    }
     val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier
             .size(side)
+            .clip(shape)
             .background(Brush.linearGradient(listOf(CoverStart, StudioColors.Violet.copy(alpha = 0.8f), StudioColors.Cyan.copy(alpha = 0.7f))), shape)
             .border(1.dp, Color.White.copy(alpha = 0.1f), shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(side / 3))
+        val cover = image
+        if (cover != null) {
+            Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(side / 3))
+        }
     }
 }
 
 private val CoverStart = Color(0xFF4C1D95)
 
 /**
- * Do título à barra Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título numa
- * linha, os tempos ao lado da barra de posição e o efeito na mesma linha de Fila e Mais.
+ * Do título à barra Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título e
+ * artista numa linha, os tempos ao lado da barra de posição e o efeito na mesma linha de Fila e Mais.
  */
 @Composable
 private fun PlayerControls(
@@ -206,8 +229,14 @@ private fun PlayerControls(
     onEffect: () -> Unit,
     onSheet: (PlayerSheet) -> Unit,
 ) {
+    val title = state.title.ifEmpty { "Carregando…" }
     Text(
-        text = state.title.ifEmpty { "Carregando…" },
+        text = buildAnnotatedString {
+            append(title)
+            if (compact && state.artist != null) {
+                withStyle(SpanStyle(color = StudioColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Normal)) { append("  ${state.artist}") }
+            }
+        },
         color = StudioColors.Text,
         fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
@@ -215,6 +244,9 @@ private fun PlayerControls(
         maxLines = if (compact) 1 else 2,
         overflow = TextOverflow.Ellipsis,
     )
+    if (!compact && state.artist != null) {
+        Text(state.artist, color = StudioColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
     if (!compact) EffectButton(state.effectLabel, onClick = onEffect)
     PositionBar(state.positionMs, state.durationMs, compact, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)

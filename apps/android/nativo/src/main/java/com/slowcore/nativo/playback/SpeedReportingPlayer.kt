@@ -11,6 +11,8 @@ import androidx.media3.common.util.UnstableApi
  * tela de bloqueio e a própria tela do app andarem no ritmo certo entre uma atualização e outra.
  * Mudar a velocidade ou a ordem aleatória por fora (outros apps) fica desligado: quem manda é o preset
  * escolhido e o aleatório do app ([QueueShuffle]).
+ * N5.1b: a capa que o ExoPlayer acha no arquivo vem inteira, e pode ter muitos MB; para fora só vai a reduzida
+ * ([TrackDetailsLibrary]), pelo endereço.
  */
 @UnstableApi
 class SpeedReportingPlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
@@ -24,7 +26,12 @@ class SpeedReportingPlayer(player: Player) : ForwardingSimpleBasePlayer(player) 
 
     override fun getState(): State {
         val state = super.getState()
-        return state.buildUpon()
+        val builder = state.buildUpon()
+        val metadata = state.currentMetadata
+        if (metadata?.artworkData != null) {
+            builder.setPlaylist(state.timeline, state.currentTracks, metadata.buildUpon().setArtworkData(null, null).build())
+        }
+        return builder
             .setPlaybackParameters(PlaybackParameters(rate.toFloat()))
             .setAvailableCommands(state.availableCommands.buildUpon().removeAll(Player.COMMAND_SET_SPEED_AND_PITCH, Player.COMMAND_SET_SHUFFLE_MODE).build())
             .build()

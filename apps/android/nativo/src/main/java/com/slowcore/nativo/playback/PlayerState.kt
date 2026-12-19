@@ -9,6 +9,9 @@ import com.slowcore.studio.SleepTimerMode
 data class PlayerUiState(
     val connected: Boolean = false,
     val title: String = "",
+    /** N5.1b: lidos do arquivo da música; null = ele não diz (ou ainda não foi lido). */
+    val artist: String? = null,
+    val coverUri: String? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
