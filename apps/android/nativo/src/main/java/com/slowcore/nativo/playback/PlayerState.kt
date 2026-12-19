@@ -24,6 +24,8 @@ data class PlayerUiState(
     val sameVolume: Boolean = true,
     /** O ganho do "mesmo volume" da música atual em dB; null enquanto não foi medida. */
     val sameVolumeDb: Double? = null,
+    /** N4.10a: o ritmo da música atual; 0 = não detectado, null enquanto não foi analisada. */
+    val bpm: Int? = null,
     /** N4.7c3: a passagem suave entre as músicas. */
     val crossfade: CrossfadeSetting = CrossfadeSetting(),
 ) {
@@ -43,6 +45,13 @@ data class PlayerUiState(
 
     /** "Mesmo volume: +2,1 dB", como o botão do app antigo. */
     val sameVolumeLabel: String get() = SameVolume.label(sameVolume, sameVolumeDb)
+
+    /** "Ritmo: ~120 BPM", como no Estúdio do app antigo. */
+    val rhythmLabel: String get() = when (bpm) {
+        null -> "Ritmo: analisando…"
+        0 -> "Ritmo: não detectado"
+        else -> "Ritmo: ~$bpm BPM"
+    }
 
     /** "Timer", "Timer 14:32", "Timer: fim da música". */
     fun sleepLabel(nowElapsedMs: Long): String = when (sleepMode) {

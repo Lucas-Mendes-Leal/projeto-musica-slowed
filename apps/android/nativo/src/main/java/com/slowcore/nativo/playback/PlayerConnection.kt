@@ -94,6 +94,7 @@ class PlayerConnection(context: Context) {
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
             sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
             sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
+            bpm = c.sessionExtras.getInt(PlaybackCommands.EXTRA_BPM, -1).takeIf { it >= 0 },
             crossfade = CrossfadeSetting(
                 enabled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_CROSSFADE),
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),

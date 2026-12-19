@@ -1,0 +1,1566 @@
+{
+  "description": "N4.10a: ritmo e timbre achados pelo app antigo (bpmEstimator.ts) em sinais descritos por regras e nos sinais de teste em PCM 16 bits. Gerado por tests/analysisReference.test.ts (vitest -u).",
+  "signals": [
+    {
+      "id": "batida-64",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 64,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 64,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 64,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 95.96,
+          "muddinessPct": 2.16,
+          "sibilancePct": 0,
+          "brightnessHz": 218.7
+        }
+      }
+    },
+    {
+      "id": "batida-80",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 80,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 80,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 80,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 99.31,
+          "muddinessPct": 0.38,
+          "sibilancePct": 0,
+          "brightnessHz": 942.6
+        }
+      }
+    },
+    {
+      "id": "batida-100",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 100,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 100,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 100,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 99.26,
+          "muddinessPct": 0.61,
+          "sibilancePct": 0,
+          "brightnessHz": 174.5
+        }
+      }
+    },
+    {
+      "id": "batida-120",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 120,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 99.37,
+          "muddinessPct": 0.36,
+          "sibilancePct": 0,
+          "brightnessHz": 711.1
+        }
+      }
+    },
+    {
+      "id": "batida-145",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 145,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 145,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 146,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 99.61,
+          "muddinessPct": 0.23,
+          "sibilancePct": 0,
+          "brightnessHz": 424.8
+        }
+      }
+    },
+    {
+      "id": "batida-172",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 172,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 172,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 171,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 94.9,
+          "muddinessPct": 2.47,
+          "sibilancePct": 0,
+          "brightnessHz": 263.7
+        }
+      }
+    },
+    {
+      "id": "batida-190",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 190,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 190,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 95,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 95.41,
+          "muddinessPct": 2.13,
+          "sibilancePct": 0,
+          "brightnessHz": 501.6
+        }
+      }
+    },
+    {
+      "id": "batida-120-48k-mono",
+      "rate": 48000,
+      "webRate": 48000,
+      "channels": 1,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 120,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 91.36,
+          "muddinessPct": 0.37,
+          "sibilancePct": 0,
+          "brightnessHz": 684.6
+        }
+      }
+    },
+    {
+      "id": "balada-72",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 72,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 72,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 72,
+          "every": 1,
+          "offset": 0.5,
+          "hz": 65,
+          "amp": 0.15,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 72,
+          "every": 1,
+          "offset": 0.5,
+          "hz": 320,
+          "amp": 0.05,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 72,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 96.4,
+          "muddinessPct": 2.04,
+          "sibilancePct": 0,
+          "brightnessHz": 213.7
+        }
+      }
+    },
+    {
+      "id": "acustica-104",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 104,
+          "every": 1,
+          "offset": 0,
+          "hz": 500,
+          "amp": 0.5,
+          "decay": 0.018,
+          "seconds": 0.06,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 104,
+          "every": 1,
+          "offset": 0,
+          "hz": 1400,
+          "amp": 0.35,
+          "decay": 0.012,
+          "seconds": 0.06,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 104,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 761.2
+        }
+      }
+    },
+    {
+      "id": "bumbo-e-caixa-116",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 116,
+          "every": 2,
+          "offset": 0,
+          "hz": 62,
+          "amp": 0.8,
+          "decay": 0.03,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 116,
+          "every": 2,
+          "offset": 1,
+          "hz": 900,
+          "amp": 0.7,
+          "decay": 0.015,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 116,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 91.46,
+          "muddinessPct": 0.01,
+          "sibilancePct": 0,
+          "brightnessHz": 327.8
+        }
+      }
+    },
+    {
+      "id": "batida-com-ruido-96",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 14,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 96,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 96,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "noise",
+          "amp": 0.15,
+          "seed": 5
+        }
+      ],
+      "web": {
+        "bpm": 96,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 59.33,
+          "muddinessPct": 1.78,
+          "sibilancePct": 6.07,
+          "brightnessHz": 10645.2
+        }
+      }
+    },
+    {
+      "id": "batida-com-acorde-130",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 14,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 130,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 130,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "sine",
+          "hz": 220,
+          "amp": 0.1
+        },
+        {
+          "type": "sine",
+          "hz": 6200,
+          "amp": 0.05
+        }
+      ],
+      "web": {
+        "bpm": 130,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 56.97,
+          "muddinessPct": 33.71,
+          "sibilancePct": 8.06,
+          "brightnessHz": 1519.3
+        }
+      }
+    },
+    {
+      "id": "introducao-diferente",
+      "rate": 22050,
+      "webRate": 22050,
+      "channels": 2,
+      "seconds": 40,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 150,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 4
+        },
+        {
+          "type": "hits",
+          "bpm": 150,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 4
+        },
+        {
+          "type": "hits",
+          "bpm": 90,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 4,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 90,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 4,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 90,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 99.12,
+          "muddinessPct": 0.26,
+          "sibilancePct": 0,
+          "brightnessHz": 942.3
+        }
+      }
+    },
+    {
+      "id": "so-45-segundos",
+      "rate": 22050,
+      "webRate": 22050,
+      "channels": 2,
+      "seconds": 100,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 84,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 10
+        },
+        {
+          "type": "hits",
+          "bpm": 84,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 10
+        },
+        {
+          "type": "hits",
+          "bpm": 110,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 10,
+          "to": 55
+        },
+        {
+          "type": "hits",
+          "bpm": 110,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 10,
+          "to": 55
+        },
+        {
+          "type": "hits",
+          "bpm": 160,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 55,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 160,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 55,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 111,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 93.07,
+          "muddinessPct": 2.14,
+          "sibilancePct": 0,
+          "brightnessHz": 419.7
+        }
+      }
+    },
+    {
+      "id": "batida-100-44k",
+      "rate": 44100,
+      "webRate": 48000,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 100,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 100,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 100,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 91.57,
+          "muddinessPct": 0.49,
+          "sibilancePct": 0,
+          "brightnessHz": 103.9
+        }
+      }
+    },
+    {
+      "id": "batida-150-32k",
+      "rate": 32000,
+      "webRate": 48000,
+      "channels": 2,
+      "seconds": 12,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 150,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 150,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": 150,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 91.51,
+          "muddinessPct": 0.54,
+          "sibilancePct": 0,
+          "brightnessHz": 105.4
+        }
+      }
+    },
+    {
+      "id": "acorde-e-batida-44k",
+      "rate": 44100,
+      "webRate": 48000,
+      "channels": 2,
+      "seconds": 14,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 93,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 93,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "sine",
+          "hz": 87.3071,
+          "amp": 0.12
+        },
+        {
+          "type": "sine",
+          "hz": 340,
+          "amp": 0.1
+        },
+        {
+          "type": "sine",
+          "hz": 6200,
+          "amp": 0.08
+        }
+      ],
+      "web": {
+        "bpm": 93,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 33.56,
+          "muddinessPct": 13.22,
+          "sibilancePct": 16.31,
+          "brightnessHz": 1710.5
+        }
+      }
+    },
+    {
+      "id": "subgrave-no-limite-44k",
+      "rate": 44100,
+      "webRate": 48000,
+      "channels": 2,
+      "seconds": 40,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 85,
+          "amp": 0.4
+        },
+        {
+          "type": "sine",
+          "hz": 440,
+          "amp": 0.2
+        }
+      ],
+      "web": {
+        "bpm": 100,
+        "confidence": 0.27,
+        "timbre": {
+          "subBassPct": 32.37,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 203.9
+        }
+      }
+    },
+    {
+      "id": "acorde-96k",
+      "rate": 96000,
+      "webRate": 48000,
+      "channels": 2,
+      "seconds": 4,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 85,
+          "amp": 0.2
+        },
+        {
+          "type": "sine",
+          "hz": 250,
+          "amp": 0.2
+        },
+        {
+          "type": "sine",
+          "hz": 8000,
+          "amp": 0.1
+        }
+      ],
+      "web": {
+        "bpm": 100,
+        "confidence": 0.43,
+        "timbre": {
+          "subBassPct": 17.98,
+          "muddinessPct": 44.45,
+          "sibilancePct": 11.11,
+          "brightnessHz": 1744.6
+        }
+      }
+    },
+    {
+      "id": "subgrave",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 3,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 55,
+          "amp": 0.55
+        },
+        {
+          "type": "sine",
+          "hz": 440,
+          "amp": 0.08
+        }
+      ],
+      "web": {
+        "bpm": 120,
+        "confidence": 0.27,
+        "timbre": {
+          "subBassPct": 97.88,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 106.1
+        }
+      }
+    },
+    {
+      "id": "embolado",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 3,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 220,
+          "amp": 0.4
+        },
+        {
+          "type": "sine",
+          "hz": 1000,
+          "amp": 0.3
+        }
+      ],
+      "web": {
+        "bpm": 120,
+        "confidence": 0.19,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 64,
+          "sibilancePct": 0,
+          "brightnessHz": 557.5
+        }
+      }
+    },
+    {
+      "id": "sibilante",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 3,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 6200,
+          "amp": 0.35
+        },
+        {
+          "type": "sine",
+          "hz": 1000,
+          "amp": 0.25
+        }
+      ],
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 66.22,
+          "brightnessHz": 3980.2
+        }
+      }
+    },
+    {
+      "id": "ruido",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 8,
+      "layers": [
+        {
+          "type": "noise",
+          "amp": 0.3,
+          "seed": 7
+        }
+      ],
+      "web": {
+        "bpm": 100,
+        "confidence": 0.1,
+        "timbre": {
+          "subBassPct": 0.38,
+          "muddinessPct": 1.14,
+          "sibilancePct": 15.91,
+          "brightnessHz": 11084.5
+        }
+      }
+    },
+    {
+      "id": "silencio",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 5,
+      "layers": [],
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "quase-silencio",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 5,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 440,
+          "amp": 0.00005
+        }
+      ],
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "curto-1s",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 1,
+      "layers": [
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 65,
+          "amp": 0.6,
+          "decay": 0.035,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        },
+        {
+          "type": "hits",
+          "bpm": 120,
+          "every": 1,
+          "offset": 0,
+          "hz": 320,
+          "amp": 0.2,
+          "decay": 0.008,
+          "seconds": 0.08,
+          "from": 0,
+          "to": 1000000
+        }
+      ],
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 99.4,
+          "muddinessPct": 0.5,
+          "sibilancePct": 0,
+          "brightnessHz": 267.1
+        }
+      }
+    },
+    {
+      "id": "curtissimo",
+      "rate": 44100,
+      "webRate": 44100,
+      "channels": 2,
+      "seconds": 0.04,
+      "layers": [
+        {
+          "type": "sine",
+          "hz": 440,
+          "amp": 0.5
+        }
+      ],
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    }
+  ],
+  "files": [
+    {
+      "id": "sine-100",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 39.21,
+          "muddinessPct": 0.06,
+          "sibilancePct": 0,
+          "brightnessHz": 107.4
+        }
+      }
+    },
+    {
+      "id": "sine-440",
+      "rate": 44100,
+      "web": {
+        "bpm": 125,
+        "confidence": 0.2,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 448.3
+        }
+      }
+    },
+    {
+      "id": "sine-1000",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 1005.8
+        }
+      }
+    },
+    {
+      "id": "sine-5000",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 28.32,
+          "brightnessHz": 5003.1
+        }
+      }
+    },
+    {
+      "id": "sine-10000",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 10000.2
+        }
+      }
+    },
+    {
+      "id": "sweep",
+      "rate": 44100,
+      "web": {
+        "bpm": 128,
+        "confidence": 0.1,
+        "timbre": {
+          "subBassPct": 22.89,
+          "muddinessPct": 12.84,
+          "sibilancePct": 8.44,
+          "brightnessHz": 5048.3
+        }
+      }
+    },
+    {
+      "id": "pink-noise",
+      "rate": 44100,
+      "web": {
+        "bpm": 109,
+        "confidence": 0.1,
+        "timbre": {
+          "subBassPct": 34.08,
+          "muddinessPct": 12.68,
+          "sibilancePct": 6.49,
+          "brightnessHz": 7475.9
+        }
+      }
+    },
+    {
+      "id": "impulse",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "impulse-left",
+      "rate": 44100,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "chord",
+      "rate": 44100,
+      "web": {
+        "bpm": 113,
+        "confidence": 0.5,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 74.81,
+          "sibilancePct": 0,
+          "brightnessHz": 322.9
+        }
+      }
+    },
+    {
+      "id": "drums",
+      "rate": 44100,
+      "web": {
+        "bpm": 120,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 84.41,
+          "muddinessPct": 4.57,
+          "sibilancePct": 1.18,
+          "brightnessHz": 9577.9
+        }
+      }
+    },
+    {
+      "id": "music",
+      "rate": 44100,
+      "web": {
+        "bpm": 90,
+        "confidence": 0.53,
+        "timbre": {
+          "subBassPct": 31.72,
+          "muddinessPct": 16.12,
+          "sibilancePct": 0.11,
+          "brightnessHz": 3393.3
+        }
+      }
+    },
+    {
+      "id": "music-hot",
+      "rate": 44100,
+      "web": {
+        "bpm": 90,
+        "confidence": 0.21,
+        "timbre": {
+          "subBassPct": 29.38,
+          "muddinessPct": 17.77,
+          "sibilancePct": 0.09,
+          "brightnessHz": 3114.1
+        }
+      }
+    },
+    {
+      "id": "sine-100",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 6.48,
+          "muddinessPct": 0.02,
+          "sibilancePct": 0,
+          "brightnessHz": 105.4
+        }
+      }
+    },
+    {
+      "id": "sine-440",
+      "rate": 48000,
+      "web": {
+        "bpm": 125,
+        "confidence": 0.2,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 447.9
+        }
+      }
+    },
+    {
+      "id": "sine-1000",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 1001.5
+        }
+      }
+    },
+    {
+      "id": "sine-5000",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 37.57,
+          "brightnessHz": 5000.4
+        }
+      }
+    },
+    {
+      "id": "sine-10000",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 0,
+          "sibilancePct": 0,
+          "brightnessHz": 10001
+        }
+      }
+    },
+    {
+      "id": "sweep",
+      "rate": 48000,
+      "web": {
+        "bpm": 128,
+        "confidence": 0.1,
+        "timbre": {
+          "subBassPct": 20.19,
+          "muddinessPct": 12.05,
+          "sibilancePct": 8.46,
+          "brightnessHz": 4893.1
+        }
+      }
+    },
+    {
+      "id": "pink-noise",
+      "rate": 48000,
+      "web": {
+        "bpm": 128,
+        "confidence": 0.1,
+        "timbre": {
+          "subBassPct": 30.81,
+          "muddinessPct": 9.35,
+          "sibilancePct": 6.06,
+          "brightnessHz": 8107.8
+        }
+      }
+    },
+    {
+      "id": "impulse",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "impulse-left",
+      "rate": 48000,
+      "web": {
+        "bpm": null,
+        "confidence": 0,
+        "timbre": null
+      }
+    },
+    {
+      "id": "chord",
+      "rate": 48000,
+      "web": {
+        "bpm": 113,
+        "confidence": 0.5,
+        "timbre": {
+          "subBassPct": 0,
+          "muddinessPct": 69.97,
+          "sibilancePct": 0,
+          "brightnessHz": 323.3
+        }
+      }
+    },
+    {
+      "id": "drums",
+      "rate": 48000,
+      "web": {
+        "bpm": 120,
+        "confidence": 1,
+        "timbre": {
+          "subBassPct": 77.11,
+          "muddinessPct": 4.32,
+          "sibilancePct": 1.05,
+          "brightnessHz": 10570
+        }
+      }
+    },
+    {
+      "id": "music",
+      "rate": 48000,
+      "web": {
+        "bpm": 90,
+        "confidence": 0.52,
+        "timbre": {
+          "subBassPct": 15.52,
+          "muddinessPct": 13.44,
+          "sibilancePct": 0.09,
+          "brightnessHz": 3674.6
+        }
+      }
+    },
+    {
+      "id": "music-hot",
+      "rate": 48000,
+      "web": {
+        "bpm": 90,
+        "confidence": 0.21,
+        "timbre": {
+          "subBassPct": 13.22,
+          "muddinessPct": 14.84,
+          "sibilancePct": 0.07,
+          "brightnessHz": 3330.2
+        }
+      }
+    }
+  ],
+  "halfDouble": [
+    {
+      "bpm": 40,
+      "half": 40,
+      "double": 80
+    },
+    {
+      "bpm": 50,
+      "half": 40,
+      "double": 100
+    },
+    {
+      "bpm": 64,
+      "half": 40,
+      "double": 128
+    },
+    {
+      "bpm": 77,
+      "half": 40,
+      "double": 154
+    },
+    {
+      "bpm": 97,
+      "half": 49,
+      "double": 194
+    },
+    {
+      "bpm": 120,
+      "half": 60,
+      "double": 240
+    },
+    {
+      "bpm": 121,
+      "half": 61,
+      "double": 240
+    },
+    {
+      "bpm": 160,
+      "half": 80,
+      "double": 240
+    },
+    {
+      "bpm": 240,
+      "half": 120,
+      "double": 240
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import com.slowcore.core.audio.TrackAnalyzer
 import com.slowcore.core.audio.TrackLoudness
+import com.slowcore.core.audio.TrackRhythm
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -25,12 +26,18 @@ import java.util.concurrent.Executors
  * (uns 3 s) para o volume igualado. O decodificador do Android mede uns 6 a 7 s de música por segundo num
  * celular de entrada, então as próximas da fila são medidas enquanto a atual toca. [onMeasured] avisa
  * (na linha principal) quando uma medida nova chega.
+ *
+ * N4.10a: a mesma leitura acha o ritmo e o timbre ([rhythmFor]), que ficam prontos antes do volume: só
+ * dependem de 45 s da música.
  */
 class SameVolumeLibrary(private val context: Context, private val onMeasured: () -> Unit) {
     private val file = File(context.filesDir, FILE_NAME)
     private val cache: SameVolume.Cache = SameVolume.Cache.fromJson(runCatching { file.readText() }.getOrNull())
     private val known = ConcurrentHashMap<String, SameVolume.Entry>()
     private val checked = ConcurrentHashMap.newKeySet<String>()
+
+    /** Ritmos achados em músicas cuja medida ainda não terminou. */
+    private val earlyRhythm = ConcurrentHashMap<String, TrackRhythm.Result>()
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "slowcore-volume")
@@ -55,6 +62,9 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
     /** O ganho em dB de uma música, se já foi medida (para o rótulo do botão). */
     fun gainDbFor(uri: String?): Double? = uri?.let { known[it]?.gainDb }
 
+    /** O ritmo e o timbre de uma música, se já foram achados. */
+    fun rhythmFor(uri: String?): TrackRhythm.Result? = uri?.let { known[it]?.rhythm ?: earlyRhythm[it] }
+
     /** As músicas a medir, na ordem (a atual primeiro). Pode ser chamado de novo a qualquer hora. */
     fun want(uris: List<String>) {
         wanted = uris.distinct()
@@ -74,26 +84,41 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
             val cached = cache.get(uri, size)
             if (cached != null) {
                 known[uri] = cached
-                checked += uri
-                continue
+                if (cached.rhythm != null) {
+                    checked += uri
+                    continue
+                }
+            } else {
+                known.remove(uri) // arquivo trocado: a medida antiga não vale mais
             }
-            known.remove(uri) // arquivo trocado: a medida antiga não vale mais
+            earlyRhythm.remove(uri)
             val t0 = System.nanoTime()
-            val result = TrackAnalyzer.analyze(context, uri.toUri()) { uri !in wanted || Thread.currentThread().isInterrupted }
+            val result = TrackAnalyzer.analyze(
+                context,
+                uri.toUri(),
+                onRhythm = {
+                    earlyRhythm[uri] = it
+                    Log.i(TAG, "ritmo achado em ${(System.nanoTime() - t0) / 1_000_000} ms: ${it.rhythm.bpm ?: "não detectado"} BPM")
+                    main.post(onMeasured)
+                },
+                isCancelled = { uri !in wanted || Thread.currentThread().isInterrupted },
+            )
             if (result == null) {
                 if (uri in wanted) checked += uri // não abre: não tenta de novo nesta sessão
                 continue
             }
             val ms = (System.nanoTime() - t0) / 1_000_000
-            val entry = SameVolume.Entry(result.lufs, result.peak, size, System.currentTimeMillis())
+            val loudness = result.loudness
+            val entry = SameVolume.Entry(loudness.lufs, loudness.peak, size, System.currentTimeMillis(), result.rhythm)
             known[uri] = entry
+            earlyRhythm.remove(uri)
             checked += uri
             cache.put(uri, entry)
             save()
             Log.i(
                 TAG,
-                "música medida em $ms ms: ${"%.1f".format(result.lufs)} LUFS, pico ${"%.2f".format(result.peak)} → " +
-                    TrackLoudness.gainLabel(entry.gainDb),
+                "música medida em $ms ms: ${"%.1f".format(loudness.lufs)} LUFS, pico ${"%.2f".format(loudness.peak)} → " +
+                    TrackLoudness.gainLabel(entry.gainDb) + ", ritmo ${result.rhythm.rhythm.bpm ?: "não detectado"} BPM",
             )
             main.post(onMeasured)
         }

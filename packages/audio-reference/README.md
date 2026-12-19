@@ -198,6 +198,13 @@ A etapa `master` das gravações do Chrome passa o sinal (× 1, 2 ou 4) só pela
 tocador do Arquivo Local (`createCrossfadeGuard`: ganho de 1/4 → WaveShaper com joelho −1,45 e teto
 −1,1 dBFS). O motor nativo tem que sair igual bit a bit.
 
+## Ritmo e timbre iguais ao app antigo (N4.10a)
+`reference/analysis-web.json` guarda o BPM e o perfil do som que o app antigo acha (`bpmEstimator.ts`) em sinais
+descritos por regras e nos 13 sinais de teste em PCM 16 bits. `tests/analysisReference.test.ts` confere o arquivo
+com o código real (para regravar: `npx vitest run tests/analysisReference.test.ts -u`). O app nativo é comparado em
+`TrackRhythmParityTest` (no PC) e em `TrackAnalysisDeviceTest` (no celular, com o `analysis-web.json` copiado para
+dentro da pasta dos sinais).
+
 ## Mesmo volume igual ao app antigo (N4.7b)
 `reference/loudness-web.json` guarda o volume (LUFS), o pico e o ganho do "mesmo volume" do app antigo
 (`measureLoudnessAndPeak` e `computeNormalizationGainDb` de `rainTextures.ts`) para 11 sinais descritos

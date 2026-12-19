@@ -39,6 +39,8 @@ object PlaybackCommands {
     const val EXTRA_SAME_VOLUME = "sameVolume"
     /** O ganho da música atual em dB; ausente enquanto ela não foi medida. */
     const val EXTRA_SAME_VOLUME_DB = "sameVolume.db"
+    /** N4.10a: o ritmo da música atual; 0 = não detectado, ausente enquanto não foi analisada. */
+    const val EXTRA_BPM = "rhythm.bpm"
     const val EXTRA_CROSSFADE = "crossfade"
     const val EXTRA_CROSSFADE_S = "crossfade.seconds"
 }

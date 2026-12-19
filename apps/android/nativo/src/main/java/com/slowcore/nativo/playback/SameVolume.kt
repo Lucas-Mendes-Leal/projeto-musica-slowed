@@ -1,6 +1,7 @@
 package com.slowcore.nativo.playback
 
 import com.slowcore.core.audio.TrackLoudness
+import com.slowcore.core.audio.TrackRhythm
 import org.json.JSONObject
 
 /**
@@ -16,8 +17,17 @@ object SameVolume {
         else -> "Mesmo volume: " + TrackLoudness.gainLabel(gainDb)
     }
 
-    /** A medida guardada de uma música; `sizeBytes` diz se o arquivo ainda é o mesmo. */
-    data class Entry(val lufs: Double, val peak: Double, val sizeBytes: Long, val usedAtMs: Long) {
+    /**
+     * A medida guardada de uma música; `sizeBytes` diz se o arquivo ainda é o mesmo. N4.10a: [rhythm] é o
+     * ritmo e o timbre; null nas medidas de antes da N4.10 (a música é analisada de novo, com o volume já valendo).
+     */
+    data class Entry(
+        val lufs: Double,
+        val peak: Double,
+        val sizeBytes: Long,
+        val usedAtMs: Long,
+        val rhythm: TrackRhythm.Result? = null,
+    ) {
         val gainDb: Double get() = TrackLoudness.gainDb(lufs, peak)
     }
 
@@ -43,7 +53,11 @@ object SameVolume {
             put("version", VERSION)
             put("entries", JSONObject().apply {
                 map.forEach { (uri, e) ->
-                    put(uri, JSONObject().put("lufs", e.lufs).put("peak", e.peak).put("size", e.sizeBytes).put("used", e.usedAtMs))
+                    put(
+                        uri,
+                        JSONObject().put("lufs", e.lufs).put("peak", e.peak).put("size", e.sizeBytes).put("used", e.usedAtMs)
+                            .putOpt("rhythm", e.rhythm?.let(::rhythmToJson)),
+                    )
                 }
             })
         }.toString()
@@ -65,10 +79,38 @@ object SameVolume {
                         val lufs = e.optDouble("lufs")
                         val peak = e.optDouble("peak")
                         if (!lufs.isFinite() || !peak.isFinite() || peak < 0) continue
-                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"))
+                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"), rhythmFromJson(e.optJSONObject("rhythm")))
                     }
                     Cache(out)
                 }.getOrDefault(Cache())
+            }
+
+            private fun rhythmToJson(r: TrackRhythm.Result) = JSONObject().apply {
+                putOpt("bpm", r.rhythm.bpm)
+                put("confidence", r.rhythm.confidence)
+                r.timbre?.let {
+                    put("subBass", it.subBassPct)
+                    put("muddiness", it.muddinessPct)
+                    put("sibilance", it.sibilancePct)
+                    put("brightness", it.brightnessHz)
+                }
+            }
+
+            /** null se não houver ou se algo estiver estranho: a música é analisada de novo. */
+            private fun rhythmFromJson(o: JSONObject?): TrackRhythm.Result? {
+                if (o == null) return null
+                val confidence = o.optDouble("confidence")
+                val bpm = if (o.has("bpm")) o.optInt("bpm") else null
+                if (!confidence.isFinite() || (bpm != null && bpm <= 0)) return null
+                val bands = listOf("subBass", "muddiness", "sibilance", "brightness")
+                val timbre = if (bands.none { o.has(it) }) {
+                    null
+                } else {
+                    val v = bands.map { o.optDouble(it) }
+                    if (v.any { !it.isFinite() }) return null
+                    TrackRhythm.Timbre(v[0], v[1], v[2], v[3])
+                }
+                return TrackRhythm.Result(TrackRhythm.Rhythm(bpm, confidence), timbre)
             }
         }
     }

@@ -485,6 +485,7 @@ class PlaybackService : MediaSessionService() {
             putBoolean(PlaybackCommands.EXTRA_CROSSFADE, crossfade.enabled)
             putInt(PlaybackCommands.EXTRA_CROSSFADE_S, crossfade.seconds)
             sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
+            sameVolume.rhythmFor(player.currentMediaItem?.mediaId)?.let { putInt(PlaybackCommands.EXTRA_BPM, it.rhythm.bpm ?: 0) }
         }
         session?.setSessionExtras(extras)
     }

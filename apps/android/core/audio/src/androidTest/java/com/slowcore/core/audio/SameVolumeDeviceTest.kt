@@ -42,7 +42,7 @@ class SameVolumeDeviceTest {
         for (rate in listOf(44100, 48000)) {
             val file = toneWav("medida-$rate.wav", 997.0, seconds = 5, amplitude = 0.5, rate = rate)
             val t0 = System.nanoTime()
-            val got = TrackAnalyzer.analyze(context, Uri.fromFile(file))
+            val got = TrackAnalyzer.analyze(context, Uri.fromFile(file))?.loudness
             val ms = (System.nanoTime() - t0) / 1e6
             assertNotNull("não mediu o arquivo de $rate Hz", got)
             val pcm = readPcm(file)

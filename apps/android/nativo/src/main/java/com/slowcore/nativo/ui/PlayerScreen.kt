@@ -127,7 +127,9 @@ fun PlayerScreen(connection: PlayerConnection) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(state.rhythmLabel, color = StudioColors.Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
         Slider(
             value = fraction,
             onValueChange = { dragging = it },
