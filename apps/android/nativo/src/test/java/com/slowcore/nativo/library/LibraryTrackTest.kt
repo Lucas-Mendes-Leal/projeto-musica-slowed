@@ -12,7 +12,7 @@ class LibraryTrackTest {
         fileName = "local_1.mp3", mimeType = "audio/mpeg", sizeBytes = 10, addedAtMs = 0, thumbnailFileName = cover, contentHash = "ab",
     )
 
-    private val folder = File("musicas")
+    private val folder = File("/musicas")
 
     @Test
     fun subtitleLikeTheOldApp() {

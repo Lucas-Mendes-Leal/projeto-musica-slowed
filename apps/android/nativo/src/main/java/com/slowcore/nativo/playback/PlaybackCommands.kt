@@ -22,7 +22,10 @@ object PlaybackCommands {
     /** N5.1a: liga ou desliga o aleatório. */
     const val SET_SHUFFLE = "slowcore.shuffle.set"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT, SET_SHUFFLE)
+    /** N5.2b: troca a fila pelas músicas da biblioteca e começa a tocar. */
+    const val PLAY_LIST = "slowcore.list.play"
+
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT, SET_SHUFFLE, PLAY_LIST)
 
     // argumentos
     const val ARG_START_S = "start"
@@ -35,6 +38,10 @@ object PlaybackCommands {
     const val ARG_SECONDS = "seconds"
     /** O ritmo corrigido à mão para a música atual; 0 volta ao detectado. */
     const val ARG_BPM = "bpm"
+    const val ARG_URIS = "uris"
+    const val ARG_TITLES = "titles"
+    const val ARG_INDEX = "index"
+    const val ARG_SHUFFLE = "shuffle"
 
     // estado nos extras da sessão
     const val EXTRA_SECTION_START_S = "section.start"

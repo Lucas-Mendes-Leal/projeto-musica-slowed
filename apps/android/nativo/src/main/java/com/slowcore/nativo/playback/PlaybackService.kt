@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -35,6 +36,7 @@ import com.slowcore.core.presets.AutoBpm
 import com.slowcore.nativo.MainActivity
 import com.slowcore.nativo.export.ExportJob
 import com.slowcore.nativo.export.Exports
+import com.slowcore.nativo.library.LibraryFiles
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
 import com.slowcore.studio.LoopState
@@ -42,6 +44,7 @@ import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.SleepTimerSnapshot
 import com.slowcore.studio.SleepTimerTickAction
+import com.slowcore.studio.playlist.PersonalPlaylistManager
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -205,6 +208,12 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SET_BPM -> setBpm(args.getInt(PlaybackCommands.ARG_BPM))
                 PlaybackCommands.EXPORT -> export()
                 PlaybackCommands.SET_SHUFFLE -> setShuffle(args.getBoolean(PlaybackCommands.ARG_ENABLED))
+                PlaybackCommands.PLAY_LIST -> playList(
+                    args.getStringArrayList(PlaybackCommands.ARG_URIS).orEmpty(),
+                    args.getStringArrayList(PlaybackCommands.ARG_TITLES).orEmpty(),
+                    args.getInt(PlaybackCommands.ARG_INDEX),
+                    args.getBoolean(PlaybackCommands.ARG_SHUFFLE),
+                )
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -260,6 +269,13 @@ class PlaybackService : MediaSessionService() {
             if (PlaybackErrors.dropFromQueue(error.errorCode) && player.mediaItemCount > 0) {
                 player.removeMediaItem(player.currentMediaItemIndex)
                 if (player.mediaItemCount > 0) player.prepare()
+            } else if (PlaybackErrors.skipToNext(error.errorCode)) {
+                val title = player.mediaMetadata.title ?: return
+                Toast.makeText(this@PlaybackService, "Não deu para tocar “$title”.", Toast.LENGTH_SHORT).show()
+                if (player.playWhenReady && player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                }
             }
         }
 
@@ -275,6 +291,29 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         }
+    }
+
+    // ---- biblioteca (N5.2b) ----
+
+    /** Tudo num comando só: no aleatório, a primeira também é sorteada e a ordem da lista fica guardada. */
+    private fun playList(uris: List<String>, titles: List<String>, start: Int, shuffle: Boolean): Boolean {
+        if (uris.isEmpty() || titles.size != uris.size) return false
+        val items = uris.zip(titles) { uri, title -> PlaybackMemory.Item(uri, title).toMediaItem().withDetails() }
+        val ids = items.map { it.queueId }
+        originalOrder = null
+        if (shuffle && ids.size > 1) {
+            val byId = items.associateBy { it.queueId }
+            val arranged = QueueShuffle.shuffle(ids, (Math.random() * ids.size).toInt(), Math::random)
+            player.setMediaItems(arranged.ids.map(byId::getValue), 0, 0)
+            originalOrder = ids
+        } else {
+            player.setMediaItems(items, start.coerceIn(0, items.lastIndex), 0)
+        }
+        player.prepare()
+        player.play()
+        publishExtras()
+        save()
+        return true
     }
 
     // ---- aleatório (N5.1a) ----
@@ -572,12 +611,15 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** Mede a música atual primeiro, depois as seguintes e por fim as anteriores. */
+    /**
+     * Mede a música atual e as próximas. Não a fila toda: com a biblioteca inteira na fila, o celular passaria
+     * horas decodificando músicas que talvez nem toquem.
+     */
     private fun measureQueue() {
         val count = player.mediaItemCount
         if (count == 0) return
         val current = player.currentMediaItemIndex.coerceIn(0, count - 1)
-        val order = (current until count) + (0 until current)
+        val order = (current..current + MEASURE_AHEAD).filter { it < count }
         sameVolume.want(order.map { player.getMediaItemAt(it).mediaId })
     }
 
@@ -671,7 +713,8 @@ class PlaybackService : MediaSessionService() {
         applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto)) // o efeito volta mesmo sem fila
         sameVolume.enabled = saved.sameVolume
         crossfade = saved.crossfade.normalized()
-        val memory = saved.keepOnly { it in allowed }
+        val folder = PersonalPlaylistManager.playlistDir(this)
+        val memory = saved.keepOnly { it in allowed || LibraryFiles.fileOf(it, folder)?.isFile == true }
         if (memory.isEmpty) return
         val items = memory.items.map { it.toMediaItem().withDetails() }
         originalOrder = memory.originalOrder?.map { items[it].queueId }
@@ -686,6 +729,7 @@ class PlaybackService : MediaSessionService() {
         private const val PREFS = "playback"
         private const val KEY_MEMORY = "memory"
         private const val SAVE_EVERY_MS = 5_000L
+        private const val MEASURE_AHEAD = 3
 
         /** O ritmo saiu com a música já tocando: a velocidade vai devagar até a do Automático. */
         private const val AUTO_GLIDE_SECONDS = 3.0

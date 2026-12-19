@@ -31,7 +31,16 @@ import com.slowcore.nativo.R
 
 /** Tela vazia no padrão do app (docs/design.md §9.3), com um botão para sair dela. */
 @Composable
-fun EmptyMessage(@DrawableRes icon: Int, title: String, text: String, action: String, onAction: () -> Unit, enabled: Boolean = true) {
+fun EmptyMessage(
+    @DrawableRes icon: Int,
+    title: String,
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+    enabled: Boolean = true,
+    @DrawableRes actionIcon: Int = R.drawable.ic_add,
+    secondary: @Composable () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -59,9 +68,10 @@ fun EmptyMessage(@DrawableRes icon: Int, title: String, text: String, action: St
             colors = ButtonDefaults.buttonColors(containerColor = StudioColors.Violet, contentColor = StudioColors.Text),
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+            Icon(painterResource(actionIcon), contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(action, fontSize = 16.sp)
         }
+        secondary()
     }
 }

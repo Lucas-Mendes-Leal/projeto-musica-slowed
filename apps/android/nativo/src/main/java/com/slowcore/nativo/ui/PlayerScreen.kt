@@ -84,7 +84,7 @@ import kotlinx.coroutines.withContext
  * posição, os 5 controles e a barra Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection) {
+fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -113,9 +113,13 @@ fun PlayerScreen(connection: PlayerConnection) {
             icon = AppTab.Player.icon,
             title = AppTab.Player.emptyTitle,
             text = AppTab.Player.emptyText,
-            action = "Escolher do celular",
-            onAction = { picker.launch(AUDIO_TYPES) },
-        )
+            action = "Abrir Playlists",
+            actionIcon = AppTab.Playlists.icon,
+            onAction = onOpenPlaylists,
+        ) {
+            Spacer(Modifier.height(12.dp))
+            SmallButton("Escolher do celular", icon = R.drawable.ic_folder) { picker.launch(AUDIO_TYPES) }
+        }
         return
     }
 

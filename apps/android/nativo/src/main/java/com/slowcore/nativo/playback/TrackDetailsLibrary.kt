@@ -12,6 +12,9 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.net.toUri
+import com.slowcore.nativo.library.LibraryFiles
+import com.slowcore.studio.playlist.PersonalPlaylistManager
+import com.slowcore.studio.playlist.PersonalPlaylistTrack
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -22,6 +25,7 @@ import java.util.concurrent.Executors
  * guardada já reduzida em `cache/covers` (o Android pode limpar essa pasta; aí o arquivo é lido de novo), e
  * músicas do mesmo álbum dividem a mesma imagem. Quem lê o arquivo é o `MediaMetadataRetriever`, que roda num
  * processo do sistema: um arquivo estragado não derruba o app. [onReady] avisa na linha principal.
+ * N5.2b: nas músicas da biblioteca, o artista e a capa são os guardados nela.
  */
 class TrackDetailsLibrary(private val context: Context, private val onReady: () -> Unit) {
     private val folder = File(context.cacheDir, "covers")
@@ -93,14 +97,24 @@ class TrackDetailsLibrary(private val context: Context, private val onReady: () 
 
     private fun hasCover(details: TrackDetails) = details.cover == null || File(folder, details.cover).isFile
 
+    private fun libraryTrack(uri: String): PersonalPlaylistTrack? {
+        val file = LibraryFiles.fileOf(uri, PersonalPlaylistManager.playlistDir(context)) ?: return null
+        return PersonalPlaylistManager.getStore(context).list().firstOrNull { it.fileName == file.name }
+    }
+
     /** null se o arquivo não abre. */
     private fun read(uri: String): TrackDetails? {
+        libraryTrack(uri)?.let { track ->
+            val image = track.thumbnailFileName.takeIf { it.isNotBlank() && '/' !in it }
+                ?.let { File(PersonalPlaylistManager.playlistDir(context), it) }?.takeIf { it.isFile }
+            return TrackDetails(TrackDetails.cleanArtist(track.author), storeCover { image?.readBytes() })
+        }
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, uri.toUri())
             val artist = TrackDetails.cleanArtist(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST))
                 ?: TrackDetails.cleanArtist(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))
-            TrackDetails(artist, storeCover(retriever))
+            TrackDetails(artist, storeCover { retriever.embeddedPicture })
         } catch (e: Exception) {
             Log.w(TAG, "não deu para ler os detalhes: ${e.javaClass.simpleName}")
             null
@@ -110,8 +124,8 @@ class TrackDetailsLibrary(private val context: Context, private val onReady: () 
     }
 
     /** Reduz a capa e guarda; null se não há capa ou se a imagem não presta (a música continua com o artista). */
-    private fun storeCover(retriever: MediaMetadataRetriever): String? = try {
-        retriever.embeddedPicture?.let { bytes ->
+    private fun storeCover(picture: () -> ByteArray?): String? = try {
+        picture()?.let { bytes ->
             val name = MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) } + ".jpg"
             val target = File(folder, name)
             if (target.isFile || reduce(bytes)?.let { write(it, target) } == true) name else null
@@ -156,6 +170,7 @@ class TrackDetailsLibrary(private val context: Context, private val onReady: () 
 
     /** Tamanho e data do arquivo (−1 = o Android não diz). */
     private fun stampOf(uri: String): Pair<Long, Long> = runCatching {
+        LibraryFiles.fileOf(uri, PersonalPlaylistManager.playlistDir(context))?.let { return@runCatching it.length() to it.lastModified() }
         context.contentResolver.query(uri.toUri(), null, null, null, null)?.use { c ->
             fun long(column: String): Long {
                 val i = c.getColumnIndex(column)

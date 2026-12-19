@@ -18,6 +18,9 @@ data class LibraryTrack(
     val subtitle: String =
         if (durationSeconds > 0) "$artist · ${PlayerFormat.time(durationSeconds * 1000L)}" else artist
 
+    /** O endereço da música no tocador, para saber qual está tocando. */
+    val uri: String = LibraryFiles.uriOf(audioPath)
+
     companion object {
         fun from(track: PersonalPlaylistTrack, folder: File) = LibraryTrack(
             id = track.id,

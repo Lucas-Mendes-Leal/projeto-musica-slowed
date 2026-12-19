@@ -16,10 +16,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.slowcore.core.audio.TrackRhythm
+import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.studio.LoopPoint
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
@@ -82,6 +84,7 @@ class PlayerConnection(context: Context) {
             connected = true,
             title = c.mediaMetadata.title?.toString().orEmpty(),
             artist = TrackDetails.cleanArtist(c.mediaMetadata.artist?.toString()),
+            currentUri = c.currentMediaItem?.mediaId,
             coverUri = c.mediaMetadata.artworkUri?.toString(),
             isPlaying = c.isPlaying,
             positionMs = c.currentPosition,
@@ -210,6 +213,31 @@ class PlayerConnection(context: Context) {
 
     fun setShuffle(enabled: Boolean) = send(PlaybackCommands.SET_SHUFFLE, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
 
+    /** N5.2b: toca a lista a partir de [index] ou, no aleatório, de uma música sorteada. */
+    fun playTracks(tracks: List<LibraryTrack>, index: Int = 0, shuffle: Boolean = false) {
+        if (tracks.isEmpty()) return
+        val args = Bundle().apply {
+            putStringArrayList(PlaybackCommands.ARG_URIS, tracks.mapTo(ArrayList()) { it.uri })
+            putStringArrayList(PlaybackCommands.ARG_TITLES, tracks.mapTo(ArrayList()) { it.title })
+            putInt(PlaybackCommands.ARG_INDEX, index)
+            putBoolean(PlaybackCommands.ARG_SHUFFLE, shuffle)
+        }
+        withController { it.sendCustomCommand(SessionCommand(PlaybackCommands.PLAY_LIST, Bundle.EMPTY), args) }
+    }
+
+    /** Vai para o fim da fila. Com a fila vazia, a música fica pronta, sem começar a tocar, como no app antigo. */
+    fun addTrack(track: LibraryTrack) {
+        val item = MediaItem.Builder()
+            .setUri(track.uri)
+            .setMediaId(track.uri)
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).build())
+            .build()
+        withController { c ->
+            c.addMediaItem(item)
+            if (c.playbackState == Player.STATE_IDLE) c.prepare()
+        }
+    }
+
     fun addUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
         val items = uris.map(::toMediaItem)
@@ -237,12 +265,25 @@ class PlayerConnection(context: Context) {
 
     fun togglePlay() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else c.play()
+        Util.handlePlayPauseButtonAction(c) // também recomeça quando a fila acabou ou a música deu erro
     }
 
-    fun next() = controller?.seekToNextMediaItem()
+    fun next() {
+        val c = controller ?: return
+        c.seekToNextMediaItem()
+        wake(c)
+    }
 
-    fun previous() = controller?.seekToPrevious()
+    fun previous() {
+        val c = controller ?: return
+        c.seekToPrevious()
+        wake(c)
+    }
+
+    /** Depois de uma música com erro, o tocador fica parado até ser preparado de novo. */
+    private fun wake(c: MediaController) {
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
+    }
 
     fun seekTo(positionMs: Long) {
         controller?.seekTo(positionMs)
@@ -252,6 +293,7 @@ class PlayerConnection(context: Context) {
     fun jumpTo(index: Int) {
         val c = controller ?: return
         c.seekTo(index, 0)
+        wake(c)
         c.play()
     }
 

@@ -356,7 +356,7 @@ private fun TimeField(value: String, label: String, modifier: Modifier, onCommit
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun Sheet(
+internal fun Sheet(
     title: String,
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
@@ -391,6 +391,8 @@ private fun Sheet(
                     color = StudioColors.Text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
                         .semantics { heading() },
@@ -418,7 +420,7 @@ private fun Panel(content: @Composable ColumnScope.() -> Unit) {
 
 /** Uma função com o estado dela embaixo. Com [expanded], a seta diz que ela abre ali mesmo; [color] = ligada. */
 @Composable
-private fun OptionRow(icon: Int, title: String, status: String, color: Color? = null, expanded: Boolean? = null, onClick: () -> Unit) {
+internal fun OptionRow(icon: Int, title: String, status: String, color: Color? = null, expanded: Boolean? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier

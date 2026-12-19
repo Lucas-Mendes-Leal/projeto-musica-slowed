@@ -79,8 +79,11 @@ fun AppScaffold() {
                 .padding(padding),
         ) {
             when (selected) {
-                AppTab.Player -> PlayerScreen(player)
-                AppTab.Playlists -> LibraryScreen(library, libraryList)
+                AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists })
+                AppTab.Playlists -> Column {
+                    Box(Modifier.weight(1f)) { LibraryScreen(library, player, libraryList) }
+                    MiniPlayer(player, onOpen = { selected = AppTab.Player })
+                }
                 else -> EmptyState(tab = selected)
             }
         }

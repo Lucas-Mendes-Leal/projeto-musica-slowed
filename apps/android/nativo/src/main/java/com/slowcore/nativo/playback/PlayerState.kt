@@ -11,6 +11,8 @@ data class PlayerUiState(
     /** N5.1b: lidos do arquivo da música; null = ele não diz (ou ainda não foi lido). */
     val artist: String? = null,
     val coverUri: String? = null,
+    /** N5.2b: o endereço da música atual, para marcá-la na biblioteca. */
+    val currentUri: String? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
