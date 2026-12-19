@@ -145,6 +145,32 @@ Chrome a 48 kHz, sem atraso e com a energia da diferença a −70,5 dB (chuva) e
 decodificador do Android entrega 648 quadros a mais no fim (13,5 ms, o enchimento do último pacote Opus), um
 tropeço a cada volta do loop. `OggOpusLength` lê no arquivo o tamanho certo e o app corta o resto.
 
+## Relatório e pico verdadeiro (N4.8c)
+`npm run reference:report --workspace=@slowcore/audio-reference` monta, com os resumos de `reference/`, a página
+`data/audio-reference/report/antes-depois.html` (só no PC): as diferenças em português simples, cada preset
+antes e depois, com os sons para ouvir, e a proteção do volume máximo. Abra no navegador do PC.
+
+`scripts/true-peak-stress.mjs` mede o pico verdadeiro do caminho dos efeitos com 8 sons agressivos nas 396
+combinações de efeito, sem a trava extra, como o motor web (`engine_tests --peaks`), e com ela, como o app toca
+(`--peaks-guard`). Resumo em `reference/true-peak-stress.json`, conferido por `tests/truePeakStress.test.ts`. Roda
+em prioridade baixa, com 2 processos, e continua de onde parou (apague `data/audio-reference/stress/` para medir
+de novo):
+```
+node packages/audio-reference/scripts/true-peak-stress.mjs --exe <engine_tests> --stages <web>/<Chrome>/stages
+```
+No Windows, depois de mudar um `.h` do motor, compile com `--clean-first`: o projeto do Visual Studio pode refazer
+só parte dos arquivos e misturar versões.
+
+Resultado (2026-12-18):
+- nas 1140 gravações com efeito da N1, o pior é −1,13 dBTP, e a trava extra não age;
+- com sons até 0 dBFS (o máximo de um arquivo), o motor web passa de −1 dBTP em 10 das 396 combinações, em algum
+  dos 5 sons, 8 delas com 8D. Só uma passa de 0: Nightcore + 8D, +0,26, com a bateria cortada 12 dB acima;
+- 2 a 4 vezes acima do máximo (só teoria), até 9 combinações passam; o pior é +0,39;
+- **com a trava extra do app nativo (`PeakGuard`), nenhuma passa de −1,1 dBTP em nenhum dos 8 sons.**
+
+As comparações com o Chrome (`--full`, `--dump`) desligam a trava extra, que o motor web não tem: ela atrasa o som
+88 quadros (2 ms).
+
 ## Passagem suave (N4.7c2)
 A etapa `crossfade` do Chrome toca o sinal A (× ganho) e, nos últimos `fade` segundos dele, começa o sinal
 `next`: cada um passa por um GainNode com `linearRampToValueAtTime` (A de 1 a 0, B de 0 a 1) e a soma

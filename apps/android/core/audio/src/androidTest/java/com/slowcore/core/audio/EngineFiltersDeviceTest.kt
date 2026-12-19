@@ -291,6 +291,21 @@ class EngineFiltersDeviceTest {
     }
 
     @Test
+    fun truePeakStaysBelowTheLimitThroughThePlayer() {
+        // N4.8c: batidas secas de ruído no máximo do arquivo, com 8D e médios e agudos +6 dB. Só com a trava das
+        // amostras, como no motor web, a onda entre elas chega a +0,8 dBTP (medido no PC); com a extra, até −1 dBTP
+        val random = kotlin.random.Random(3)
+        val file = stereoWav("batidas-4s.wav", 44100 * 4) { i -> if (i % 11025 >= 3000) 0 else if (random.nextBoolean()) 32767 else -32767 }
+        val settings = EngineSettings(effectsOn = true, midGainDb = 6f, trebleGainDb = 6f, pan8d = true)
+        val out = capture(file, settings, timeoutMs = 15_000) { _, _ -> }
+        assertEquals("quadros", 44100 * 4 * 2, out.size)
+        val peak = truePeakDb(out)
+        println("pico verdadeiro pelo ExoPlayer, batidas com 8D e agudos: ${"%.2f".format(peak)} dBTP")
+        assertTrue("pico verdadeiro ${"%.2f".format(peak)} dBTP acima de −1", peak <= -1.0)
+        assertTrue("o som saiu baixo demais para testar a trava (${"%.2f".format(peak)} dBTP)", peak > -1.5)
+    }
+
+    @Test
     fun reverbCostOnThisPhone() {
         val rate = 44100
         val handle = NativeEngine.create(rate.toFloat(), 2, 8192)
@@ -515,25 +530,36 @@ class EngineFiltersDeviceTest {
         return (t25 - t5) * 3
     }
 
-    private fun impulseWav(name: String, seconds: Int): File {
-        val frames = 44100 * seconds
-        val data = frames * 4
-        val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
-        b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
-        b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(44100)
-        b.putInt(44100 * 4).putShort(4).putShort(16)
-        b.put("data".toByteArray()).putInt(data)
-        for (i in 0 until frames) {
-            val s: Short = if (i == 4410) 29000 else 0
-            b.putShort(s).putShort(s)
+    /** Pico entre as amostras (4x, 48 pontos por fase, como o BS.1770), o maior dos dois lados. */
+    private fun truePeakDb(stereo: ShortArray): Double {
+        val taps = Array(4) { p ->
+            DoubleArray(48) { k ->
+                val t = (k - 23) - p / 4.0
+                if (t == 0.0) 1.0 else sin(PI * t) / (PI * t) * (0.5 + 0.5 * kotlin.math.cos(PI * t / 24))
+            }
         }
-        return File(context.cacheDir, name).apply { writeBytes(b.array()) }
+        var peak = 0.0
+        for (c in 0..1) {
+            for (n in 23 until stereo.size / 2 - 24) {
+                for (h in taps) {
+                    var y = 0.0
+                    for (k in 0 until 48) y += h[k] * stereo[2 * (n + k - 23) + c]
+                    peak = max(peak, abs(y))
+                }
+            }
+        }
+        return 20 * log10(peak / 32768)
     }
+
+    private fun impulseWav(name: String, seconds: Int): File = stereoWav(name, 44100 * seconds) { i -> if (i == 4410) 29000 else 0 }
 
     private fun readTone(file: File): ShortArray = toShorts(file.readBytes().copyOfRange(44, file.length().toInt()))
 
-    private fun toneWav(name: String, hz: Double, seconds: Int, amplitude: Double = 0.4): File {
-        val frames = 44100 * seconds
+    private fun toneWav(name: String, hz: Double, seconds: Int, amplitude: Double = 0.4): File =
+        stereoWav(name, 44100 * seconds) { i -> (amplitude * 32767 * sin(2 * PI * hz * i / 44100)).roundToInt() }
+
+    /** WAV estéreo de 16 bits a 44,1 kHz, com o mesmo som dos dois lados. */
+    private fun stereoWav(name: String, frames: Int, sample: (Int) -> Int): File {
         val data = frames * 4
         val b = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + data).put("WAVE".toByteArray())
@@ -541,7 +567,7 @@ class EngineFiltersDeviceTest {
         b.putInt(44100 * 4).putShort(4).putShort(16)
         b.put("data".toByteArray()).putInt(data)
         for (i in 0 until frames) {
-            val s = (amplitude * 32767 * sin(2 * PI * hz * i / 44100)).roundToInt().toShort()
+            val s = sample(i).toShort()
             b.putShort(s).putShort(s)
         }
         return File(context.cacheDir, name).apply { writeBytes(b.array()) }

@@ -46,7 +46,8 @@ Engine::Engine(const EngineConfig &config)
     : config_(sanitize(config)), speed_(config_.maxBlockFrames + 8), filters_(config_.sampleRate),
       saturator_(config_.maxBlockFrames), reverb_(config_.sampleRate, config_.maxBlockFrames),
       pan_(config_.sampleRate), tape_(config_.sampleRate), hiss_(config_.sampleRate),
-      meter_(config_.sampleRate), rain_(config_.sampleRate), limiter_(config_.sampleRate) {
+      meter_(config_.sampleRate), rain_(config_.sampleRate), limiter_(config_.sampleRate),
+      peakGuard_(config_.sampleRate) {
     const double tau = kSmoothSeconds * config_.sampleRate;
     gainStep_ = 1.0 - std::exp(-1.0 / tau);
     inputGainStep_ = 1.0 - std::exp(-1.0 / (kInputGainSeconds * config_.sampleRate));
@@ -133,6 +134,8 @@ void Engine::applyEffects(float *w, size_t frames) {
     // o limitador (N4.7a) só pega o caminho dos efeitos; o som original passa por fora, como o "bypass" do
     // motor web, que vai direto para a saída
     limiter_.process(w, frames);
+    // N4.8c: entre as amostras, nada acima de −1 dBTP (onde o motor web pode passar)
+    if (peakGuardOn_) peakGuard_.process(w, frames);
     if (withDry) {
         for (size_t i = 0; i < frames * 2; ++i) w[i] += dry_[i];
     }
@@ -373,6 +376,7 @@ size_t Engine::finish(int16_t *out, size_t outCapacityFrames) { return drainTo(o
 void Engine::reset() {
     speed_.reset();
     limiter_.reset();  // pulou: o atraso de 6 ms do limitador não guarda o som de antes
+    peakGuard_.reset();
     snapToTarget();  // pulou: começa direto nos ajustes atuais, sem deslizar
     std::fill(work_.begin(), work_.end(), 0.0f);
 }

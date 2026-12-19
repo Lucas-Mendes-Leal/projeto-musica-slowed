@@ -90,6 +90,7 @@ Texturas e ruídos usam os **mesmos geradores com a mesma semente** do motor web
   - os WAV ficam só no PC.
 - **Os testes rodam sempre:** os do núcleo C++ no PC e os do Kotlin no Gradle e no CI.
 - **Motor web reprovado na segurança:** se a N1 confirmar que o motor web passa de −1 dBTP (suspeita da N0.1), ele é registrado como "reprovado na segurança" na referência. O nativo tem que passar mesmo assim. Corrigir o motor web é decisão do usuário.
+  - **Confirmado na N4.8c (2026-12-18):** o motor web passa de −1 dBTP em 10 de 396 combinações com sons agressivos até 0 dBFS (pior: +0,26). O nativo ganhou uma trava extra depois do limitador (`PeakGuard`, teto de −1,1 dBTP) e não passa em nenhuma. O motor web continua como está.
 
 ## Consequências
 - **Nova ferramenta no PC:** o MSVC (Build Tools 2019, já instalado) passa a ser usado para os testes do núcleo C++.

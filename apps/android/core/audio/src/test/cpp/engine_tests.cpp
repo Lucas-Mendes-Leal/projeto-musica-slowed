@@ -26,6 +26,8 @@
 //      data/audio-reference/web/<navegador>/stages e data/audio-reference/signals)
 //      engine_tests --dump <full-settings.tsv> <stages> <signals> [i/n]: só toca a cadeia inteira e manda o
 //      som pela saída padrão (N4.8b, usado pelo compare-device.mjs no celular e no PC)
+//      engine_tests --peaks <os mesmos>: só o pico de cada gravação, sem a trava extra de pico verdadeiro, como o
+//      Chrome; --peaks-guard: com ela, como no app (N4.8c, usados pelo true-peak-stress.mjs)
 #include <algorithm>
 #include <functional>
 #include <cctype>
@@ -53,6 +55,7 @@
 #include "engine.h"
 #include "filters.h"
 #include "pan8d.h"
+#include "peakguard.h"
 #include "tape.h"
 #include "rain.h"
 #include "reverb.h"
@@ -680,10 +683,15 @@ static double rmsDb(const std::vector<int16_t> &v, size_t fromFrame, size_t toFr
     return 10 * std::log10(e / static_cast<double>(toFrame - fromFrame) + 1e-30);
 }
 
-// N4.7a: o estágio final do motor (o limitador), aplicado às peças soltas em blocos de 333
+// O estágio final do motor (o limitador da N4.7a e a trava extra da N4.8c), aplicado às peças soltas em blocos de 333
 static void limitAll(std::vector<float> &w, float rate = 44100.f) {
     slowcore::Limiter limiter(rate);
-    for (size_t at = 0; at < w.size() / 2; at += 333) limiter.processAll(w.data() + at * 2, std::min<size_t>(333, w.size() / 2 - at));
+    slowcore::PeakGuard guard(rate);
+    for (size_t at = 0; at < w.size() / 2; at += 333) {
+        const size_t n = std::min<size_t>(333, w.size() / 2 - at);
+        limiter.processAll(w.data() + at * 2, n);
+        guard.processAll(w.data() + at * 2, n);
+    }
 }
 
 static void testEngineFiltersFromStart() {
@@ -1912,7 +1920,8 @@ static void testEngineInputGain() {
 
 // Pico verdadeiro (dBTP) como no BS.1770-4, anexo 2: 4x com um filtro de 48 pontos por fase (seno
 // cardinal com janela de Hann), o maior valor absoluto das amostras e dos pontos entre elas.
-static double truePeakDb(const std::vector<float> &stereo) {
+// `gated`: só olha entre as amostras perto das altas (acima de metade do pico), como o medidor do audio-reference.
+static double truePeakDb(const std::vector<float> &stereo, bool gated = false) {
     constexpr int kPhases = 4, kHalf = 24;
     static double h[kPhases][2 * kHalf];
     static bool ready = false;
@@ -1929,9 +1938,11 @@ static double truePeakDb(const std::vector<float> &stereo) {
     }
     const size_t frames = stereo.size() / 2;
     double peak = 0;
+    for (const float v : stereo) peak = std::max(peak, std::fabs(double(v)));
+    const double gate = gated ? peak * 0.5 : 0;
     for (int c = 0; c < 2; ++c) {
         for (size_t n = 0; n < frames; ++n) {
-            peak = std::max(peak, std::fabs(double(stereo[n * 2 + c])));
+            if (gated && std::fabs(stereo[n * 2 + c]) < gate && (n + 1 >= frames || std::fabs(stereo[n * 2 + 2 + c]) < gate)) continue;
             for (int p = 1; p < kPhases; ++p) {
                 double y = 0;
                 for (int k = 0; k < 2 * kHalf; ++k) {
@@ -2286,6 +2297,216 @@ static void testEngineLimiter() {
     std::printf("Limitador no motor: ruído forte com graves +10 dB sai a %.2f dBTP; desligado, o som original intacto\n", tp);
 }
 
+// ---------------- N4.8c · trava extra de pico verdadeiro ----------------
+
+static std::vector<float> guardPeaks(std::vector<float> w, float rate, size_t block) {
+    slowcore::PeakGuard guard(rate);
+    for (size_t at = 0; at < w.size() / 2; at += block) guard.process(w.data() + at * 2, std::min(block, w.size() / 2 - at));
+    return w;
+}
+
+static void testPeakGuard() {
+    using namespace slowcore;
+    const size_t d = PeakGuard::kDelayFrames, frames = 44100 * 2;
+    const double pi = 3.141592653589793;
+    // abaixo do teto: o mesmo som, bit a bit, 88 quadros depois. O seno chega a 0,1 dB do teto (entra aos poucos: um
+    // começo seco também passa do teto entre as amostras)
+    std::vector<float> tone(frames * 2), noise(frames * 2);
+    uint32_t seed = 99;
+    for (size_t i = 0; i < frames; ++i) {
+        for (size_t c = 0; c < 2; ++c) {
+            tone[2 * i + c] = float(std::min(1.0, double(i) / 4410) * std::pow(10.0, -1.2 / 20) * std::sin(2 * pi * 997 * double(i) / 44100 + double(c)));
+            noise[2 * i + c] = (TapeHiss::nextRandom(seed) * 2 - 1) * 0.35f;
+        }
+    }
+    for (const auto &x : {tone, noise}) {
+        for (size_t block : {1u, 77u, 1024u}) {
+            const auto y = guardPeaks(x, 44100, block);
+            size_t diffs = 0;
+            for (size_t i = 0; i < frames * 2; ++i) diffs += y[i] != (i < d * 2 ? 0.0f : x[i - d * 2]);
+            CHECK(diffs == 0, "trava extra abaixo do teto mudou o som (%zu amostras, blocos de %zu)", diffs, block);
+        }
+    }
+    // feitos para enganar a trava das amostras: todas em −1,5 dBFS, e a onda entre elas bem acima
+    const float top = float(std::pow(10.0, -1.5 / 20));
+    double worst = -400, worstIn = -400;
+    for (float rate : {44100.f, 48000.f}) {
+        std::vector<std::vector<float>> hard;
+        for (int kind = 0; kind < 6; ++kind) {
+            std::vector<float> x(frames * 2);
+            uint32_t r = 5;
+            for (size_t i = 0; i < frames; ++i) {
+                for (size_t c = 0; c < 2; ++c) {
+                    float v = 0;
+                    if (kind == 0) v = i % 4 < 2 ? top : -top;                                        // um quarto da taxa
+                    else if (kind == 1) v = TapeHiss::nextRandom(r) < 0.5f ? top : -top;              // ruído de dois valores
+                    else if (kind == 2) v = std::clamp(float(8 * std::sin(2 * pi * 5012 * double(i) / rate)), -top, top);
+                    else if (kind == 3) v = i % 9000 < 40 ? (i % 4 < 2 ? top : -top) : 0.0f;          // estouros curtos no silêncio
+                    else if (kind == 4) v = c == 0 ? (i % 4 < 2 ? top : -top) : 0.1f;                 // só de um lado
+                    else if (i % 5000 < 32) {
+                        // as duas amostras do meio baixas e as vizinhas todas a favor do pico entre elas
+                        const int k = int(i % 5000) - 16;
+                        const int far = k >= 0 ? k : -k - 1;
+                        v = far == 0 ? 0.35f : (far % 2 ? -top : top);
+                    }
+                    x[2 * i + c] = v;
+                }
+            }
+            hard.push_back(std::move(x));
+        }
+        for (size_t k = 0; k < hard.size(); ++k) {
+            const auto y = guardPeaks(hard[k], rate, 441);
+            const double in = truePeakDb(hard[k]), out = truePeakDb(y);
+            CHECK(in > -1.0, "sinal difícil %zu: entra a %.2f dBTP, não testa a trava", k, in);
+            CHECK(out <= -1.0, "sinal difícil %zu a %.0f Hz: saiu com %.3f dBTP", k, rate, out);
+            // num pico sozinho o volume fica baixo até ele sair inteiro (−1,054; soltando antes da hora, −1,022)
+            if (k == 5) CHECK(out <= -1.04, "pico sozinho saiu com %.3f dBTP: o volume voltou cedo demais", out);
+            worst = std::max(worst, out);
+            worstIn = std::max(worstIn, in);
+            // os dois lados descem juntos: a relação entre eles não muda
+            if (k == 4) {
+                bool same = true;
+                for (size_t i = d; i < frames; ++i) {
+                    const double gl = double(y[2 * i]) / hard[k][2 * (i - d)], gr = double(y[2 * i + 1]) / hard[k][2 * (i - d) + 1];
+                    same &= std::fabs(gl - gr) < 1e-5;
+                }
+                CHECK(same, "a trava extra baixou um lado só");
+            }
+            // o volume muda devagar: nunca mais que 1/64 do caminho por quadro
+            double step = 0;
+            for (size_t i = d + 1; i < frames; ++i) {
+                const double x = hard[k][2 * (i - d)], before = hard[k][2 * (i - d - 1)];
+                if (std::fabs(x) >= 0.05 && std::fabs(before) >= 0.05) step = std::max(step, std::fabs(y[2 * i] / x - y[2 * (i - 1)] / before));
+            }
+            CHECK(step <= 1.0 / PeakGuard::kRampFrames, "sinal difícil %zu: o volume saltou %.4f de um quadro para o outro", k, step);
+            // blocos de outro tamanho e sem descansar no silêncio: o mesmo som
+            auto all = hard[k];
+            PeakGuard whole(rate);
+            whole.processAll(all.data(), frames);
+            CHECK(all == y, "sinal difícil %zu: o tamanho do bloco ou o descanso mudou o som", k);
+        }
+    }
+    // depois de um pico, volta a ser idêntico; com a entrada em silêncio, descansa; depois de zerar, é como nova
+    std::vector<float> burst(frames * 2);
+    for (size_t i = 0; i < frames; ++i) burst[2 * i] = burst[2 * i + 1] = i < 2000 ? (i % 4 < 2 ? top : -top) : tone[2 * i] * 0.5f;
+    const auto after = guardPeaks(burst, 44100, 300);
+    size_t late = 0;
+    for (size_t i = 44100 * 2; i < frames * 2; ++i) late += after[i] != burst[i - d * 2];
+    CHECK(late == 0, "1 s depois do pico a trava extra ainda mexia no som (%zu amostras)", late);
+    // som baixo que para de repente: os 88 quadros guardados ainda saem, com o silêncio em blocos pequenos
+    for (size_t sound : {1000u, 1040u, 1100u}) {
+        std::vector<float> cut(4000 * 2);
+        for (size_t i = 0; i < sound * 2; ++i) cut[i] = tone[44100 + i] * 0.2f;
+        const auto got = guardPeaks(cut, 44100, 20);
+        size_t lost = 0;
+        for (size_t i = d * 2; i < cut.size(); ++i) lost += got[i] != cut[i - d * 2];
+        CHECK(lost == 0, "a trava extra descansou com som guardado (%zu amostras perdidas)", lost);
+    }
+    PeakGuard reused(44100);
+    auto first = burst;
+    reused.process(first.data(), 1000);
+    CHECK(!reused.resting(), "com som guardado a trava extra diz que descansa");
+    reused.reset();
+    auto again = burst;
+    reused.processAll(again.data(), frames);
+    CHECK(again == after, "depois de zerar, a trava extra lembrou o som de antes");
+    std::vector<float> silence(2 * 44100 * 2, 0.0f);
+    reused.process(silence.data(), 2 * 44100);
+    CHECK(reused.resting(), "a trava extra não descansou depois de 2 s de silêncio");
+    // custo: agindo o tempo todo (o pior caso) e com som alto em que ela só confere
+    PeakGuard cost(48000);
+    std::vector<float> minute(48000 * 60 * 2);
+    for (size_t i = 0; i < minute.size(); ++i) minute[i] = TapeHiss::nextRandom(seed) < 0.5f ? top : -top;
+    const auto t0 = std::chrono::steady_clock::now();
+    for (size_t at = 0; at < minute.size() / 2; at += 1024) cost.process(minute.data() + at * 2, std::min<size_t>(1024, minute.size() / 2 - at));
+    const double busy = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    for (size_t i = 0; i < minute.size(); ++i) minute[i] = 0.85f * float(std::sin(double(i / 2) * 0.13));
+    cost.reset();
+    const auto t1 = std::chrono::steady_clock::now();
+    for (size_t at = 0; at < minute.size() / 2; at += 1024) cost.process(minute.data() + at * 2, std::min<size_t>(1024, minute.size() / 2 - at));
+    const double loud = std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count();
+    std::printf("Trava extra: abaixo do teto, igual bit a bit (%zu quadros depois); sinais difíceis entram com até %.2f e saem com "
+                "no máximo %.3f dBTP; custo %.2f%% de um núcleo só conferindo som alto, %.2f%% agindo o tempo todo\n",
+                d, worstIn, worst, loud / 60 * 100, busy / 60 * 100);
+}
+
+static void testEnginePeakGuard() {
+    using namespace slowcore;
+    const size_t sec = 44100;
+    const size_t d = PeakGuard::kDelayFrames;
+    // ligar e desligar os efeitos, trocar o 8D e pular, com um som que passa do limite sem a trava extra
+    // (batidas secas de ruído 12 dB acima do máximo, como a entrada +12 dB da ADR 014)
+    std::vector<float> in(sec * 6 * 2);
+    uint32_t seed = 3;
+    for (size_t i = 0; i < sec * 6; ++i) {
+        const float v = TapeHiss::nextRandom(seed) < 0.5f ? 4.0f : -4.0f;
+        in[2 * i] = in[2 * i + 1] = i % 11025 < 3000 ? v : 0.0f;
+    }
+    const auto f = filters(20, 18000, 0, 0, 0);
+    auto run = [&](bool guardOn, bool live) {
+        EngineConfig cfg;
+        Engine e(cfg);
+        e.setMasterGuard(false);
+        e.setPeakGuard(guardOn);
+        e.setEffects(true, f, 0, ReverbRoom::None, 0, true);
+        e.reset();
+        std::vector<float> out(in.size() + 64);
+        size_t w = 0;
+        for (size_t at = 0, n = 0; at < in.size() / 2; at += n) {
+            n = std::min<size_t>(1000, in.size() / 2 - at);
+            if (live && at == 2 * 44000) e.setEffects(true, f, 0.3, ReverbRoom::Hall, 0.3, false);
+            if (live && at == 4 * 44000) e.reset();
+            w += e.processFloatInput(in.data() + at * 2, n, out.data() + w * 2, out.size() / 2 - w);
+        }
+        out.resize(w * 2);
+        return out;
+    };
+    const auto off = run(false, false), on = run(true, false);
+    const double tpOff = truePeakDb(off, true), tpOn = truePeakDb(on, true);
+    CHECK(tpOff > -1.0, "o som do teste não passa do limite sem a trava extra (%.2f dBTP)", tpOff);
+    CHECK(tpOn <= -1.0, "motor com a trava extra: %.3f dBTP", tpOn);
+    // no motor, é a trava solta aplicada depois do limitador
+    CHECK(guardPeaks(off, 44100, 512) == on, "a trava extra no motor não deu igual à peça solta");
+    const double tpLive = truePeakDb(run(true, true), true);
+    CHECK(tpLive <= -1.0, "motor com trocas ao vivo e pulo: %.3f dBTP", tpLive);
+    // pulou no meio do som: nada de antes sai depois
+    Engine jumped{EngineConfig{}};
+    jumped.setEffects(true, f);
+    jumped.reset();
+    std::vector<float> rest(4096 * 2, 0.0f), heard(8192 * 2);
+    jumped.processFloatInput(in.data(), 2000, heard.data(), heard.size() / 2);
+    jumped.reset();
+    const size_t n = jumped.processFloatInput(rest.data(), 4096, heard.data(), heard.size() / 2);
+    size_t leaked = 0;
+    for (size_t i = 0; i < n * 2; ++i) leaked += heard[i] != 0.0f;
+    CHECK(leaked == 0, "depois de pular ainda saiu o som de antes (%zu amostras)", leaked);
+    // som comum com efeito: a trava não age, e o som do motor é o de antes, 88 quadros depois
+    const auto music = noiseInt16(sec * 2);
+    auto quiet = [&](bool guardOn) {
+        Engine e{EngineConfig{}};
+        e.setPeakGuard(guardOn);
+        e.setEffects(true, filters(120, 4500, 1.5f, 0.5f, -2.5f), 0.2, ReverbRoom::Hall, 0.3);
+        e.setInputGain(0.5f, true);
+        e.reset();
+        std::vector<int16_t> out(music.size() + 64);
+        const size_t w = e.process(music.data(), music.size() / 2, out.data(), out.size() / 2);
+        out.resize(w * 2);
+        return out;
+    };
+    const auto plain = quiet(false), guarded = quiet(true);
+    size_t diffs = plain.size() != guarded.size();
+    for (size_t i = d * 2; i < guarded.size(); ++i) diffs += guarded[i] != plain[i - d * 2];
+    CHECK(diffs == 0, "com som comum a trava extra mudou o som do motor (%zu amostras)", diffs);
+    // Normal: o som original não passa por ela (nem atrasa)
+    Engine normal{EngineConfig{}};
+    std::vector<int16_t> same(music.size() + 64);
+    const size_t w = normal.process(music.data(), music.size() / 2, same.data(), same.size() / 2);
+    same.resize(w * 2);
+    CHECK(same == guardedInt16(music), "no Normal a trava extra mexeu no som original");
+    std::printf("Trava extra no motor: %.2f dBTP sem ela, %.2f com ela, %.2f com trocas ao vivo e pulo; som comum igual bit a bit\n",
+                tpOff, tpOn, tpLive);
+}
+
 // ---------------- N4.8a · a cadeia inteira contra a referência da N1 ----------------
 
 static void writeWavFloat(const fs::path &path, const std::vector<float> &stereo, int rate) {
@@ -2373,13 +2594,15 @@ static std::shared_ptr<const slowcore::RainTexture> chromeTexture(const fs::path
 /** Toca uma gravação inteira do jeito do `renderAudioOffline`: sem a trava geral, chuva fixa, com a cauda. */
 static std::vector<float> renderFull(const FullRow &r, const std::vector<float> &input,
                                      const std::shared_ptr<const slowcore::RainTexture> &rainTex,
-                                     const std::shared_ptr<const slowcore::RainTexture> &stormTex, size_t *musicEnd = nullptr) {
+                                     const std::shared_ptr<const slowcore::RainTexture> &stormTex, size_t *musicEnd = nullptr,
+                                     bool peakGuard = false) {
     using namespace slowcore;
     EngineConfig cfg;
     cfg.sampleRate = float(r.rate);
     cfg.inputChannels = 2;
     Engine engine(cfg);
     engine.setMasterGuard(false);
+    engine.setPeakGuard(peakGuard);  // o Chrome não tem a trava extra (N4.8c)
     engine.setSpeed(float(r.speed), float(r.cents));
     FilterSettings f;
     f.highPassHz = float(r.hp); f.lowPassHz = float(r.lp);
@@ -2549,8 +2772,11 @@ static int testChromeFull(const fs::path &tsv, const fs::path &coreDir, const fs
  * linha "chave<TAB>taxa<TAB>quadros" e as amostras float estéreo; no fim, "fim<TAB>quantas". O
  * `compare-device.mjs` roda este modo no celular e no PC ao mesmo tempo e compara amostra a amostra.
  * `shard` "i/n": só as gravações de índice i, i+n, i+2n... (para usar mais de um núcleo).
+ * `peaksOnly` (N4.8c): em vez do som, só o pico verdadeiro (dBTP) e o das amostras (dBFS) de cada gravação;
+ * `peakGuard`: com a trava extra de pico verdadeiro, como no app.
  */
-static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::path &signalsDir, const std::string &shard) {
+static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::path &signalsDir, const std::string &shard,
+                    bool peaksOnly, bool peakGuard) {
     using namespace slowcore;
 #ifdef _WIN32
     _setmode(_fileno(stdout), _O_BINARY);
@@ -2587,7 +2813,14 @@ static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::pa
             std::printf("erro\tfalta o sinal ou a chuva de %s\n", r.key.c_str());
             return 1;
         }
-        const auto out = renderFull(r, signal, rainTex, stormTex);
+        const auto out = renderFull(r, signal, rainTex, stormTex, nullptr, peakGuard);
+        if (peaksOnly) {
+            double peak = 0;
+            for (const float v : out) peak = std::max(peak, std::fabs(double(v)));
+            std::printf("%s\t%.4f\t%.4f\n", r.key.c_str(), truePeakDb(out, true), 20 * std::log10(peak + 1e-30));
+            ++sent;
+            continue;
+        }
         std::printf("%s\t%d\t%zu\n", r.key.c_str(), r.rate, out.size() / 2);
         if (std::fwrite(out.data(), sizeof(float), out.size(), stdout) != out.size()) return 1;
         ++sent;
@@ -2598,8 +2831,9 @@ static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::pa
 
 int main(int argc, char **argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    if (argc >= 5 && std::string(argv[1]) == "--dump")
-        return dumpFull(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : "");
+    const std::string mode = argc >= 5 ? argv[1] : "";
+    if (mode == "--dump" || mode == "--peaks" || mode == "--peaks-guard")
+        return dumpFull(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : "", mode != "--dump", mode == "--peaks-guard");
     testEveryValueStereo();
     testEveryValueMono();
     testResetAndSmallBuffers();
@@ -2630,6 +2864,8 @@ int main(int argc, char **argv) {
     testEngineRain();
     testLimiterBehaviour();
     testEngineLimiter();
+    testPeakGuard();
+    testEnginePeakGuard();
     testEngineInputGain();
     testEngineMasterGuard();
     testEngineCrossfade();

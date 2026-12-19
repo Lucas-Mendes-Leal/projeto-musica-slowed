@@ -10,6 +10,7 @@
 #include "filters.h"
 #include "pan8d.h"
 #include "limiter.h"
+#include "peakguard.h"
 #include "rain.h"
 #include "tape.h"
 #include "reverb.h"
@@ -37,7 +38,8 @@ struct EngineConfig {
  *     (preset Normal), o som passa sem tocar neles; só a cauda do reverb que ainda soa continua até o fim;
  *  7. o chiado de fita (N4.6b) e
  *  8. a chuva e a tempestade (N4.6c), somados no fim, como no motor web; o volume da chuva segue o
- *     da música medido na saída dos efeitos.
+ *     da música medido na saída dos efeitos;
+ *  9. o limitador (N4.7a) e a trava extra de pico verdadeiro (N4.8c, que o motor web não tem).
  * A entrada em 16 bits vira float, passa pela cadeia e volta a 16 bits. Mono vira estéreo com o
  * mesmo som nos dois lados, como no Web Audio.
  */
@@ -61,6 +63,11 @@ public:
      * que comparam o motor com as gravações do Chrome de uma etapa só (sem o tocador) desligam.
      */
     void setMasterGuard(bool on) { masterGuardOn_ = on; }
+    /**
+     * N4.8c: a trava extra de pico verdadeiro no caminho dos efeitos (ligada por padrão). O motor web não tem
+     * esta etapa: os testes que comparam a cadeia inteira com o Chrome desligam (e o atraso dela some junto).
+     */
+    void setPeakGuard(bool on) { peakGuardOn_ = on; }
     static constexpr double kInputGainSeconds = 0.03;  // o setTargetAtTime(…, 0.03) do syncInputGain do tocador antigo
     float inputGain() const { return inputGain_; }
     double rate() const { return speed_.rate(); }
@@ -183,6 +190,8 @@ private:
     LoudnessMeter meter_;
     RainLayers rain_;
     Limiter limiter_;
+    PeakGuard peakGuard_;
+    bool peakGuardOn_ = true;
     MasterGuard masterGuard_;
     bool masterGuardOn_ = true;
     Effects target_;

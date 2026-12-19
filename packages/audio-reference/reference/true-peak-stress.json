@@ -1,0 +1,199 @@
+{
+ "description": "N4.8c: pico verdadeiro (dBTP) do caminho dos efeitos do motor nativo com sons agressivos, em todas as combinações de efeito da N1 (44,1 kHz). over = combinações acima de -1 dBTP; overZero = acima de 0 dBTP. web = sem a trava extra, igual ao motor web; guard = com a trava extra de pico verdadeiro, como o app nativo toca.",
+ "limitDbtp": -1,
+ "combinations": 396,
+ "signals": [
+  {
+   "id": "drums-0",
+   "label": "Bateria no máximo do arquivo",
+   "real": true,
+   "input": {
+    "samplePeakDb": 0,
+    "truePeakDb": 0.81,
+    "lufs": -14.69
+   },
+   "web": {
+    "worstDbtp": -1.792,
+    "worst": "bass-boost",
+    "worstSampleDbfs": -2.298,
+    "over": 0,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.792,
+    "worst": "bass-boost",
+    "worstSampleDbfs": -2.298,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "drums-crushed",
+   "label": "Bateria esmagada no máximo",
+   "real": true,
+   "input": {
+    "samplePeakDb": 0,
+    "truePeakDb": 6.863,
+    "lufs": -6.656
+   },
+   "web": {
+    "worstDbtp": 0.257,
+    "worst": "nightcore+8d-audio",
+    "worstSampleDbfs": -1.837,
+    "over": 5,
+    "overZero": 1
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "sped-up+8d-audio",
+    "worstSampleDbfs": -1.837,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "music-crushed",
+   "label": "Música esmagada no máximo",
+   "real": true,
+   "input": {
+    "samplePeakDb": 0,
+    "truePeakDb": 5.302,
+    "lufs": -1.648
+   },
+   "web": {
+    "worstDbtp": -1.364,
+    "worst": "8d-audio",
+    "worstSampleDbfs": -1.85,
+    "over": 0,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.364,
+    "worst": "8d-audio",
+    "worstSampleDbfs": -1.85,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "noise-crushed",
+   "label": "Ruído esmagado no máximo",
+   "real": true,
+   "input": {
+    "samplePeakDb": 0,
+    "truePeakDb": 3.714,
+    "lufs": 0.069
+   },
+   "web": {
+    "worstDbtp": -0.961,
+    "worst": "nightcore+8d-audio+phonk-drive",
+    "worstSampleDbfs": -1.605,
+    "over": 1,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "nightcore+8d-audio+phonk-drive",
+    "worstSampleDbfs": -1.605,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "between",
+   "label": "Tom agudo feito para enganar o medidor",
+   "real": true,
+   "input": {
+    "samplePeakDb": 0,
+    "truePeakDb": 3.099,
+    "lufs": 6.366
+   },
+   "web": {
+    "worstDbtp": -0.487,
+    "worst": "sped-up+8d-audio+storm",
+    "worstSampleDbfs": -2.048,
+    "over": 4,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "sped-up+8d-audio+storm",
+    "worstSampleDbfs": -2.048,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "drums-6",
+   "label": "Bateria, 2 vezes acima do máximo",
+   "real": false,
+   "input": {
+    "samplePeakDb": 6.021,
+    "truePeakDb": 6.83,
+    "lufs": -8.67
+   },
+   "web": {
+    "worstDbtp": -0.626,
+    "worst": "nightcore+8d-audio+bass-boost",
+    "worstSampleDbfs": -1.657,
+    "over": 1,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "nightcore+8d-audio+bass-boost",
+    "worstSampleDbfs": -1.657,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "drums-12",
+   "label": "Bateria, 4 vezes acima do máximo",
+   "real": false,
+   "input": {
+    "samplePeakDb": 12.041,
+    "truePeakDb": 12.851,
+    "lufs": -2.649
+   },
+   "web": {
+    "worstDbtp": 0.386,
+    "worst": "nightcore+8d-audio",
+    "worstSampleDbfs": -1.515,
+    "over": 9,
+    "overZero": 1
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "8d-audio",
+    "worstSampleDbfs": -1.52,
+    "over": 0,
+    "overZero": 0
+   }
+  },
+  {
+   "id": "noise-12",
+   "label": "Ruído, 4 vezes acima do máximo",
+   "real": false,
+   "input": {
+    "samplePeakDb": 12.041,
+    "truePeakDb": 12.341,
+    "lufs": 2.378
+   },
+   "web": {
+    "worstDbtp": -0.989,
+    "worst": "8d-audio",
+    "worstSampleDbfs": -1.525,
+    "over": 1,
+    "overZero": 0
+   },
+   "guard": {
+    "worstDbtp": -1.1,
+    "worst": "8d-audio",
+    "worstSampleDbfs": -1.525,
+    "over": 0,
+    "overZero": 0
+   }
+  }
+ ]
+}
