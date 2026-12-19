@@ -30,6 +30,7 @@ import com.slowcore.core.audio.EngineSettings
 import com.slowcore.core.audio.RainTextures
 import com.slowcore.core.audio.SlowCoreAudio
 import com.slowcore.core.audio.TrackHead
+import com.slowcore.core.audio.WavFormat
 import com.slowcore.core.presets.AutoBpm
 import com.slowcore.nativo.MainActivity
 import com.slowcore.nativo.export.ExportJob
@@ -626,9 +627,12 @@ class PlaybackService : MediaSessionService() {
             sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
             sameVolume.rhythmFor(player.currentMediaItem?.mediaId)?.let { putInt(PlaybackCommands.EXTRA_BPM, it.rhythm.bpm ?: 0) }
             val current = player.currentMediaItem?.mediaId
+            sameVolume.waveFor(current)?.let { putString(PlaybackCommands.EXTRA_WAVE, it) }
             sameVolume.manualBpmFor(current)?.let { putInt(PlaybackCommands.EXTRA_BPM_MANUAL, it) }
             putBoolean(PlaybackCommands.EXTRA_AUTO, effect.auto)
-            putDouble(PlaybackCommands.EXTRA_RATE, currentRate())
+            val engine = engineFor(current)
+            putDouble(PlaybackCommands.EXTRA_RATE, engine.rate)
+            putDouble(PlaybackCommands.EXTRA_TAIL_S, WavFormat.tailSeconds(engine))
             effect.recommendation(sameVolume.bpmFor(current), sameVolume.timbreFor(current))?.let {
                 putString(PlaybackCommands.EXTRA_AUTO_TEXT, it.explanation)
             }

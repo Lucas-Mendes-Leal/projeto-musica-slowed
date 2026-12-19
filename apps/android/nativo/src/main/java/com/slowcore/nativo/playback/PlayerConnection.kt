@@ -101,7 +101,9 @@ class PlayerConnection(context: Context) {
             manualBpm = c.sessionExtras.getInt(PlaybackCommands.EXTRA_BPM_MANUAL, 0).takeIf { it > 0 },
             auto = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_AUTO),
             rate = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_RATE, Double.NaN).takeIf { it.isFinite() },
+            tailSeconds = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_TAIL_S),
             autoText = c.sessionExtras.getString(PlaybackCommands.EXTRA_AUTO_TEXT),
+            wave = c.sessionExtras.getString(PlaybackCommands.EXTRA_WAVE),
             shuffled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SHUFFLED),
             hasNext = c.hasNextMediaItem(),
             crossfade = CrossfadeSetting(
@@ -235,7 +237,10 @@ class PlayerConnection(context: Context) {
 
     fun previous() = controller?.seekToPrevious()
 
-    fun seekTo(positionMs: Long) = controller?.seekTo(positionMs)
+    fun seekTo(positionMs: Long) {
+        controller?.seekTo(positionMs)
+        refreshPosition() // já mostra o lugar novo, sem voltar ao antigo por um instante
+    }
 
     fun jumpTo(index: Int) {
         val c = controller ?: return

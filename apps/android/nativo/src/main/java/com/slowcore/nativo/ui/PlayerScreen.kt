@@ -36,8 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,7 +74,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
-import com.slowcore.nativo.playback.PlayerFormat
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.studio.SleepTimerMode
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +142,7 @@ fun PlayerScreen(connection: PlayerConnection) {
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
-            val side = minOf(maxHeight - 426.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
+            val side = minOf(maxHeight - 468.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
             Column(
                 Modifier
                     .widthIn(max = 480.dp)
@@ -219,7 +216,7 @@ private val CoverStart = Color(0xFF4C1D95)
 
 /**
  * Do título à barra Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título e
- * artista numa linha, os tempos ao lado da barra de posição e o efeito na mesma linha de Fila e Mais.
+ * artista numa linha, os tempos ao lado da onda e o efeito na mesma linha de Fila e Mais.
  */
 @Composable
 private fun PlayerControls(
@@ -248,7 +245,7 @@ private fun PlayerControls(
         Text(state.artist, color = StudioColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (!compact) EffectButton(state.effectLabel, onClick = onEffect)
-    PositionBar(state.positionMs, state.durationMs, compact, onSeek = { connection.seekTo(it) })
+    Waveform(state, compact, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (compact) EffectButton(state.effectLabel, Modifier.weight(1.5f), onEffect)
@@ -286,50 +283,6 @@ private fun EffectButton(label: String, modifier: Modifier = Modifier, onClick: 
         )
         Spacer(Modifier.width(8.dp))
         Icon(painterResource(R.drawable.ic_tab_studio), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(18.dp))
-    }
-}
-
-/** A posição na música; a onda entra no lugar desta barra na N5.1c. */
-@Composable
-private fun PositionBar(positionMs: Long, durationMs: Long, compact: Boolean, onSeek: (Long) -> Unit) {
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val duration = durationMs.coerceAtLeast(1)
-    val fraction = dragging ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)
-    val shown = PlayerFormat.time((fraction * duration).toLong())
-    val total = PlayerFormat.time(durationMs)
-    val slider: @Composable (Modifier) -> Unit = { modifier ->
-        Slider(
-            value = fraction,
-            onValueChange = { dragging = it },
-            onValueChangeFinished = {
-                dragging?.let { onSeek((it * duration).toLong()) }
-                dragging = null
-            },
-            colors = SliderDefaults.colors(
-                thumbColor = StudioColors.VioletLight,
-                activeTrackColor = StudioColors.Violet,
-                inactiveTrackColor = StudioColors.Border,
-            ),
-            modifier = modifier.semantics {
-                contentDescription = "Posição da música"
-                stateDescription = "$shown de $total"
-            },
-        )
-    }
-    if (compact) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(shown, color = StudioColors.Muted, fontSize = 13.sp)
-            slider(Modifier.weight(1f))
-            Text(total, color = StudioColors.Muted, fontSize = 13.sp)
-        }
-    } else {
-        Column {
-            slider(Modifier)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(shown, color = StudioColors.Muted, fontSize = 13.sp)
-                Text(total, color = StudioColors.Muted, fontSize = 13.sp)
-            }
-        }
     }
 }
 

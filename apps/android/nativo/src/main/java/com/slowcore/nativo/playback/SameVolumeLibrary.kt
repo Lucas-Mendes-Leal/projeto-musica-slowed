@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem
 import com.slowcore.core.audio.TrackAnalyzer
 import com.slowcore.core.audio.TrackLoudness
 import com.slowcore.core.audio.TrackRhythm
+import com.slowcore.core.audio.TrackWaveform
 import com.slowcore.core.presets.AutoBpm
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -30,7 +31,7 @@ import java.util.concurrent.Executors
  *
  * N4.10a: a mesma leitura acha o ritmo e o timbre ([rhythmFor]), que ficam prontos antes do volume: só
  * dependem de 45 s da música. N4.10b: [bpmFor] é o ritmo que vale, com a correção feita à mão, que fica
- * guardada por música.
+ * guardada por música. N5.1c: a onda sai da mesma leitura ([waveFor]).
  */
 class SameVolumeLibrary(private val context: Context, private val onMeasured: () -> Unit) {
     private val file = File(context.filesDir, FILE_NAME)
@@ -72,6 +73,9 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
     /** O ritmo e o timbre de uma música, se já foram achados. */
     fun rhythmFor(uri: String?): TrackRhythm.Result? = uri?.let { known[it]?.rhythm ?: earlyRhythm[it] }
 
+    /** A onda da música ([TrackWaveform.decode]), se já foi medida. */
+    fun waveFor(uri: String?): String? = uri?.let { known[it]?.wave }
+
     fun manualBpmFor(uri: String?): Int? = uri?.let { manualBpm[it] }
 
     /** O ritmo que vale para o Automático: o corrigido à mão ou o detectado. */
@@ -110,7 +114,7 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
             val cached = cache.get(uri, size)
             if (cached != null) {
                 known[uri] = cached
-                if (cached.rhythm != null) {
+                if (cached.rhythm != null && cached.wave != null) {
                     checked += uri
                     continue
                 }
@@ -135,7 +139,7 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
             }
             val ms = (System.nanoTime() - t0) / 1_000_000
             val loudness = result.loudness
-            val entry = SameVolume.Entry(loudness.lufs, loudness.peak, size, System.currentTimeMillis(), result.rhythm)
+            val entry = SameVolume.Entry(loudness.lufs, loudness.peak, size, System.currentTimeMillis(), result.rhythm, TrackWaveform.encode(result.waveform))
             known[uri] = entry
             earlyRhythm.remove(uri)
             checked += uri

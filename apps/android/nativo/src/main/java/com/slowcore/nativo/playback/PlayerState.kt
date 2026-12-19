@@ -15,6 +15,8 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    /** N5.1c: a onda da música atual (`TrackWaveform.encode`); null enquanto não foi medida. */
+    val wave: String? = null,
     val index: Int = 0,
     val queueTitles: List<String> = emptyList(),
     val hasNext: Boolean = false,
@@ -36,6 +38,8 @@ data class PlayerUiState(
     val manualBpm: Int? = null,
     val auto: Boolean = false,
     val rate: Double? = null,
+    /** N5.1c: quantos segundos o eco soa depois do fim. */
+    val tailSeconds: Double = 0.0,
     val autoText: String? = null,
     /** N4.7c3: a passagem suave entre as músicas. */
     val crossfade: CrossfadeSetting = CrossfadeSetting(),
@@ -79,6 +83,9 @@ data class PlayerUiState(
         bpm == 0 -> "Ritmo: não detectado"
         else -> "Ritmo: ~$bpm BPM"
     }
+
+    /** N5.1c: quanto a música dura com o efeito, com a cauda do eco, como no app antigo. */
+    val effectDurationMs: Long get() = if (durationMs <= 0) 0 else (durationMs / (rate ?: effect.speed.rate) + tailSeconds * 1000).toLong()
 
     /** N4.10c: "Arquivo de 3:14, cerca de 37 MB, salvo na pasta Música." */
     val exportEstimate: String get() {

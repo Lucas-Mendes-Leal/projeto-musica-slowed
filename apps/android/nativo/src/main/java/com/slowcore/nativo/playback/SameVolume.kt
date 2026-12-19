@@ -2,6 +2,7 @@ package com.slowcore.nativo.playback
 
 import com.slowcore.core.audio.TrackLoudness
 import com.slowcore.core.audio.TrackRhythm
+import com.slowcore.core.audio.TrackWaveform
 import org.json.JSONObject
 
 /**
@@ -20,6 +21,7 @@ object SameVolume {
     /**
      * A medida guardada de uma música; `sizeBytes` diz se o arquivo ainda é o mesmo. N4.10a: [rhythm] é o
      * ritmo e o timbre; null nas medidas de antes da N4.10 (a música é analisada de novo, com o volume já valendo).
+     * N5.1c: [wave] é a onda ([TrackWaveform.encode]); null nas medidas de antes, com a mesma regra.
      */
     data class Entry(
         val lufs: Double,
@@ -27,6 +29,7 @@ object SameVolume {
         val sizeBytes: Long,
         val usedAtMs: Long,
         val rhythm: TrackRhythm.Result? = null,
+        val wave: String? = null,
     ) {
         val gainDb: Double get() = TrackLoudness.gainDb(lufs, peak)
     }
@@ -56,7 +59,7 @@ object SameVolume {
                     put(
                         uri,
                         JSONObject().put("lufs", e.lufs).put("peak", e.peak).put("size", e.sizeBytes).put("used", e.usedAtMs)
-                            .putOpt(RHYTHM_KEY, e.rhythm?.let(::rhythmToJson)),
+                            .putOpt(RHYTHM_KEY, e.rhythm?.let(::rhythmToJson)).putOpt("wave", e.wave),
                     )
                 }
             })
@@ -79,7 +82,8 @@ object SameVolume {
                         val lufs = e.optDouble("lufs")
                         val peak = e.optDouble("peak")
                         if (!lufs.isFinite() || !peak.isFinite() || peak < 0) continue
-                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"), rhythmFromJson(e.optJSONObject(RHYTHM_KEY)))
+                        val wave = e.optString("wave").takeIf { TrackWaveform.decode(it) != null }
+                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"), rhythmFromJson(e.optJSONObject(RHYTHM_KEY)), wave)
                     }
                     Cache(out)
                 }.getOrDefault(Cache())

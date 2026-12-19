@@ -54,10 +54,14 @@ object PlaybackCommands {
     const val EXTRA_BPM_MANUAL = "rhythm.bpm.manual"
     const val EXTRA_AUTO = "auto"
     /** A velocidade que a música atual usa agora (com o Automático, muda de uma para outra). */
+    /** N5.1c: quantos segundos o eco soa depois do fim da música. */
+    const val EXTRA_TAIL_S = "tailS"
     const val EXTRA_RATE = "rate"
     /** O que o Automático escolheu e por quê; ausente com ele desligado ou no Normal. */
     const val EXTRA_AUTO_TEXT = "auto.text"
     const val EXTRA_SHUFFLED = "shuffled"
+    /** N5.1c: a onda da música atual (`TrackWaveform.encode`). */
+    const val EXTRA_WAVE = "wave"
     const val EXTRA_CROSSFADE = "crossfade"
     const val EXTRA_CROSSFADE_S = "crossfade.seconds"
 }

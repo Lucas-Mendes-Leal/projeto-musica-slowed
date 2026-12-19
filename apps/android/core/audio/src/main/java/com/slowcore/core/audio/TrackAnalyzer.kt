@@ -10,10 +10,10 @@ import java.nio.ByteOrder
 /**
  * Analisa uma música inteira do jeito do app antigo, decodificando o arquivo uma vez só, aos pedaços, fora
  * da linha do áudio: o volume (LUFS) e o pico ([TrackLoudness], N4.7b) e o ritmo e o timbre ([TrackRhythm],
- * N4.10a).
+ * N4.10a) e a onda ([TrackWaveform], N5.1c).
  */
 object TrackAnalyzer {
-    data class Analysis(val loudness: TrackLoudness.Result, val rhythm: TrackRhythm.Result)
+    data class Analysis(val loudness: TrackLoudness.Result, val rhythm: TrackRhythm.Result, val waveform: IntArray)
 
     /**
      * null se foi cancelado ou o arquivo não abre. [onRhythm] recebe o ritmo assim que os 45 s dele foram
@@ -31,6 +31,7 @@ object TrackAnalyzer {
             val format = audioFormat(extractor)
             var meter: TrackLoudness.Meter? = null
             var collector: TrackRhythm.Collector? = null
+            var wave: TrackWaveform.Collector? = null
             var rhythm: TrackRhythm.Result? = null
             var meterChannels = 0
             var meterRate = 0
@@ -38,12 +39,15 @@ object TrackAnalyzer {
                 if (meter == null || channels != meterChannels || rate != meterRate) {
                     // o formato só muda antes do primeiro pedaço; se mudar depois, recomeça a medida
                     meter = TrackLoudness.Meter(rate, channels)
-                    collector = TrackRhythm.Collector(rate, channels, expectedFrames(format, rate))
+                    val expected = expectedFrames(format, rate)
+                    collector = TrackRhythm.Collector(rate, channels, expected)
+                    wave = TrackWaveform.Collector(channels, expected)
                     rhythm = null
                     meterChannels = channels
                     meterRate = rate
                 }
                 meter!!.add(samples, count)
+                wave!!.add(samples, count)
                 if (collector?.add(samples, count) == true) {
                     rhythm = collector!!.result().also(onRhythm)
                     collector = null // solta os 45 s da memória
@@ -53,6 +57,7 @@ object TrackAnalyzer {
             Analysis(
                 loudness = meter?.result() ?: TrackLoudness.Result(TrackLoudness.MIN_MUSIC_LUFS, 0.0),
                 rhythm = rhythm ?: collector?.result() ?: TrackRhythm.analyze(FloatArray(0), 0, 48000),
+                waveform = wave?.result() ?: IntArray(TrackWaveform.BARS),
             )
         } catch (e: Exception) {
             Log.w("SlowCoreVolume", "não deu para medir a música: ${e.javaClass.simpleName}")

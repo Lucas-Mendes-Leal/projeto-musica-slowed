@@ -37,6 +37,8 @@ class PlayerFormatTest {
         assertEquals("Normal · 1x", s.effectLabel)
         val mixed = s.copy(speedPresetId = "slowed-reverb", ambienceIds = listOf("rain"), rate = 0.8)
         assertEquals(com.slowcore.core.presets.AmbienceMix.label("slowed-reverb", "rain") + " · 0,8x", mixed.effectLabel)
+        assertEquals(252_400L, s.copy(durationMs = 200_000, rate = 0.8, tailSeconds = 2.4).effectDurationMs)
+        assertEquals(0L, s.copy(tailSeconds = 2.4).effectDurationMs)
         assertEquals(null, s.moreActive)
         assertEquals("timer ligado", s.copy(sleepMode = SleepTimerMode.END_OF_TRACK).moreActive)
         assertEquals(false, s.copy(queueTitles = listOf("a")).canShuffle)

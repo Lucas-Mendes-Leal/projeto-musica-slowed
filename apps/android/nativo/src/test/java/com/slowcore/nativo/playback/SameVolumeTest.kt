@@ -72,4 +72,16 @@ class SameVolumeTest {
         assertEquals(1, cache.size)
         assertEquals(-10.0, cache.get("c", 7)!!.lufs, 0.0)
     }
+
+    @Test
+    fun waveIsKept() {
+        val wave = com.slowcore.core.audio.TrackWaveform.encode(IntArray(120) { it })
+        val cache = SameVolume.Cache()
+        cache.put("a", SameVolume.Entry(-9.5, 0.98, 1, 1, wave = wave))
+        cache.put("b", SameVolume.Entry(-9.5, 0.98, 1, 1, wave = "estragada"))
+        val back = SameVolume.Cache.fromJson(cache.toJson())
+        assertEquals(wave, back.get("a", 1)!!.wave)
+        // uma onda estranha some, e a música é medida de novo com o volume já valendo
+        assertEquals(SameVolume.Entry(-9.5, 0.98, 1, 1), back.get("b", 1))
+    }
 }
