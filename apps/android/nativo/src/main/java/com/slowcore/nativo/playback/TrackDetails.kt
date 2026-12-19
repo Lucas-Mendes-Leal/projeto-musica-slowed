@@ -88,10 +88,10 @@ data class TrackDetails(val artist: String?, val cover: String?) {
         }
 
         /** De quantos em quantos pontos ler a imagem para ela já sair perto do tamanho final; null = não dá para usar. */
-        fun sampleSize(width: Int, height: Int): Int? {
+        fun sampleSize(width: Int, height: Int, target: Int = COVER_SIDE_PX): Int? {
             if (width <= 0 || height <= 0 || width.toLong() * height > MAX_PIXELS) return null
             var sample = 1
-            while (maxOf(width, height) / (sample * 2) >= COVER_SIDE_PX) sample *= 2
+            while (maxOf(width, height) / (sample * 2) >= target) sample *= 2
             return sample
         }
 

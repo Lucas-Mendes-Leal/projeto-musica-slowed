@@ -461,12 +461,13 @@ private fun SwitchRow(title: String, status: String?, on: Boolean, onChange: (Bo
 }
 
 @Composable
-private fun SmallButton(
+internal fun SmallButton(
     label: String,
     on: Boolean = false,
     color: Color = StudioColors.Violet,
     icon: Int? = null,
     enabled: Boolean = true,
+    spoken: String? = null,
     onClick: () -> Unit,
 ) {
     OutlinedButton(
@@ -481,7 +482,10 @@ private fun SmallButton(
         contentPadding = PaddingValues(horizontal = 12.dp),
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .semantics { if (on) selected = true },
+            .semantics {
+                if (on) selected = true
+                if (spoken != null) contentDescription = spoken
+            },
     ) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(18.dp))

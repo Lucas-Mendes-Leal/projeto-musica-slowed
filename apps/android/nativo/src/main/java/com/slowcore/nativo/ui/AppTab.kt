@@ -22,8 +22,8 @@ enum class AppTab(
     Playlists(
         label = "Playlists",
         icon = R.drawable.ic_tab_playlists,
-        emptyTitle = "Suas playlists vêm para cá",
-        emptyText = "As músicas e playlists do app antigo serão trazidas para cá.",
+        emptyTitle = "Nenhuma música no celular ainda",
+        emptyText = "Adicione arquivos de música do celular. O app guarda uma cópia.",
     ),
     Studio(
         label = "Estúdio",

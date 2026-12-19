@@ -29,7 +29,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,7 +109,13 @@ fun PlayerScreen(connection: PlayerConnection) {
     }
 
     if (!state.hasQueue) {
-        EmptyPlayer(onPick = { picker.launch(AUDIO_TYPES) })
+        EmptyMessage(
+            icon = AppTab.Player.icon,
+            title = AppTab.Player.emptyTitle,
+            text = AppTab.Player.emptyText,
+            action = "Escolher do celular",
+            onAction = { picker.launch(AUDIO_TYPES) },
+        )
         return
     }
 
@@ -189,7 +194,7 @@ internal enum class PlayerDialog { Speed, Export }
 
 internal enum class PlayerSheet { Queue, More }
 
-private val AUDIO_TYPES = arrayOf("audio/*")
+internal val AUDIO_TYPES = arrayOf("audio/*")
 
 /** A capa do arquivo da música (N5.1b) ou, sem ela, o degradê com a nota. */
 @Composable
@@ -370,41 +375,6 @@ private fun BarButton(icon: Int, label: String, modifier: Modifier, dot: Color =
                     .size(8.dp)
                     .background(dot, CircleShape),
             )
-        }
-    }
-}
-
-@Composable
-private fun EmptyPlayer(onPick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .background(StudioColors.Violet.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_tab_player), null, tint = StudioColors.VioletLight, modifier = Modifier.size(32.dp))
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(AppTab.Player.emptyTitle, color = StudioColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(AppTab.Player.emptyText, color = StudioColors.Muted, fontSize = 15.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onPick,
-            colors = ButtonDefaults.buttonColors(containerColor = StudioColors.Violet, contentColor = StudioColors.Text),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Escolher do celular", fontSize = 16.sp)
         }
     }
 }

@@ -21,6 +21,7 @@ class TrackDetailsTest {
         assertEquals(1, TrackDetails.sampleSize(1279, 900))
         assertEquals(2, TrackDetails.sampleSize(1280, 720))
         assertEquals(8, TrackDetails.sampleSize(6000, 6000))
+        assertEquals(32, TrackDetails.sampleSize(6000, 6000, target = 176))
         assertEquals(null, TrackDetails.sampleSize(20_000, 20_000))
         assertEquals(null, TrackDetails.sampleSize(-1, -1))
         assertEquals(640 to 360, TrackDetails.fit(1280, 720))

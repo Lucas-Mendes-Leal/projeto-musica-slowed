@@ -17,6 +17,19 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0"
+
+        // N5.2a: o baixador traz programas para 4 tipos de processador; aqui ficam os mesmos do app antigo
+        val abis = (findProperty("abiFilter") as? String)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        ndk {
+            abiFilters += abis.ifEmpty { listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // o youtubedl-android roda o Python e o FFmpeg como programas: eles precisam estar soltos no aparelho
+            useLegacyPackaging = true
+        }
     }
 
     buildTypes {
@@ -52,6 +65,8 @@ dependencies {
     implementation(project(":core:audio"))
     // regras puras do app antigo: timer para dormir, repetir trecho (N4.1c)
     implementation(project(":core:data"))
+    // N5.2a: músicas guardadas, importação e downloads, os mesmos do app antigo
+    implementation(project(":core:services"))
     implementation("androidx.media3:media3-session:1.11.1")
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)

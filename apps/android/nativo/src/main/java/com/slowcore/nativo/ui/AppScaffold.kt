@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.core.presets.PresetCatalog
+import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
 @Composable
@@ -44,6 +46,8 @@ fun AppScaffold() {
     val context = LocalContext.current
     val player = remember { PlayerConnection(context) }
     DisposableEffect(Unit) { onDispose { player.release() } }
+    val library = remember { MusicLibrary.get(context) }
+    val libraryList = rememberLazyListState() // aqui em cima, a lista não volta ao começo ao trocar de aba
     Scaffold(
         containerColor = StudioColors.Bg,
         bottomBar = {
@@ -74,7 +78,11 @@ fun AppScaffold() {
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            if (selected == AppTab.Player) PlayerScreen(player) else EmptyState(tab = selected)
+            when (selected) {
+                AppTab.Player -> PlayerScreen(player)
+                AppTab.Playlists -> LibraryScreen(library, libraryList)
+                else -> EmptyState(tab = selected)
+            }
         }
     }
 }
