@@ -1,5 +1,6 @@
 package com.slowcore.nativo.ui
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -367,10 +368,15 @@ private fun Sheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = StudioColors.Card,
     ) {
-        // a janela é outra, com ícones do sistema escuros: some o relógio sobre o fundo escuro
+        // a janela é outra e vem no tema claro: o relógio some no fundo escuro e a barra de botões fica branca
         val view = LocalView.current
         SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false }
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).run {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         }
         Column(
             Modifier
