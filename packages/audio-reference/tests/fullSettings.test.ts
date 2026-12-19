@@ -14,6 +14,7 @@ import {
   type AudioSettings,
 } from '@slowcore/audio-presets';
 import { computeGraphParameters } from '../../../apps/extension/src/audio/audioGraph';
+import { SETTINGS_COLUMNS, settingsRow } from '../web/settings-row';
 import { measureLoudnessLufs } from '../../../apps/extension/src/audio/rainTextures';
 import { calculateRenderedFrameCount } from '../../../apps/extension/src/audio/renderedDuration';
 import { TEST_SIGNAL_IDS, generateSignal, type TestSignalId } from '../src/signals';
@@ -65,13 +66,6 @@ function buildJobs(): Job[] {
   return jobs;
 }
 
-const COLUMNS = [
-  'key', 'signal', 'rate', 'frames', 'wav', 'preset', 'ambiences', 'bypass', 'speed', 'cents', 'highPassHz', 'lowPassHz',
-  'bassDb', 'midDb', 'trebleDb', 'saturation', 'room', 'wet', 'pan8d', 'pan8dRateHz', 'wow', 'hiss', 'rain', 'storm', 'musicLufs',
-] as const;
-
-const n = (x: number): string => (Object.is(x, -0) ? '0' : String(x));
-
 const signals = new Map<string, ReturnType<typeof generateSignal>>();
 function signalOf(id: TestSignalId, rate: number) {
   const k = `${rate}/${id}`;
@@ -83,10 +77,9 @@ let table: string | null = null;
 function buildTable(): string {
   if (table) return table;
   const loudness = new Map<string, number>();
-  const lines = [COLUMNS.join('\t')];
+  const lines = [SETTINGS_COLUMNS.join('\t')];
   for (const job of buildJobs()) {
     const p = computeGraphParameters(job.settings);
-    const s = p.settings;
     const signal = signalOf(job.signal, job.rate);
     const { frameCount } = calculateRenderedFrameCount(signal.channels[0].length, job.rate, job.settings, job.rate);
     const wantsRain = p.rainLevel > 0 || p.stormLevel > 0;
@@ -96,13 +89,7 @@ function buildTable(): string {
       if (!loudness.has(id)) loudness.set(id, measureLoudnessLufs(signal.channels, job.rate));
       lufs = loudness.get(id)!;
     }
-    lines.push([
-      job.key, job.signal, job.rate, frameCount, job.hasWav ? 1 : 0, job.presetId, job.ambiences.join('+') || '-',
-      p.isBypassed ? 1 : 0, n(p.playbackRate), n(p.detuneCents), n(s.highPassHz), n(s.lowPassHz),
-      n(s.bassBoostDb), n(s.midGainDb), n(s.trebleGainDb), n(s.saturation), s.reverbRoom, n(s.reverbWet),
-      s.pan8dEnabled ? 1 : 0, n(s.pan8dRateHz), n(p.wowFlutter), n(s.tapeHiss ?? 0), n(p.rainLevel), n(p.stormLevel),
-      Number.isFinite(lufs) ? n(lufs) : '-',
-    ].join('\t'));
+    lines.push(settingsRow({ ...job, frames: frameCount }, p, lufs));
   }
   table = lines.join('\n') + '\n';
   return table;

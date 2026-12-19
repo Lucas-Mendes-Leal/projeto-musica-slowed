@@ -28,6 +28,7 @@
 //      som pela saída padrão (N4.8b, usado pelo compare-device.mjs no celular e no PC)
 //      engine_tests --peaks <os mesmos>: só o pico de cada gravação, sem a trava extra de pico verdadeiro, como o
 //      Chrome; --peaks-guard: com ela, como no app (N4.8c, usados pelo true-peak-stress.mjs)
+//      engine_tests --dump-guard <os mesmos>: o --dump com a trava extra, como no app (N4.8d, usado pelo abx.mjs)
 #include <algorithm>
 #include <functional>
 #include <cctype>
@@ -2832,8 +2833,9 @@ static int dumpFull(const fs::path &tsv, const fs::path &stagesDir, const fs::pa
 int main(int argc, char **argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string mode = argc >= 5 ? argv[1] : "";
-    if (mode == "--dump" || mode == "--peaks" || mode == "--peaks-guard")
-        return dumpFull(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : "", mode != "--dump", mode == "--peaks-guard");
+    const bool withGuard = mode == "--peaks-guard" || mode == "--dump-guard";
+    if (mode == "--dump" || mode == "--peaks" || withGuard)
+        return dumpFull(argv[2], argv[3], argv[4], argc > 5 ? argv[5] : "", mode.rfind("--peaks", 0) == 0, withGuard);
     testEveryValueStereo();
     testEveryValueMono();
     testResetAndSmallBuffers();

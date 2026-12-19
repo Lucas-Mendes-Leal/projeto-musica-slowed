@@ -20,7 +20,8 @@
     "reference:measure": "node scripts/measure-reference.mjs",
     "reference:compare": "node scripts/compare-references.mjs",
     "reference:native": "node scripts/compare-native.mjs",
-    "reference:report": "node scripts/write-report.mjs"
+    "reference:report": "node scripts/write-report.mjs",
+    "abx": "node scripts/abx.mjs"
   },
   "dependencies": {
     "@slowcore/audio-presets": "*"

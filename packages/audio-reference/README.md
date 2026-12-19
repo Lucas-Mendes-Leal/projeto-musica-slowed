@@ -171,6 +171,21 @@ Resultado (2026-12-18):
 As comparações com o Chrome (`--full`, `--dump`) desligam a trava extra, que o motor web não tem: ela atrasa o som
 88 quadros (2 ms).
 
+## Teste cego ABX (N4.8d)
+`npm run abx --workspace=@slowcore/audio-reference` abre no Chrome do PC uma página em que um trecho de 20 s de uma
+música sua toca pelos dois motores: o do app atual (`renderAudioOffline`, na própria página) e o do app nativo
+(`engine_tests --dump-guard`, com a trava extra, como no app). São 16 rodadas: A e B são os dois motores, sorteados,
+e X é um dos dois, sorteado de novo a cada rodada. 12 acertos ou mais é diferença percebida (3,8 % de chance no
+palpite, `src/abx.ts`).
+- Os sons saem alinhados (os 88 quadros da trava extra são descontados), com o mesmo volume (LUFS) e em repetição, com
+  4 s de música antes do trecho para o eco já estar cheio. Toda troca passa pelo mesmo silêncio curto.
+- O servidor só atende à própria página, em `127.0.0.1`. A música temporária é apagada depois de usada, e o resultado
+  fica em `data/audio-reference/abx/resultados.json`, sem o nome dela.
+- Na primeira vez, e quando o motor muda, o script compila o `engine_tests` (`--exe <caminho>` usa um pronto).
+
+Conferido com uma música gerada por código em 7 efeitos: a diferença entre A e B vai de −126 dB (Slowed + Reverb) a
+−87 dB (Fita Cassete).
+
 ## Passagem suave (N4.7c2)
 A etapa `crossfade` do Chrome toca o sinal A (× ganho) e, nos últimos `fade` segundos dele, começa o sinal
 `next`: cada um passa por um GainNode com `linearRampToValueAtTime` (A de 1 a 0, B de 0 a 1) e a soma
