@@ -1144,6 +1144,24 @@ static void testConvolverExact() {
                   err / peak);
         }
     }
+    // N4.9: as instruções de 4 em 4 somam na mesma ordem da conta um a um, então dá igual bit a bit, em
+    // qualquer tamanho de bloco (o começo da resposta; os blocos maiores são conferidos contra o Chrome)
+    {
+        const size_t taps = slowcore::Convolver::kDirectTaps;
+        std::vector<float> ir(taps), in(5000), want(in.size());
+        for (auto &v : ir) v = rnd() * 0.3f;
+        for (auto &v : in) v = rnd() * 0.5f;
+        for (size_t n = 0; n < in.size(); ++n) {
+            float sum = 0.f;
+            for (size_t m = taps; m-- > 0;) {
+                const float tap = ir[m] * 0.7f;
+                sum += tap * (n >= m ? in[n - m] : 0.f);
+            }
+            want[n] = sum;
+        }
+        for (const auto &blocks : {std::vector<size_t>{1, 2, 3, 5, 15, 17, 21, 64}, std::vector<size_t>{128}, std::vector<size_t>{1152}})
+            CHECK(runConvolver(ir, 0.7f, in, blocks) == want, "convolução de 4 em 4 diferente da conta um a um (blocos de %zu)", blocks[0]);
+    }
     // reset: depois dele, o mesmo que começar do zero
     std::vector<float> ir(20000), in(40000);
     for (auto &v : ir) v = rnd() * 0.3f;

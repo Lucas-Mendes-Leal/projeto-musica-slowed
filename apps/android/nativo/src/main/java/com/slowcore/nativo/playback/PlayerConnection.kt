@@ -101,6 +101,12 @@ class PlayerConnection(context: Context) {
         )
     }
 
+    /** Só a posição (N4.9): o resto do estado chega pelos eventos do tocador e da sessão. */
+    fun refreshPosition() {
+        val c = controller ?: return
+        state = state.copy(positionMs = c.currentPosition)
+    }
+
     private fun readLoop(extras: Bundle): LoopState {
         val start = extras.getDouble(PlaybackCommands.EXTRA_SECTION_START_S, Double.NaN)
         val end = extras.getDouble(PlaybackCommands.EXTRA_SECTION_END_S, Double.NaN)

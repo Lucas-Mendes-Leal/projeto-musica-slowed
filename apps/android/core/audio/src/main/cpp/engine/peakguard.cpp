@@ -3,52 +3,12 @@
 #include <algorithm>
 #include <cmath>
 
-#if defined(__aarch64__)
-#include <arm_neon.h>
-#elif defined(__SSE__) || defined(_M_X64)
-#include <xmmintrin.h>
-#endif
+#include "simd.h"
 
 namespace slowcore {
 
 namespace {
-// Quatro números de uma vez, com as instruções do celular, do PC ou sem nenhuma: as mesmas contas na mesma
-// ordem, então o resultado é igual nos três. A trava faz isto a cada quadro com som alto, e o
-// compilador sozinho gastava quase tudo arrumando os dados.
-#if defined(__aarch64__)
-using Four = float32x4_t;
-inline Four zeros() { return vdupq_n_f32(0); }
-inline Four load(const float *p) { return vld1q_f32(p); }
-inline Four loadMirrored(const float *p) {
-    const Four v = vrev64q_f32(vld1q_f32(p));
-    return vextq_f32(v, v, 2);
-}
-inline Four add(Four a, Four b) { return vaddq_f32(a, b); }
-inline Four sub(Four a, Four b) { return vsubq_f32(a, b); }
-inline Four mul(Four a, Four b) { return vmulq_f32(a, b); }
-inline void store(float *p, Four v) { vst1q_f32(p, v); }
-#elif defined(__SSE__) || defined(_M_X64)
-using Four = __m128;
-inline Four zeros() { return _mm_setzero_ps(); }
-inline Four load(const float *p) { return _mm_loadu_ps(p); }
-inline Four loadMirrored(const float *p) {
-    const Four v = _mm_loadu_ps(p);
-    return _mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 1, 2, 3));
-}
-inline Four add(Four a, Four b) { return _mm_add_ps(a, b); }
-inline Four sub(Four a, Four b) { return _mm_sub_ps(a, b); }
-inline Four mul(Four a, Four b) { return _mm_mul_ps(a, b); }
-inline void store(float *p, Four v) { _mm_storeu_ps(p, v); }
-#else
-struct Four { float v[4]; };
-inline Four zeros() { return {{0, 0, 0, 0}}; }
-inline Four load(const float *p) { return {{p[0], p[1], p[2], p[3]}}; }
-inline Four loadMirrored(const float *p) { return {{p[3], p[2], p[1], p[0]}}; }
-inline Four add(Four a, Four b) { for (int i = 0; i < 4; ++i) a.v[i] += b.v[i]; return a; }
-inline Four sub(Four a, Four b) { for (int i = 0; i < 4; ++i) a.v[i] -= b.v[i]; return a; }
-inline Four mul(Four a, Four b) { for (int i = 0; i < 4; ++i) a.v[i] *= b.v[i]; return a; }
-inline void store(float *p, Four v) { for (int i = 0; i < 4; ++i) p[i] = v.v[i]; }
-#endif
+using namespace simd;
 inline float magnitude(Four x) {
     float v[4];
     store(v, x);

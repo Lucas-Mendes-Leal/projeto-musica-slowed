@@ -59,6 +59,9 @@ import com.slowcore.studio.SleepTimerMode
 import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -88,12 +91,15 @@ fun PlayerScreen(connection: PlayerConnection) {
     var dialog by remember { mutableStateOf<PlayerDialog?>(null) }
     var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
 
-    // a posição (e o tempo do timer) andam sozinhos
-    LaunchedEffect(state.isPlaying, state.sleepMode) {
-        while (state.isPlaying || state.sleepMode == SleepTimerMode.DURATION) {
-            connection.refresh()
-            now = SystemClock.elapsedRealtime()
-            delay(250)
+    // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, state.isPlaying, state.sleepMode) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (state.isPlaying || state.sleepMode == SleepTimerMode.DURATION) {
+                connection.refreshPosition()
+                now = SystemClock.elapsedRealtime()
+                delay(250)
+            }
         }
     }
 

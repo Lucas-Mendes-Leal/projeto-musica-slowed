@@ -150,7 +150,7 @@ class EnginePassthroughDeviceTest {
         var error: PlaybackException? = null
         var player: ExoPlayer? = null
         handler.post {
-            player = ExoPlayer.Builder(context, SlowCoreAudio.renderersFactory(context, engine, listOf(tap)))
+            player = SlowCoreAudio.playerBuilder(context, engine, listOf(tap))
                 .setLooper(thread.looper)
                 .build()
                 .apply {

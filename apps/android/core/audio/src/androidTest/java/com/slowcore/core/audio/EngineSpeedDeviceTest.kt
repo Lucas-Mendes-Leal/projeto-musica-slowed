@@ -83,7 +83,7 @@ class EngineSpeedDeviceTest {
             }
         }
         handler.post {
-            player = ExoPlayer.Builder(context, SlowCoreAudio.renderersFactory(context, engine))
+            player = SlowCoreAudio.playerBuilder(context, engine)
                 .setLooper(thread.looper)
                 .build()
                 .apply {
@@ -165,7 +165,7 @@ class EngineSpeedDeviceTest {
         var error: PlaybackException? = null
         var player: ExoPlayer? = null
         handler.post {
-            player = ExoPlayer.Builder(context, SlowCoreAudio.renderersFactory(context, engine, listOf(tap)))
+            player = SlowCoreAudio.playerBuilder(context, engine, listOf(tap))
                 .setLooper(thread.looper)
                 .build()
                 .apply {

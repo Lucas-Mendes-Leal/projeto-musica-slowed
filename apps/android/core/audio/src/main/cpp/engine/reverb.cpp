@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "signalsmith-linear/fft.h"
+#include "simd.h"
 
 namespace slowcore {
 
@@ -19,6 +20,42 @@ size_t nextPow2(size_t n) {
     size_t p = 1;
     while (p < n) p <<= 1;
     return p;
+}
+
+// acc += x · h, de `from` até `n` (N4.9): 4 por vez. Um a um, o `std::complex` fazia desta conta a mais cara
+// do motor. As mesmas multiplicações e somas, na mesma ordem: o resultado é igual bit a bit. (Duas partes
+// por volta ficou mais lento nos núcleos pequenos: trechos de memória demais ao mesmo tempo.)
+void addProducts(std::complex<float> *acc, const std::complex<float> *x, const std::complex<float> *h, size_t from, size_t n) {
+    float *a = reinterpret_cast<float *>(acc);
+    const float *xf = reinterpret_cast<const float *>(x), *hf = reinterpret_cast<const float *>(h);
+    size_t k = from;
+    for (; k + 4 <= n; k += 4) {
+        simd::Four ar, ai, xr, xi, hr, hi;
+        simd::loadPairs(a + 2 * k, ar, ai);
+        simd::loadPairs(xf + 2 * k, xr, xi);
+        simd::loadPairs(hf + 2 * k, hr, hi);
+        ar = simd::add(ar, simd::sub(simd::mul(xr, hr), simd::mul(xi, hi)));
+        ai = simd::add(ai, simd::add(simd::mul(xr, hi), simd::mul(xi, hr)));
+        simd::storePairs(a + 2 * k, ar, ai);
+    }
+    for (; k < n; ++k) {
+        const float xr = xf[2 * k], xi = xf[2 * k + 1], hr = hf[2 * k], hi = hf[2 * k + 1];
+        a[2 * k] += xr * hr - xi * hi;
+        a[2 * k + 1] += xr * hi + xi * hr;
+    }
+}
+
+// `Vectors` × 4 amostras de saída do começo da resposta, cada uma somando as 128 parcelas na mesma ordem de
+// sempre. Várias ao mesmo tempo: num núcleo pequeno, cada soma espera a anterior da mesma amostra.
+template <size_t Vectors>
+void directBlock(const float *taps, const float *x, float *out) {
+    simd::Four sum[Vectors];
+    for (auto &v : sum) v = simd::zeros();
+    for (size_t m = 0; m < Convolver::kDirectTaps; ++m) {
+        const simd::Four t = simd::splat(taps[m]);
+        for (size_t v = 0; v < Vectors; ++v) sum[v] = simd::add(sum[v], simd::mul(t, simd::load(x + m + 4 * v)));
+    }
+    for (size_t v = 0; v < Vectors; ++v) simd::store(out + 4 * v, sum[v]);
 }
 }  // namespace
 
@@ -73,11 +110,14 @@ struct Convolver::Stage {
             const Complex *h = &spectra[p * bins];
             // valor 0: frequência 0 na parte real e Nyquist na imaginária, multiplicadas em separado
             acc[0] += Complex(xs[0].real() * h[0].real(), xs[0].imag() * h[0].imag());
-            for (size_t k = 1; k < bins; ++k) acc[k] += xs[k] * h[k];
+            addProducts(acc.data(), xs, h, 1, bins);
         }
         fft.ifft(acc.data(), time.data());
-        const size_t at = blockTime + start;
-        for (size_t i = 0; i < 2 * block; ++i) ring[(at + i) & ringMask] += time[i];
+        // o anel dá a volta no máximo uma vez: dois trechos seguidos
+        const size_t at = (blockTime + start) & ringMask;
+        const size_t first = std::min(2 * block, ringMask + 1 - at);
+        for (size_t i = 0; i < first; ++i) ring[at + i] += time[i];
+        for (size_t i = first; i < 2 * block; ++i) ring[i - first] += time[i];
         filled = 0;
     }
 };
@@ -128,12 +168,18 @@ void Convolver::process(const float *in, float *out, size_t frames) {
 void Convolver::processChunk(const float *in, float *out, size_t frames) {
     // começo da resposta direto: history_[0..126] = as 127 amostras anteriores
     std::memcpy(history_.data() + kDirectTaps - 1, in, frames * sizeof(float));
-    for (size_t i = 0; i < frames; ++i) {
-        const float *x = history_.data() + i;
+    size_t done = 0;
+    for (; done + 16 <= frames; done += 16) directBlock<4>(direct_.data(), history_.data() + done, out + done);
+    for (; done + 4 <= frames; done += 4) directBlock<1>(direct_.data(), history_.data() + done, out + done);
+    for (; done < frames; ++done) {
+        const float *x = history_.data() + done;
         float sum = 0.f;
         for (size_t m = 0; m < kDirectTaps; ++m) sum += direct_[m] * x[m];
+        out[done] = sum;
+    }
+    for (size_t i = 0; i < frames; ++i) {
         float &future = ring_[(time_ + i) & ringMask_];
-        out[i] = sum + future;
+        out[i] += future;
         future = 0.f;
     }
     std::memmove(history_.data(), history_.data() + frames, (kDirectTaps - 1) * sizeof(float));

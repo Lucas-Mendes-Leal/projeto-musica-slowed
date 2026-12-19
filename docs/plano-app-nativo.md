@@ -175,6 +175,8 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
   - [x] **N4.8d — Teste cego ABX:** uma música do próprio usuário com o mesmo efeito pelo motor antigo (Chrome) e pelo nativo, numa página local que toca A, B e X sem dizer qual é qual; o usuário tenta acertar qual é X várias vezes.
     - Página pronta (2026-12-19): `npm run abx --workspace=@slowcore/audio-reference`. Testada com uma música gerada por código (a diferença entre os dois sons foi de −87 dB ou menos em 7 efeitos). O usuário ouviu com uma música dele (2026-12-19) e achou o som idêntico. Ele parou antes do fim das 16 rodadas, então não há nota: a etapa fecha pela opinião dele e pelas medidas da N4.8a à N4.8c, sem o resultado estatístico previsto na ADR 014.
 - [ ] **N4.9 — Desempenho:** processador e bateria tocando, no moto g05, contra o app antigo (meta: menos da metade).
+  - [x] **N4.9a — Processador** (2026-12-19, [`RESULTADOS-N4.9.md`](../tools/native-bench/RESULTADOS-N4.9.md)): com a tela apagada, o app novo faz **38 %** do trabalho do app atual (50 % contando o som do sistema). Consertos: o tocador só acorda quando precisa (`SlowCoreAudio.playerBuilder`), o serviço olha a posição 1 vez por segundo (`TickPacing`), a tela para quando não está à vista, e o reverb calcula 4 números por vez, igual bit a bit (`simd.h`). Teste novo no aparelho: nenhuma falha de som de 0,5x a 1,5x com +7 semitons (`PlaybackLoadDeviceTest`).
+  - [ ] **N4.9b — Bateria:** gasto por hora dos dois apps com o celular fora do cabo.
 - [ ] **N4.10 — Análise e exportação:** BPM e modo Automático (mesmo preset sugerido nos sinais de teste) e exportar WAV (mesmo conteúdo que o motor web gera).
 
 ### N5 — Telas em Compose (cada uma com testes e conferência lado a lado)

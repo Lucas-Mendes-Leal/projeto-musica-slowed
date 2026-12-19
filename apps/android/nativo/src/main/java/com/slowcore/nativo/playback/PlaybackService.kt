@@ -84,7 +84,7 @@ class PlaybackService : MediaSessionService() {
             publishExtras()
         }
         processor.trackGain = sameVolume::gainFor
-        player = ExoPlayer.Builder(this, SlowCoreAudio.renderersFactory(this, processor))
+        player = SlowCoreAudio.playerBuilder(this, processor)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -315,7 +315,7 @@ class PlaybackService : MediaSessionService() {
     private val tick = object : Runnable {
         override fun run() {
             onTick()
-            if (sleep.mode == SleepTimerMode.DURATION || player.isPlaying) handler.postDelayed(this, TICK_MS)
+            TickPacing.nextDelayMs(sleep, player.isPlaying, SystemClock.elapsedRealtime())?.let { handler.postDelayed(this, it) }
         }
     }
 
@@ -529,7 +529,6 @@ class PlaybackService : MediaSessionService() {
         private const val TAG = "SlowCorePlayback"
         private const val PREFS = "playback"
         private const val KEY_MEMORY = "memory"
-        private const val TICK_MS = 100L
         private const val SAVE_EVERY_MS = 5_000L
         /** O fim do trecho nunca encosta no fim da música: senão ela acaba antes de voltar. */
         private const val END_GUARD_MS = 100L

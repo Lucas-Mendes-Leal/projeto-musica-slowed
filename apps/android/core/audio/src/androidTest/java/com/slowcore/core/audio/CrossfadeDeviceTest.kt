@@ -202,7 +202,7 @@ class CrossfadeDeviceTest {
         var player: ExoPlayer? = null
         var positionAfterSwitch = -1L
         handler.post {
-            player = ExoPlayer.Builder(context, SlowCoreAudio.renderersFactory(context, engine, listOf<AudioProcessor>(tap)))
+            player = SlowCoreAudio.playerBuilder(context, engine, listOf<AudioProcessor>(tap))
                 .setLooper(thread.looper)
                 .build()
                 .apply {

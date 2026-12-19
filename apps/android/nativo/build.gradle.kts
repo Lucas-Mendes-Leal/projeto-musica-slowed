@@ -23,6 +23,14 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // N4.9: o código da versão final, assinado com a chave de teste, para medir o desempenho no
+        // celular (a versão de teste roda o Kotlin bem mais devagar). Instala por cima dela, com os dados.
+        create("medicao") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isProfileable = true
+            matchingFallbacks += "release"
+        }
     }
 
     compileOptions {
