@@ -87,4 +87,13 @@ class PlaybackMemoryTest {
         assertEquals(0, PlaybackMemory(listOf(a, b, c), index = 2).keepOnly { it != c.uri }.index)
         assertTrue(m.keepOnly { false }.isEmpty)
     }
+
+    @Test
+    fun automaticIsRememberedAndOnByDefault() {
+        assertTrue(PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").auto)
+        val off = PlaybackMemory(listOf(PlaybackMemory.Item("content://x/a", "A")), auto = false)
+        assertEquals(false, PlaybackMemory.fromJson(off.toJson()).auto)
+        assertEquals(false, off.keepOnly { false }.auto)
+        assertEquals(false, PlaybackMemory.fromJson(PlaybackMemory(auto = false).toJson()).auto)
+    }
 }

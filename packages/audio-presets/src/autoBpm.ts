@@ -35,7 +35,7 @@ function clampNumeric(
   return roundTo(clamped, decimals);
 }
 
-const ROOM_LABELS_PT: Record<ReverbRoomType, string> = {
+export const ROOM_LABELS_PT: Record<ReverbRoomType, string> = {
   none: 'sem eco',
   room: 'Quarto',
   hall: 'Salão',
@@ -125,7 +125,8 @@ function normalizeDetectedBpm(detectedBpm: number | null): number | null {
   return Math.round(detectedBpm);
 }
 
-function describeStaticPreset(presetId: PresetId): string {
+/** O texto do modo Automático nos presets que não dependem do ritmo. */
+export function describeStaticPreset(presetId: PresetId): string {
   switch (presetId) {
     case 'normal':
       return 'Modo Normal mantém a música exatamente como no original, sem alterar velocidade ou eco.';

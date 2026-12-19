@@ -1,4 +1,10 @@
-import { BLOCKED_AMBIENCE_PAIRS, COMBINATION_LIMITS, DEFAULT_AUDIO_SETTINGS } from './presets.js';
+import { ROOM_LABELS_PT, describeStaticPreset } from './autoBpm.js';
+import {
+  BLOCKED_AMBIENCE_PAIRS,
+  COMBINATION_LIMITS,
+  DEFAULT_AUDIO_SETTINGS,
+  OFFICIAL_PRESETS,
+} from './presets.js';
 import {
   AMBIENCE_GROUP_LABELS,
   AMBIENCE_GROUP_ORDER,
@@ -30,5 +36,10 @@ export function buildAudioLimitsExport() {
     blockedAmbiencePairs: BLOCKED_AMBIENCE_PAIRS.map(([a, b, reason]) => ({ a, b, reason })),
     reverbRoomTypes: REVERB_ROOM_TYPES,
     presetFamilies: PRESET_FAMILIES,
+    // N4.10b: textos do modo Automático
+    reverbRoomLabels: ROOM_LABELS_PT,
+    staticPresetExplanations: Object.fromEntries(
+      OFFICIAL_PRESETS.filter((p) => !p.autoBpm).map((p) => [p.id, describeStaticPreset(p.id)]),
+    ),
   };
 }

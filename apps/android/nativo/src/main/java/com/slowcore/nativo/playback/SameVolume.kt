@@ -56,7 +56,7 @@ object SameVolume {
                     put(
                         uri,
                         JSONObject().put("lufs", e.lufs).put("peak", e.peak).put("size", e.sizeBytes).put("used", e.usedAtMs)
-                            .putOpt("rhythm", e.rhythm?.let(::rhythmToJson)),
+                            .putOpt(RHYTHM_KEY, e.rhythm?.let(::rhythmToJson)),
                     )
                 }
             })
@@ -79,11 +79,14 @@ object SameVolume {
                         val lufs = e.optDouble("lufs")
                         val peak = e.optDouble("peak")
                         if (!lufs.isFinite() || !peak.isFinite() || peak < 0) continue
-                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"), rhythmFromJson(e.optJSONObject("rhythm")))
+                        out[uri] = Entry(lufs, peak, e.optLong("size", -1), e.optLong("used"), rhythmFromJson(e.optJSONObject(RHYTHM_KEY)))
                     }
                     Cache(out)
                 }.getOrDefault(Cache())
             }
+
+            /** Muda quando a análise muda: as guardadas com o nome antigo são refeitas (o volume continua valendo). */
+            private const val RHYTHM_KEY = "rhythm2"
 
             private fun rhythmToJson(r: TrackRhythm.Result) = JSONObject().apply {
                 putOpt("bpm", r.rhythm.bpm)

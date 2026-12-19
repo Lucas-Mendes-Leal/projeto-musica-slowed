@@ -58,6 +58,15 @@ object TrackRhythm {
     fun windowStart(totalFrames: Long, sampleRate: Int): Long =
         if (totalFrames.toDouble() / sampleRate > SKIP_INTRO_THRESHOLD_SECONDS) floor(totalFrames * SKIP_INTRO_RATIO).toLong() else 0L
 
+    /**
+     * Quantos quadros vão sair do decodificador, para o começo da análise cair no mesmo quadro do app antigo
+     * (que decodifica tudo antes). A duração escrita no arquivo é um pouco maior: o som vem em pacotes
+     * inteiros de [packetFrames], menos os [skippedFrames] que o formato manda descartar. Em música de ritmo
+     * pouco marcado, 1 ms de diferença no começo já muda o BPM achado.
+     */
+    fun decodedFrames(declaredFrames: Long, packetFrames: Int, skippedFrames: Int): Long =
+        max(0L, Math.round(declaredFrames.toDouble() / packetFrames) * packetFrames - skippedFrames)
+
     /** `adjustBpmHalfDouble`: os botões ½x e 2x. */
     fun halve(bpm: Int): Int = clampBpm(bpm * 0.5)
 

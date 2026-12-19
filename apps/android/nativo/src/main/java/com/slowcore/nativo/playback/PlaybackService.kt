@@ -26,9 +26,11 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.slowcore.core.audio.EngineProcessor
+import com.slowcore.core.audio.EngineSettings
 import com.slowcore.core.audio.RainTextures
 import com.slowcore.core.audio.SlowCoreAudio
 import com.slowcore.core.audio.TrackHead
+import com.slowcore.core.presets.AutoBpm
 import com.slowcore.nativo.MainActivity
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
@@ -48,6 +50,8 @@ import java.util.concurrent.Future
  * timer para dormir com o volume baixando aos poucos (regras de `:core:data`).
  * N4.2b: velocidade do motor pelo preset de velocidade, com a sessão contando a velocidade real.
  * N4.7b: "mesmo volume" entre as músicas ([SameVolumeLibrary]), ligado por padrão.
+ * N4.10b: modo Automático: a velocidade e os efeitos de cada música saem do ritmo e do timbre dela; o motor
+ * pede os ajustes no começo de cada uma ([engineFor]), para a troca cair na emenda.
  * N4.7c3: passagem suave ([CrossfadeSetting]): uns 30 s antes, o começo da próxima é decodificado fora da
  * linha do áudio e entregue ao motor, que mistura as duas no fim da música.
  */
@@ -58,7 +62,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var processor: EngineProcessor
     private lateinit var reporting: SpeedReportingPlayer
     private lateinit var sameVolume: SameVolumeLibrary
-    private var effect = EffectChoice()
+    /** Lido também na linha do áudio (os ajustes de cada música, N4.10b). */
+    @Volatile private var effect = EffectChoice()
     private val handler = Handler(Looper.getMainLooper())
 
     private var loop = LoopState.EMPTY
@@ -81,9 +86,11 @@ class PlaybackService : MediaSessionService() {
         sameVolume = SameVolumeLibrary(this) {
             // a música atual pode ter acabado de ser medida, já tocando: desliza devagar para o volume dela
             processor.refreshTrackGain(EngineProcessor.LATE_GLIDE_SECONDS)
+            refreshTrackEffect(if (player.isPlaying) AUTO_GLIDE_SECONDS else 0.0)
             publishExtras()
         }
         processor.trackGain = sameVolume::gainFor
+        processor.trackSettings = { engineFor(it.mediaId) }
         player = SlowCoreAudio.playerBuilder(this, processor)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -171,6 +178,8 @@ class PlaybackService : MediaSessionService() {
                         args.getInt(PlaybackCommands.ARG_SECONDS, CrossfadeSetting.DEFAULT_SECONDS),
                     ),
                 ).let { true }
+                PlaybackCommands.SET_AUTO -> setAuto(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
+                PlaybackCommands.SET_BPM -> setBpm(args.getInt(PlaybackCommands.ARG_BPM))
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -181,6 +190,7 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // o trecho é da música em que foi marcado
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && loop.section != null) setLoopSection(null, false)
+            reporting.setRate(currentRate()) // no Automático cada música tem a sua velocidade
             measureQueue()
             refreshCrossfade()
             publishExtras()
@@ -371,10 +381,38 @@ class PlaybackService : MediaSessionService() {
 
     private fun applyEffect(choice: EffectChoice) {
         effect = choice
-        processor.setSettings(choice.engine) // velocidade, tom e efeitos do preset com os ambientes
-        reporting.setRate(choice.speed.rate)
-        Log.i(TAG, "efeito: ${choice.speedId} ${choice.ambiences}")
+        refreshTrackEffect()
         publishExtras()
+    }
+
+    /** Velocidade, tom e efeitos de uma música: o preset com os ambientes e, no Automático, o ritmo e o timbre dela. */
+    private fun engineFor(mediaId: String?): EngineSettings = effect.engineFor(sameVolume.bpmFor(mediaId), sameVolume.timbreFor(mediaId))
+
+    private fun currentRate(): Double = engineFor(player.currentMediaItem?.mediaId).rate
+
+    /** O efeito ou o ritmo mudou: o motor relê os ajustes da música que está tocando. */
+    private fun refreshTrackEffect(glideSeconds: Double = 0.0) {
+        processor.refreshTrackSettings(glideSeconds)
+        val rate = currentRate()
+        reporting.setRate(rate)
+        Log.i(TAG, "efeito: ${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}, ${SpeedChoice.rateLabel(rate)}")
+    }
+
+    // ---- modo Automático (N4.10b) ----
+
+    private fun setAuto(enabled: Boolean) {
+        applyEffect(effect.copy(auto = enabled))
+        save()
+    }
+
+    /** Corrige o ritmo da música atual (0 = voltar ao detectado). */
+    private fun setBpm(bpm: Int): Boolean {
+        val uri = player.currentMediaItem?.mediaId ?: return false
+        if (bpm != 0 && !AutoBpm.isValidBpm(bpm)) return false
+        sameVolume.setManualBpm(uri, bpm.takeIf { it != 0 })
+        refreshTrackEffect()
+        publishExtras()
+        return true
     }
 
     // ---- mesmo volume (N4.7b) ----
@@ -438,13 +476,13 @@ class PlaybackService : MediaSessionService() {
     private fun prepareNextHead() {
         if (headKey != null || !crossfadeAllowed()) return
         val durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return
-        val rate = effect.speed.rate
+        val rate = currentRate()
         val remainingReal = (durationMs - player.currentPosition) / 1000.0 / rate
         if (!CrossfadeSetting.timeToPrepare(remainingReal, crossfade)) return
         val index = nextIndex()
         val item = player.getMediaItemAt(index)
         val uri = item.localConfiguration?.uri ?: return
-        val seconds = CrossfadeSetting.headSeconds(crossfade, rate)
+        val seconds = CrossfadeSetting.headSeconds(crossfade, maxOf(rate, engineFor(item.mediaId).rate))
         val generation = ++headGeneration
         headKey = keyOf(index)
         headTask = headExecutor.submit {
@@ -486,6 +524,13 @@ class PlaybackService : MediaSessionService() {
             putInt(PlaybackCommands.EXTRA_CROSSFADE_S, crossfade.seconds)
             sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
             sameVolume.rhythmFor(player.currentMediaItem?.mediaId)?.let { putInt(PlaybackCommands.EXTRA_BPM, it.rhythm.bpm ?: 0) }
+            val current = player.currentMediaItem?.mediaId
+            sameVolume.manualBpmFor(current)?.let { putInt(PlaybackCommands.EXTRA_BPM_MANUAL, it) }
+            putBoolean(PlaybackCommands.EXTRA_AUTO, effect.auto)
+            putDouble(PlaybackCommands.EXTRA_RATE, currentRate())
+            effect.recommendation(sameVolume.bpmFor(current), sameVolume.timbreFor(current))?.let {
+                putString(PlaybackCommands.EXTRA_AUTO_TEXT, it.explanation)
+            }
         }
         session?.setSessionExtras(extras)
     }
@@ -506,6 +551,7 @@ class PlaybackService : MediaSessionService() {
             repeatTrack = player.repeatMode == Player.REPEAT_MODE_ONE,
             speedPresetId = effect.speedId,
             ambienceIds = effect.ambiences,
+            auto = effect.auto,
             sameVolume = sameVolume.enabled,
             crossfade = crossfade,
         )
@@ -515,7 +561,7 @@ class PlaybackService : MediaSessionService() {
     private fun restore() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
-        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds)) // o efeito volta mesmo sem fila
+        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto)) // o efeito volta mesmo sem fila
         sameVolume.enabled = saved.sameVolume
         crossfade = saved.crossfade.normalized()
         val memory = saved.keepOnly { it in allowed }
@@ -531,6 +577,9 @@ class PlaybackService : MediaSessionService() {
         private const val PREFS = "playback"
         private const val KEY_MEMORY = "memory"
         private const val SAVE_EVERY_MS = 5_000L
+
+        /** O ritmo saiu com a música já tocando: a velocidade vai devagar até a do Automático. */
+        private const val AUTO_GLIDE_SECONDS = 3.0
         /** O fim do trecho nunca encosta no fim da música: senão ela acaba antes de voltar. */
         private const val END_GUARD_MS = 100L
 

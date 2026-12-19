@@ -192,5 +192,26 @@
     "slowed",
     "nightcore",
     "atmospheric"
-  ]
+  ],
+  "reverbRoomLabels": {
+    "none": "sem eco",
+    "room": "Quarto",
+    "hall": "Salão",
+    "cathedral": "Catedral",
+    "dream": "Etéreo"
+  },
+  "staticPresetExplanations": {
+    "normal": "Modo Normal mantém a música exatamente como no original, sem alterar velocidade ou eco.",
+    "muffled": "Quarto ao Lado aplica abafamento de parede (~950 Hz) com eco curto de Quarto.",
+    "underwater": "Debaixo d'Água aplica filtro profundo (~520 Hz) e eco Etéreo longo, preservando o clima submerso.",
+    "vintage-radio": "Rádio Antigo filtra graves e agudos (380 Hz–3 kHz) com textura quente de rádio AM.",
+    "bass-boost": "Bass Boosted mantém a velocidade original e reforça os graves (+7.0 dB) com limiter anti-estouro.",
+    "8d-audio": "O efeito 8D mantém a velocidade original da faixa e aplica movimento espacial com eco Etéreo.",
+    "empty-mall": "Shopping Vazio mantém a velocidade original com eco gigante de Catedral e agudos suaves (~7 kHz).",
+    "concert-hall": "Show ao Vivo mantém a velocidade original com eco de Salão grande, como numa arena.",
+    "phonk-drive": "Phonk mantém a velocidade original com graves fortes (+6.5 dB) e saturação pesada, com limiter anti-estouro.",
+    "cassette": "Fita Cassete mantém a velocidade original e imita uma fita K7: oscilação leve, chiado de fita e agudos gastos.",
+    "rain": "Chuva mantém a velocidade original e junta uma chuva calma de verdade ao fundo, com eco leve de quarto.",
+    "storm": "Tempestade mantém a velocidade original e junta chuva forte com trovões ao fundo."
+  }
 }

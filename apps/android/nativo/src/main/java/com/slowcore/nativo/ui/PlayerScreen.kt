@@ -59,6 +59,13 @@ import com.slowcore.studio.SleepTimerMode
 import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
+import com.slowcore.nativo.playback.PlayerUiState
+import com.slowcore.core.presets.AutoBpm
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -229,7 +236,7 @@ fun PlayerScreen(connection: PlayerConnection) {
     when (dialog) {
         PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
-        PlayerDialog.Speed -> EffectDialog(state.effect, connection) { dialog = null }
+        PlayerDialog.Speed -> EffectDialog(state, connection) { dialog = null }
         PlayerDialog.Crossfade -> CrossfadeDialog(state.crossfade, state.repeatTrack, connection) { dialog = null }
         null -> Unit
     }
@@ -344,7 +351,8 @@ private fun SectionDialog(loop: com.slowcore.studio.LoopState, connection: Playe
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EffectDialog(effect: EffectChoice, connection: PlayerConnection, onDismiss: () -> Unit) {
+private fun EffectDialog(state: PlayerUiState, connection: PlayerConnection, onDismiss: () -> Unit) {
+    val effect = state.effect
     var why by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -352,6 +360,8 @@ private fun EffectDialog(effect: EffectChoice, connection: PlayerConnection, onD
         title = { Text("Efeito", color = StudioColors.Text) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                AutoSection(state, connection)
+                Spacer(Modifier.height(12.dp))
                 Text("Velocidade", color = StudioColors.Muted, fontSize = 14.sp)
                 SpeedChoice.options.forEach { option ->
                     val on = option.id == effect.speedId
@@ -362,7 +372,7 @@ private fun EffectDialog(effect: EffectChoice, connection: PlayerConnection, onD
                             fontSize = 16.sp,
                             modifier = Modifier.weight(1f),
                         )
-                        Text(option.rateLabel, color = if (on) StudioColors.VioletLight else StudioColors.Muted, fontSize = 16.sp)
+                        Text(if (on && effect.autoActive) SpeedChoice.rateLabel(state.rate ?: option.rate) else option.rateLabel, color = if (on) StudioColors.VioletLight else StudioColors.Muted, fontSize = 16.sp)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -389,6 +399,63 @@ private fun EffectDialog(effect: EffectChoice, connection: PlayerConnection, onD
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
     )
+}
+
+/** N4.10b: a chave do Automático, o que ele escolheu para a música e a correção do ritmo (½x, 2x, à mão). */
+@Composable
+private fun AutoSection(state: PlayerUiState, connection: PlayerConnection) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Automático", color = StudioColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Switch(
+            checked = state.auto,
+            onCheckedChange = { connection.setAuto(it) },
+            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
+        )
+    }
+    Text(state.autoExplanation, color = StudioColors.Muted, fontSize = 13.sp)
+    if (!state.effect.autoActive) return
+    Spacer(Modifier.height(8.dp))
+    Text(state.rhythmLabel, color = StudioColors.Text, fontSize = 14.sp)
+    Spacer(Modifier.height(6.dp))
+    // o texto segue o ritmo que vale, menos enquanto a pessoa digita
+    var typed by remember(state.title, state.effectiveBpm) { mutableStateOf(state.effectiveBpm?.toString().orEmpty()) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BpmButton("½x", "Dividir o ritmo por 2") { connection.halveBpm() }
+        BpmButton("2x", "Multiplicar o ritmo por 2") { connection.doubleBpm() }
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { text ->
+                typed = text.filter(Char::isDigit).take(3)
+                typed.toIntOrNull()?.takeIf(AutoBpm::isValidBpm)?.let { if (it != state.effectiveBpm) connection.setBpm(it) }
+            },
+            singleLine = true,
+            label = { Text("BPM") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = StudioColors.Text,
+                unfocusedTextColor = StudioColors.Text,
+                focusedBorderColor = StudioColors.Violet,
+                unfocusedBorderColor = StudioColors.Border,
+                focusedLabelColor = StudioColors.VioletLight,
+                unfocusedLabelColor = StudioColors.Muted,
+                cursorColor = StudioColors.VioletLight,
+            ),
+            modifier = Modifier.width(96.dp),
+        )
+    }
+    if (state.manualBpm != null) {
+        TextButton(onClick = { connection.setBpm(null) }) { Text("Voltar ao ritmo detectado", color = StudioColors.VioletLight, fontSize = 14.sp) }
+    }
+}
+
+@Composable
+private fun BpmButton(label: String, description: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, StudioColors.Border),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+        modifier = Modifier.height(48.dp).semantics { contentDescription = description },
+    ) { Text(label, color = StudioColors.Text, fontSize = 15.sp) }
 }
 
 /** Chip de ambiente: apagado continua tocável, para mostrar o motivo. */

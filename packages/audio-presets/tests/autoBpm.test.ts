@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildAutoBpmCases } from './autoBpmCases.js';
 import {
   AUDIO_LIMITS,
   DEFAULT_AUDIO_SETTINGS,
@@ -185,5 +186,14 @@ describe('computeAutoSettings', () => {
     });
     expect(brightNightcore.settings.lowPassHz).toBeLessThanOrEqual(15500);
     expect(brightNightcore.explanation).toContain('sibilância');
+  });
+});
+
+describe('casos do modo Automático para o app nativo (Fase 18, N4.10b)', () => {
+  it('mantem auto-bpm-cases.json identico ao codigo (para regravar: npx vitest run -u)', async () => {
+    const lines = buildAutoBpmCases().map((c) => JSON.stringify(c));
+    await expect(`[\n${lines.join(',\n')}\n]\n`).toMatchFileSnapshot(
+      '../schema/auto-bpm-cases.json',
+    );
   });
 });

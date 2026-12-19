@@ -16,6 +16,10 @@ object PresetCatalog {
     val reverbRoomTypes: List<String> get() = GeneratedPresetData.REVERB_ROOM_TYPES
     val presetFamilies: List<String> get() = GeneratedPresetData.PRESET_FAMILIES
 
+    /** N4.10b: textos do modo Automático (nome de cada sala; explicação dos presets que não seguem o ritmo). */
+    val reverbRoomLabels: Map<String, String> get() = GeneratedPresetData.REVERB_ROOM_LABELS
+    val staticPresetExplanations: Map<String, String> get() = GeneratedPresetData.STATIC_PRESET_EXPLANATIONS
+
     private val byId: Map<String, PresetDefinition> by lazy { presets.associateBy { it.id } }
 
     fun byId(id: String): PresetDefinition? = byId[id]

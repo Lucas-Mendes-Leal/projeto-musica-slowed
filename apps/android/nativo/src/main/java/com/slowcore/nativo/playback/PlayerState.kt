@@ -26,6 +26,11 @@ data class PlayerUiState(
     val sameVolumeDb: Double? = null,
     /** N4.10a: o ritmo da música atual; 0 = não detectado, null enquanto não foi analisada. */
     val bpm: Int? = null,
+    /** N4.10b: o ritmo corrigido à mão, o modo Automático, a velocidade de agora e a explicação dele. */
+    val manualBpm: Int? = null,
+    val auto: Boolean = false,
+    val rate: Double? = null,
+    val autoText: String? = null,
     /** N4.7c3: a passagem suave entre as músicas. */
     val crossfade: CrossfadeSetting = CrossfadeSetting(),
 ) {
@@ -38,19 +43,31 @@ data class PlayerUiState(
 
     val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
 
-    val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds)
+    val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto)
 
-    /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva". */
-    val speedLabel: String get() = effect.label
+    /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva", "Auto 0,82x". */
+    val speedLabel: String get() = effect.label(rate)
 
     /** "Mesmo volume: +2,1 dB", como o botão do app antigo. */
     val sameVolumeLabel: String get() = SameVolume.label(sameVolume, sameVolumeDb)
 
+    /** O ritmo que vale: o corrigido à mão ou o detectado. */
+    val effectiveBpm: Int? get() = manualBpm ?: bpm?.takeIf { it > 0 }
+
     /** "Ritmo: ~120 BPM", como no Estúdio do app antigo. */
-    val rhythmLabel: String get() = when (bpm) {
-        null -> "Ritmo: analisando…"
-        0 -> "Ritmo: não detectado"
+    val rhythmLabel: String get() = when {
+        manualBpm != null -> "Ritmo: ~$manualBpm BPM (corrigido)"
+        bpm == null -> "Ritmo: analisando…"
+        bpm == 0 -> "Ritmo: não detectado"
         else -> "Ritmo: ~$bpm BPM"
+    }
+
+    /** O que o Automático está fazendo com a música atual. */
+    val autoExplanation: String get() = when {
+        !auto -> "Ligado, a velocidade, o eco e os filtros se ajustam a cada música."
+        !effect.canMix -> "Escolha uma velocidade (Slowed, Nightcore...) para o Automático ajustar."
+        effectiveBpm == null && bpm == null -> "Analisando o ritmo desta música. Até lá vale o padrão do preset."
+        else -> autoText.orEmpty()
     }
 
     /** "Timer", "Timer 14:32", "Timer: fim da música". */

@@ -1,6 +1,7 @@
 package com.slowcore.nativo.playback
 
 import com.slowcore.core.presets.AmbienceMix
+import com.slowcore.core.presets.AutoBpm
 import com.slowcore.core.presets.PresetCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -76,5 +77,43 @@ class EffectChoiceTest {
         assertEquals(PresetCatalog.ambiencePresetIds.toSet(), EffectChoice.ambienceIds.toSet())
         assertEquals("timbre", AmbienceMix.groupOf(EffectChoice.ambienceIds.first()))
         assertEquals("rain", AmbienceMix.groupOf(EffectChoice.ambienceIds.last()))
+    }
+
+    @Test
+    fun automaticFollowsEachSong() {
+        val auto = slowed.copy(auto = true)
+        val timbre = AutoBpm.SpectralProfile(48.9, 25.3, 1.81, 3233.0)
+        val rec = AutoBpm.compute("slowed-reverb", 150, timbre)
+        assertEquals(SpeedChoice.engineFor(rec.settings), auto.engineFor(150, timbre))
+        assertTrue("músicas rápidas e lentas com velocidades diferentes", auto.engineFor(170, null).speed < auto.engineFor(70, null).speed)
+        // com ambientes: a velocidade continua a do ritmo e a mistura vai por cima
+        val rain = auto.toggle("rain")!!
+        assertTrue(rain.auto)
+        assertEquals(SpeedChoice.engineFor(AmbienceMix.mixInto(rec.settings, "rain")), rain.engineFor(150, timbre))
+        assertEquals(rec.settings.speed.toFloat(), rain.engineFor(150, timbre).speed)
+        // sem ritmo, desligado ou no Normal: o preset como é
+        assertEquals(slowed.engine, auto.engineFor(null, null))
+        assertEquals(slowed.engine, slowed.engineFor(150, timbre))
+        val normal = auto.withSpeed("normal")
+        assertEquals(EffectChoice(auto = true), normal)
+        assertFalse(normal.autoActive)
+        assertFalse(normal.engineFor(150, timbre).effectsOn)
+        assertNull(normal.recommendation(150, timbre))
+        assertEquals("Auto 0,82x", auto.label(0.82))
+        assertEquals("Auto 0,82x + Chuva", rain.label(0.82))
+        assertEquals("Velocidade 1x", normal.label(1.0))
+    }
+
+    @Test
+    fun screenSaysWhatTheAutomaticIsDoing() {
+        val on = PlayerUiState(auto = true, speedPresetId = "nightcore")
+        assertTrue(on.autoExplanation.startsWith("Analisando"))
+        assertEquals("texto", on.copy(bpm = 120, autoText = "texto").autoExplanation)
+        assertEquals("não detectado tem a explicação do pacote", "texto", on.copy(bpm = 0, autoText = "texto").autoExplanation)
+        assertEquals("corrigido antes de analisar", "texto", on.copy(manualBpm = 90, autoText = "texto").autoExplanation)
+        assertTrue(PlayerUiState(auto = true).autoExplanation.startsWith("Escolha uma velocidade"))
+        assertEquals(90, on.copy(bpm = 180, manualBpm = 90).effectiveBpm)
+        assertEquals("Ritmo: ~90 BPM (corrigido)", on.copy(bpm = 180, manualBpm = 90).rhythmLabel)
+        assertNull(on.copy(bpm = 0).effectiveBpm)
     }
 }

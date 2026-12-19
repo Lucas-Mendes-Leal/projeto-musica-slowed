@@ -31,6 +31,10 @@ import kotlin.math.abs
  * último quadro da faixa anterior, então o ganho troca no quadro exato. Ligar/desligar no meio desliza
  * em 30 ms (como o app antigo); a medida que chega com a música tocando desliza devagar ([LATE_GLIDE_SECONDS]).
  *
+ * N4.10b: com [trackSettings] (o modo Automático), cada faixa tem os seus ajustes, trocados no mesmo quadro
+ * que o ganho; na passagem suave a próxima já entra com os dela. Ajustes que chegam com a música tocando
+ * podem deslizar a velocidade ([refreshTrackSettings]).
+ *
  * N4.7c2: a passagem suave ([crossfadeSeconds], [nextHead]). Nos últimos segundos da música, a próxima
  * começa num segundo motor, lendo o começo dela já decodificado ([TrackHead]); a atual desce e a próxima
  * sobe, e a soma passa pela trava do volume geral (`Crossfade` no C++). Quando a atual acaba, o segundo
@@ -50,6 +54,10 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     private var outFrames = 0L
     private val rainAttached = BooleanArray(2)
     private var currentItem: MediaItem? = null
+    @Volatile private var settingsVersion = 0
+    @Volatile private var speedGlideSeconds = 0.0
+    private var appliedSettingsVersion = 0
+    private var glide: SpeedGlide? = null
     @Volatile private var gainVersion = 0
     @Volatile private var gainGlideSeconds = TOGGLE_GLIDE_SECONDS
     private var appliedGainVersion = 0
@@ -109,6 +117,21 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
      */
     @Volatile var trackGain: ((MediaItem) -> Float)? = null
 
+    /**
+     * N4.10b: os ajustes de cada faixa (null = os de [setSettings] para todas). Chamado na linha do áudio, como
+     * [trackGain]: quando a faixa começa e depois de [refreshTrackSettings].
+     */
+    @Volatile var trackSettings: ((MediaItem) -> EngineSettings)? = null
+
+    /**
+     * Pede para reler os ajustes da faixa atual (vale a partir do próximo bloco). Com [glideSeconds], a
+     * velocidade e o tom vão devagar até os novos, sem pulo; os efeitos já deslizam sozinhos no motor.
+     */
+    fun refreshTrackSettings(glideSeconds: Double = 0.0) {
+        speedGlideSeconds = glideSeconds
+        settingsVersion++
+    }
+
     /** A faixa que está entrando no motor agora (a do último flush). */
     val currentMediaItem: MediaItem? get() = currentItem
 
@@ -122,7 +145,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     @Volatile var processedBlocks: Long = 0L
         private set
 
-    /** Ritmo pedido (velocidade × tom), o que a música anda por segundo de som. */
+    /** Ritmo pedido em [setSettings] (velocidade × tom), o que a música anda por segundo de som. */
     val rate: Double get() = requested.rate
 
     /** Ajustes pedidos agora (os que valem a partir do próximo bloco). */
@@ -131,6 +154,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     /** Pode ser chamado de qualquer linha de execução; vale a partir do próximo bloco. */
     fun setSettings(settings: EngineSettings) {
         requested = settings
+        refreshTrackSettings()
     }
 
     /** Volume da música medido para a chuva (LUFS aproximado), NaN antes da primeira medida (diagnóstico). */
@@ -141,7 +165,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
 
     /** Só a velocidade e o tom, mantendo os efeitos. */
     fun setSpeed(speed: Float, detuneCents: Float) {
-        requested = requested.copy(speed = speed, detuneCents = detuneCents)
+        setSettings(requested.copy(speed = speed, detuneCents = detuneCents))
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -208,7 +232,9 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
             rainAttached.fill(false)
             Log.i(TAG, "motor ligado: ${format.sampleRate} Hz, ${format.channelCount} canal(is) → estéreo 16 bits")
         }
-        applied = requested
+        appliedSettingsVersion = settingsVersion
+        glide = null
+        applied = settingsFor(item)
         NativeEngine.setSpeed(handle, applied.speed, applied.detuneCents)
         sendEffects(applied)
         attachRain()
@@ -239,7 +265,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         if (f != null && f.phase == Phase.HEAD) {
             written = queueHead(f, frames)
         } else {
-            applyRequestedSpeed()
+            applyRequestedSettings(frames)
             attachRain()
             if (appliedGainVersion != gainVersion) {
                 appliedGainVersion = gainVersion
@@ -328,6 +354,12 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
     private fun startFade(at: Int) {
         val head = nextHead ?: return
         val format = inputAudioFormat
+        // a faixa que sai para de "tocar" para o chiado e a chuva (setSourcePlaying(false) do app antigo)
+        sendEffects(applied.copy(tapeHiss = 0.0, rainLevel = 0.0, stormLevel = 0.0), handle)
+        // daqui em diante, os ajustes são os da faixa que entra; a que sai termina como estava
+        appliedSettingsVersion = settingsVersion
+        glide = null
+        applied = settingsFor(head.item)
         val engine = NativeEngine.create(format.sampleRate.toFloat(), format.channelCount, MAX_BLOCK_FRAMES)
         NativeEngine.setSpeed(engine, applied.speed, applied.detuneCents)
         sendEffects(applied, engine)
@@ -336,8 +368,6 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         val xf = NativeEngine.crossfadeCreate(engine, head.pcm, head.frames, pendingRampFrames)
         val f = Fade(head, engine, xf)
         attachRain(engine, f.rainAttached)
-        // a faixa que sai para de "tocar" para o chiado e a chuva (setSourcePlaying(false) do app antigo)
-        sendEffects(applied.copy(tapeHiss = 0.0, rainLevel = 0.0, stormLevel = 0.0), handle)
         fade = f
         crossfadesStarted++
         Log.i(TAG, "passagem suave: ${"%.2f".format(pendingRampFrames / format.sampleRate)} s (bloco +$at)")
@@ -425,7 +455,7 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         f.mediaFrames += frames
         inputFrames += frames
         if (f.delta == null) findDelta(f, frames)
-        applyRequestedSpeed()
+        applyRequestedSettings(frames)
         attachRain()
         val delta = f.delta ?: 0
         val p = NativeEngine.crossfadeHeadConsumed(f.xf)
@@ -557,12 +587,40 @@ class EngineProcessor(private val rain: RainTextures? = null) : BaseAudioProcess
         configured = null
     }
 
-    private fun applyRequestedSpeed() {
-        val wanted = requested
-        if (wanted === applied) return
+    private fun settingsFor(item: MediaItem?): EngineSettings = item?.let { trackSettings?.invoke(it) } ?: requested
+
+    /** A velocidade a caminho da nova: anda um pouco por bloco, contado em quadros de entrada. */
+    private class SpeedGlide(val from: EngineSettings, val to: EngineSettings, val frames: Double) {
+        var done = 0.0
+
+        fun step(inputFrames: Int): EngineSettings {
+            done += inputFrames
+            val t = (done / frames).toFloat()
+            return if (t >= 1f) to else to.copy(
+                speed = from.speed + (to.speed - from.speed) * t,
+                detuneCents = from.detuneCents + (to.detuneCents - from.detuneCents) * t,
+            )
+        }
+    }
+
+    private fun applyRequestedSettings(frames: Int) {
         // na mistura, os ajustes novos valem para a faixa que entra; a que sai fica como estava (app antigo)
         val f = fade
-        val target = if (f != null && f.phase == Phase.MIXING) f.engine else handle
+        val mixing = f != null && f.phase == Phase.MIXING
+        if (appliedSettingsVersion != settingsVersion) {
+            appliedSettingsVersion = settingsVersion
+            val next = settingsFor(if (mixing) f!!.head.item else currentItem)
+            val seconds = speedGlideSeconds
+            glide = if (next != (glide?.to ?: applied) || glide != null && seconds <= 0.0) {
+                SpeedGlide(applied, next, maxOf(1.0, seconds * inputAudioFormat.sampleRate))
+            } else {
+                glide
+            }
+        }
+        val g = glide ?: return
+        val wanted = g.step(frames)
+        if (wanted === g.to) glide = null
+        val target = if (mixing) f!!.engine else handle
         if (wanted.rate != applied.rate) {
             if (target == handle) map.change(outFrames, NativeEngine.readPosition(handle) - readOffset - mapBase, wanted.rate)
             NativeEngine.setSpeed(target, wanted.speed, wanted.detuneCents)

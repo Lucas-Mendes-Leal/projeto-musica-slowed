@@ -6,9 +6,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Collections
+import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -71,6 +74,33 @@ class TrackAnalysisDeviceTest {
         }
         println("sinais de teste com o ritmo e o timbre do app antigo: $checked")
         assertEquals(13, checked)
+    }
+
+    /**
+     * N4.10b, só quando pedido: músicas de verdade em `-e songsDir <pasta>` (00.m4a, 01.opus...) contra o que o
+     * app antigo guardou delas (`old-app.json`). A saída não tem nome de música.
+     */
+    @Test
+    fun realSongsHaveTheRhythmOfTheOldApp() {
+        val dir = InstrumentationRegistry.getArguments().getString("songsDir") ?: return
+        val old = JSONArray(File(dir, "old-app.json").readText())
+        val files = File(dir).listFiles()!!.associateBy { it.nameWithoutExtension }
+        val different = Collections.synchronizedList(ArrayList<String>())
+        val pool = Executors.newFixedThreadPool(4)
+        val jobs = (0 until old.length()).map { i ->
+            pool.submit {
+                val o = old.getJSONObject(i)
+                val got = TrackAnalyzer.analyze(context, Uri.fromFile(files.getValue("%02d".format(o.getInt("n")))))!!
+                val want = if (o.isNull("bpm")) null else o.getInt("bpm")
+                val line = "música $i: antigo $want BPM ${o.getDouble("lufs")} LUFS ${o.opt("s")} | novo ${got.rhythm.rhythm.bpm} BPM ${got.loudness.lufs} LUFS ${got.rhythm.timbre}"
+                println(line)
+                if (got.rhythm.rhythm.bpm != want) different += line
+            }
+        }
+        jobs.forEach { it.get() }
+        pool.shutdown()
+        println("músicas de verdade: ${old.length()}, com outro BPM: ${different.size}")
+        assertEquals(different.joinToString("\n"), 0, different.size)
     }
 
     private fun beatWav(name: String, bpm: Int, seconds: Int, rate: Int): File {

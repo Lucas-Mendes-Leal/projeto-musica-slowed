@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem
 import com.slowcore.core.audio.TrackAnalyzer
 import com.slowcore.core.audio.TrackLoudness
 import com.slowcore.core.audio.TrackRhythm
+import com.slowcore.core.presets.AutoBpm
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -28,7 +29,8 @@ import java.util.concurrent.Executors
  * (na linha principal) quando uma medida nova chega.
  *
  * N4.10a: a mesma leitura acha o ritmo e o timbre ([rhythmFor]), que ficam prontos antes do volume: só
- * dependem de 45 s da música.
+ * dependem de 45 s da música. N4.10b: [bpmFor] é o ritmo que vale, com a correção feita à mão, que fica
+ * guardada por música.
  */
 class SameVolumeLibrary(private val context: Context, private val onMeasured: () -> Unit) {
     private val file = File(context.filesDir, FILE_NAME)
@@ -38,6 +40,8 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
 
     /** Ritmos achados em músicas cuja medida ainda não terminou. */
     private val earlyRhythm = ConcurrentHashMap<String, TrackRhythm.Result>()
+    private val manualPrefs = context.getSharedPreferences(MANUAL_BPM_PREFS, Context.MODE_PRIVATE)
+    private val manualBpm = ConcurrentHashMap<String, Int>()
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread({ Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "slowcore-volume")
@@ -50,6 +54,7 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
     init {
         // o que já foi medido vale desde o começo (o tamanho do arquivo é conferido depois, na fila)
         cache.entries().forEach { (uri, entry) -> known[uri] = entry }
+        manualPrefs.all.forEach { (uri, bpm) -> if (bpm is Int && AutoBpm.isValidBpm(bpm)) manualBpm[uri] = bpm }
     }
 
     /** O ganho da faixa (1 desligado ou sem medida). Rápido: chamado na linha do áudio. */
@@ -64,6 +69,25 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
 
     /** O ritmo e o timbre de uma música, se já foram achados. */
     fun rhythmFor(uri: String?): TrackRhythm.Result? = uri?.let { known[it]?.rhythm ?: earlyRhythm[it] }
+
+    fun manualBpmFor(uri: String?): Int? = uri?.let { manualBpm[it] }
+
+    /** O ritmo que vale para o Automático: o corrigido à mão ou o detectado. */
+    fun bpmFor(uri: String?): Int? = manualBpmFor(uri) ?: rhythmFor(uri)?.rhythm?.bpm
+
+    fun timbreFor(uri: String?): AutoBpm.SpectralProfile? =
+        rhythmFor(uri)?.timbre?.let { AutoBpm.SpectralProfile(it.subBassPct, it.muddinessPct, it.sibilancePct, it.brightnessHz) }
+
+    /** Corrige o ritmo de uma música; null volta ao detectado. */
+    fun setManualBpm(uri: String, bpm: Int?) {
+        if (bpm == null) {
+            manualBpm.remove(uri)
+            manualPrefs.edit().remove(uri).apply()
+        } else {
+            manualBpm[uri] = bpm
+            manualPrefs.edit().putInt(uri, bpm).apply()
+        }
+    }
 
     /** As músicas a medir, na ordem (a atual primeiro). Pode ser chamado de novo a qualquer hora. */
     fun want(uris: List<String>) {
@@ -148,5 +172,6 @@ class SameVolumeLibrary(private val context: Context, private val onMeasured: ()
     private companion object {
         const val TAG = "SlowCoreVolume"
         const val FILE_NAME = "same-volume.json"
+        const val MANUAL_BPM_PREFS = "manual-bpm"
     }
 }

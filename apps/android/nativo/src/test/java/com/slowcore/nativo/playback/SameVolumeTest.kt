@@ -39,7 +39,7 @@ class SameVolumeTest {
         assertEquals("não detectado é diferente de não analisado", silent, back.get("b", 1)!!.rhythm)
         // medidas guardadas antes da N4.10: o volume continua valendo e o ritmo falta
         val old = SameVolume.Cache.fromJson("""{"version":1,"entries":{"c":{"lufs":-10,"peak":0.5,"size":7,"used":1},
-            "d":{"lufs":-10,"peak":0.5,"size":7,"used":1,"rhythm":{"bpm":120,"confidence":1,"subBass":"x"}}}}""")
+            "d":{"lufs":-10,"peak":0.5,"size":7,"used":1,"rhythm2":{"bpm":120,"confidence":1,"subBass":"x"}}}}""")
         assertEquals(-10.0, old.get("c", 7)!!.lufs, 0.0)
         assertNull(old.get("c", 7)!!.rhythm)
         assertNull("ritmo estranho: analisa de novo", old.get("d", 7)!!.rhythm)

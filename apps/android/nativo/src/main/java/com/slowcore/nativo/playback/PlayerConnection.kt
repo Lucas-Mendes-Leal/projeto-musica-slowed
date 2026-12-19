@@ -19,6 +19,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import com.slowcore.core.audio.TrackRhythm
 import com.slowcore.studio.LoopPoint
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopSection
@@ -95,6 +96,10 @@ class PlayerConnection(context: Context) {
             sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
             sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
             bpm = c.sessionExtras.getInt(PlaybackCommands.EXTRA_BPM, -1).takeIf { it >= 0 },
+            manualBpm = c.sessionExtras.getInt(PlaybackCommands.EXTRA_BPM_MANUAL, 0).takeIf { it > 0 },
+            auto = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_AUTO),
+            rate = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_RATE, Double.NaN).takeIf { it.isFinite() },
+            autoText = c.sessionExtras.getString(PlaybackCommands.EXTRA_AUTO_TEXT),
             crossfade = CrossfadeSetting(
                 enabled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_CROSSFADE),
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
@@ -163,6 +168,18 @@ class PlayerConnection(context: Context) {
             putInt(PlaybackCommands.ARG_SECONDS, setting.seconds)
         },
     )
+
+    // ---- modo Automático (N4.10b) ----
+
+    fun setAuto(enabled: Boolean) = send(PlaybackCommands.SET_AUTO, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
+
+    /** Corrige o ritmo da música atual; null volta ao detectado. */
+    fun setBpm(bpm: Int?) = send(PlaybackCommands.SET_BPM, Bundle().apply { putInt(PlaybackCommands.ARG_BPM, bpm ?: 0) })
+
+    /** Os botões ½x e 2x do app antigo: partem do ritmo que vale agora, ou de 120 se não há nenhum. */
+    fun halveBpm() = setBpm(TrackRhythm.halve(state.effectiveBpm ?: DEFAULT_BPM))
+
+    fun doubleBpm() = setBpm(TrackRhythm.double(state.effectiveBpm ?: DEFAULT_BPM))
 
     // ---- timer para dormir ----
 
@@ -251,5 +268,9 @@ class PlayerConnection(context: Context) {
         controller?.removeListener(listener)
         MediaController.releaseFuture(future)
         controller = null
+    }
+
+    private companion object {
+        const val DEFAULT_BPM = 120
     }
 }

@@ -14,8 +14,10 @@ object PlaybackCommands {
     const val TOGGLE_AMBIENCE = "slowcore.ambience.toggle"
     const val SET_SAME_VOLUME = "slowcore.sameVolume.set"
     const val SET_CROSSFADE = "slowcore.crossfade.set"
+    const val SET_AUTO = "slowcore.auto.set"
+    const val SET_BPM = "slowcore.bpm.set"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE)
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM)
 
     // argumentos
     const val ARG_START_S = "start"
@@ -26,6 +28,8 @@ object PlaybackCommands {
     const val ARG_AMBIENCE = "ambience"
     const val ARG_ENABLED = "enabled"
     const val ARG_SECONDS = "seconds"
+    /** O ritmo corrigido à mão para a música atual; 0 volta ao detectado. */
+    const val ARG_BPM = "bpm"
 
     // estado nos extras da sessão
     const val EXTRA_SECTION_START_S = "section.start"
@@ -41,6 +45,13 @@ object PlaybackCommands {
     const val EXTRA_SAME_VOLUME_DB = "sameVolume.db"
     /** N4.10a: o ritmo da música atual; 0 = não detectado, ausente enquanto não foi analisada. */
     const val EXTRA_BPM = "rhythm.bpm"
+    /** N4.10b: o ritmo corrigido à mão; ausente = vale o detectado. */
+    const val EXTRA_BPM_MANUAL = "rhythm.bpm.manual"
+    const val EXTRA_AUTO = "auto"
+    /** A velocidade que a música atual usa agora (com o Automático, muda de uma para outra). */
+    const val EXTRA_RATE = "rate"
+    /** O que o Automático escolheu e por quê; ausente com ele desligado ou no Normal. */
+    const val EXTRA_AUTO_TEXT = "auto.text"
     const val EXTRA_CROSSFADE = "crossfade"
     const val EXTRA_CROSSFADE_S = "crossfade.seconds"
 }

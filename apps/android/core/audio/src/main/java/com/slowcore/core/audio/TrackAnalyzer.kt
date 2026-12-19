@@ -5,6 +5,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.util.Log
+import java.nio.ByteOrder
 
 /**
  * Analisa uma música inteira do jeito do app antigo, decodificando o arquivo uma vez só, aos pedaços, fora
@@ -27,7 +28,7 @@ object TrackAnalyzer {
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(context, uri, null)
-            val durationUs = audioDurationUs(extractor)
+            val format = audioFormat(extractor)
             var meter: TrackLoudness.Meter? = null
             var collector: TrackRhythm.Collector? = null
             var rhythm: TrackRhythm.Result? = null
@@ -37,7 +38,7 @@ object TrackAnalyzer {
                 if (meter == null || channels != meterChannels || rate != meterRate) {
                     // o formato só muda antes do primeiro pedaço; se mudar depois, recomeça a medida
                     meter = TrackLoudness.Meter(rate, channels)
-                    collector = TrackRhythm.Collector(rate, channels, Math.round(durationUs * rate / 1e6))
+                    collector = TrackRhythm.Collector(rate, channels, expectedFrames(format, rate))
                     rhythm = null
                     meterChannels = channels
                     meterRate = rate
@@ -61,13 +62,30 @@ object TrackAnalyzer {
         }
     }
 
-    /** A duração escrita no arquivo, 0 se não houver. */
-    private fun audioDurationUs(extractor: MediaExtractor): Long {
-        for (i in 0 until extractor.trackCount) {
-            val format = extractor.getTrackFormat(i)
-            if (format.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") != true) continue
-            return if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
+    private fun audioFormat(extractor: MediaExtractor): MediaFormat? =
+        (0 until extractor.trackCount).map(extractor::getTrackFormat)
+            .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+
+    /** Quantos quadros a música tem depois de decodificada, pela duração escrita no arquivo; 0 se não houver. */
+    private fun expectedFrames(format: MediaFormat?, rate: Int): Long {
+        if (format == null || !format.containsKey(MediaFormat.KEY_DURATION)) return 0L
+        val declared = Math.round(format.getLong(MediaFormat.KEY_DURATION) * rate / 1e6)
+        fun trimmed(key: String) = format.containsKey(key) && format.getInteger(key) > 0
+        return when (format.getString(MediaFormat.KEY_MIME)) {
+            MediaFormat.MIMETYPE_AUDIO_OPUS -> {
+                // csd-1: o começo a descartar, em nanossegundos
+                val skip = format.getByteBuffer("csd-1")?.duplicate()?.order(ByteOrder.nativeOrder())
+                val skipNs = if (skip != null && skip.remaining() >= 8) skip.getLong(skip.position()) else 0L
+                TrackRhythm.decodedFrames(declared, OPUS_PACKET_FRAMES, Math.round(skipNs * rate / 1e9).toInt())
+            }
+            MediaFormat.MIMETYPE_AUDIO_AAC ->
+                if (trimmed(MediaFormat.KEY_ENCODER_DELAY) || trimmed(MediaFormat.KEY_ENCODER_PADDING)) declared
+                else TrackRhythm.decodedFrames(declared, AAC_PACKET_FRAMES, 0)
+            else -> declared
         }
-        return 0L
     }
+
+    /** 20 ms em 48 kHz, o pacote comum do Opus. */
+    private const val OPUS_PACKET_FRAMES = 960
+    private const val AAC_PACKET_FRAMES = 1024
 }

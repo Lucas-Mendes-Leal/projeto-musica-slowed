@@ -157,4 +157,14 @@ class TrackRhythmParityTest {
         }
         return out
     }
+
+    @Test
+    fun analysisStartsWhereTheDecodedSongSays() {
+        // medido no moto g05: Opus em WebM (312 quadros descartados) e AAC em MP4
+        assertEquals(6_187_848L, TrackRhythm.decodedFrames(6_188_208, 960, 312))
+        assertEquals(14_192_328L, TrackRhythm.decodedFrames(14_192_688, 960, 312))
+        assertEquals(11_739_136L, TrackRhythm.decodedFrames(11_739_155, 1024, 0))
+        assertEquals(10_227_712L, TrackRhythm.decodedFrames(10_227_716, 1024, 0))
+        assertEquals(0L, TrackRhythm.decodedFrames(0, 960, 312))
+    }
 }

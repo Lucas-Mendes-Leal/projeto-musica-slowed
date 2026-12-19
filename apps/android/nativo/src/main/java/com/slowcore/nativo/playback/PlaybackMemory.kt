@@ -17,6 +17,8 @@ data class PlaybackMemory(
     val speedPresetId: String = SpeedChoice.NORMAL,
     /** N4.6d: os ambientes misturados ao preset de velocidade (0, 1 ou 2). */
     val ambienceIds: List<String> = emptyList(),
+    /** N4.10b: modo Automático (ligado por padrão, como no app antigo). */
+    val auto: Boolean = true,
     /** N4.7b: "mesmo volume" entre as músicas (ligado por padrão, como no app antigo). */
     val sameVolume: Boolean = true,
     /** N4.7c3: a passagem suave (desligada por padrão, 4 s). */
@@ -33,6 +35,7 @@ data class PlaybackMemory(
         put("repeatTrack", repeatTrack)
         put("speedPresetId", speedPresetId)
         put("ambienceIds", JSONArray().apply { ambienceIds.forEach { put(it) } })
+        put("auto", auto)
         put("sameVolume", sameVolume)
         put("crossfade", crossfade.enabled)
         put("crossfadeSeconds", crossfade.seconds)
@@ -45,7 +48,7 @@ data class PlaybackMemory(
      */
     fun keepOnly(canOpen: (String) -> Boolean): PlaybackMemory {
         val kept = items.withIndex().filter { canOpen(it.value.uri) }
-        if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, sameVolume = sameVolume, crossfade = crossfade)
+        if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, sameVolume = sameVolume, crossfade = crossfade)
         val sameIndex = kept.indexOfFirst { it.index == index }
         if (sameIndex >= 0) return copy(items = kept.map { it.value }, index = sameIndex)
         val next = kept.indexOfFirst { it.index > index }.takeIf { it >= 0 } ?: 0
@@ -64,12 +67,13 @@ data class PlaybackMemory(
                 if (o.optInt("version") != VERSION) return EMPTY
                 val speedPresetId = o.optString("speedPresetId").ifBlank { SpeedChoice.NORMAL }
                 val ambienceIds = o.optJSONArray("ambienceIds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } } }.orEmpty()
+                val auto = o.optBoolean("auto", true)
                 val sameVolume = o.optBoolean("sameVolume", true)
                 val crossfade = CrossfadeSetting(
                     enabled = o.optBoolean("crossfade", false),
                     seconds = CrossfadeSetting.clampSeconds(o.optDouble("crossfadeSeconds", CrossfadeSetting.DEFAULT_SECONDS.toDouble())),
                 )
-                val effectOnly = EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, sameVolume = sameVolume, crossfade = crossfade)
+                val effectOnly = EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, sameVolume = sameVolume, crossfade = crossfade)
                 val array = o.optJSONArray("items") ?: return effectOnly
                 val items = (0 until array.length()).mapNotNull { i ->
                     val item = array.optJSONObject(i) ?: return@mapNotNull null
@@ -84,6 +88,7 @@ data class PlaybackMemory(
                     repeatTrack = o.optBoolean("repeatTrack"),
                     speedPresetId = speedPresetId,
                     ambienceIds = ambienceIds,
+                    auto = auto,
                     sameVolume = sameVolume,
                     crossfade = crossfade,
                 )

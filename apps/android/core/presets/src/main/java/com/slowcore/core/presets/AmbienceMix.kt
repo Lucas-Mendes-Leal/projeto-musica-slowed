@@ -96,10 +96,15 @@ object AmbienceMix {
     fun combine(speedId: String, ambienceId: String? = null, secondAmbienceId: String? = null): AudioSettings {
         if (ambienceId == null) return preset(speedId).settings
         if (speedId == "normal") return preset(ambienceId).settings
-        val base = preset(speedId).settings
-        if (!isSpeed(base.presetId)) return base
-        return mixOnBase(base, resolve(ambienceId, secondAmbienceId))
+        return mixInto(preset(speedId).settings, ambienceId, secondAmbienceId)
     }
+
+    /**
+     * `mixAmbienceIntoSettings`: a mesma mistura sobre ajustes já prontos de um preset de velocidade (o
+     * modo Automático, [AutoBpm]). Se a base não for de um preset de velocidade, volta sem mudança.
+     */
+    fun mixInto(base: AudioSettings, ambienceId: String, secondAmbienceId: String? = null): AudioSettings =
+        if (isSpeed(base.presetId)) mixOnBase(base, resolve(ambienceId, secondAmbienceId)) else base
 
     /** "Slowed + Reverb + Chuva", "Nightcore + Lo-Fi Vinil + Chuva". */
     fun label(speedId: String, ambienceId: String? = null, secondAmbienceId: String? = null): String {
@@ -160,9 +165,9 @@ object AmbienceMix {
     }
 
     /** Como `Math.round` do JavaScript (meio arredonda para cima). */
-    private fun roundTo(value: Double, decimals: Int): Double {
+    internal fun roundTo(value: Double, decimals: Int): Double {
         var factor = 1.0
         repeat(decimals) { factor *= 10 }
-        return floor(value * factor + 0.5) / factor
+        return floor(value * factor + 0.5) / factor + 0.0 // sem "menos zero"
     }
 }
