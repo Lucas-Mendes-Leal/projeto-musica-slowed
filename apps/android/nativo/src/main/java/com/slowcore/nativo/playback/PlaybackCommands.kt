@@ -19,7 +19,10 @@ object PlaybackCommands {
     /** N4.10c: exporta a música atual com o efeito de agora. */
     const val EXPORT = "slowcore.export"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT)
+    /** N5.1a: liga ou desliga o aleatório. */
+    const val SET_SHUFFLE = "slowcore.shuffle.set"
+
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT, SET_SHUFFLE)
 
     // argumentos
     const val ARG_START_S = "start"
@@ -54,6 +57,7 @@ object PlaybackCommands {
     const val EXTRA_RATE = "rate"
     /** O que o Automático escolheu e por quê; ausente com ele desligado ou no Normal. */
     const val EXTRA_AUTO_TEXT = "auto.text"
+    const val EXTRA_SHUFFLED = "shuffled"
     const val EXTRA_CROSSFADE = "crossfade"
     const val EXTRA_CROSSFADE_S = "crossfade.seconds"
 }

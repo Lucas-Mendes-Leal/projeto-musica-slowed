@@ -14,7 +14,10 @@ data class PlayerUiState(
     val durationMs: Long = 0,
     val index: Int = 0,
     val queueTitles: List<String> = emptyList(),
+    val hasNext: Boolean = false,
     val repeatTrack: Boolean = false,
+    /** N5.1a: o aleatório está ligado (a fila já vem na ordem embaralhada). */
+    val shuffled: Boolean = false,
     val loop: LoopState = LoopState.EMPTY,
     val sleepMode: SleepTimerMode = SleepTimerMode.OFF,
     val sleepEndElapsedMs: Long = 0,
@@ -39,7 +42,19 @@ data class PlayerUiState(
     /** "2 de 5" quando há fila. */
     val queueLabel: String get() = if (hasQueue) "${index + 1} de ${queueTitles.size}" else ""
 
-    val repeatLabel: String get() = if (repeatTrack) "Repetir: música" else "Repetir: não"
+    /** "Fila (3)", como no app antigo. */
+    val queueButtonLabel: String get() = "Fila (${queueTitles.size})"
+
+    /** O que está ligado dentro de "Mais" (a bolinha do botão), para o leitor de tela; null = nada. */
+    val moreActive: String? get() = listOfNotNull(
+        "trecho repetindo".takeIf { loop.sectionActive },
+        "timer ligado".takeIf { sleepMode != SleepTimerMode.OFF },
+    ).joinToString(", ").ifEmpty { null }
+
+    val canShuffle: Boolean get() = queueTitles.size > 1
+
+    /** N5.1a: o botão do efeito, como no app antigo: "Slowed + Reverb · 0,8x", "Slowed + Chuva · 0,8x". */
+    val effectLabel: String get() = effect.title + " · " + SpeedChoice.rateLabel(rate ?: effect.speed.rate)
 
     val sectionLabel: String get() = "Trecho: " + LoopRange.formatSectionSummary(loop)
 

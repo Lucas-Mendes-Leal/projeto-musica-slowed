@@ -1,103 +1,93 @@
 package com.slowcore.nativo.ui
 
 import android.net.Uri
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.os.SystemClock
-import com.slowcore.studio.LoopPoint
-import com.slowcore.studio.LoopRange
-import com.slowcore.studio.SleepTimerLogic
-import com.slowcore.studio.SleepTimerMode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerFormat
 import com.slowcore.nativo.playback.PlayerUiState
-import com.slowcore.core.presets.AutoBpm
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
+import com.slowcore.studio.SleepTimerMode
 import kotlinx.coroutines.delay
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.slowcore.nativo.export.Exports
-import com.slowcore.nativo.playback.CrossfadeSetting
-import com.slowcore.nativo.playback.EffectChoice
-import com.slowcore.nativo.playback.SpeedChoice
-import com.slowcore.core.presets.PresetCatalog
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 
 /**
- * A aba Player com o motor nativo. N4.1a: escolher músicas do celular, tocar, pular e arrastar.
- * N4.1c: repetir a música ou um trecho, timer para dormir e fila (adicionar, subir, descer, tirar).
+ * A aba Player (N5.1a), com o visual do app antigo (`MobilePlayerView.tsx`): capa, título, botão do efeito,
+ * posição, os 5 controles e a barra Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(connection: PlayerConnection) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
     }
-    val pick = { picker.launch(arrayOf("audio/*")) }
     val adder = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.addUris(uris)
     }
-    val add = { adder.launch(arrayOf("audio/*")) }
-    var dialog by remember { mutableStateOf<PlayerDialog?>(null) }
-    var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
+    var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<PlayerDialog?>(null) }
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -112,130 +102,65 @@ fun PlayerScreen(connection: PlayerConnection) {
     }
 
     if (!state.hasQueue) {
-        EmptyPlayer(onPick = pick)
+        EmptyPlayer(onPick = { picker.launch(AUDIO_TYPES) })
         return
     }
 
-    var dragging by remember { mutableStateOf<Float?>(null) }
-    val duration = state.durationMs.coerceAtLeast(1)
-    val fraction = dragging ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-
-    Column(
-        modifier = Modifier
+    BoxWithConstraints(
+        Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .background(Brush.verticalGradient(0f to StudioColors.Violet.copy(alpha = 0.2f), 0.5f to StudioColors.Bg)),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Text("Tocando agora · ${state.queueLabel}", color = StudioColors.Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = state.title.ifEmpty { "Carregando…" },
-            color = StudioColors.Text,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(state.rhythmLabel, color = StudioColors.Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(16.dp))
-        Slider(
-            value = fraction,
-            onValueChange = { dragging = it },
-            onValueChangeFinished = {
-                dragging?.let { connection.seekTo((it * duration).toLong()) }
-                dragging = null
-            },
-            colors = SliderDefaults.colors(
-                thumbColor = StudioColors.VioletLight,
-                activeTrackColor = StudioColors.Violet,
-                inactiveTrackColor = StudioColors.Border,
-            ),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(PlayerFormat.time((fraction * duration).toLong()), color = StudioColors.Muted, fontSize = 13.sp)
-            Text(PlayerFormat.time(state.durationMs), color = StudioColors.Muted, fontSize = 13.sp)
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { connection.previous() }, modifier = Modifier.size(56.dp)) {
-                Icon(painterResource(R.drawable.ic_skip_previous), "Anterior", tint = StudioColors.Text, modifier = Modifier.size(32.dp))
-            }
-            Spacer(Modifier.width(20.dp))
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .background(StudioColors.Violet, CircleShape)
-                    .clickable { connection.togglePlay() },
-                contentAlignment = Alignment.Center,
+        val sideBySide = maxWidth > maxHeight && maxHeight < 480.dp
+        if (sideBySide) {
+            val side = (maxHeight - 32.dp).coerceIn(96.dp, maxWidth * 0.36f)
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                    contentDescription = if (state.isPlaying) "Pausar" else "Tocar",
-                    tint = StudioColors.Text,
-                    modifier = Modifier.size(36.dp),
-                )
+                Cover(side)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { PlayerControls(state, connection, compact = true, onEffect = { dialog = PlayerDialog.Speed }, onSheet = { sheet = it }) }
             }
-            Spacer(Modifier.width(20.dp))
-            IconButton(onClick = { connection.next() }, modifier = Modifier.size(56.dp)) {
-                Icon(painterResource(R.drawable.ic_skip_next), "Próxima", tint = StudioColors.Text, modifier = Modifier.size(32.dp))
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ChipButton(
-                icon = if (state.repeatTrack) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
-                label = state.repeatLabel,
-                on = state.repeatTrack,
-                onClick = { connection.toggleRepeatTrack() },
-            )
-            ChipButton(R.drawable.ic_section, state.sectionLabel, on = state.loop.sectionActive) { dialog = PlayerDialog.Section }
-            ChipButton(R.drawable.ic_bedtime, state.sleepLabel(now), on = state.sleepMode != SleepTimerMode.OFF) { dialog = PlayerDialog.Sleep }
-            ChipButton(R.drawable.ic_speed, state.speedLabel, on = state.speedPresetId != SpeedChoice.NORMAL || state.ambienceIds.isNotEmpty()) { dialog = PlayerDialog.Speed }
-            // N4.7b: deixa todas as músicas no mesmo volume, sem estourar (como no app antigo)
-            ChipButton(R.drawable.ic_volume, state.sameVolumeLabel, on = state.sameVolume) { connection.setSameVolume(!state.sameVolume) }
-            // N4.7c3: mistura o fim de uma música com o começo da próxima
-            ChipButton(R.drawable.ic_crossfade, state.crossfade.label, on = state.crossfade.enabled) { dialog = PlayerDialog.Crossfade }
-            // N4.10c: a música com o efeito num arquivo
-            ChipButton(R.drawable.ic_export, exportLabel(Exports.status), on = Exports.running) { dialog = PlayerDialog.Export }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = add, border = BorderStroke(1.dp, StudioColors.Border), modifier = Modifier.weight(1f)) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = StudioColors.VioletLight)
-                Spacer(Modifier.width(6.dp))
-                Text("Adicionar", color = StudioColors.Text, maxLines = 1)
-            }
-            OutlinedButton(onClick = pick, border = BorderStroke(1.dp, StudioColors.Border), modifier = Modifier.weight(1f)) {
-                Text("Trocar a fila", color = StudioColors.Text, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("Fila", color = StudioColors.Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        LazyColumn(Modifier.fillMaxWidth()) {
-            itemsIndexed(state.queueTitles) { i, title ->
-                QueueRow(
-                    title = title,
-                    current = i == state.index,
-                    canMoveUp = i > 0,
-                    canMoveDown = i < state.queueTitles.lastIndex,
-                    onPlay = { connection.jumpTo(i) },
-                    onMoveUp = { connection.move(i, i - 1) },
-                    onMoveDown = { connection.move(i, i + 1) },
-                    onRemove = { connection.removeAt(i) },
-                )
+        } else {
+            // a capa cresce com a tela; com a letra do sistema grande, a tela rola
+            val side = minOf(maxHeight - 400.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
+            Column(
+                Modifier
+                    .widthIn(max = 480.dp)
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Cover(side)
+                PlayerControls(state, connection, compact = false, onEffect = { dialog = PlayerDialog.Speed }, onSheet = { sheet = it })
             }
         }
     }
 
+    when (sheet) {
+        PlayerSheet.Queue -> QueueSheet(
+            state,
+            connection,
+            onAdd = { adder.launch(AUDIO_TYPES) },
+            onReplace = { picker.launch(AUDIO_TYPES) },
+            onDismiss = { sheet = null },
+        )
+        PlayerSheet.More -> MoreSheet(state, connection, now, onOpen = { dialog = it }, onDismiss = { sheet = null })
+        null -> Unit
+    }
     when (dialog) {
         PlayerDialog.Section -> SectionDialog(state.loop, connection) { dialog = null }
         PlayerDialog.Sleep -> SleepDialog(state.sleepMode != SleepTimerMode.OFF, connection) { dialog = null }
@@ -246,333 +171,216 @@ fun PlayerScreen(connection: PlayerConnection) {
     }
 }
 
-private enum class PlayerDialog { Section, Sleep, Speed, Crossfade, Export }
+internal enum class PlayerDialog { Section, Sleep, Speed, Crossfade, Export }
 
+internal enum class PlayerSheet { Queue, More }
+
+private val AUDIO_TYPES = arrayOf("audio/*")
+
+/** O lugar da capa; a imagem do arquivo chega na N5.1b. */
 @Composable
-private fun ChipButton(icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, if (on) StudioColors.Violet else StudioColors.Border),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (on) StudioColors.Violet.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
-        ),
-        modifier = Modifier.height(44.dp),
+private fun Cover(side: Dp) {
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        Modifier
+            .size(side)
+            .background(Brush.linearGradient(listOf(CoverStart, StudioColors.Violet.copy(alpha = 0.8f), StudioColors.Cyan.copy(alpha = 0.7f))), shape)
+            .border(1.dp, Color.White.copy(alpha = 0.1f), shape),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = if (on) StudioColors.VioletLight else StudioColors.Muted, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, color = StudioColors.Text, fontSize = 14.sp, maxLines = 1)
+        Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(side / 3))
+    }
+}
+
+private val CoverStart = Color(0xFF4C1D95)
+
+/**
+ * Do título à barra Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título numa
+ * linha, os tempos ao lado da barra de posição e o efeito na mesma linha de Fila e Mais.
+ */
+@Composable
+private fun PlayerControls(
+    state: PlayerUiState,
+    connection: PlayerConnection,
+    compact: Boolean,
+    onEffect: () -> Unit,
+    onSheet: (PlayerSheet) -> Unit,
+) {
+    Text(
+        text = state.title.ifEmpty { "Carregando…" },
+        color = StudioColors.Text,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        maxLines = if (compact) 1 else 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (!compact) EffectButton(state.effectLabel, onClick = onEffect)
+    PositionBar(state.positionMs, state.durationMs, compact, onSeek = { connection.seekTo(it) })
+    TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (compact) EffectButton(state.effectLabel, Modifier.weight(1.5f), onEffect)
+        BarButton(R.drawable.ic_tab_playlists, state.queueButtonLabel, Modifier.weight(1f)) { onSheet(PlayerSheet.Queue) }
+        // a bolinha avisa que há algo ligado lá dentro; o leitor de tela fala o quê
+        BarButton(
+            R.drawable.ic_more_horiz,
+            "Mais",
+            Modifier.weight(1f),
+            dot = if (state.loop.sectionActive) StudioColors.Amber else StudioColors.Cyan,
+            active = state.moreActive,
+        ) { onSheet(PlayerSheet.More) }
     }
 }
 
 @Composable
-private fun QueueRow(
-    title: String,
-    current: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onPlay: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun EffectButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        border = BorderStroke(1.dp, StudioColors.Violet.copy(alpha = 0.45f)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = StudioColors.Violet.copy(alpha = 0.15f)),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = "Trocar o efeito. Agora: $label" },
+    ) {
         Text(
-            text = title,
-            color = if (current) StudioColors.VioletLight else StudioColors.Text,
-            fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = 15.sp,
+            label,
+            color = StudioColors.Text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .clickable(onClick = onPlay)
-                .padding(vertical = 12.dp),
+            modifier = Modifier.weight(1f, fill = false),
         )
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "Opções de $title", tint = StudioColors.Muted)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Tocar agora") }, onClick = { menu = false; onPlay() })
-                if (canMoveUp) DropdownMenuItem(text = { Text("Subir na fila") }, onClick = { menu = false; onMoveUp() })
-                if (canMoveDown) DropdownMenuItem(text = { Text("Descer na fila") }, onClick = { menu = false; onMoveDown() })
-                DropdownMenuItem(text = { Text("Tirar da fila") }, onClick = { menu = false; onRemove() })
+        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(R.drawable.ic_tab_studio), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** A posição na música; a onda entra no lugar desta barra na N5.1c. */
+@Composable
+private fun PositionBar(positionMs: Long, durationMs: Long, compact: Boolean, onSeek: (Long) -> Unit) {
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val duration = durationMs.coerceAtLeast(1)
+    val fraction = dragging ?: (positionMs.toFloat() / duration).coerceIn(0f, 1f)
+    val shown = PlayerFormat.time((fraction * duration).toLong())
+    val total = PlayerFormat.time(durationMs)
+    val slider: @Composable (Modifier) -> Unit = { modifier ->
+        Slider(
+            value = fraction,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = {
+                dragging?.let { onSeek((it * duration).toLong()) }
+                dragging = null
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = StudioColors.VioletLight,
+                activeTrackColor = StudioColors.Violet,
+                inactiveTrackColor = StudioColors.Border,
+            ),
+            modifier = modifier.semantics {
+                contentDescription = "Posição da música"
+                stateDescription = "$shown de $total"
+            },
+        )
+    }
+    if (compact) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(shown, color = StudioColors.Muted, fontSize = 13.sp)
+            slider(Modifier.weight(1f))
+            Text(total, color = StudioColors.Muted, fontSize = 13.sp)
+        }
+    } else {
+        Column {
+            slider(Modifier)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(shown, color = StudioColors.Muted, fontSize = 13.sp)
+                Text(total, color = StudioColors.Muted, fontSize = 13.sp)
             }
         }
     }
 }
 
 @Composable
-private fun SectionDialog(loop: com.slowcore.studio.LoopState, connection: PlayerConnection, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StudioColors.Card,
-        title = { Text("Repetir trecho", color = StudioColors.Text) },
-        text = {
-            Column {
-                Text(
-                    "Marque o início e o fim com a música tocando. O trecho fica repetindo até você desligar.",
-                    color = StudioColors.Muted,
-                    fontSize = 14.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(LoopRange.formatSectionSummary(loop), color = StudioColors.Text, fontSize = 16.sp)
-                Spacer(Modifier.height(12.dp))
-                // um embaixo do outro: lado a lado o texto quebra em 360dp e os botões mudam de lugar
-                OutlinedButton(onClick = { connection.markSection(LoopPoint.START) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Marcar início aqui", color = StudioColors.Text, maxLines = 1)
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { connection.markSection(LoopPoint.END) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Marcar fim aqui", color = StudioColors.Text, maxLines = 1)
-                }
-                if (loop.section != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Repetir o trecho", color = StudioColors.Text, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = loop.sectionActive,
-                            onCheckedChange = { connection.setSectionActive(it) },
-                            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Pronto", color = StudioColors.VioletLight) } },
-        dismissButton = {
-            if (loop.section != null) {
-                TextButton(onClick = { connection.clearSection() }) { Text("Apagar trecho", color = StudioColors.Muted) }
-            }
-        },
-    )
-}
-
-/**
- * N4.2b/N4.6d: provisório até o Estúdio (N5.3). O preset de velocidade e até 2 ambientes, com as
- * regras de mistura do catálogo; a janela fica aberta para escolher os dois.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EffectDialog(state: PlayerUiState, connection: PlayerConnection, onDismiss: () -> Unit) {
-    val effect = state.effect
-    var why by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StudioColors.Card,
-        title = { Text("Efeito", color = StudioColors.Text) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                AutoSection(state, connection)
-                Spacer(Modifier.height(12.dp))
-                Text("Velocidade", color = StudioColors.Muted, fontSize = 14.sp)
-                SpeedChoice.options.forEach { option ->
-                    val on = option.id == effect.speedId
-                    TextButton(onClick = { why = null; connection.setSpeed(option.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            option.label,
-                            color = if (on) StudioColors.VioletLight else StudioColors.Text,
-                            fontSize = 16.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(if (on && effect.autoActive) SpeedChoice.rateLabel(state.rate ?: option.rate) else option.rateLabel, color = if (on) StudioColors.VioletLight else StudioColors.Muted, fontSize = 16.sp)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("Ambiente (até 2)", color = StudioColors.Muted, fontSize = 14.sp)
-                // o motivo fica logo abaixo do título, à vista mesmo com a lista rolada
-                val hint = why ?: EffectChoice.NEEDS_SPEED_REASON.takeIf { !effect.canMix }
-                hint?.let { Text(it, color = if (why != null) StudioColors.VioletLight else StudioColors.Muted, fontSize = 13.sp) }
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EffectChoice.ambienceIds.forEach { id ->
-                        val chip = effect.chip(id)
-                        val name = PresetCatalog.byId(id)?.shortLabel ?: id
-                        AmbienceChip(name, chip.active, chip.disabled) {
-                            if (chip.disabled) {
-                                why = chip.reason
-                            } else {
-                                why = null
-                                connection.toggleAmbience(id)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
-    )
-}
-
-/** N4.10b: a chave do Automático, o que ele escolheu para a música e a correção do ritmo (½x, 2x, à mão). */
-@Composable
-private fun AutoSection(state: PlayerUiState, connection: PlayerConnection) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Automático", color = StudioColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Switch(
-            checked = state.auto,
-            onCheckedChange = { connection.setAuto(it) },
-            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
-        )
-    }
-    Text(state.autoExplanation, color = StudioColors.Muted, fontSize = 13.sp)
-    if (!state.effect.autoActive) return
-    Spacer(Modifier.height(8.dp))
-    Text(state.rhythmLabel, color = StudioColors.Text, fontSize = 14.sp)
-    Spacer(Modifier.height(6.dp))
-    // o texto segue o ritmo que vale, menos enquanto a pessoa digita
-    var typed by remember(state.title, state.effectiveBpm) { mutableStateOf(state.effectiveBpm?.toString().orEmpty()) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BpmButton("½x", "Dividir o ritmo por 2") { connection.halveBpm() }
-        BpmButton("2x", "Multiplicar o ritmo por 2") { connection.doubleBpm() }
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { text ->
-                typed = text.filter(Char::isDigit).take(3)
-                typed.toIntOrNull()?.takeIf(AutoBpm::isValidBpm)?.let { if (it != state.effectiveBpm) connection.setBpm(it) }
-            },
-            singleLine = true,
-            label = { Text("BPM") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = StudioColors.Text,
-                unfocusedTextColor = StudioColors.Text,
-                focusedBorderColor = StudioColors.Violet,
-                unfocusedBorderColor = StudioColors.Border,
-                focusedLabelColor = StudioColors.VioletLight,
-                unfocusedLabelColor = StudioColors.Muted,
-                cursorColor = StudioColors.VioletLight,
+private fun TransportControls(state: PlayerUiState, connection: PlayerConnection, playSize: Dp) {
+    Row(
+        Modifier
+            .widthIn(max = 420.dp)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToggleControl(R.drawable.ic_shuffle, "Aleatório", state.shuffled, StudioColors.VioletLight, enabled = state.canShuffle) { connection.setShuffle(it) }
+        IconButton(onClick = { connection.previous() }, modifier = Modifier.size(56.dp)) {
+            Icon(painterResource(R.drawable.ic_skip_previous), "Anterior", tint = StudioColors.Text, modifier = Modifier.size(32.dp))
+        }
+        IconButton(
+            onClick = { connection.togglePlay() },
+            colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
+            modifier = Modifier.size(playSize),
+        ) {
+            Icon(
+                painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                contentDescription = if (state.isPlaying) "Pausar" else "Tocar",
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        IconButton(
+            onClick = { connection.next() },
+            enabled = state.hasNext,
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = StudioColors.Text,
+                disabledContentColor = StudioColors.Text.copy(alpha = 0.3f),
             ),
-            modifier = Modifier.width(96.dp),
-        )
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_skip_next), "Próxima", modifier = Modifier.size(32.dp))
+        }
+        ToggleControl(R.drawable.ic_repeat_one, "Repetir música", state.repeatTrack, StudioColors.Amber) { connection.toggleRepeatTrack() }
     }
-    if (state.manualBpm != null) {
-        TextButton(onClick = { connection.setBpm(null) }) { Text("Voltar ao ritmo detectado", color = StudioColors.VioletLight, fontSize = 14.sp) }
+}
+
+/** Aleatório e repetir: ligado ganha cor e um fundo redondo; o leitor de tela diz "ligado" ou "desligado". */
+@Composable
+private fun ToggleControl(icon: Int, label: String, on: Boolean, color: Color, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(if (on) color.copy(alpha = 0.2f) else Color.Transparent)
+            .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        val tint = if (on) color else StudioColors.Muted
+        Icon(painterResource(icon), contentDescription = null, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(24.dp))
     }
 }
 
 @Composable
-private fun BpmButton(label: String, description: String, onClick: () -> Unit) {
+private fun BarButton(icon: Int, label: String, modifier: Modifier, dot: Color = Color.Transparent, active: String? = null, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         border = BorderStroke(1.dp, StudioColors.Border),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.height(48.dp).semantics { contentDescription = description },
-    ) { Text(label, color = StudioColors.Text, fontSize = 15.sp) }
-}
-
-/** Chip de ambiente: apagado continua tocável, para mostrar o motivo. */
-@Composable
-private fun AmbienceChip(label: String, on: Boolean, disabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(1.dp, if (on) StudioColors.Violet else StudioColors.Border),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (on) StudioColors.Violet.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
-        ),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-        modifier = Modifier.height(48.dp).semantics { if (disabled) stateDescription = "indisponível" else if (on) stateDescription = "ligado" },
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = StudioColors.Card),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics { if (active != null) stateDescription = active },
     ) {
-        Text(
-            label,
-            color = when {
-                on -> StudioColors.VioletLight
-                disabled -> StudioColors.Muted.copy(alpha = 0.6f)
-                else -> StudioColors.Text
-            },
-            fontSize = 14.sp,
-            maxLines = 1,
-        )
+        Icon(painterResource(icon), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = StudioColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        if (active != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .background(dot, CircleShape),
+            )
+        }
     }
-}
-
-@Composable
-private fun SleepDialog(active: Boolean, connection: PlayerConnection, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StudioColors.Card,
-        title = { Text("Timer para dormir", color = StudioColors.Text) },
-        text = {
-            Column {
-                Text(
-                    "A música para sozinha. Nos últimos ${SleepTimerLogic.FADE_DURATION_SECONDS} segundos o volume baixa aos poucos.",
-                    color = StudioColors.Muted,
-                    fontSize = 14.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                SleepTimerLogic.PRESET_MINUTES.forEach { minutes ->
-                    TextButton(onClick = { connection.sleepMinutes(minutes); onDismiss() }) {
-                        Text("Daqui a $minutes minutos", color = StudioColors.Text, fontSize = 16.sp)
-                    }
-                }
-                TextButton(onClick = { connection.sleepEndOfTrack(); onDismiss() }) {
-                    Text("No fim desta música", color = StudioColors.Text, fontSize = 16.sp)
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
-        dismissButton = {
-            if (active) TextButton(onClick = { connection.cancelSleep(); onDismiss() }) { Text("Desligar timer", color = StudioColors.Muted) }
-        },
-    )
-}
-
-@Composable
-private fun CrossfadeDialog(setting: CrossfadeSetting, repeatTrack: Boolean, connection: PlayerConnection, onDismiss: () -> Unit) {
-    // o arraste muda só o número na tela; o ajuste vai para o tocador ao soltar
-    var seconds by remember(setting.seconds) { mutableStateOf(setting.seconds.toFloat()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = StudioColors.Card,
-        title = { Text("Passagem suave", color = StudioColors.Text) },
-        text = {
-            Column {
-                Text(
-                    when {
-                        repeatTrack -> "Desligada enquanto Repetir: música estiver ligado."
-                        setting.enabled -> "Mistura o fim de uma música com o começo da próxima por ${setting.seconds} s, com proteção de volume."
-                        else -> "Passagem direta, sem silêncio entre as músicas."
-                    },
-                    color = StudioColors.Muted,
-                    fontSize = 14.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Misturar as músicas", color = StudioColors.Text, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = setting.enabled,
-                        onCheckedChange = { connection.setCrossfade(setting.copy(enabled = it)) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
-                    )
-                }
-                if (setting.enabled) {
-                    Spacer(Modifier.height(12.dp))
-                    Text("Duração: ${CrossfadeSetting.clampSeconds(seconds.toDouble())} s", color = StudioColors.Text, fontSize = 16.sp)
-                    Slider(
-                        value = seconds,
-                        onValueChange = { seconds = it },
-                        onValueChangeFinished = {
-                            connection.setCrossfade(setting.copy(seconds = CrossfadeSetting.clampSeconds(seconds.toDouble())))
-                        },
-                        valueRange = CrossfadeSetting.MIN_SECONDS.toFloat()..CrossfadeSetting.MAX_SECONDS.toFloat(),
-                        steps = CrossfadeSetting.MAX_SECONDS - CrossfadeSetting.MIN_SECONDS - 1,
-                        colors = SliderDefaults.colors(
-                            thumbColor = StudioColors.VioletLight,
-                            activeTrackColor = StudioColors.Violet,
-                            inactiveTrackColor = StudioColors.Border,
-                        ),
-                    )
-                    Text(
-                        "Não mistura com um trecho repetindo, com o timer no fim da música nem na última da fila.",
-                        color = StudioColors.Muted,
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
-    )
 }
 
 @Composable
@@ -580,7 +388,8 @@ private fun EmptyPlayer(onPick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -600,11 +409,11 @@ private fun EmptyPlayer(onPick: () -> Unit) {
         Button(
             onClick = onPick,
             colors = ButtonDefaults.buttonColors(containerColor = StudioColors.Violet, contentColor = StudioColors.Text),
-            modifier = Modifier.height(48.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
         ) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Escolher músicas", fontSize = 16.sp)
+            Text("Escolher do celular", fontSize = 16.sp)
         }
     }
 }

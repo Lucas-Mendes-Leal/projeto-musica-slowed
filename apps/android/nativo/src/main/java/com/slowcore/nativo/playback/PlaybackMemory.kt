@@ -23,6 +23,8 @@ data class PlaybackMemory(
     val sameVolume: Boolean = true,
     /** N4.7c3: a passagem suave (desligada por padrão, 4 s). */
     val crossfade: CrossfadeSetting = CrossfadeSetting(),
+    /** N5.1a: com o aleatório ligado, a ordem de antes (posições em [items]); null = desligado. */
+    val originalOrder: List<Int>? = null,
 ) {
     data class Item(val uri: String, val title: String)
 
@@ -39,6 +41,7 @@ data class PlaybackMemory(
         put("sameVolume", sameVolume)
         put("crossfade", crossfade.enabled)
         put("crossfadeSeconds", crossfade.seconds)
+        originalOrder?.let { put("originalOrder", JSONArray(it)) }
         put("items", JSONArray().apply { items.forEach { put(JSONObject().put("uri", it.uri).put("title", it.title)) } })
     }.toString()
 
@@ -49,10 +52,12 @@ data class PlaybackMemory(
     fun keepOnly(canOpen: (String) -> Boolean): PlaybackMemory {
         val kept = items.withIndex().filter { canOpen(it.value.uri) }
         if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, sameVolume = sameVolume, crossfade = crossfade)
+        val newIndex = kept.withIndex().associate { it.value.index to it.index }
+        val order = originalOrder?.mapNotNull(newIndex::get)
         val sameIndex = kept.indexOfFirst { it.index == index }
-        if (sameIndex >= 0) return copy(items = kept.map { it.value }, index = sameIndex)
+        if (sameIndex >= 0) return copy(items = kept.map { it.value }, index = sameIndex, originalOrder = order)
         val next = kept.indexOfFirst { it.index > index }.takeIf { it >= 0 } ?: 0
-        return copy(items = kept.map { it.value }, index = next, positionMs = 0)
+        return copy(items = kept.map { it.value }, index = next, positionMs = 0, originalOrder = order)
     }
 
     companion object {
@@ -75,6 +80,7 @@ data class PlaybackMemory(
                 )
                 val effectOnly = EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, sameVolume = sameVolume, crossfade = crossfade)
                 val array = o.optJSONArray("items") ?: return effectOnly
+                val order = o.optJSONArray("originalOrder")?.let { a -> (0 until a.length()).map { a.optInt(it, -1) } }
                 val items = (0 until array.length()).mapNotNull { i ->
                     val item = array.optJSONObject(i) ?: return@mapNotNull null
                     val uri = item.optString("uri").trim()
@@ -91,6 +97,7 @@ data class PlaybackMemory(
                     auto = auto,
                     sameVolume = sameVolume,
                     crossfade = crossfade,
+                    originalOrder = order?.takeIf { it.sorted() == items.indices.toList() },
                 )
             }.getOrDefault(EMPTY)
         }

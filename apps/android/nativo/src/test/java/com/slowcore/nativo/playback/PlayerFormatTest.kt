@@ -34,8 +34,13 @@ class PlayerFormatTest {
     @Test
     fun buttonLabels() {
         val s = PlayerUiState()
-        assertEquals("Repetir: não", s.repeatLabel)
-        assertEquals("Repetir: música", s.copy(repeatTrack = true).repeatLabel)
+        assertEquals("Normal · 1x", s.effectLabel)
+        val mixed = s.copy(speedPresetId = "slowed-reverb", ambienceIds = listOf("rain"), rate = 0.8)
+        assertEquals(com.slowcore.core.presets.AmbienceMix.label("slowed-reverb", "rain") + " · 0,8x", mixed.effectLabel)
+        assertEquals(null, s.moreActive)
+        assertEquals("timer ligado", s.copy(sleepMode = SleepTimerMode.END_OF_TRACK).moreActive)
+        assertEquals(false, s.copy(queueTitles = listOf("a")).canShuffle)
+        assertEquals("Fila (2)", s.copy(queueTitles = listOf("a", "b")).queueButtonLabel)
         assertEquals("Trecho: Escolher", s.sectionLabel)
         assertEquals("Trecho: 0:10–0:30 · ligado", s.copy(loop = LoopState(section = LoopSection(10.0, 30.0), sectionActive = true)).sectionLabel)
         assertEquals("Timer", s.sleepLabel(0))

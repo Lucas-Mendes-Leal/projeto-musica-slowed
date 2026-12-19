@@ -68,6 +68,9 @@ class PlaybackService : MediaSessionService() {
     @Volatile private var effect = EffectChoice()
     private val handler = Handler(Looper.getMainLooper())
 
+    /** N5.1a: a ordem de antes (ids da fila) enquanto o aleatório está ligado. */
+    private var originalOrder: List<String>? = null
+
     private var loop = LoopState.EMPTY
     private var sectionMessage: PlayerMessage? = null
 
@@ -145,6 +148,18 @@ class PlaybackService : MediaSessionService() {
     // ---- comandos da tela ----
 
     private val callback = object : MediaSession.Callback {
+        /** Cada música que entra ganha um id só dela: a mesma música pode estar duas vezes na fila. */
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            if (mediaItems.any { it.localConfiguration == null }) {
+                super.onAddMediaItems(mediaSession, controller, mediaItems)
+            } else {
+                Futures.immediateFuture(mediaItems.map { it.withQueueId() }.toMutableList())
+            }
+
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             // os comandos próprios valem só para o próprio app (a notificação usa os padrões)
             if (controller.packageName != packageName) return super.onConnect(session, controller)
@@ -183,6 +198,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SET_AUTO -> setAuto(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
                 PlaybackCommands.SET_BPM -> setBpm(args.getInt(PlaybackCommands.ARG_BPM))
                 PlaybackCommands.EXPORT -> export()
+                PlaybackCommands.SET_SHUFFLE -> setShuffle(args.getBoolean(PlaybackCommands.ARG_ENABLED))
                 else -> false
             }
             return Futures.immediateFuture(SessionResult(if (ok) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
@@ -202,6 +218,10 @@ class PlaybackService : MediaSessionService() {
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
             armSectionMessage() // a fila mudou: o índice da música pode ter mudado
+            val order = QueueShuffle.sync(originalOrder, queueIds())
+            val turnedOff = originalOrder != null && order == null
+            originalOrder = order
+            if (turnedOff) publishExtras()
             measureQueue()
             refreshCrossfade()
             save()
@@ -247,6 +267,37 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         }
+    }
+
+    // ---- aleatório (N5.1a) ----
+
+    private fun queueIds(): List<String> = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).queueId }
+
+    private fun setShuffle(enabled: Boolean): Boolean {
+        val ids = queueIds()
+        val index = player.currentMediaItemIndex
+        val original = originalOrder
+        if (enabled) {
+            if (ids.size < 2) return false
+            arrange(QueueShuffle.shuffle(ids, index, Math::random))
+            originalOrder = original ?: ids
+        } else {
+            if (original == null) return true
+            arrange(QueueShuffle.restore(ids, index, original))
+        }
+        Log.i(TAG, "aleatório: ${if (enabled) "ligado" else "desligado"}")
+        publishExtras()
+        save()
+        return true
+    }
+
+    /** Troca o que vem antes e depois da música atual; nela ninguém mexe, então o som não para. */
+    private fun arrange(next: QueueShuffle.Arranged) {
+        val byId = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }.associateBy { it.queueId }
+        val items = next.ids.map(byId::getValue)
+        originalOrder = null // as trocas abaixo passam por filas incompletas
+        player.replaceMediaItems(player.currentMediaItemIndex + 1, player.mediaItemCount, items.drop(next.index + 1))
+        player.replaceMediaItems(0, player.currentMediaItemIndex, items.take(next.index))
     }
 
     // ---- repetir trecho (A–B) ----
@@ -537,6 +588,7 @@ class PlaybackService : MediaSessionService() {
             putString(PlaybackCommands.EXTRA_SPEED_PRESET, effect.speedId)
             putStringArrayList(PlaybackCommands.EXTRA_AMBIENCES, ArrayList(effect.ambiences))
             putBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, sameVolume.enabled)
+            putBoolean(PlaybackCommands.EXTRA_SHUFFLED, originalOrder != null)
             putBoolean(PlaybackCommands.EXTRA_CROSSFADE, crossfade.enabled)
             putInt(PlaybackCommands.EXTRA_CROSSFADE_S, crossfade.seconds)
             sameVolume.gainDbFor(player.currentMediaItem?.mediaId)?.let { putDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, it) }
@@ -571,6 +623,7 @@ class PlaybackService : MediaSessionService() {
             auto = effect.auto,
             sameVolume = sameVolume.enabled,
             crossfade = crossfade,
+            originalOrder = originalOrder?.let { order -> queueIds().withIndex().associate { it.value to it.index }.let { at -> order.mapNotNull(at::get) } },
         )
         prefs.edit().putString(KEY_MEMORY, memory.toJson()).apply()
     }
@@ -583,7 +636,9 @@ class PlaybackService : MediaSessionService() {
         crossfade = saved.crossfade.normalized()
         val memory = saved.keepOnly { it in allowed }
         if (memory.isEmpty) return
-        player.setMediaItems(memory.items.map { it.toMediaItem() }, memory.index, memory.positionMs)
+        val items = memory.items.map { it.toMediaItem() }
+        originalOrder = memory.originalOrder?.map { items[it].queueId }
+        player.setMediaItems(items, memory.index, memory.positionMs)
         player.repeatMode = if (memory.repeatTrack) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.prepare() // pronto, mas sem tocar: a pessoa aperta o play
         refreshCrossfade()
@@ -605,5 +660,12 @@ class PlaybackService : MediaSessionService() {
             .setMediaId(uri)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
             .build()
+            .withQueueId()
+
+        private var lastQueueId = 0
+
+        private val MediaItem.queueId: String get() = localConfiguration?.tag as? String ?: mediaId
+
+        private fun MediaItem.withQueueId(): MediaItem = buildUpon().setTag("q${++lastQueueId}").build()
     }
 }

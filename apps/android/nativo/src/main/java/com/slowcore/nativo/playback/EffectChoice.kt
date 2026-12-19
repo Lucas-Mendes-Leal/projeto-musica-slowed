@@ -66,6 +66,13 @@ data class EffectChoice(
             AmbienceMix.chipStatus(ambiences, ambienceId)
         }
 
+    /** O nome do efeito, com os ambientes misturados. */
+    val title: String
+        get() = when {
+            ambiences.isEmpty() -> PresetCatalog.byId(speedId)?.shortLabel ?: speed.label
+            else -> AmbienceMix.label(speedId, ambiences[0], ambiences.getOrNull(1))
+        }
+
     val label: String get() = label(null)
 
     /** "Velocidade 0,85x", "0,85x + Chuva" ou, no Automático com a velocidade [rate] da música, "Auto 0,82x + Chuva". */

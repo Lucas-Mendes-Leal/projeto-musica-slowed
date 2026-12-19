@@ -16,8 +16,8 @@ enum class AppTab(
     Player(
         label = "Player",
         icon = R.drawable.ic_tab_player,
-        emptyTitle = "Nada tocando ainda",
-        emptyText = "Escolha músicas do celular para ouvir com o motor de som nativo.",
+        emptyTitle = "Nenhuma música tocando",
+        emptyText = "Escolha uma ou mais músicas do celular.",
     ),
     Playlists(
         label = "Playlists",

@@ -100,6 +100,8 @@ class PlayerConnection(context: Context) {
             auto = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_AUTO),
             rate = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_RATE, Double.NaN).takeIf { it.isFinite() },
             autoText = c.sessionExtras.getString(PlaybackCommands.EXTRA_AUTO_TEXT),
+            shuffled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SHUFFLED),
+            hasNext = c.hasNextMediaItem(),
             crossfade = CrossfadeSetting(
                 enabled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_CROSSFADE),
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
@@ -194,6 +196,8 @@ class PlayerConnection(context: Context) {
     fun cancelSleep() = send(PlaybackCommands.SLEEP_CANCEL)
 
     // ---- fila ----
+
+    fun setShuffle(enabled: Boolean) = send(PlaybackCommands.SET_SHUFFLE, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
 
     fun addUris(uris: List<Uri>) {
         if (uris.isEmpty()) return

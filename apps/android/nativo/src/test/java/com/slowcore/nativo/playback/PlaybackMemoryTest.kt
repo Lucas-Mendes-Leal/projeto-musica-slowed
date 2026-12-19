@@ -96,4 +96,17 @@ class PlaybackMemoryTest {
         assertEquals(false, off.keepOnly { false }.auto)
         assertEquals(false, PlaybackMemory.fromJson(PlaybackMemory(auto = false).toJson()).auto)
     }
+
+    @Test
+    fun shuffleOrderIsRemembered() {
+        val items = listOf("c", "a", "d", "b").map { PlaybackMemory.Item("content://x/$it", it) }
+        val m = PlaybackMemory(items = items, index = 0, originalOrder = listOf(1, 3, 0, 2))
+        assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+        // sem a "a", a ordem de antes fica b, c, d
+        val kept = m.keepOnly { !it.endsWith("/a") }
+        assertEquals(listOf("b", "c", "d"), kept.originalOrder!!.map { kept.items[it].title })
+        // uma ordem que não bate com a fila é ignorada
+        assertEquals(null, PlaybackMemory.fromJson(m.copy(originalOrder = listOf(1, 1, 0, 2)).toJson()).originalOrder)
+        assertEquals(null, PlaybackMemory.fromJson(m.copy(originalOrder = null).toJson()).originalOrder)
+    }
 }
