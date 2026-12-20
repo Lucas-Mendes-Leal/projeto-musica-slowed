@@ -213,6 +213,8 @@ class PlaybackService : MediaSessionService() {
                     args.getStringArrayList(PlaybackCommands.ARG_TITLES).orEmpty(),
                     args.getInt(PlaybackCommands.ARG_INDEX),
                     args.getBoolean(PlaybackCommands.ARG_SHUFFLE),
+                    // o Automático continua como está, como no app antigo
+                    args.getString(PlaybackCommands.ARG_PRESET)?.let { EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto) },
                 )
                 else -> false
             }
@@ -296,10 +298,11 @@ class PlaybackService : MediaSessionService() {
     // ---- biblioteca (N5.2b) ----
 
     /** Tudo num comando só: no aleatório, a primeira também é sorteada e a ordem da lista fica guardada. */
-    private fun playList(uris: List<String>, titles: List<String>, start: Int, shuffle: Boolean): Boolean {
+    private fun playList(uris: List<String>, titles: List<String>, start: Int, shuffle: Boolean, playlistEffect: EffectChoice?): Boolean {
         if (uris.isEmpty() || titles.size != uris.size) return false
         val items = uris.zip(titles) { uri, title -> PlaybackMemory.Item(uri, title).toMediaItem().withDetails() }
         val ids = items.map { it.queueId }
+        if (playlistEffect != null) effect = playlistEffect // antes da troca: a música nova já começa com ele
         originalOrder = null
         if (shuffle && ids.size > 1) {
             val byId = items.associateBy { it.queueId }
@@ -309,6 +312,7 @@ class PlaybackService : MediaSessionService() {
         } else {
             player.setMediaItems(items, start.coerceIn(0, items.lastIndex), 0)
         }
+        if (playlistEffect != null) refreshTrackEffect()
         player.prepare()
         player.play()
         publishExtras()

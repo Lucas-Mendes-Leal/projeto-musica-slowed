@@ -34,6 +34,8 @@ object PlaybackCommands {
     const val ARG_MINUTES = "minutes"
     const val ARG_PRESET = "preset"
     const val ARG_AMBIENCE = "ambience"
+    /** N5.2e: os ambientes do efeito da playlist, junto com [ARG_PRESET]. */
+    const val ARG_AMBIENCES = "ambiences"
     const val ARG_ENABLED = "enabled"
     const val ARG_SECONDS = "seconds"
     /** O ritmo corrigido à mão para a música atual; 0 volta ao detectado. */

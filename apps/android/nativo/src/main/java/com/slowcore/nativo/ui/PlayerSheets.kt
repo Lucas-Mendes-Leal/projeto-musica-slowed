@@ -493,7 +493,7 @@ internal fun SmallButton(
             Icon(painterResource(icon), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(label, fontSize = 14.sp, maxLines = 1)
+        Text(label, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

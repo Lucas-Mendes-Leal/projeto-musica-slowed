@@ -3,6 +3,7 @@ package com.slowcore.nativo.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -51,6 +52,7 @@ import com.slowcore.nativo.library.LibraryFormat
 import com.slowcore.nativo.library.LibrarySearch
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
+import com.slowcore.nativo.library.PlaylistEffects
 import com.slowcore.nativo.playback.PlayerConnection
 
 /** As músicas de uma playlist ou de "Todas as músicas": tocam a partir da escolhida, em ordem ou no aleatório. */
@@ -71,6 +73,7 @@ internal fun PlaylistDetail(
     var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
     val list = rememberLazyListState() // aqui em cima, para voltar ao mesmo lugar depois da busca
     var menu by rememberSaveable { mutableStateOf(false) }
+    var choosingEffect by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var wantsOrganize by rememberSaveable { mutableStateOf(false) }
     val organizing = wantsOrganize && playlist != null && tracks.size > 1
@@ -88,7 +91,7 @@ internal fun PlaylistDetail(
             current = track.uri == currentUri,
             favorite = track.id in favorites,
             modifier = Modifier.padding(start = 16.dp, end = 8.dp),
-            onPlay = { player.playTracks(list, i) },
+            onPlay = { player.playTracks(list, i, effect = collection.effect) },
             onMore = { actionsFor = track.id },
             organize = organize,
         )
@@ -116,8 +119,9 @@ internal fun PlaylistDetail(
                     onBack = onBack,
                     onSearch = { searching = true },
                     onMenu = { menu = true },
-                    onShuffle = { player.playTracks(tracks, shuffle = true) },
-                    onPlay = { player.playTracks(tracks) },
+                    onEffect = { choosingEffect = true },
+                    onShuffle = { player.playTracks(tracks, shuffle = true, effect = collection.effect) },
+                    onPlay = { player.playTracks(tracks, effect = collection.effect) },
                 )
             }
             if (tracks.isEmpty()) {
@@ -174,6 +178,7 @@ internal fun PlaylistDetail(
             }
         }
     }
+    if (choosingEffect && playlist != null) PlaylistEffectSheet(playlist, library, onDismiss = { choosingEffect = false })
     if (choosing && playlist != null) {
         TrackPicker(playlist, library.tracks.orEmpty(), onConfirm = {
             library.addToPlaylist(playlist.id, it)
@@ -217,7 +222,7 @@ private fun SearchInside(
 }
 
 @Composable
-private fun DetailHeader(collection: Collection, onBack: () -> Unit, onSearch: () -> Unit, onMenu: () -> Unit, onShuffle: () -> Unit, onPlay: () -> Unit) {
+private fun DetailHeader(collection: Collection, onBack: () -> Unit, onSearch: () -> Unit, onMenu: () -> Unit, onEffect: () -> Unit, onShuffle: () -> Unit, onPlay: () -> Unit) {
     val wide = LocalConfiguration.current.screenWidthDp >= 480
     Column(
         Modifier
@@ -235,18 +240,30 @@ private fun DetailHeader(collection: Collection, onBack: () -> Unit, onSearch: (
         if (wide) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlaylistCover(collection, Modifier.size(96.dp))
-                DetailTitle(collection, TextAlign.Start, Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    DetailTitle(collection, TextAlign.Start, Modifier.fillMaxWidth())
+                    EffectOf(collection, onEffect)
+                }
                 PlayButtons(collection, onShuffle, onPlay)
             }
         } else {
             PlaylistCover(collection, Modifier.size(144.dp))
             DetailTitle(collection, TextAlign.Center, Modifier.fillMaxWidth().padding(top = 12.dp))
-            Row(Modifier.fillMaxWidth()) {
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                // um nome comprido é cortado para não empurrar os botões de tocar
+                Box(Modifier.weight(1f)) { EffectOf(collection, onEffect) }
                 PlayButtons(collection, onShuffle, onPlay)
             }
         }
     }
+}
+
+/** O botão com o efeito guardado na playlist (N5.2e); "Todas as músicas" não guarda um. */
+@Composable
+private fun EffectOf(collection: Collection, onEffect: () -> Unit) {
+    val playlist = collection.playlist ?: return
+    val label = PlaylistEffects.label(playlist.effect)
+    SmallButton(label ?: PlaylistEffects.USE_CURRENT, on = label != null, icon = R.drawable.ic_speed, spoken = "Efeito da playlist: ${label ?: "usar o atual"}", onClick = onEffect)
 }
 
 @Composable

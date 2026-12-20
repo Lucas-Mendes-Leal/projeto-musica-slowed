@@ -1,6 +1,8 @@
 package com.slowcore.nativo.library
 
+import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.studio.playlist.PlaylistCollectionStore
+import com.slowcore.studio.playlist.PlaylistEffect
 import com.slowcore.studio.playlist.UserPlaylist
 
 /** N5.2c: uma playlist pronta para a tela, só com as músicas que ainda estão no aparelho. */
@@ -14,6 +16,8 @@ data class LibraryPlaylist(
     val tracks: List<LibraryTrack>,
     /** 1 imagem (a escolhida ou a única) ou até 4 para a montagem. */
     val covers: List<String>,
+    /** N5.2e: entra sozinho ao tocar a playlist; null = fica o efeito atual. */
+    val effect: PlaylistEffect? = null,
 ) {
     val isFavorites: Boolean get() = id == PlaylistCollectionStore.FAVORITES_ID
 
@@ -27,6 +31,7 @@ data class LibraryPlaylist(
                 coverTrackId = playlist.coverTrackId,
                 tracks = tracks,
                 covers = covers(tracks, byId[playlist.coverTrackId]?.coverPath),
+                effect = playlist.effect,
             )
         }
 
@@ -44,6 +49,22 @@ class PlaylistEdits(private val store: PlaylistCollectionStore) {
     /** Cria ([id] null) ou edita. O efeito da playlist continua o mesmo; sem nome, null. */
     fun save(id: String?, name: String, color: String, coverTrackId: String): String? =
         store.save(id, name, color, coverTrackId, effect = id?.let(store::findById)?.effect)?.id
+
+    /** A velocidade do efeito da playlist, com os ambientes que já estavam; null volta a "usar efeito atual". */
+    fun setSpeed(playlistId: String, speedId: String?) {
+        val playlist = store.findById(playlistId) ?: return
+        saveEffect(playlist, speedId?.let { (PlaylistEffects.choice(playlist.effect) ?: EffectChoice()).withSpeed(it) })
+    }
+
+    /** Liga ou desliga um ambiente, com as regras do catálogo; se não puder, o que está guardado não muda. */
+    fun toggleAmbience(playlistId: String, ambienceId: String) {
+        val playlist = store.findById(playlistId) ?: return
+        saveEffect(playlist, PlaylistEffects.choice(playlist.effect)?.toggle(ambienceId) ?: return)
+    }
+
+    private fun saveEffect(p: UserPlaylist, choice: EffectChoice?) {
+        checkNotNull(store.save(p.id, p.name, p.color, p.coverTrackId, choice?.let(PlaylistEffects::stored)))
+    }
 
     /** Só a playlist; a de Favoritas não sai (false). */
     fun delete(playlistId: String): Boolean = store.delete(playlistId)

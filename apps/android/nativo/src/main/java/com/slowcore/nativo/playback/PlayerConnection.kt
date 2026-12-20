@@ -213,14 +213,21 @@ class PlayerConnection(context: Context) {
 
     fun setShuffle(enabled: Boolean) = send(PlaybackCommands.SET_SHUFFLE, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
 
-    /** N5.2b: toca a lista a partir de [index] ou, no aleatório, de uma música sorteada. */
-    fun playTracks(tracks: List<LibraryTrack>, index: Int = 0, shuffle: Boolean = false) {
+    /**
+     * N5.2b: toca a lista a partir de [index] ou, no aleatório, de uma música sorteada. [effect] é o da playlist
+     * (N5.2e); null deixa o atual.
+     */
+    fun playTracks(tracks: List<LibraryTrack>, index: Int = 0, shuffle: Boolean = false, effect: EffectChoice? = null) {
         if (tracks.isEmpty()) return
         val args = Bundle().apply {
             putStringArrayList(PlaybackCommands.ARG_URIS, tracks.mapTo(ArrayList()) { it.uri })
             putStringArrayList(PlaybackCommands.ARG_TITLES, tracks.mapTo(ArrayList()) { it.title })
             putInt(PlaybackCommands.ARG_INDEX, index)
             putBoolean(PlaybackCommands.ARG_SHUFFLE, shuffle)
+            if (effect != null) {
+                putString(PlaybackCommands.ARG_PRESET, effect.speedId)
+                putStringArrayList(PlaybackCommands.ARG_AMBIENCES, ArrayList(effect.ambiences))
+            }
         }
         withController { it.sendCustomCommand(SessionCommand(PlaybackCommands.PLAY_LIST, Bundle.EMPTY), args) }
     }

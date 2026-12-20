@@ -72,6 +72,10 @@ class MusicLibrary private constructor(private val context: Context) {
 
     fun removeFromPlaylist(id: String, trackId: String) = change({ remove(id, trackId) })
 
+    fun setPlaylistSpeed(id: String, speedId: String?) = change({ setSpeed(id, speedId) })
+
+    fun togglePlaylistAmbience(id: String, ambienceId: String) = change({ toggleAmbience(id, ambienceId) })
+
     fun toggleFavorite(trackId: String) = change({ toggleFavorite(trackId) })
 
     fun moveInPlaylist(id: String, trackId: String, step: Int) = change({ move(id, trackId, step, byId.keys) })

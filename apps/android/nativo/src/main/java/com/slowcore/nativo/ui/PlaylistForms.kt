@@ -54,7 +54,7 @@ import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.studio.playlist.PlaylistCollectionStore
 
-/** Criar ([editing] null) ou editar uma playlist, como em `PlaylistFormModal.tsx`. O efeito dela chega na N5.2e. */
+/** Criar ([editing] null) ou editar uma playlist, como em `PlaylistFormModal.tsx`. O efeito fica num botão dentro da playlist. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaylistForm(

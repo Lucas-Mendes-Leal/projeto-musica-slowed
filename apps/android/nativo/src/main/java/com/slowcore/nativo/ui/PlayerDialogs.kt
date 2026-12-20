@@ -48,11 +48,9 @@ import com.slowcore.nativo.playback.SpeedChoice
  * N4.2b/N4.6d: provisório até o Estúdio (N5.3). O preset de velocidade e até 2 ambientes, com as
  * regras de mistura do catálogo; a janela fica aberta para escolher os dois.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EffectDialog(state: PlayerUiState, connection: PlayerConnection, onDismiss: () -> Unit) {
     val effect = state.effect
-    var why by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = StudioColors.Card,
@@ -64,7 +62,7 @@ internal fun EffectDialog(state: PlayerUiState, connection: PlayerConnection, on
                 Text("Velocidade", color = StudioColors.Muted, fontSize = 14.sp)
                 SpeedChoice.options.forEach { option ->
                     val on = option.id == effect.speedId
-                    TextButton(onClick = { why = null; connection.setSpeed(option.id) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { connection.setSpeed(option.id) }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             option.label,
                             color = if (on) StudioColors.VioletLight else StudioColors.Text,
@@ -76,24 +74,7 @@ internal fun EffectDialog(state: PlayerUiState, connection: PlayerConnection, on
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Ambiente (até 2)", color = StudioColors.Muted, fontSize = 14.sp)
-                // o motivo fica logo abaixo do título, à vista mesmo com a lista rolada
-                val hint = why ?: EffectChoice.NEEDS_SPEED_REASON.takeIf { !effect.canMix }
-                hint?.let { Text(it, color = if (why != null) StudioColors.VioletLight else StudioColors.Muted, fontSize = 13.sp) }
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EffectChoice.ambienceIds.forEach { id ->
-                        val chip = effect.chip(id)
-                        val name = PresetCatalog.byId(id)?.shortLabel ?: id
-                        AmbienceChip(name, chip.active, chip.disabled) {
-                            if (chip.disabled) {
-                                why = chip.reason
-                            } else {
-                                why = null
-                                connection.toggleAmbience(id)
-                            }
-                        }
-                    }
-                }
+                AmbienceChips(effect, onToggle = connection::toggleAmbience)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar", color = StudioColors.VioletLight) } },
@@ -155,6 +136,25 @@ private fun BpmButton(label: String, description: String, onClick: () -> Unit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
         modifier = Modifier.height(48.dp).semantics { contentDescription = description },
     ) { Text(label, color = StudioColors.Text, fontSize = 15.sp) }
+}
+
+/** Os ambientes, com as regras de mistura do catálogo: no Player e no efeito da playlist (N5.2e). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AmbienceChips(effect: EffectChoice, onToggle: (String) -> Unit) {
+    var why by remember(effect) { mutableStateOf<String?>(null) }
+    // o motivo fica logo abaixo do título, à vista mesmo com a lista rolada
+    val hint = why ?: EffectChoice.NEEDS_SPEED_REASON.takeIf { !effect.canMix }
+    hint?.let { Text(it, color = if (why != null) StudioColors.VioletLight else StudioColors.Muted, fontSize = 13.sp) }
+    Spacer(Modifier.height(6.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        EffectChoice.ambienceIds.forEach { id ->
+            val chip = effect.chip(id)
+            AmbienceChip(PresetCatalog.byId(id)?.shortLabel ?: id, chip.active, chip.disabled) {
+                if (chip.disabled) why = chip.reason else onToggle(id)
+            }
+        }
+    }
 }
 
 /** Chip de ambiente: apagado continua tocável, para mostrar o motivo. */

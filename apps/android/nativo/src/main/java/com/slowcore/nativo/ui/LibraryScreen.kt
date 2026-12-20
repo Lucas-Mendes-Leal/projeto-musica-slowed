@@ -55,6 +55,7 @@ import com.slowcore.nativo.R
 import com.slowcore.nativo.library.LibraryFormat
 import com.slowcore.nativo.library.LibrarySearch
 import com.slowcore.nativo.library.MusicLibrary
+import com.slowcore.nativo.library.PlaylistEffects
 import com.slowcore.nativo.playback.PlayerConnection
 
 /** A aba Playlists (N5.2c): "Todas as músicas", Favoritas e as criadas; tocar numa abre as músicas dela. */
@@ -110,7 +111,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                 onAdd = { adding = true },
                 onOpen = { opened = it },
                 onEdit = { editor = it },
-                onPlay = { player.playTracks(it.tracks) },
+                onPlay = { player.playTracks(it.tracks, effect = it.effect) },
             )
         }
     }
@@ -271,6 +272,9 @@ private fun CollectionCard(collection: Collection, asGrid: Boolean, onOpen: () -
 private fun CardText(collection: Collection) = Column {
     Text(collection.name, color = StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Text(LibraryFormat.count(collection.tracks.size), color = StudioColors.Muted, fontSize = 13.sp)
+    PlaylistEffects.label(collection.playlist?.effect)?.let {
+        Text(it, color = StudioColors.VioletLight, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
