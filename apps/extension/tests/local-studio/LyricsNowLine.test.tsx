@@ -61,7 +61,7 @@ describe('findActiveLineForTrackTime (Etapa 16.1)', () => {
     const parsed = parseLrc(SYNCED);
     expect(findActiveLineForTrackTime(makeRecord(), parsed, 5, 100)).toBe(-1);
     expect(findActiveLineForTrackTime(makeRecord(), parsed, 21, 100)).toBe(1);
-    // Atrasar +2 s: aos 19 s a letra já está na linha de 20 s... (19 + 2 = 21)
+    // Adiantar +2 s: aos 19 s a letra já está na linha de 20 s... (19 + 2 = 21)
     expect(findActiveLineForTrackTime(makeRecord({ offsetSeconds: 2 }), parsed, 19, 100)).toBe(1);
     // Áudio lento com o dobro da duração: 42 s do áudio = 21 s da letra
     expect(

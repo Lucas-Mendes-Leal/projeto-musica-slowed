@@ -2146,7 +2146,7 @@ describe('LocalStudioApp · Rádio desta música (Etapa 13.1)', () => {
       expect(mockPlayer.seek).toHaveBeenCalledWith(30);
 
       // Adiantar / atrasar persiste no aparelho
-      await user.click(screen.getByRole('button', { name: 'Atrasar (+0,5 s)' }));
+      await user.click(screen.getByRole('button', { name: 'Adiantar (+0,5 s)' }));
       expect(screen.getByRole('button', { name: /\+0\.5 s · Zerar/i })).toBeInTheDocument();
 
       // Troca candidato com "Não é esta"

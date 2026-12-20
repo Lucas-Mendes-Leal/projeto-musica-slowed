@@ -88,7 +88,7 @@ fun AppScaffold() {
             val tab = selected
             tabs.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio })
+                    AppTab.Player -> PlayerScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio })
                     AppTab.Playlists -> Column {
                         Box(Modifier.weight(1f)) { LibraryScreen(library, player) }
                         // com o teclado aberto, o lugar é dos resultados da busca

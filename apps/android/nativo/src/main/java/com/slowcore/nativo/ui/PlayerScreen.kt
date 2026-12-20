@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -72,19 +74,25 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.slowcore.nativo.R
+import com.slowcore.nativo.library.MusicLibrary
+import com.slowcore.nativo.lyrics.LyricsLibrary
+import com.slowcore.nativo.lyrics.TrackLyrics
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.studio.SleepTimerMode
+import com.slowcore.studio.playlist.LyricsText
+import com.slowcore.studio.playlist.LyricsTiming
+import kotlin.math.roundToLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
  * A aba Player (N5.1a), com o visual do app antigo (`MobilePlayerView.tsx`): capa, título, botão do efeito,
- * posição, os 5 controles e a barra Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
+ * posição, os 5 controles, a linha da letra (N5.4a) e a barra Letra / Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit) {
+fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -94,6 +102,16 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
     }
     var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+
+    val context = LocalContext.current
+    val lyricsLibrary = remember { LyricsLibrary.get(context) }
+    val lyricsKey = LyricsLibrary.keyOf(state.currentUri, library.tracks)
+    // ao girar, a tela recomeça sem música até o tocador responder: a letra já lida continua valendo
+    LaunchedEffect(lyricsKey, state.connected) { if (state.connected) lyricsLibrary.open(lyricsKey) }
+    // na troca de música, a letra de antes não aparece na nova
+    val lyrics = lyricsLibrary.current?.takeIf { it.key == lyricsKey }
+    val timing = remember(lyrics, state.durationMs) { lyrics?.record?.let { LyricsTiming(it, lyrics.text, state.durationMs / 1000.0) } }
+    val line = if (lyrics == null || timing == null) -1 else LyricsText.activeLine(lyrics.text.lines, timing.toLyrics(state.positionMs / 1000.0))
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -146,11 +164,12 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { PlayerControls(state, connection, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) }
+                ) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) }
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
-            val side = minOf(maxHeight - 468.dp, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
+            val below = if (lyrics?.text?.synced == true) 576.dp else 468.dp // com a linha da letra
+            val side = minOf(maxHeight - below, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
             Column(
                 Modifier
                     .widthIn(max = 480.dp)
@@ -161,12 +180,21 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Cover(state.coverUri, side)
-                PlayerControls(state, connection, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it })
+                PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it })
             }
         }
     }
 
     when (sheet) {
+        PlayerSheet.Lyrics -> LyricsSheet(
+            lyrics,
+            songTitle = state.title,
+            active = line,
+            onSeekToLine = { if (timing != null) connection.seekTo((timing.toTrack(it.timeSeconds) * 1000).roundToLong()) },
+            onChange = { if (lyrics != null) lyricsLibrary.save(lyrics.key, it) },
+            onDelete = { if (lyrics != null) lyricsLibrary.delete(lyrics.key) },
+            onDismiss = { sheet = null },
+        )
         PlayerSheet.Queue -> QueueSheet(
             state,
             connection,
@@ -187,7 +215,7 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
     }
 }
 
-internal enum class PlayerSheet { Queue, More }
+internal enum class PlayerSheet { Lyrics, Queue, More }
 
 internal val AUDIO_TYPES = arrayOf("audio/*")
 
@@ -221,13 +249,15 @@ private fun Cover(uri: String?, side: Dp) {
 private val CoverStart = Color(0xFF4C1D95)
 
 /**
- * Do título à barra Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título e
+ * Do título à barra Letra / Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título e
  * artista numa linha, os tempos ao lado da onda e o efeito na mesma linha de Fila e Mais.
  */
 @Composable
 private fun PlayerControls(
     state: PlayerUiState,
     connection: PlayerConnection,
+    lyrics: TrackLyrics?,
+    line: Int,
     compact: Boolean,
     onEffect: () -> Unit,
     onSheet: (PlayerSheet) -> Unit,
@@ -253,9 +283,11 @@ private fun PlayerControls(
     if (!compact) EffectButton(state, onClick = onEffect)
     Waveform(state, compact, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
+    if (lyrics != null && lyrics.text.synced) LyricsNowLine(lyrics.text.lines, line, compact) { onSheet(PlayerSheet.Lyrics) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (compact) EffectButton(state, Modifier.weight(1.5f), onEffect)
-        BarButton(R.drawable.ic_tab_playlists, state.queueButtonLabel, Modifier.weight(1f)) { onSheet(PlayerSheet.Queue) }
+        BarButton(R.drawable.ic_lyrics, "Letra", Modifier.weight(1f)) { onSheet(PlayerSheet.Lyrics) }
+        BarButton(R.drawable.ic_tab_playlists, state.queueButtonLabel, Modifier.weight(1.2f)) { onSheet(PlayerSheet.Queue) }
         // a bolinha avisa que há algo ligado lá dentro; o leitor de tela fala o quê
         BarButton(
             R.drawable.ic_more_horiz,
@@ -360,16 +392,19 @@ private fun BarButton(icon: Int, label: String, modifier: Modifier, dot: Color =
         border = BorderStroke(1.dp, StudioColors.Border),
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = StudioColors.Card),
-        contentPadding = PaddingValues(horizontal = 8.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp),
         modifier = modifier
             .heightIn(min = 48.dp)
             .semantics { if (active != null) stateDescription = active },
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
+        // com a letra do sistema grande, os três nomes só cabem sem os desenhos
+        if (LocalDensity.current.fontScale < 1.2f) {
+            Icon(painterResource(icon), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+        }
         Text(label, color = StudioColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         if (active != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
             Box(
                 Modifier
                     .size(8.dp)

@@ -664,7 +664,7 @@ function LyricsPanelView({
             className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-studio-border bg-studio-bg px-2.5 text-gray-200 hover:border-cyan-400"
           >
             <Minus className="h-3 w-3" aria-hidden="true" />
-            <span>Adiantar (-0,5 s)</span>
+            <span>Atrasar (-0,5 s)</span>
           </button>
 
           <button
@@ -673,7 +673,7 @@ function LyricsPanelView({
             className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-studio-border bg-studio-bg px-2.5 text-gray-200 hover:border-cyan-400"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
-            <span>Atrasar (+0,5 s)</span>
+            <span>Adiantar (+0,5 s)</span>
           </button>
 
           {record.offsetSeconds !== 0 && (

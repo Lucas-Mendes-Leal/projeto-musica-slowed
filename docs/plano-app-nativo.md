@@ -291,6 +291,16 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Telas: todos os controles têm nome; com 360 dp e fonte 1,35, e deitado, dá para alcançar tudo. O TalkBack não foi ligado.
   - **Fica para depois:** efeito lembrado por música (4.15 do inventário), que no app antigo só existe nos sites (N5.6).
 - [ ] **N5.4 — Letra:** busca em cadeia, "Procurar no Letras", IA no PC, acompanhar.
+  - **Base:** o painel atual (`LyricsPanel.tsx`, `LyricsNowLine.tsx`, `useTrackLyrics.ts`) e a seção 6 do [inventário](inventario-app-atual.md). Guardar a letra (`LyricsStore`), buscar nas fontes (`LyricsSourceChain`) e falar com o PC (`PcBridgeClient`) já estão em Kotlin e são os mesmos do app antigo, no mesmo formato. Faltam as telas e as regras que só existem em TypeScript (`lyrics.ts`): ler os tempos, achar a linha atual, limpar o nome para a busca e escolher a melhor letra. Elas vão para o `:core:data`, conferidas com casos gerados pelo código antigo. As micro-etapas mexem nos mesmos arquivos, então são feitas em ordem.
+  - **Testes:** N5.4a a N5.4d no emulador; o moto g05 só na N5.4e.
+  - [x] **N5.4a — Acompanhar:** botão Letra no Player, a letra guardada com a linha atual no centro ("Acompanhar": rolar desliga, tocar volta), tocar numa linha pula para ela, a linha de agora no Player, adiantar e atrasar 0,5 s, ajustar a duração, letra sem tempo e apagar. Teste: tempos e linhas iguais aos do app antigo; trocar de música, pular, girar.
+    - Feito (2026-12-20), no emulador com letras inventadas: a letra guardada pelo app antigo abre no novo, no mesmo arquivo, inclusive a legenda baixada com a música. As regras ficaram em `LyricsText.kt` (`:core:data`) e são conferidas com 21 textos, 16 registros e 432 tempos gerados pelo código antigo (`lyrics.json`).
+    - Diferente do app antigo: os ajustes (tempo, duração e apagar) ficam atrás de "Opções", para sobrar tela para as linhas, e apagar pergunta antes.
+    - Corrigido também no app antigo: os nomes "Adiantar" e "Atrasar" estavam trocados. O botão de +0,5 s faz a linha aparecer mais cedo; a conta não mudou, então os ajustes já guardados continuam valendo.
+  - [ ] **N5.4b — Buscar:** procurar sozinho quando a música não tem letra, a ordem das fontes, a escolha da melhor, "Não é esta" com as alternativas, buscar por nome e artista, buscar ao baixar (opção) e o endereço do serviço. Teste: nomes limpos e ordem iguais aos do app antigo; sem internet; trocar de música no meio da busca.
+  - [ ] **N5.4c — Arquivo e texto:** abrir .lrc, .txt, .vtt e .srt, colar ou editar, e a letra que já vem dentro do arquivo da música. Teste: legendas convertidas igual ao app antigo; arquivo estragado ou enorme.
+  - [ ] **N5.4d — Letras e IA no PC:** "Procurar no Letras" com "Usar esta letra"; parear com o PC, sincronizar ou transcrever, e esquecer o PC. Teste: com o Estúdio do PC ligado e desligado.
+  - [ ] **N5.4e — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, letra no tempo certo do som e processador com a letra aberta.
 - [ ] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.
 - [ ] **N5.6 — Online:** aba do YouTube em WebView, com os efeitos ao vivo de hoje e o aviso ao sair.
 - [ ] **N5.7 — Bolha com o motor nativo:** trocar efeito fora do app, aparecer sozinha (Fase 11).
