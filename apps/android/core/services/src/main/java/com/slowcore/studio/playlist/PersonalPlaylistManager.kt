@@ -589,6 +589,19 @@ object PersonalPlaylistManager {
         }
     }
 
+    /**
+     * N5.4b: a busca do app novo, que já chama de fora da linha da tela. Música do YouTube passa por todas as fontes;
+     * as outras, só pelo serviço de letras.
+     */
+    fun searchLyricsBlocking(context: Context, trackKey: String, trackName: String, artistName: String, durationSeconds: Int): String {
+        val appContext = context.applicationContext
+        return if (LyricsSourceChain.videoIdFromTrackKey(trackKey) != null) {
+            searchLyricsChain(appContext, trackKey, trackName, artistName, durationSeconds)
+        } else {
+            LyricsOnlineFetcher.search(getLyricsProviderBaseUrl(appContext), trackName, artistName)
+        }
+    }
+
     private val autoCaptionMisses = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private const val AUTO_CAPTION_MISS_TTL_MS = 6 * 60 * 60 * 1000L
 
@@ -603,15 +616,18 @@ object PersonalPlaylistManager {
     ) {
         val appContext = context.applicationContext
         lyricsWorker.execute {
-            val json = runCatching {
-                LyricsSourceChain.search(
-                    LyricsSourceChain.Query(trackKey, trackName, artistName, durationSeconds),
-                    lyricsChainSources(appContext),
-                )
-            }.getOrElse { LyricsOnlineFetcher.errorJson("Não deu para buscar a letra agora.") }
+            val json = searchLyricsChain(appContext, trackKey, trackName, artistName, durationSeconds)
             runCatching { onResult(json) }
         }
     }
+
+    private fun searchLyricsChain(appContext: Context, trackKey: String, trackName: String, artistName: String, durationSeconds: Int): String =
+        runCatching {
+            LyricsSourceChain.search(
+                LyricsSourceChain.Query(trackKey, trackName, artistName, durationSeconds),
+                lyricsChainSources(appContext),
+            )
+        }.getOrElse { LyricsOnlineFetcher.errorJson("Não deu para buscar a letra agora.") }
 
     private fun lyricsChainSources(appContext: Context): LyricsSourceChain.Sources {
         val baseUrl = getLyricsProviderBaseUrl(appContext)

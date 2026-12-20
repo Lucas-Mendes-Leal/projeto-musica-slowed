@@ -105,11 +105,13 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
 
     val context = LocalContext.current
     val lyricsLibrary = remember { LyricsLibrary.get(context) }
-    val lyricsKey = LyricsLibrary.keyOf(state.currentUri, library.tracks)
+    val lyricsSong = remember(state.currentUri, state.title, state.artist, state.durationMs, library.tracks) {
+        LyricsLibrary.songOf(state.currentUri, state.title, state.artist, state.durationMs, library.tracks)
+    }
     // ao girar, a tela recomeça sem música até o tocador responder: a letra já lida continua valendo
-    LaunchedEffect(lyricsKey, state.connected) { if (state.connected) lyricsLibrary.open(lyricsKey) }
+    LaunchedEffect(lyricsSong, state.connected) { if (state.connected) lyricsLibrary.open(lyricsSong) }
     // na troca de música, a letra de antes não aparece na nova
-    val lyrics = lyricsLibrary.current?.takeIf { it.key == lyricsKey }
+    val lyrics = lyricsLibrary.current?.takeIf { it.key == lyricsSong?.key }
     val timing = remember(lyrics, state.durationMs) { lyrics?.record?.let { LyricsTiming(it, lyrics.text, state.durationMs / 1000.0) } }
     val line = if (lyrics == null || timing == null) -1 else LyricsText.activeLine(lyrics.text.lines, timing.toLyrics(state.positionMs / 1000.0))
 
@@ -188,7 +190,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     when (sheet) {
         PlayerSheet.Lyrics -> LyricsSheet(
             lyrics,
-            songTitle = state.title,
+            lyricsLibrary,
+            song = lyricsSong,
             active = line,
             onSeekToLine = { if (timing != null) connection.seekTo((timing.toTrack(it.timeSeconds) * 1000).roundToLong()) },
             onChange = { if (lyrics != null) lyricsLibrary.save(lyrics.key, it) },

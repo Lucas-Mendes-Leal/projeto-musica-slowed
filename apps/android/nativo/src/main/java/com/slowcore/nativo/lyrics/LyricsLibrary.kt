@@ -9,10 +9,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.slowcore.nativo.library.LibraryTrack
+import com.slowcore.studio.playlist.LyricsCandidate
+import com.slowcore.studio.playlist.LyricsSearch
+import com.slowcore.studio.playlist.LyricsSearchResult
+import com.slowcore.studio.playlist.LyricsSourceChain
 import com.slowcore.studio.playlist.LyricsText
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.playlist.StoredLyrics
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+import org.json.JSONObject
+
+/** A música atual, com o nome como veio; [LyricsSearch] limpa o nome para a busca. */
+data class LyricsSong(val key: String, val title: String, val artist: String, val durationSeconds: Int) {
+    private val name = LyricsSearch.cleanTitle(title)
+    val searchTitle: String = name.title.ifEmpty { title }
+    val searchArtist: String = name.artist ?: LyricsSearch.cleanArtist(artist)
+    val speedVariant: Boolean = LyricsSearch.isSpeedVariant(title)
+    val fromYouTube: Boolean = LyricsSourceChain.videoIdFromTrackKey(key) != null
+}
+
+/** A busca da música atual: as opções achadas, da melhor para a pior, ou o aviso de que não deu. */
+data class LyricsSearchState(val running: Boolean = false, val candidates: List<LyricsCandidate> = emptyList(), val message: String? = null)
+
+data class LyricsSettings(val onDownload: Boolean, val address: String)
 
 /** A letra de uma música; [record] null = ela não tem. */
 data class TrackLyrics(val key: String, val record: StoredLyrics?, val text: LyricsText.Parsed)
@@ -20,29 +40,138 @@ data class TrackLyrics(val key: String, val record: StoredLyrics?, val text: Lyr
 /**
  * N5.4a: a letra da música atual, guardada pelo mesmo `LyricsStore` do app antigo. Vive enquanto o app estiver aberto,
  * então girar a tela não lê de novo. O disco é lido fora da linha da tela.
+ *
+ * N5.4b: sem letra guardada, procura na internet e guarda a melhor. O que sai do aparelho está em [LyricsFormat.privacy].
  */
 class LyricsLibrary private constructor(private val context: Context) {
     /** null = nenhuma música, ou ainda lendo do disco. */
     var current by mutableStateOf<TrackLyrics?>(null)
         private set
 
+    var search by mutableStateOf(LyricsSearchState())
+        private set
+
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "slowcore-lyrics").apply { isDaemon = true } }
 
-    /** A última pedida: a leitura de uma música já trocada é descartada. */
-    private var wanted: String? = null
+    /** A busca no YouTube leva até 30 s: com duas linhas, a da próxima música não espera a da anterior. */
+    private val searcher = Executors.newFixedThreadPool(2) { r -> Thread(r, "slowcore-lyrics-search").apply { isDaemon = true } }
 
-    fun open(key: String?) {
-        if (key == wanted) return
-        wanted = key
+    /** Muda a cada busca e a cada música: a resposta de uma busca antiga não aparece na tela. */
+    @Volatile private var searchId = 0
+
+    /** Já procuradas sem achar, ou com a letra apagada pela pessoa: não procura sozinho de novo até reabrir o app. */
+    private val skipped = mutableSetOf<String>()
+
+    /** A última pedida: a leitura de uma música já trocada é descartada. */
+    private var song: LyricsSong? = null
+    private val wanted: String? get() = song?.key
+
+    fun open(next: LyricsSong?) {
+        val key = next?.key
+        val same = key == wanted
+        song = next // a duração pode chegar depois da música
+        if (same) return
         current = null
+        search = LyricsSearchState()
+        searchId++
         if (key == null) return
         worker.execute {
             val record = runCatching { StoredLyrics.fromJson(store().loadRawJson(key)) }.getOrNull()
             val text = record?.parsed ?: LyricsText.Parsed.EMPTY
-            main.post { if (wanted == key) current = TrackLyrics(key, record, text) }
+            main.post {
+                if (wanted != key) return@post
+                current = TrackLyrics(key, record, text)
+                if (record == null) searchAlone(key)
+            }
         }
     }
+
+    // ---- busca (N5.4b) ----
+
+    /** Espera um pouco antes: quem está pulando músicas não manda um pedido para cada uma. */
+    private fun searchAlone(key: String) {
+        if (key in skipped) {
+            search = LyricsSearchState(message = LyricsFormat.NOT_FOUND)
+            return
+        }
+        val id = ++searchId
+        search = LyricsSearchState(running = true)
+        main.postDelayed({
+            val now = song
+            if (id == searchId && now != null) find(now, now.searchTitle, now.searchArtist, pick = true)
+        }, SEARCH_DELAY_MS)
+    }
+
+    /** A pessoa procurou pelo nome: as opções aparecem para ela escolher. */
+    fun find(title: String, artist: String) {
+        song?.let { find(it, title, artist, pick = false) }
+    }
+
+    private fun find(song: LyricsSong, title: String, artist: String, pick: Boolean) {
+        val id = ++searchId
+        if (!PersonalPlaylistManager.hasInternetConnection(context)) {
+            search = LyricsSearchState(message = LyricsFormat.OFFLINE)
+            return
+        }
+        search = LyricsSearchState(running = true)
+        searcher.execute {
+            if (id != searchId) return@execute
+            val result = runCatching {
+                LyricsSearch.find(title, artist, song.durationSeconds, song.speedVariant, retry = !song.fromYouTube) { t, a ->
+                    LyricsSearch.parseResult(PersonalPlaylistManager.searchLyricsBlocking(context, song.key, t, a, song.durationSeconds))
+                }
+            }.onFailure { Log.w(TAG, "a busca da letra falhou: ${it.javaClass.simpleName}") }.getOrDefault(LyricsSearchResult(false, emptyList()))
+            main.post { found(song, id, result, pick) }
+        }
+    }
+
+    private fun found(song: LyricsSong, id: Int, result: LyricsSearchResult, pick: Boolean) {
+        val best = result.candidates.firstOrNull()
+        if (pick && result.ok && best == null) skipped += song.key
+        if (id != searchId) {
+            // a música já passou: a letra dela fica guardada para a próxima vez
+            if (pick && best != null && song.key != wanted) keep(song, best)
+            return
+        }
+        search = LyricsSearchState(
+            candidates = result.candidates,
+            message = if (!result.ok) result.error ?: LyricsFormat.SEARCH_FAILED else LyricsFormat.NOT_FOUND.takeIf { best == null },
+        )
+        if (pick && best != null && current?.record == null) choose(best)
+    }
+
+    private fun keep(song: LyricsSong, best: LyricsCandidate) = write("guardar") {
+        val empty = store().loadRawJson(song.key).isEmpty()
+        !empty || store().saveRawJson(song.key, recordOf(song, best).copy(savedAtMs = System.currentTimeMillis()).toJson())
+    }
+
+    /** Troca a letra da música atual por uma das achadas. */
+    fun choose(candidate: LyricsCandidate) {
+        song?.let { save(it.key, recordOf(it, candidate)) }
+    }
+
+    private fun recordOf(song: LyricsSong, candidate: LyricsCandidate) =
+        LyricsSearch.toRecord(candidate, song.key, song.durationSeconds, song.speedVariant)
+
+    /** Procurar a letra ao baixar uma música, e onde procurar: a mesma escolha do app antigo. */
+    var settings by mutableStateOf(readSettings())
+        private set
+
+    fun change(next: LyricsSettings) {
+        PersonalPlaylistManager.setLyricsSettingsJson(
+            context,
+            JSONObject().put("autoFetchOnDownload", next.onDownload).put("providerBaseUrl", next.address).toString(),
+        )
+        settings = readSettings()
+    }
+
+    private fun readSettings() = LyricsSettings(
+        PersonalPlaylistManager.isAutoFetchLyricsOnDownloadEnabled(context),
+        PersonalPlaylistManager.getLyricsProviderBaseUrl(context),
+    )
+
+    // ---- guardar ----
 
     /** Guarda a letra da música [key]: aparece na hora e vai para o disco em seguida. */
     fun save(key: String, record: StoredLyrics) {
@@ -54,6 +183,7 @@ class LyricsLibrary private constructor(private val context: Context) {
     }
 
     fun delete(key: String) {
+        skipped += key
         if (wanted == key) current = TrackLyrics(key, null, LyricsText.Parsed.EMPTY)
         write("apagar") {
             store().delete(key)
@@ -72,11 +202,24 @@ class LyricsLibrary private constructor(private val context: Context) {
 
     companion object {
         private const val TAG = "SlowCoreLyrics"
+        private const val SEARCH_DELAY_MS = 800L
 
         @Volatile private var instance: LyricsLibrary? = null
 
         fun get(context: Context): LyricsLibrary =
             instance ?: synchronized(this) { instance ?: LyricsLibrary(context.applicationContext).also { instance = it } }
+
+        /** A música tocando, com o nome e o artista da biblioteca quando ela está lá. */
+        fun songOf(uri: String?, title: String, artist: String?, durationMs: Long, tracks: List<LibraryTrack>?): LyricsSong? {
+            val key = keyOf(uri, tracks) ?: return null
+            val track = tracks?.firstOrNull { it.id == key }
+            return LyricsSong(
+                key,
+                track?.title ?: title,
+                track?.author?.ifEmpty { null } ?: artist.orEmpty(),
+                track?.durationSeconds?.takeIf { it > 0 } ?: (durationMs / 1000.0).roundToInt(),
+            )
+        }
 
         /**
          * Com que nome a letra fica guardada: o id da música da biblioteca, como no app antigo, ou o endereço dela no

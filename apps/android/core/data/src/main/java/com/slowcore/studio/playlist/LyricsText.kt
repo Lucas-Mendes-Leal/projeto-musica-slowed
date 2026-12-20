@@ -18,8 +18,8 @@ object LyricsText {
     }
 
     // o `\s` e o `\d` daqui mudam entre o PC e o Android; estes são os do JavaScript
-    private const val WS = "\t\n\u000B\u000C\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF"
-    private val SPACES = Regex("[$WS]+")
+    internal const val WS = "\t\n\u000B\u000C\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF"
+    internal val SPACES = Regex("[$WS]+")
     private val TIMESTAMP = Regex("""\[([0-9]{1,3}):([0-9]{1,2})(?:[.,]([0-9]{1,3}))?]""")
     private val OFFSET_TAG = Regex("""\[offset:[$WS]*([+-]?[0-9]+)[$WS]*]""", RegexOption.IGNORE_CASE)
     private val WORD_TIME = Regex("""<[0-9]{1,3}:[0-9]{1,2}(?:[.,][0-9]{1,3})?>""")
