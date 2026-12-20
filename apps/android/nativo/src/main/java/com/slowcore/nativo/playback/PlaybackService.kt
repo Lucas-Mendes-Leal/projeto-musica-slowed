@@ -77,6 +77,7 @@ class PlaybackService : MediaSessionService() {
     /** N5.3d: tocando a música como ela é, para comparar; o efeito escolhido continua guardado. Não é lembrado ao reabrir. */
     @Volatile private var comparing = false
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var listening: ListeningRecorder
 
     /** N5.1a: a ordem de antes (ids da fila) enquanto o aleatório está ligado. */
     private var originalOrder: List<String>? = null
@@ -105,6 +106,7 @@ class PlaybackService : MediaSessionService() {
             publishExtras()
         }
         details = TrackDetailsLibrary(this, ::applyDetails)
+        listening = ListeningRecorder(this)
         // comparando, sem o "mesmo volume" também, como no app antigo
         processor.trackGain = { if (comparing) 1f else sameVolume.gainFor(it) }
         processor.trackSettings = { engineFor(it.mediaId) }
@@ -146,6 +148,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         save()
         handler.removeCallbacksAndMessages(null)
+        followListening()
+        listening.release()
         sameVolume.release()
         details.release()
         headTask?.cancel(true)
@@ -229,6 +233,7 @@ class PlaybackService : MediaSessionService() {
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) listening.track(mediaItem?.mediaId)
             // o trecho é da música em que foi marcado
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && loop.section != null) setLoopSection(null, false)
             reporting.setRate(currentRate()) // no Automático cada música tem a sua velocidade
@@ -252,6 +257,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            listening.jump(player.isPlaying, oldPosition.positionMs, newPosition.positionMs)
             // arrastou para fora do trecho ligado: volta para o começo dele, como no app antigo
             val section = loop.activeSection ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK && LoopRange.isOutsideSection(newPosition.positionMs / 1000.0, section)) {
@@ -261,6 +267,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) scheduleTick() else save()
+            followListening(isPlaying)
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
@@ -447,12 +454,16 @@ class PlaybackService : MediaSessionService() {
         handler.post(tick)
     }
 
+    /** N5.5a: o histórico anda junto com a música, também com a tela apagada. */
+    private fun followListening(isPlaying: Boolean = player.isPlaying) = listening.at(isPlaying, player.currentPosition, durationSeconds())
+
     private var lastSaveElapsedMs = 0L
 
     private fun onTick() {
         val now = SystemClock.elapsedRealtime()
         if (player.isPlaying && now - lastSaveElapsedMs >= SAVE_EVERY_MS) save()
         if (player.isPlaying) prepareNextHead()
+        followListening()
         if (sleep.mode != SleepTimerMode.DURATION) return
         val (next, action) = SleepTimerLogic.evaluateTick(sleep, now)
         when (action) {
@@ -708,6 +719,8 @@ class PlaybackService : MediaSessionService() {
     // ---- estado para a tela ----
 
     private fun publishExtras() {
+        followListening() // o que tocou até aqui foi com o efeito de antes
+        listening.effect(effect, comparing, currentRate())
         val extras = Bundle().apply {
             loop.section?.let {
                 putDouble(PlaybackCommands.EXTRA_SECTION_START_S, it.start)

@@ -91,6 +91,13 @@ data class EffectChoice(
         else -> ambiences
     }
 
+    /** N5.5a: como o efeito fica guardado no histórico, igual ao app antigo. */
+    val historyId: String get() = when {
+        isCustom -> "custom:manual"
+        saved != null -> (listOf("custom:" + saved.id) + ambiences).joinToString("+")
+        else -> presetIds.joinToString("+")
+    }
+
     /** Trocar a velocidade mantém os ambientes; o Normal volta ao som original. */
     fun withSpeed(id: String): EffectChoice {
         val next = SpeedChoice.byId(id).id

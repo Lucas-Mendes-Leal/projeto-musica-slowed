@@ -45,6 +45,7 @@ internal fun TrackRow(
     current: Boolean,
     favorite: Boolean,
     modifier: Modifier = Modifier,
+    subtitle: String = track.subtitle,
     onPlay: () -> Unit,
     onMore: () -> Unit,
     organize: (@Composable () -> Unit)? = null,
@@ -68,7 +69,7 @@ internal fun TrackRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Thumbnail(track.coverPath, 44.dp)
-            TrackText(track, if (current) StudioColors.VioletLight else StudioColors.Text, Modifier.weight(1f))
+            TrackText(track, if (current) StudioColors.VioletLight else StudioColors.Text, Modifier.weight(1f), subtitle)
             if (favorite && organize == null) {
                 Icon(painterResource(R.drawable.ic_favorite), "nas Favoritas", tint = FavoritePink, modifier = Modifier.size(16.dp))
             }
@@ -84,9 +85,9 @@ internal fun TrackRow(
 }
 
 @Composable
-internal fun TrackText(track: LibraryTrack, color: Color, modifier: Modifier) = Column(modifier) {
+internal fun TrackText(track: LibraryTrack, color: Color, modifier: Modifier, subtitle: String = track.subtitle) = Column(modifier) {
     Text(track.title, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Text(track.subtitle, color = StudioColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(subtitle, color = StudioColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 private val FavoritePink = Color(0xFFEC4899)

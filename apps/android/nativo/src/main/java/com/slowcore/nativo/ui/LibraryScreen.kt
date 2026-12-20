@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +65,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var discovering by rememberSaveable { mutableStateOf(false) }
     var downloading by rememberSaveable { mutableStateOf(false) }
     // guardado: com pouca memória, o Android pode fechar o app enquanto o seletor está aberto
     var importTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -84,6 +84,18 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
     val all = remember(tracks) { Collection.all(tracks) }
     // uma playlist que acabou de ser excluída volta sozinha para a lista
     val detail = if (opened == Collection.ALL) all else playlists.firstOrNull { it.id == opened }?.let(Collection::of)
+
+    // N5.5a: as partes da aba e o "+", no alto das duas
+    val header: @Composable () -> Unit = {
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionTabs(listOf("Playlists", "Descobrir"), if (discovering) 1 else 0, Modifier.weight(1f)) { discovering = it == 1 }
+            IconButton(
+                onClick = { adding = true },
+                colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
+                modifier = Modifier.size(48.dp),
+            ) { Icon(painterResource(R.drawable.ic_add), "Nova playlist ou música") }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (library.importing > 0) ImportingRow(library.importing)
@@ -107,6 +119,10 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                     SmallButton("Baixar do YouTube", icon = R.drawable.ic_download) { downloading = true }
                 },
             )
+            discovering -> {
+                BackHandler { discovering = false }
+                DiscoverScreen(tracks, favorites, library, player, header)
+            }
             else -> Collections(
                 listOf(all) + playlists.map(Collection::of),
                 favorites,
@@ -115,7 +131,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                 grid,
                 query,
                 onQuery = { query = it },
-                onAdd = { adding = true },
+                header,
                 onOpen = { opened = it },
                 onEdit = { editor = it },
                 onPlay = { player.playTracks(it.tracks, effect = it.effect) },
@@ -169,7 +185,7 @@ private fun Collections(
     state: LazyGridState,
     query: String,
     onQuery: (String) -> Unit,
-    onAdd: () -> Unit,
+    header: @Composable () -> Unit,
     onOpen: (String) -> Unit,
     onEdit: (String) -> Unit,
     onPlay: (Collection) -> Unit,
@@ -193,31 +209,16 @@ private fun Collections(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Playlists",
-                    color = StudioColors.Text,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
+        item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tracks.isEmpty()) Spacer(Modifier.weight(1f)) else SearchField(query, "Buscar na biblioteca", Modifier.weight(1f), onQuery)
                 SmallButton(
                     if (asGrid) "Lista" else "Capas",
                     icon = if (asGrid) R.drawable.ic_list else R.drawable.ic_grid,
                     spoken = if (asGrid) "Ver como lista" else "Ver como capas",
                 ) { library.showAsGrid(!asGrid) }
-                IconButton(
-                    onClick = onAdd,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
-                    modifier = Modifier.size(48.dp),
-                ) { Icon(painterResource(R.drawable.ic_add), "Nova playlist ou música") }
             }
-        }
-        if (tracks.isNotEmpty()) {
-            item(key = "search", span = { GridItemSpan(maxLineSpan) }) { SearchField(query, "Buscar músicas, artistas ou playlists", onChange = onQuery) }
         }
         items(shown, key = { it.id }) { collection ->
             CollectionCard(collection, asGrid, onOpen = { onOpen(collection.id) }, onEdit = { onEdit(collection.id) }, onPlay = {

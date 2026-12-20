@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -79,7 +78,7 @@ fun StudioScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     val header: @Composable () -> Unit = {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioTitle(state)
-            StudioTabs(tab) { tab = it }
+            SectionTabs(StudioTab.entries.map { it.label }, tab.ordinal, Modifier.fillMaxWidth()) { tab = StudioTab.entries[it] }
             if (state.connected && !state.hasQueue) {
                 Panel {
                     Hint("Sem música tocando. Escolha uma para ouvir os efeitos ao vivo.")
@@ -176,37 +175,6 @@ private fun StudioTitle(state: PlayerUiState) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-    }
-}
-
-@Composable
-private fun StudioTabs(selected: StudioTab, onSelect: (StudioTab) -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(StudioColors.Card, shape)
-            .border(1.dp, StudioColors.Border, shape)
-            .padding(4.dp)
-            .selectableGroup(),
-    ) {
-        StudioTab.entries.forEach { tab ->
-            val on = tab == selected
-            Text(
-                tab.label,
-                color = if (on) Color.White else StudioColors.Muted,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) StudioColors.Violet else Color.Transparent)
-                    .selectable(selected = on, role = Role.Tab) { onSelect(tab) }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
-            )
-        }
     }
 }
 
