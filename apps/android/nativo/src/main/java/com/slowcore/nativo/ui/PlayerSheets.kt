@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.slowcore.nativo.R
-import com.slowcore.nativo.export.Exports
 import com.slowcore.nativo.playback.CrossfadeSetting
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
@@ -227,7 +226,6 @@ internal fun MoreSheet(
     state: PlayerUiState,
     connection: PlayerConnection,
     now: Long,
-    onExport: () -> Unit,
     onReplace: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -257,15 +255,6 @@ internal fun MoreSheet(
             ) { toggle(MorePanel.Section) }
             if (open == MorePanel.Section) SectionPanel(state.loop, connection)
             OptionRow(R.drawable.ic_folder, "Trocar arquivos", "Escolher outras músicas do celular", onClick = onReplace)
-            // os dois ficam aqui até o Estúdio (N5.3)
-            Panel { SwitchRow("Mesmo volume", state.sameVolumeStatus, state.sameVolume) { connection.setSameVolume(it) } }
-            OptionRow(
-                R.drawable.ic_export,
-                exportLabel(Exports.status),
-                "A música com o efeito, num arquivo WAV",
-                color = StudioColors.VioletLight.takeIf { Exports.running },
-                onClick = onExport,
-            )
         }
     }
 }

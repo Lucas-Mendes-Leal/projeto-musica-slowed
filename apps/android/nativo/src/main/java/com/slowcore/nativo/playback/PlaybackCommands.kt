@@ -17,6 +17,8 @@ object PlaybackCommands {
     const val SET_SAME_VOLUME = "slowcore.sameVolume.set"
     const val SET_CROSSFADE = "slowcore.crossfade.set"
     const val SET_AUTO = "slowcore.auto.set"
+    /** N5.3d: ouvir a música como ela é, sem perder o efeito escolhido. */
+    const val SET_COMPARING = "slowcore.compare.set"
     const val SET_BPM = "slowcore.bpm.set"
     /** N4.10c: exporta a música atual com o efeito de agora. */
     const val EXPORT = "slowcore.export"
@@ -27,7 +29,7 @@ object PlaybackCommands {
     /** N5.2b: troca a fila pelas músicas da biblioteca e começa a tocar. */
     const val PLAY_LIST = "slowcore.list.play"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_EFFECT, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_BPM, EXPORT, SET_SHUFFLE, PLAY_LIST)
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_EFFECT, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_COMPARING, SET_BPM, EXPORT, SET_SHUFFLE, PLAY_LIST)
 
     // argumentos
     const val ARG_START_S = "start"
@@ -66,6 +68,8 @@ object PlaybackCommands {
     const val EXTRA_IS_CUSTOM = "settings.custom"
     /** N5.3c: o preset salvo em uso ([CustomPresetJson]); ausente = nenhum. */
     const val EXTRA_SAVED = "settings.saved"
+    /** N5.3d: está tocando a música original, para comparar. */
+    const val EXTRA_COMPARING = "comparing"
     const val EXTRA_SAME_VOLUME = "sameVolume"
     /** O ganho da música atual em dB; ausente enquanto ela não foi medida. */
     const val EXTRA_SAME_VOLUME_DB = "sameVolume.db"

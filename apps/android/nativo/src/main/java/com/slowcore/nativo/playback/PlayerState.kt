@@ -39,6 +39,8 @@ data class PlayerUiState(
     val isCustom: Boolean = false,
     /** N5.3c: o preset salvo em uso. */
     val saved: CustomPreset? = null,
+    /** N5.3d: tocando a música original, para comparar; [effect] continua sendo o escolhido. */
+    val comparing: Boolean = false,
     val sameVolume: Boolean = true,
     /** O ganho do "mesmo volume" da música atual em dB; null enquanto não foi medida. */
     val sameVolumeDb: Double? = null,
@@ -68,10 +70,10 @@ data class PlayerUiState(
     val canShuffle: Boolean get() = queueTitles.size > 1
 
     /** N5.1a: o botão do efeito, como no app antigo: "Slowed + Reverb · 0,8x", "Slowed + Chuva · 0,8x". */
-    val effectLabel: String get() = effect.title + " · " + rateLabel
+    val effectLabel: String get() = if (comparing) "Ouvindo sem efeito" else effect.title + " · " + rateLabel
 
     /** "0,82x", ao lado da música atual na fila. */
-    val rateLabel: String get() = SpeedChoice.rateLabel(rate ?: effect.engine.rate)
+    val rateLabel: String get() = SpeedChoice.rateLabel(if (comparing) 1.0 else rate ?: effect.engine.rate)
 
     val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto, settings.takeIf { isCustom }, saved)
 
@@ -80,6 +82,9 @@ data class PlayerUiState(
 
     /** "Ligado: +2,1 dB nesta música". */
     val sameVolumeStatus: String get() = SameVolume.status(sameVolume, sameVolumeDb)
+
+    /** Há diferença para ouvir. */
+    val canCompare: Boolean get() = comparing || hasQueue && !effect.isOriginal
 
     /** N5.1d: o que a passagem suave está fazendo, ou por que não vale agora (`CrossfadeSetting.allowed`). */
     val crossfadeStatus: String get() = when {
@@ -106,7 +111,7 @@ data class PlayerUiState(
 
     /** N4.10c: "Arquivo de 3:14, cerca de 37 MB, salvo na pasta Música." */
     val exportEstimate: String get() {
-        val seconds = durationMs / 1000.0 / (rate ?: effect.engine.rate)
+        val seconds = effectDurationMs / 1000.0 // com a cauda do eco, que também vai para o arquivo
         val megabytes = maxOf(1, Math.round(seconds * 48_000 * 4 / 1e6))
         return "Arquivo de ${PlayerFormat.time((seconds * 1000).toLong())}, cerca de $megabytes MB, salvo na pasta Música."
     }

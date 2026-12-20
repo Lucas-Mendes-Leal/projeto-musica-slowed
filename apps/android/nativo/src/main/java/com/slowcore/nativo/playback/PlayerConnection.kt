@@ -101,6 +101,7 @@ class PlayerConnection(context: Context) {
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
             settings = AudioSettingsJson.read(c.sessionExtras.getString(PlaybackCommands.EXTRA_SETTINGS)) ?: PlayerUiState().settings,
             isCustom = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_IS_CUSTOM),
+            comparing = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_COMPARING),
             saved = CustomPresetJson.read(c.sessionExtras.getString(PlaybackCommands.EXTRA_SAVED)),
             sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
             sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
@@ -200,6 +201,9 @@ class PlayerConnection(context: Context) {
     // ---- modo Automático (N4.10b) ----
 
     fun setAuto(enabled: Boolean) = send(PlaybackCommands.SET_AUTO, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, enabled) })
+
+    /** N5.3d: ouvir a música original ou voltar ao efeito. */
+    fun setComparing(on: Boolean) = send(PlaybackCommands.SET_COMPARING, Bundle().apply { putBoolean(PlaybackCommands.ARG_ENABLED, on) })
 
     /** Corrige o ritmo da música atual; null volta ao detectado. */
     fun setBpm(bpm: Int?) = send(PlaybackCommands.SET_BPM, Bundle().apply { putInt(PlaybackCommands.ARG_BPM, bpm ?: 0) })

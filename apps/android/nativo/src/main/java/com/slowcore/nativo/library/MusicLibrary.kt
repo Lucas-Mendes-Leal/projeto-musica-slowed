@@ -14,10 +14,13 @@ import com.slowcore.core.presets.AudioSettings
 import com.slowcore.core.presets.CustomPreset
 import com.slowcore.nativo.download.DownloadTicks
 import com.slowcore.nativo.export.MusicFolder
+import com.slowcore.nativo.playback.CustomPresetJson
 import com.slowcore.studio.SharedPresetStore
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.storage.StorageHygiene
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -122,6 +125,45 @@ class MusicLibrary private constructor(private val context: Context) {
     /** As playlists que usavam este preset passam a ficar com o efeito atual. [onDeleted] só se excluiu mesmo. */
     fun deletePreset(id: String, onDeleted: () -> Unit) = changePresets({ delete(id) }) { if (it != null) onDeleted() }
 
+    /** N5.3d: todos os salvos num arquivo em Downloads. [onDone] recebe o aviso e se deu certo. */
+    fun savePresetFile(onDone: (String, Boolean) -> Unit) = copier.execute {
+        val result = runCatching {
+            val all = savedPresets.list()
+            val bytes = CustomPresetJson.writeFile(all, Instant.now()).toByteArray()
+            val saved = MusicFolder.saveToDownloads(context, PRESET_FILE, "json") { it.write(bytes); true }
+            LibraryFormat.presetsSaved(all.size, saved.folder, saved.fileName)
+        }
+        result.exceptionOrNull()?.let { Log.w(TAG, "não deu para salvar os presets: ${it.javaClass.simpleName}") }
+        main.post { onDone(result.getOrNull() ?: "Não foi possível salvar o arquivo agora.", result.isSuccess) }
+    }
+
+    /** Junta os do arquivo aos salvos; um arquivo que não serve não muda nada. */
+    fun openPresetFile(uri: Uri, onDone: (String, Boolean) -> Unit) {
+        var problem: Throwable? = null
+        changePresets({
+            runCatching {
+                val incoming = CustomPresetJson.readFile(readText(uri))
+                LibraryFormat.presetsOpened(incoming.size, merge(incoming))
+            }.onFailure { problem = it }.getOrNull()
+        }) { text -> onDone(text ?: (problem as? CustomPresetJson.FileException)?.message ?: "Não foi possível abrir o arquivo agora.", text != null) }
+    }
+
+    /** Um arquivo escolhido por engano (uma música, por exemplo) não é lido inteiro. */
+    private fun readText(uri: Uri): String {
+        val bytes = checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+            val out = ByteArrayOutputStream()
+            val block = ByteArray(16 * 1024)
+            while (out.size() <= MAX_PRESET_FILE) {
+                val n = input.read(block)
+                if (n < 0) break
+                out.write(block, 0, n)
+            }
+            out.toByteArray()
+        }
+        if (bytes.size > MAX_PRESET_FILE) throw CustomPresetJson.FileException("Este não é um arquivo de presets do SlowCore.")
+        return bytes.toString(Charsets.UTF_8)
+    }
+
     private fun <T> changePresets(action: SavedPresets.() -> T, onDone: (T?) -> Unit) = reader.execute {
         val result = runCatching { savedPresets.action() }
         result.exceptionOrNull()?.let { Log.w(TAG, "não deu para guardar o preset: ${it.javaClass.simpleName}") }
@@ -195,6 +237,8 @@ class MusicLibrary private constructor(private val context: Context) {
     companion object {
         private const val TAG = "SlowCoreLibrary"
         private const val KEY_GRID = "grid"
+        private const val PRESET_FILE = "slowcore-presets.json"
+        private const val MAX_PRESET_FILE = 1_000_000
 
         @Volatile private var instance: MusicLibrary? = null
 

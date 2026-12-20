@@ -87,6 +87,16 @@ object LibraryFormat {
     const val DOWNLOAD_FAILED = "Não foi possível salvar o áudio em Downloads."
     const val DELETE_FAILED = "Não foi possível excluir a música agora."
     const val SAVE_FAILED = "Não foi possível salvar a playlist agora."
+    /** N5.3d: "3 presets abertos; 1 trocou o que você já tinha." */
+    fun presetsOpened(total: Int, replaced: Int): String = (if (total == 1) "1 preset aberto" else "$total presets abertos") + when (replaced) {
+        0 -> "."
+        1 -> if (total == 1) ", no lugar do que você já tinha." else "; 1 trocou o que você já tinha."
+        else -> "; $replaced trocaram os que você já tinha."
+    }
+
+    fun presetsSaved(total: Int, folder: String, fileName: String): String =
+        (if (total == 1) "1 preset salvo" else "$total presets salvos") + " em $folder: $fileName"
+
     const val PRESET_FAILED = "Não foi possível guardar os presets agora."
     const val LOW_SPACE = "Pouco espaço livre. Libere 20 MB para adicionar músicas."
 }

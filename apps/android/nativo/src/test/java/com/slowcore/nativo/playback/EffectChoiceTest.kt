@@ -249,6 +249,18 @@ class EffectChoiceTest {
     }
 
     @Test
+    fun comparingKeepsTheChosenEffect() {
+        val state = PlayerUiState(queueTitles = listOf("A"), durationMs = 160_000, speedPresetId = "slowed-reverb", rate = 0.8)
+        assertTrue(state.canCompare)
+        val comparing = state.copy(comparing = true)
+        assertEquals("Ouvindo sem efeito" to "1x", comparing.effectLabel to comparing.rateLabel)
+        assertEquals("o que se exporta continua com efeito", state.exportEstimate, comparing.exportEstimate)
+        assertEquals(state.effect to state.speedLabel, comparing.effect to comparing.speedLabel)
+        assertFalse("sem efeito não há o que comparar", state.copy(speedPresetId = "normal").canCompare)
+        assertFalse(state.copy(queueTitles = emptyList()).canCompare)
+    }
+
+    @Test
     fun exportEstimateFollowsTheSpeed() {
         val state = PlayerUiState(durationMs = 160_000, speedPresetId = "slowed-reverb", rate = 0.8)
         assertEquals("Arquivo de 3:20, cerca de 38 MB, salvo na pasta Música.", state.exportEstimate)

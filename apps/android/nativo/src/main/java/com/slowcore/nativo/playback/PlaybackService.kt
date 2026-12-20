@@ -74,6 +74,8 @@ class PlaybackService : MediaSessionService() {
     private lateinit var details: TrackDetailsLibrary
     /** Lido também na linha do áudio (os ajustes de cada música, N4.10b). */
     @Volatile private var effect = EffectChoice()
+    /** N5.3d: tocando a música como ela é, para comparar; o efeito escolhido continua guardado. Não é lembrado ao reabrir. */
+    @Volatile private var comparing = false
     private val handler = Handler(Looper.getMainLooper())
 
     /** N5.1a: a ordem de antes (ids da fila) enquanto o aleatório está ligado. */
@@ -103,7 +105,8 @@ class PlaybackService : MediaSessionService() {
             publishExtras()
         }
         details = TrackDetailsLibrary(this, ::applyDetails)
-        processor.trackGain = sameVolume::gainFor
+        // comparando, sem o "mesmo volume" também, como no app antigo
+        processor.trackGain = { if (comparing) 1f else sameVolume.gainFor(it) }
         processor.trackSettings = { engineFor(it.mediaId) }
         player = SlowCoreAudio.playerBuilder(this, processor)
             .setAudioAttributes(
@@ -207,6 +210,7 @@ class PlaybackService : MediaSessionService() {
                     ),
                 ).let { true }
                 PlaybackCommands.SET_AUTO -> setAuto(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
+                PlaybackCommands.SET_COMPARING -> setComparing(args.getBoolean(PlaybackCommands.ARG_ENABLED)).let { true }
                 PlaybackCommands.SET_BPM -> setBpm(args.getInt(PlaybackCommands.ARG_BPM))
                 PlaybackCommands.EXPORT -> export()
                 PlaybackCommands.SET_SHUFFLE -> setShuffle(args.getBoolean(PlaybackCommands.ARG_ENABLED))
@@ -303,7 +307,10 @@ class PlaybackService : MediaSessionService() {
         if (uris.isEmpty() || titles.size != uris.size) return false
         val items = uris.zip(titles) { uri, title -> PlaybackMemory.Item(uri, title).toMediaItem().withDetails() }
         val ids = items.map { it.queueId }
-        if (playlistEffect != null) effect = playlistEffect // antes da troca: a música nova já começa com ele
+        if (playlistEffect != null) { // antes da troca: a música nova já começa com ele
+            effect = playlistEffect
+            stopComparing()
+        }
         originalOrder = null
         if (shuffle && ids.size > 1) {
             val byId = items.associateBy { it.queueId }
@@ -487,7 +494,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun setEffect(choice: EffectChoice?): Boolean {
         if (choice == null) return false
-        if (choice == effect) return true
+        if (choice == effect && !comparing) return true
         applyEffect(choice)
         // arrastando um controle chegam vários por segundo: guarda quando parar
         handler.removeCallbacks(saveEffect)
@@ -507,14 +514,31 @@ class PlaybackService : MediaSessionService() {
 
     private fun applyEffect(choice: EffectChoice) {
         effect = choice
+        stopComparing() // quem escolhe um efeito quer ouvir o efeito
         refreshTrackEffect()
         publishExtras()
+    }
+
+    // ---- comparar com o original (N5.3d) ----
+
+    private fun setComparing(on: Boolean) {
+        if (on == comparing) return
+        if (on) comparing = true else stopComparing()
+        processor.refreshTrackGain()
+        refreshTrackEffect()
+        publishExtras()
+    }
+
+    private fun stopComparing() {
+        if (!comparing) return
+        comparing = false
+        processor.refreshTrackGain()
     }
 
     /** Velocidade, tom e efeitos de uma música: o preset com os ambientes e, no Automático, o ritmo e o timbre dela. */
     private fun settingsFor(mediaId: String?): AudioSettings = effect.settingsFor(sameVolume.bpmFor(mediaId), sameVolume.timbreFor(mediaId))
 
-    private fun engineFor(mediaId: String?): EngineSettings = SpeedChoice.engineFor(settingsFor(mediaId))
+    private fun engineFor(mediaId: String?): EngineSettings = if (comparing) EffectChoice().engine else SpeedChoice.engineFor(settingsFor(mediaId))
 
     private fun currentRate(): Double = engineFor(player.currentMediaItem?.mediaId).rate
 
@@ -524,6 +548,7 @@ class PlaybackService : MediaSessionService() {
         val rate = currentRate()
         reporting.setRate(rate)
         val name = when {
+            comparing -> "original, comparando"
             effect.isCustom -> "personalizado"
             effect.saved != null -> "salvo ${effect.ambiences}"
             else -> "${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}"
@@ -708,6 +733,7 @@ class PlaybackService : MediaSessionService() {
             val settings = settingsFor(current)
             putString(PlaybackCommands.EXTRA_SETTINGS, AudioSettingsJson.write(settings))
             putBoolean(PlaybackCommands.EXTRA_IS_CUSTOM, effect.isCustom)
+            putBoolean(PlaybackCommands.EXTRA_COMPARING, comparing)
             effect.saved?.let { putString(PlaybackCommands.EXTRA_SAVED, CustomPresetJson.write(it)) }
             val engine = SpeedChoice.engineFor(settings)
             putDouble(PlaybackCommands.EXTRA_RATE, engine.rate)

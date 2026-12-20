@@ -90,7 +90,7 @@ fun MiniPlayer(connection: PlayerConnection, onOpen: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(state.effectLabel, color = StudioColors.VioletLight, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.effectLabel, color = effectColor(state), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (state.canShuffle) {

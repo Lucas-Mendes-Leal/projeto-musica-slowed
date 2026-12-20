@@ -32,6 +32,17 @@ class SavedPresets(private val load: () -> String, private val write: (String) -
         return preset
     }
 
+    /** N5.3d: os do arquivo entram; um com o mesmo id troca o que estava aqui. Devolve quantos foram trocados. */
+    fun merge(incoming: List<CustomPreset>): Int {
+        val merged = LinkedHashMap<String, CustomPreset>()
+        list().associateByTo(merged) { it.id }
+        val before = merged.keys.toSet()
+        for (p in incoming) merged[p.id] = p.copy(settings = AudioClamp.clamp(CustomPreset.pure(p.settings)))
+        if (merged.size > MAX_PRESETS) throw CustomPresetJson.FileException("Cabem até $MAX_PRESETS presets. Nada foi mudado.")
+        check(write(CustomPresetJson.writeList(merged.values.toList())))
+        return incoming.map { it.id }.toSet().count { it in before }
+    }
+
     fun delete(id: String) {
         check(write(CustomPresetJson.writeList(list().filter { it.id != id })))
     }

@@ -29,13 +29,15 @@ object MusicFolder {
     }
 
     /** Uma cópia do arquivo, do jeito que ele é. */
-    fun saveToDownloads(context: Context, name: String, source: File): Saved {
-        val copy = { out: OutputStream -> source.inputStream().use { it.copyTo(out, 64 * 1024) } > 0 }
+    fun saveToDownloads(context: Context, name: String, source: File): Saved =
+        saveToDownloads(context, name, source.extension) { out -> source.inputStream().use { it.copyTo(out, 64 * 1024) } > 0 }
+
+    fun saveToDownloads(context: Context, name: String, extension: String, copy: (OutputStream) -> Boolean): Saved {
         val saved = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             saveInAppFolder(context, Environment.DIRECTORY_DOWNLOADS, name, copy)
         } else {
             // o tipo vem da extensão: se os dois não combinam, o Android põe outra extensão no fim do nome
-            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(source.extension.lowercase()) ?: "application/octet-stream"
+            val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase()) ?: "application/octet-stream"
             save(context, MediaStore.Downloads.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_DOWNLOADS, "Downloads", name, mime, copy)
         }
         return saved ?: throw IOException("arquivo vazio")

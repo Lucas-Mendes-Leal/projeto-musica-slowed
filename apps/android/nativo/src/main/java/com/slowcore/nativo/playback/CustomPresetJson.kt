@@ -45,6 +45,48 @@ object CustomPresetJson {
         )
     }
 
+    // ---- arquivo trocado com a extensão e o app antigo (N5.3d) ----
+
+    /** `serializePresetJson`. */
+    fun writeFile(presets: List<CustomPreset>, now: Instant): String = JSONObject().apply {
+        put("schemaVersion", FILE_VERSION)
+        put("app", FILE_APP)
+        put("exportedAt", isoDate(now))
+        put("presets", JSONArray().apply { presets.forEach { put(toJson(it)) } })
+    }.toString(2)
+
+    /** O arquivo não serve; [message] diz o motivo para a pessoa. */
+    class FileException(override val message: String) : Exception(message)
+
+    /** `parsePresetJson`: um preset estragado recusa o arquivo todo, para nada sumir em silêncio. */
+    fun readFile(text: String): List<CustomPreset> {
+        val clean = text.removePrefix("\uFEFF")
+        if (clean.isBlank()) throw FileException("O arquivo está vazio.")
+        val root = runCatching { JSONObject(clean) }.getOrNull() ?: throw FileException("Este não é um arquivo de presets do SlowCore.")
+        if (root.opt("app") != FILE_APP) throw FileException("Este não é um arquivo de presets do SlowCore.")
+        if ((root.opt("schemaVersion") as? Number)?.toDouble() != FILE_VERSION.toDouble()) {
+            throw FileException("O arquivo é de outra versão do SlowCore, que este app não conhece.")
+        }
+        val exportedAt = date(root, Instant.now()) { "O arquivo tem uma data que não vale." }
+        val array = root.optJSONArray("presets")
+        if (array == null || array.length() == 0) throw FileException("O arquivo não tem nenhum preset.")
+        return (0 until array.length()).map { i ->
+            val broken = { "O preset ${i + 1} do arquivo está estragado. Nada foi mudado." }
+            val o = array.optJSONObject(i) ?: throw FileException(broken())
+            // aqui a categoria e a data estranhas também recusam, como no pacote
+            if (!o.isNull("family") && o.opt("family") !in CustomPreset.families) throw FileException(broken())
+            val created = date(o, exportedAt, "createdAt", broken)
+            read(o)?.copy(createdAt = isoDate(created)) ?: throw FileException(broken())
+        }
+    }
+
+    private fun date(o: JSONObject, missing: Instant, name: String = "exportedAt", problem: () -> String): Instant =
+        if (!o.has(name)) missing
+        else runCatching { OffsetDateTime.parse(o.get(name) as String).toInstant() }.getOrNull() ?: throw FileException(problem())
+
+    private const val FILE_VERSION = 1
+    private const val FILE_APP = "slowcore-studio"
+
     /** Os que não valem ficam de fora; texto estranho vira lista vazia. */
     fun readList(json: String?): List<CustomPreset> {
         val array = runCatching { JSONArray(json.orEmpty()) }.getOrNull() ?: return emptyList()

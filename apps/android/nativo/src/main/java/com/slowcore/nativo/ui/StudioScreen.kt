@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,8 +55,8 @@ import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.playback.SpeedChoice
 
-/** As partes do Estúdio, como no app antigo. "Exportar" chega na N5.3d. */
-private enum class StudioTab(val label: String) { Presets("Presets"), Adjust("Ajuste") }
+/** As partes do Estúdio, como no app antigo. */
+private enum class StudioTab(val label: String) { Presets("Presets"), Adjust("Ajuste"), Export("Exportar") }
 
 /**
  * A aba Estúdio (N5.3), como em `MobileStudioView.tsx`: escolher o efeito com a música tocando. Cada toque já vale
@@ -102,14 +103,11 @@ fun StudioScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
             onDelete = { deletingId = it.id },
             header,
         )
-        StudioTab.Adjust -> Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        StudioTab.Export -> ScrollingTab {
+            header()
+            ExportTab(state, connection, library)
+        }
+        StudioTab.Adjust -> ScrollingTab {
             header()
             Panel { AutoSection(state, connection) }
             if (editing != null) {
@@ -147,6 +145,17 @@ fun StudioScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     }
 }
 
+@Composable
+private fun ScrollingTab(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp)
+        .padding(bottom = 16.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+    content = content,
+)
+
 /** O título e, ao lado, o efeito de agora: ele continua à vista mesmo com outro filtro. */
 @Composable
 private fun StudioTitle(state: PlayerUiState) {
@@ -160,7 +169,7 @@ private fun StudioTitle(state: PlayerUiState) {
         )
         Text(
             state.effectLabel,
-            color = StudioColors.VioletLight,
+            color = effectColor(state),
             fontSize = 14.sp,
             textAlign = TextAlign.End,
             maxLines = 2,

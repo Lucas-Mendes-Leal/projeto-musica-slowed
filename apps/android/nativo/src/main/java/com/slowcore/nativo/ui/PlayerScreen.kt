@@ -93,7 +93,6 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
         connection.addUris(uris)
     }
     var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
-    var exporting by rememberSaveable { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
@@ -178,7 +177,6 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
             state,
             connection,
             now,
-            onExport = { exporting = true },
             onReplace = {
                 sheet = null
                 picker.launch(AUDIO_TYPES)
@@ -187,7 +185,6 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOp
         )
         null -> Unit
     }
-    if (exporting) ExportDialog(state, connection) { exporting = false }
 }
 
 internal enum class PlayerSheet { Queue, More }
@@ -253,11 +250,11 @@ private fun PlayerControls(
     if (!compact && state.artist != null) {
         Text(state.artist, color = StudioColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (!compact) EffectButton(state.effectLabel, onClick = onEffect)
+    if (!compact) EffectButton(state, onClick = onEffect)
     Waveform(state, compact, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (compact) EffectButton(state.effectLabel, Modifier.weight(1.5f), onEffect)
+        if (compact) EffectButton(state, Modifier.weight(1.5f), onEffect)
         BarButton(R.drawable.ic_tab_playlists, state.queueButtonLabel, Modifier.weight(1f)) { onSheet(PlayerSheet.Queue) }
         // a bolinha avisa que há algo ligado lá dentro; o leitor de tela fala o quê
         BarButton(
@@ -271,11 +268,13 @@ private fun PlayerControls(
 }
 
 @Composable
-private fun EffectButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun EffectButton(state: PlayerUiState, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val label = state.effectLabel
+    val color = if (state.comparing) StudioColors.Amber else StudioColors.Violet
     OutlinedButton(
         onClick = onClick,
-        border = BorderStroke(1.dp, StudioColors.Violet.copy(alpha = 0.45f)),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = StudioColors.Violet.copy(alpha = 0.15f)),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.45f)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.15f)),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -291,9 +290,12 @@ private fun EffectButton(label: String, modifier: Modifier = Modifier, onClick: 
             modifier = Modifier.weight(1f, fill = false),
         )
         Spacer(Modifier.width(8.dp))
-        Icon(painterResource(R.drawable.ic_tab_studio), contentDescription = null, tint = StudioColors.VioletLight, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.ic_tab_studio), contentDescription = null, tint = effectColor(state), modifier = Modifier.size(18.dp))
     }
 }
+
+/** O nome do efeito fica âmbar enquanto toca a música original (N5.3d). */
+internal fun effectColor(state: PlayerUiState): Color = if (state.comparing) StudioColors.Amber else StudioColors.VioletLight
 
 @Composable
 private fun TransportControls(state: PlayerUiState, connection: PlayerConnection, playSize: Dp) {
