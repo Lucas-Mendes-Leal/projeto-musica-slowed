@@ -101,6 +101,7 @@ class PlayerConnection(context: Context) {
             ambienceIds = c.sessionExtras.getStringArrayList(PlaybackCommands.EXTRA_AMBIENCES).orEmpty(),
             settings = AudioSettingsJson.read(c.sessionExtras.getString(PlaybackCommands.EXTRA_SETTINGS)) ?: PlayerUiState().settings,
             isCustom = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_IS_CUSTOM),
+            saved = CustomPresetJson.read(c.sessionExtras.getString(PlaybackCommands.EXTRA_SAVED)),
             sameVolume = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SAME_VOLUME, true),
             sameVolumeDb = c.sessionExtras.getDouble(PlaybackCommands.EXTRA_SAME_VOLUME_DB, Double.NaN).takeIf { it.isFinite() },
             bpm = c.sessionExtras.getInt(PlaybackCommands.EXTRA_BPM, -1).takeIf { it >= 0 },
@@ -185,6 +186,7 @@ class PlayerConnection(context: Context) {
         putString(PlaybackCommands.ARG_PRESET, effect.speedId)
         putStringArrayList(PlaybackCommands.ARG_AMBIENCES, ArrayList(effect.ambiences))
         effect.custom?.let { putString(PlaybackCommands.ARG_CUSTOM, AudioSettingsJson.write(it)) }
+        effect.saved?.let { putString(PlaybackCommands.ARG_SAVED, CustomPresetJson.write(it)) }
     }
 
     fun setCrossfade(setting: CrossfadeSetting) = send(

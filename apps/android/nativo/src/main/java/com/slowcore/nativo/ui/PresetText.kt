@@ -1,5 +1,6 @@
 package com.slowcore.nativo.ui
 
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.core.presets.PresetDefinition
 import com.slowcore.nativo.playback.SpeedChoice
@@ -14,9 +15,17 @@ enum class PresetFilter(val label: String, val family: String?) {
 
     /** O Normal aparece em todos, para voltar ao som original de qualquer filtro. */
     fun accepts(preset: PresetDefinition): Boolean = family == null || preset.family == family || preset.id == SpeedChoice.NORMAL
+
+    fun accepts(preset: CustomPreset): Boolean = family == null || preset.kind == family
 }
 
 object PresetText {
+    /** "Slowed", "Acelerados", "Ambiente": a categoria de um preset salvo, com o nome do filtro. */
+    fun family(id: String): String = PresetFilter.entries.first { it.family == id }.label
+
+    /** "Slowed · 0,80x · Salão": a linha de baixo de um preset salvo. */
+    fun summary(preset: CustomPreset): String = family(preset.kind) + " · " + FineTune.summary(preset.settings)
+
     /** A linha de baixo do cartão, a mesma do app antigo; [rate] = a velocidade que a música usa agora (Automático). */
     fun summary(preset: PresetDefinition, rate: Double? = null): String {
         val speed = SpeedChoice.rateLabel(rate ?: SpeedChoice.engineFor(preset.settings).rate)

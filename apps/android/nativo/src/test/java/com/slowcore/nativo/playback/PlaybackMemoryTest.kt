@@ -1,5 +1,6 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.core.presets.CustomPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,15 @@ class PlaybackMemoryTest {
         assertEquals("sem fila também", custom, PlaybackMemory.fromJson(m.keepOnly { false }.toJson()).custom)
         assertEquals("guardado antes da N5.3b", null, PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").custom)
         assertEquals("estragado: vale o preset", null, PlaybackMemory.fromJson("""{"version":1,"custom":"???","items":[{"uri":"content://x/a"}]}""").custom)
+    }
+
+    @Test
+    fun theSavedPresetIsRememberedWithItsMix() {
+        val preset = CustomPreset("custom-1", "Meu", CustomPreset.SLOWED, "2026-07-01T10:20:30.400Z", CustomPreset.pure(PlayerUiState().settings.copy(speed = 0.8)))
+        val m = PlaybackMemory(listOf(a), ambienceIds = listOf("rain"), auto = false, saved = preset)
+        assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+        assertEquals("sem fila também", preset, PlaybackMemory.fromJson(m.keepOnly { false }.toJson()).saved)
+        assertEquals("estragado: vale o preset do catálogo", null, PlaybackMemory.fromJson("""{"version":1,"saved":"???","items":[{"uri":"content://x/a"}]}""").saved)
     }
 
     @Test

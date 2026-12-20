@@ -23,12 +23,12 @@ import com.slowcore.nativo.playback.SpeedChoice
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaylistEffectSheet(playlist: LibraryPlaylist, library: MusicLibrary, onDismiss: () -> Unit) {
-    val choice = PlaylistEffects.choice(playlist.effect)
+    val choice = playlist.choice
     Sheet("Efeito de ${playlist.name}", onDismiss) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Hint("Entra sozinho quando você toca esta playlist.")
             if (playlist.effect != null && choice == null) {
-                Hint("“${PlaylistEffects.label(playlist.effect)}” está guardado, mas ainda não toca neste app. Por enquanto fica o efeito atual.")
+                Hint("O preset desta playlist foi excluído. Ao tocar, fica o efeito atual. Escolha outro abaixo, se quiser.")
             }
             SmallButton(PlaylistEffects.USE_CURRENT, on = playlist.effect == null) { library.setPlaylistSpeed(playlist.id, null) }
             Hint("Velocidade")
@@ -38,7 +38,17 @@ internal fun PlaylistEffectSheet(playlist: LibraryPlaylist, library: MusicLibrar
                     SmallButton("$name ${option.rateLabel}", on = choice != null && option.id == choice.speedId && (choice.hasSpeed || choice.isOriginal)) { library.setPlaylistSpeed(playlist.id, option.id) }
                 }
             }
-            if (playlist.effect == null || choice != null) {
+            if (library.presets.isNotEmpty()) {
+                Hint("Seus salvos")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    library.presets.forEach { preset ->
+                        SmallButton(preset.name, on = choice?.saved?.id == preset.id, spoken = "Usar o preset ${preset.name}") { library.setPlaylistSaved(playlist.id, preset.id) }
+                    }
+                }
+            }
+            if (choice?.canMix == false) {
+                Hint("“${choice.saved?.name}” é da categoria Ambiente e não mistura com outros ambientes.")
+            } else if (playlist.effect == null || choice != null) {
                 Hint("Ambiente (até 2), com velocidade ou sozinho")
                 Column { AmbienceChips(choice ?: EffectChoice(), onToggle = { library.togglePlaylistAmbience(playlist.id, it) }) }
             }

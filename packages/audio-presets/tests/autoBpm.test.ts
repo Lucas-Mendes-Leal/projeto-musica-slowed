@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildAutoBpmCases } from './autoBpmCases.js';
 import { buildClampCases } from './clampCases.js';
+import { buildCustomMixCases } from './customMixCases.js';
 import {
   AUDIO_LIMITS,
   DEFAULT_AUDIO_SETTINGS,
@@ -204,6 +205,13 @@ describe('casos de limite dos ajustes para o app nativo (Fase 18, N5.3b)', () =>
     const lines = buildClampCases().map((c) => JSON.stringify(c));
     await expect(`[\n${lines.join(',\n')}\n]\n`).toMatchFileSnapshot(
       '../schema/audio-clamp-cases.json',
+    );
+  });
+
+  it('mantem custom-mix-cases.json identico ao codigo (N5.3c)', async () => {
+    const lines = buildCustomMixCases().map((c) => JSON.stringify(c));
+    await expect(`[\n${lines.join(',\n')}\n]\n`).toMatchFileSnapshot(
+      '../schema/custom-mix-cases.json',
     );
   });
 });

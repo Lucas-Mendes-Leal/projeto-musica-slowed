@@ -3,6 +3,7 @@ package com.slowcore.nativo.playback
 import com.slowcore.core.audio.TrackRhythm
 import com.slowcore.core.presets.AmbienceMix
 import com.slowcore.core.presets.AutoBpm
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.nativo.export.ExportJob
 import org.junit.Assert.assertEquals
@@ -198,6 +199,40 @@ class EffectChoiceTest {
         assertEquals(90, on.copy(bpm = 180, manualBpm = 90).effectiveBpm)
         assertEquals("Ritmo: ~90 BPM (corrigido)", on.copy(bpm = 180, manualBpm = 90).rhythmLabel)
         assertNull(on.copy(bpm = 0).effectiveBpm)
+    }
+
+    @Test
+    fun savedPresetMixesAndGoesAway() {
+        val base = PresetCatalog.byId("slowed-reverb")!!.settings.copy(speed = 0.77)
+        val mine = CustomPreset("custom-1", "Meu", CustomPreset.SLOWED, "", CustomPreset.pure(base))
+        val auto = EffectChoice("nightcore", listOf("rain"), auto = true)
+        val pure = auto.withSaved(mine)
+        assertEquals(EffectChoice("nightcore", saved = mine), pure)
+        assertEquals(mine.settings, pure.settingsFor(170, null))
+        assertEquals(listOf("Meu", "Meu 0,77x"), listOf(pure.title, pure.label))
+        assertFalse(pure.isOriginal || pure.fromCatalog || pure.followsRhythm)
+        // até 2 ambientes por cima, e Nenhum volta ao que foi salvo
+        val rain = pure.toggle("rain")!!
+        assertEquals("Meu + Chuva", rain.title)
+        assertEquals(mine.settingsWith(listOf("rain")), rain.settingsFor(null, null))
+        assertEquals(listOf("custom", "rain"), rain.presetIds)
+        assertEquals(pure, rain.withoutAmbiences())
+        assertEquals(rain, EffectChoice.of("nightcore", listOf("rain"), auto = true, saved = mine))
+        // excluído: o mesmo som, sem mistura
+        assertEquals(rain.engine, rain.detached().engine)
+        assertTrue(rain.detached().isCustom)
+        assertNull(rain.detached().saved)
+        assertEquals(auto, auto.detached())
+        // sair dele
+        assertEquals(EffectChoice("sped-up", listOf("rain")), rain.withSpeed("sped-up"))
+        assertEquals(EffectChoice("nightcore", auto = true), pure.withAuto(true))
+        assertEquals(pure, pure.withAuto(false))
+        assertNull(rain.withCustom(base).saved)
+        // um de Ambiente toca, mas não mistura
+        val calm = mine.copy(family = CustomPreset.ATMOSPHERIC)
+        assertNull(auto.withSaved(calm).toggle("rain"))
+        assertEquals(emptyList<String>(), auto.withSaved(calm, keepAmbiences = true).ambiences)
+        assertEquals(listOf("rain"), auto.withSaved(mine, keepAmbiences = true).ambiences)
     }
 
     @Test

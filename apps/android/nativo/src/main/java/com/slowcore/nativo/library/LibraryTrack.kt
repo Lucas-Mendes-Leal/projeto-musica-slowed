@@ -87,5 +87,6 @@ object LibraryFormat {
     const val DOWNLOAD_FAILED = "Não foi possível salvar o áudio em Downloads."
     const val DELETE_FAILED = "Não foi possível excluir a música agora."
     const val SAVE_FAILED = "Não foi possível salvar a playlist agora."
+    const val PRESET_FAILED = "Não foi possível guardar os presets agora."
     const val LOW_SPACE = "Pouco espaço livre. Libere 20 MB para adicionar músicas."
 }

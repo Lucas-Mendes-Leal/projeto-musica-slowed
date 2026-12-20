@@ -1,5 +1,6 @@
 package com.slowcore.nativo.library
 
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.studio.playlist.PlaylistCollectionStore
 import com.slowcore.studio.playlist.PlaylistEffect
@@ -16,13 +17,16 @@ data class LibraryPlaylist(
     val tracks: List<LibraryTrack>,
     /** 1 imagem (a escolhida ou a única) ou até 4 para a montagem. */
     val covers: List<String>,
-    /** N5.2e: entra sozinho ao tocar a playlist; null = fica o efeito atual. */
+    /** N5.2e: o que está guardado. */
     val effect: PlaylistEffect? = null,
+    /** O que entra sozinho ao tocar a playlist; null = fica o efeito atual. */
+    val choice: EffectChoice? = null,
+    val effectLabel: String? = null,
 ) {
     val isFavorites: Boolean get() = id == PlaylistCollectionStore.FAVORITES_ID
 
     companion object {
-        fun from(playlist: UserPlaylist, byId: Map<String, LibraryTrack>): LibraryPlaylist {
+        fun from(playlist: UserPlaylist, byId: Map<String, LibraryTrack>, presets: List<CustomPreset> = emptyList()): LibraryPlaylist {
             val tracks = playlist.trackIds.mapNotNull(byId::get)
             return LibraryPlaylist(
                 id = playlist.id,
@@ -32,6 +36,8 @@ data class LibraryPlaylist(
                 tracks = tracks,
                 covers = covers(tracks, byId[playlist.coverTrackId]?.coverPath),
                 effect = playlist.effect,
+                choice = PlaylistEffects.choice(playlist.effect, presets),
+                effectLabel = PlaylistEffects.label(playlist.effect, presets),
             )
         }
 
@@ -45,7 +51,7 @@ data class LibraryPlaylist(
  * As mudanças nas playlists, sempre a partir do que está guardado agora (e não do que a tela mostrava): dois
  * toques seguidos em "subir" valem os dois. Chamar fora da linha da tela.
  */
-class PlaylistEdits(private val store: PlaylistCollectionStore) {
+class PlaylistEdits(private val store: PlaylistCollectionStore, private val presets: () -> List<CustomPreset> = { emptyList() }) {
     /** Cria ([id] null) ou edita. O efeito da playlist continua o mesmo; sem nome, null. */
     fun save(id: String?, name: String, color: String, coverTrackId: String): String? =
         store.save(id, name, color, coverTrackId, effect = id?.let(store::findById)?.effect)?.id
@@ -53,14 +59,23 @@ class PlaylistEdits(private val store: PlaylistCollectionStore) {
     /** A velocidade do efeito da playlist, com os ambientes que já estavam; null volta a "usar efeito atual". */
     fun setSpeed(playlistId: String, speedId: String?) {
         val playlist = store.findById(playlistId) ?: return
-        saveEffect(playlist, speedId?.let { (PlaylistEffects.choice(playlist.effect) ?: EffectChoice()).withSpeed(it) })
+        saveEffect(playlist, speedId?.let { (choice(playlist) ?: EffectChoice()).withSpeed(it) })
     }
+
+    /** N5.3c: um preset salvo como efeito da playlist; os ambientes ficam se ele puder misturar. */
+    fun setSaved(playlistId: String, presetId: String) {
+        val playlist = store.findById(playlistId) ?: return
+        val preset = presets().firstOrNull { it.id == presetId } ?: return
+        saveEffect(playlist, (choice(playlist) ?: EffectChoice()).withSaved(preset, keepAmbiences = true))
+    }
+
+    private fun choice(playlist: UserPlaylist) = PlaylistEffects.choice(playlist.effect, presets())
 
     /** Liga ou desliga um ambiente, com as regras do catálogo; se não puder, o que está guardado não muda. */
     fun toggleAmbience(playlistId: String, ambienceId: String) {
         val playlist = store.findById(playlistId) ?: return
-        // sem efeito guardado, o ambiente entra sozinho; o que o tocador ainda não conhece não muda
-        val current = if (playlist.effect == null) EffectChoice() else PlaylistEffects.choice(playlist.effect)
+        // sem efeito guardado, o ambiente entra sozinho; um salvo que foi excluído não muda
+        val current = if (playlist.effect == null) EffectChoice() else choice(playlist)
         saveEffect(playlist, current?.toggle(ambienceId) ?: return)
     }
 

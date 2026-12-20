@@ -106,6 +106,10 @@ object AmbienceMix {
     fun mixInto(base: AudioSettings, ambienceId: String, secondAmbienceId: String? = null): AudioSettings =
         if (isSpeed(base.presetId)) mixOnBase(base, resolve(ambienceId, secondAmbienceId)) else base
 
+    /** `mixAmbienceIntoCustomSettings` (N5.3c): a mesma mistura sobre um personalizado salvo; continua "custom". */
+    fun mixIntoCustom(base: AudioSettings, ambienceId: String, secondAmbienceId: String? = null): AudioSettings =
+        mixOnBase(CustomPreset.pure(base), resolve(ambienceId, secondAmbienceId))
+
     /** `combineAmbiencesForBubble`: 1 ou 2 ambientes sem velocidade; um só é o ambiente como ele é. */
     fun combineAlone(ambienceId: String, secondAmbienceId: String? = null): AudioSettings {
         val ids = resolve(ambienceId, secondAmbienceId)

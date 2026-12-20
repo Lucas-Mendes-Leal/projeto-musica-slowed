@@ -44,9 +44,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.core.presets.AmbienceMix
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.core.presets.PresetDefinition
 import com.slowcore.nativo.R
+import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
@@ -60,9 +62,19 @@ private enum class StudioTab(val label: String) { Presets("Presets"), Adjust("Aj
  * e fica guardado; sem música, vale para a próxima que tocar.
  */
 @Composable
-fun StudioScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
+fun StudioScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlaylists: () -> Unit) {
     val state = connection.state
     var tab by rememberSaveable { mutableStateOf(StudioTab.Presets) }
+    // N5.3c: o preset salvo que está sendo alterado; se outro efeito entrar no lugar, a alteração para de valer
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editing = library.presets.firstOrNull { it.id == editingId }
+        ?.takeIf { state.isCustom || state.saved?.id == it.id }
+    var saving by rememberSaveable { mutableStateOf(false) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val choose = { pick: PlayerConnection.() -> Unit ->
+        editingId = null
+        connection.pick()
+    }
     val header: @Composable () -> Unit = {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StudioTitle(state)
@@ -76,7 +88,20 @@ fun StudioScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
         }
     }
     when (tab) {
-        StudioTab.Presets -> Presets(state, connection, onAdjust = { tab = StudioTab.Adjust }, header)
+        StudioTab.Presets -> Presets(
+            state,
+            library.presets,
+            choose,
+            onAdjust = { tab = StudioTab.Adjust },
+            onSave = { editingId = null; saving = true },
+            onEdit = { preset ->
+                choose { setEffect(state.effect.withSaved(preset)) }
+                editingId = preset.id
+                tab = StudioTab.Adjust
+            },
+            onDelete = { deletingId = it.id },
+            header,
+        )
         StudioTab.Adjust -> Column(
             Modifier
                 .fillMaxSize()
@@ -87,8 +112,38 @@ fun StudioScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
         ) {
             header()
             Panel { AutoSection(state, connection) }
-            FineTunePanel(state, connection)
+            if (editing != null) {
+                EditingPanel(editing, onSave = { saving = true }, onCancel = { choose { setEffect(state.effect.withSaved(editing)) } })
+            }
+            FineTunePanel(state, connection, onSave = { saving = true }.takeIf { editing == null })
         }
+    }
+    if (saving) {
+        PresetForm(
+            editing,
+            state.settings,
+            library,
+            onSaved = {
+                choose { setEffect(this.state.effect.withSaved(it)) }
+                saving = false
+            },
+            onDismiss = { saving = false },
+        )
+    }
+    library.presets.firstOrNull { it.id == deletingId }?.let { preset ->
+        DeletePresetSheet(
+            preset,
+            playing = state.saved?.id == preset.id,
+            playlists = library.playlists.filter { it.choice?.saved?.id == preset.id }.map { it.name },
+            onDelete = {
+                library.deletePreset(preset.id) {
+                    val now = connection.state.effect
+                    if (now.saved?.id == preset.id) connection.setEffect(now.detached())
+                }
+                deletingId = null
+            },
+            onDismiss = { deletingId = null },
+        )
     }
 }
 
@@ -147,12 +202,22 @@ private fun StudioTabs(selected: StudioTab, onSelect: (StudioTab) -> Unit) {
 }
 
 /**
- * As velocidades, os ambientes para misturar e os cartões dos ambientes. No app antigo a mistura fica depois dos 19
- * cartões; aqui vem logo abaixo das velocidades, para não precisar rolar a tela toda.
+ * As velocidades, os salvos, os ambientes para misturar e os cartões dos ambientes. No app antigo a mistura fica depois
+ * dos 19 cartões; aqui vem logo abaixo do que pode ser misturado. Os salvos ficam antes dela: um de Ambiente esconde os
+ * botões da mistura, e a lista não pode andar debaixo do dedo.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Presets(state: PlayerUiState, connection: PlayerConnection, onAdjust: () -> Unit, header: @Composable () -> Unit) {
+private fun Presets(
+    state: PlayerUiState,
+    saved: List<CustomPreset>,
+    choose: (PlayerConnection.() -> Unit) -> Unit,
+    onAdjust: () -> Unit,
+    onSave: () -> Unit,
+    onEdit: (CustomPreset) -> Unit,
+    onDelete: (CustomPreset) -> Unit,
+    header: @Composable () -> Unit,
+) {
     var filter by rememberSaveable { mutableStateOf(PresetFilter.All) }
     val effect = state.effect
     val (ambiences, speeds) = PresetCatalog.presets.filter(filter::accepts).partition { AmbienceMix.isAmbience(it.id) }
@@ -174,8 +239,8 @@ private fun Presets(state: PlayerUiState, connection: PlayerConnection, onAdjust
             }
         }
         items(speeds, key = { it.id }) { preset ->
-            val on = if (preset.id == SpeedChoice.NORMAL) effect.isOriginal else !effect.isCustom && preset.id == effect.speedId
-            PresetCard(preset, on, state.rate.takeIf { on && effect.followsRhythm }) { connection.setSpeed(preset.id) }
+            val on = if (preset.id == SpeedChoice.NORMAL) effect.isOriginal else effect.fromCatalog && preset.id == effect.speedId
+            PresetCard(preset, on, state.rate.takeIf { on && effect.followsRhythm }) { choose { setSpeed(preset.id) } }
         }
         if (filter == PresetFilter.All || effect.isCustom) {
             item("personalizado") {
@@ -188,18 +253,44 @@ private fun Presets(state: PlayerUiState, connection: PlayerConnection, onAdjust
                 )
             }
         }
+        val shown = saved.filter(filter::accepts)
+        if (filter == PresetFilter.All || shown.isNotEmpty()) {
+            wide("salvos") {
+                Row(
+                    Modifier.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Column(Modifier.weight(1f)) { SectionTitle("Seus salvos") }
+                    SmallButton("Salvar o atual", icon = R.drawable.ic_add, spoken = "Salvar o som de agora como um preset seu", onClick = onSave)
+                }
+            }
+            if (shown.isEmpty()) wide("sem salvos") { Hint("Guarde o som de agora com um nome, para usar de novo e nas playlists.") }
+            items(shown, key = { "salvo " + it.id }, span = { GridItemSpan(maxLineSpan) }) { preset ->
+                SavedPresetRow(
+                    preset,
+                    on = effect.saved?.id == preset.id,
+                    onApply = { choose { setEffect(effect.withSaved(preset)) } },
+                    onEdit = { onEdit(preset) },
+                    onDelete = { onDelete(preset) },
+                )
+            }
+        }
         wide("misturar") {
             Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionTitle("Misturar com ambiente (até 2)")
-                if (effect.isCustom) Hint("O Personalizado não mistura com ambiente. Para misturar, escolha uma velocidade.")
-                else Column { AmbienceChips(effect, onNone = { connection.setEffect(effect.withoutAmbiences()) }, onToggle = connection::toggleAmbience) }
+                when {
+                    effect.canMix -> Column { AmbienceChips(effect, onNone = { choose { setEffect(effect.withoutAmbiences()) } }, onToggle = { id -> choose { toggleAmbience(id) } }) }
+                    effect.isCustom -> Hint("Para misturar, escolha uma velocidade ou salve este ajuste como Slowed ou Acelerados.")
+                    else -> Hint("“${effect.saved?.name}” é da categoria Ambiente e não mistura. Para misturar, escolha uma velocidade.")
+                }
             }
         }
         if (ambiences.isNotEmpty()) {
             wide("sozinho") { SectionTitle("Só o ambiente") }
             items(ambiences, key = { it.id }) { preset ->
-                val on = !effect.isCustom && !effect.hasSpeed && preset.id in effect.ambiences
-                PresetCard(preset, on, state.rate.takeIf { on && effect.followsRhythm }) { connection.setEffect(effect.only(preset.id)) }
+                val on = effect.fromCatalog && !effect.hasSpeed && preset.id in effect.ambiences
+                PresetCard(preset, on, state.rate.takeIf { on && effect.followsRhythm }) { choose { setEffect(effect.only(preset.id)) } }
             }
         }
     }
@@ -213,20 +304,21 @@ private fun SectionTitle(text: String) =
 
 @Composable
 private fun PresetCard(preset: PresetDefinition, on: Boolean, rate: Double?, onClick: () -> Unit) {
-    val color = when (preset.family) {
-        "slowed" -> StudioColors.Violet
-        "nightcore" -> StudioColors.Cyan
-        "atmospheric" -> StudioColors.Indigo
-        else -> StudioColors.Muted
-    }
-    EffectCard(preset.shortLabel, PresetText.summary(preset, rate), color, on, onClick)
+    EffectCard(preset.shortLabel, PresetText.summary(preset, rate), familyColor(preset.family), on, onClick = onClick)
+}
+
+internal fun familyColor(family: String): Color = when (family) {
+    "slowed" -> StudioColors.Violet
+    "nightcore" -> StudioColors.Cyan
+    "atmospheric" -> StudioColors.Indigo
+    else -> StudioColors.Muted
 }
 
 @Composable
-private fun EffectCard(title: String, summary: String, color: Color, on: Boolean, onClick: () -> Unit) {
+internal fun EffectCard(title: String, summary: String, color: Color, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (on) color.copy(alpha = 0.18f) else StudioColors.Card)

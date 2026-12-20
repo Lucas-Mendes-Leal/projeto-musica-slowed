@@ -501,7 +501,8 @@ class PlaybackService : MediaSessionService() {
     private fun effectFrom(args: Bundle): EffectChoice? =
         args.getString(PlaybackCommands.ARG_PRESET)?.let {
             val custom = AudioSettingsJson.read(args.getString(PlaybackCommands.ARG_CUSTOM))
-            EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto, custom)
+            val saved = CustomPresetJson.read(args.getString(PlaybackCommands.ARG_SAVED))
+            EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto, custom, saved)
         }
 
     private fun applyEffect(choice: EffectChoice) {
@@ -522,7 +523,11 @@ class PlaybackService : MediaSessionService() {
         processor.refreshTrackSettings(glideSeconds)
         val rate = currentRate()
         reporting.setRate(rate)
-        val name = if (effect.isCustom) "personalizado" else "${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}"
+        val name = when {
+            effect.isCustom -> "personalizado"
+            effect.saved != null -> "salvo ${effect.ambiences}"
+            else -> "${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}"
+        }
         Log.i(TAG, "efeito: $name, ${SpeedChoice.rateLabel(rate)}")
     }
 
@@ -703,6 +708,7 @@ class PlaybackService : MediaSessionService() {
             val settings = settingsFor(current)
             putString(PlaybackCommands.EXTRA_SETTINGS, AudioSettingsJson.write(settings))
             putBoolean(PlaybackCommands.EXTRA_IS_CUSTOM, effect.isCustom)
+            effect.saved?.let { putString(PlaybackCommands.EXTRA_SAVED, CustomPresetJson.write(it)) }
             val engine = SpeedChoice.engineFor(settings)
             putDouble(PlaybackCommands.EXTRA_RATE, engine.rate)
             putDouble(PlaybackCommands.EXTRA_TAIL_S, WavFormat.tailSeconds(engine))
@@ -731,6 +737,7 @@ class PlaybackService : MediaSessionService() {
             ambienceIds = effect.ambiences,
             auto = effect.auto,
             custom = effect.custom,
+            saved = effect.saved,
             sameVolume = sameVolume.enabled,
             crossfade = crossfade,
             originalOrder = originalOrder?.let { order -> queueIds().withIndex().associate { it.value to it.index }.let { at -> order.mapNotNull(at::get) } },
@@ -741,7 +748,7 @@ class PlaybackService : MediaSessionService() {
     private fun restore() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
-        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto, saved.custom)) // o efeito volta mesmo sem fila
+        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto, saved.custom, saved.saved)) // o efeito volta mesmo sem fila
         sameVolume.enabled = saved.sameVolume
         crossfade = saved.crossfade.normalized()
         val folder = PersonalPlaylistManager.playlistDir(this)

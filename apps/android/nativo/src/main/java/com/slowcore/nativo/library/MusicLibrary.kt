@@ -10,8 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.slowcore.core.presets.AudioSettings
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.nativo.download.DownloadTicks
 import com.slowcore.nativo.export.MusicFolder
+import com.slowcore.studio.SharedPresetStore
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.storage.StorageHygiene
 import java.io.File
@@ -30,6 +33,12 @@ class MusicLibrary private constructor(private val context: Context) {
     /** N5.2c: Favoritas primeiro, depois as criadas. Lidas junto com [tracks]. */
     var playlists by mutableStateOf<List<LibraryPlaylist>>(emptyList())
         private set
+
+    /** N5.3c: os presets salvos pela pessoa, na ordem em que foram criados. */
+    var presets by mutableStateOf<List<CustomPreset>>(emptyList())
+        private set
+
+    private val savedPresets = SavedPresets({ SharedPresetStore.load(context) }, { SharedPresetStore.save(context, it) })
 
     private val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
 
@@ -76,6 +85,8 @@ class MusicLibrary private constructor(private val context: Context) {
 
     fun setPlaylistSpeed(id: String, speedId: String?) = change({ setSpeed(id, speedId) })
 
+    fun setPlaylistSaved(id: String, presetId: String) = change({ setSaved(id, presetId) })
+
     fun togglePlaylistAmbience(id: String, ambienceId: String) = change({ toggleAmbience(id, ambienceId) })
 
     fun toggleFavorite(trackId: String) = change({ toggleFavorite(trackId) })
@@ -88,7 +99,7 @@ class MusicLibrary private constructor(private val context: Context) {
      */
     private fun <T> change(action: PlaylistEdits.() -> T, onDone: (T?) -> Unit = {}) {
         reader.execute {
-            val result = runCatching { PlaylistEdits(PersonalPlaylistManager.getCollectionStore(context)).action() }
+            val result = runCatching { PlaylistEdits(PersonalPlaylistManager.getCollectionStore(context), savedPresets::list).action() }
             result.exceptionOrNull()?.let { Log.w(TAG, "não deu para guardar a playlist: ${it.javaClass.simpleName}") }
             val lists = readPlaylists()
             main.post {
@@ -99,7 +110,30 @@ class MusicLibrary private constructor(private val context: Context) {
         }
     }
 
-    private fun readPlaylists() = PersonalPlaylistManager.getCollectionStore(context).list().map { LibraryPlaylist.from(it, byId) }
+    private fun readPlaylists(saved: List<CustomPreset> = savedPresets.list()) =
+        PersonalPlaylistManager.getCollectionStore(context).list().map { LibraryPlaylist.from(it, byId, saved) }
+
+    // ---- presets salvos (N5.3c) ----
+
+    /** Cria ([id] null) ou altera; [onDone] recebe o preset guardado, ou null se não deu. */
+    fun savePreset(id: String?, name: String, family: String, settings: AudioSettings, onDone: (CustomPreset?) -> Unit) =
+        changePresets({ save(id, name, family, settings) }, onDone)
+
+    /** As playlists que usavam este preset passam a ficar com o efeito atual. [onDeleted] só se excluiu mesmo. */
+    fun deletePreset(id: String, onDeleted: () -> Unit) = changePresets({ delete(id) }) { if (it != null) onDeleted() }
+
+    private fun <T> changePresets(action: SavedPresets.() -> T, onDone: (T?) -> Unit) = reader.execute {
+        val result = runCatching { savedPresets.action() }
+        result.exceptionOrNull()?.let { Log.w(TAG, "não deu para guardar o preset: ${it.javaClass.simpleName}") }
+        val saved = savedPresets.list()
+        val lists = readPlaylists(saved) // o nome e o som dele nas playlists mudam junto
+        main.post {
+            presets = saved
+            playlists = lists
+            if (result.isFailure) tell(LibraryFormat.PRESET_FAILED)
+            onDone(result.getOrNull())
+        }
+    }
 
     // ---- ações da música (N5.2d) ----
 
@@ -146,9 +180,11 @@ class MusicLibrary private constructor(private val context: Context) {
             val folder = PersonalPlaylistManager.playlistDir(context)
             val read = PersonalPlaylistManager.getStore(context).list().map { LibraryTrack.from(it, folder) }
             byId = read.associateBy { it.id }
-            val lists = readPlaylists()
+            val saved = savedPresets.list()
+            val lists = readPlaylists(saved)
             main.post {
                 if (read != tracks) tracks = read
+                if (saved != presets) presets = saved
                 if (lists != playlists) playlists = lists
             }
         }

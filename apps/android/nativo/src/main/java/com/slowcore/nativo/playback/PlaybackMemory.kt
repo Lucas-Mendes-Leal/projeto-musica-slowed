@@ -1,6 +1,7 @@
 package com.slowcore.nativo.playback
 
 import com.slowcore.core.presets.AudioSettings
+import com.slowcore.core.presets.CustomPreset
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,6 +23,8 @@ data class PlaybackMemory(
     val auto: Boolean = true,
     /** N5.3b: os ajustes do "Personalizado"; null = vale o preset. */
     val custom: AudioSettings? = null,
+    /** N5.3c: o preset salvo que estava tocando; null = vale o preset do catálogo. */
+    val saved: CustomPreset? = null,
     /** N4.7b: "mesmo volume" entre as músicas (ligado por padrão, como no app antigo). */
     val sameVolume: Boolean = true,
     /** N4.7c3: a passagem suave (desligada por padrão, 4 s). */
@@ -42,6 +45,7 @@ data class PlaybackMemory(
         put("ambienceIds", JSONArray().apply { ambienceIds.forEach { put(it) } })
         put("auto", auto)
         custom?.let { put("custom", AudioSettingsJson.write(it)) }
+        saved?.let { put("saved", CustomPresetJson.write(it)) }
         put("sameVolume", sameVolume)
         put("crossfade", crossfade.enabled)
         put("crossfadeSeconds", crossfade.seconds)
@@ -55,7 +59,7 @@ data class PlaybackMemory(
      */
     fun keepOnly(canOpen: (String) -> Boolean): PlaybackMemory {
         val kept = items.withIndex().filter { canOpen(it.value.uri) }
-        if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, custom = custom, sameVolume = sameVolume, crossfade = crossfade)
+        if (kept.isEmpty()) return EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, custom = custom, saved = saved, sameVolume = sameVolume, crossfade = crossfade)
         val newIndex = kept.withIndex().associate { it.value.index to it.index }
         val order = originalOrder?.mapNotNull(newIndex::get)
         val sameIndex = kept.indexOfFirst { it.index == index }
@@ -78,12 +82,13 @@ data class PlaybackMemory(
                 val ambienceIds = o.optJSONArray("ambienceIds")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).ifBlank { null } } }.orEmpty()
                 val auto = o.optBoolean("auto", true)
                 val custom = AudioSettingsJson.read(o.optString("custom"))
+                val saved = CustomPresetJson.read(o.optString("saved"))
                 val sameVolume = o.optBoolean("sameVolume", true)
                 val crossfade = CrossfadeSetting(
                     enabled = o.optBoolean("crossfade", false),
                     seconds = CrossfadeSetting.clampSeconds(o.optDouble("crossfadeSeconds", CrossfadeSetting.DEFAULT_SECONDS.toDouble())),
                 )
-                val effectOnly = EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, custom = custom, sameVolume = sameVolume, crossfade = crossfade)
+                val effectOnly = EMPTY.copy(speedPresetId = speedPresetId, ambienceIds = ambienceIds, auto = auto, custom = custom, saved = saved, sameVolume = sameVolume, crossfade = crossfade)
                 val array = o.optJSONArray("items") ?: return effectOnly
                 val order = o.optJSONArray("originalOrder")?.let { a -> (0 until a.length()).map { a.optInt(it, -1) } }
                 val items = (0 until array.length()).mapNotNull { i ->
@@ -101,6 +106,7 @@ data class PlaybackMemory(
                     ambienceIds = ambienceIds,
                     auto = auto,
                     custom = custom,
+                    saved = saved,
                     sameVolume = sameVolume,
                     crossfade = crossfade,
                     originalOrder = order?.takeIf { it.sorted() == items.indices.toList() },

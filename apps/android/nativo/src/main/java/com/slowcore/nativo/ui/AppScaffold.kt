@@ -95,7 +95,7 @@ fun AppScaffold() {
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
                     AppTab.Studio -> Column {
-                        Box(Modifier.weight(1f)) { StudioScreen(player, onOpenPlaylists = { selected = AppTab.Playlists }) }
+                        Box(Modifier.weight(1f)) { StudioScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }) }
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
                     AppTab.Online -> EmptyState(tab)

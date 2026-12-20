@@ -1,12 +1,15 @@
 package com.slowcore.nativo.library
 
 import com.slowcore.core.presets.AmbienceMix
+import com.slowcore.core.presets.CustomPreset
+import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.SpeedChoice
 import com.slowcore.studio.playlist.PlaylistCollectionStore
 import com.slowcore.studio.playlist.PlaylistEffect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -91,9 +94,36 @@ class PlaylistEffectsTest {
         assertEquals(EffectChoice(ambiences = listOf(first)).title, PlaylistEffects.label(alone))
     }
 
-    /** Vindos do app antigo: continuam guardados, com o nome na tela, e tocar deixa o efeito atual. */
     @Test
-    fun customEffectsStaySaved() {
+    fun usesASavedPreset() {
+        val slow = CustomPreset("custom-1", "Meu lento", CustomPreset.SLOWED, "", PresetCatalog.byId(speed)!!.settings)
+        val calm = slow.copy(id = "custom-2", name = "Calmo", family = CustomPreset.ATMOSPHERIC)
+        var presets = listOf(slow, calm)
+        val edits = PlaylistEdits(store) { presets }
+        edits.toggleAmbience(id, first)
+        edits.setSaved(id, slow.id)
+        edits.toggleAmbience(id, partner)
+        assertEquals("custom" to slow.id, effect()!!.presetId to effect()!!.customPresetId)
+        assertEquals("os ambientes continuam", setOf(first, partner), effect()!!.ambiences.toSet())
+        assertEquals(slow, PlaylistEffects.choice(effect(), presets)!!.saved)
+        assertTrue(PlaylistEffects.label(effect(), presets)!!.startsWith("Meu lento + "))
+        // alterar o preset muda o que a playlist toca
+        presets = listOf(slow.copy(name = "Outro"), calm)
+        assertTrue(PlaylistEffects.label(effect(), presets)!!.startsWith("Outro + "))
+        // a velocidade entra no lugar dele, com os mesmos ambientes
+        edits.setSpeed(id, speed)
+        assertEquals(PlaylistEffect(speed, effect()!!.ambiences), effect())
+        // um de Ambiente não mistura
+        edits.setSaved(id, calm.id)
+        edits.toggleAmbience(id, first)
+        assertEquals(PlaylistEffect("custom", emptyList(), calm.id), effect())
+        edits.setSaved(id, "não existe")
+        assertEquals(calm.id, effect()!!.customPresetId)
+    }
+
+    /** Um salvo que foi excluído: continua anotado e tocar deixa o efeito atual. */
+    @Test
+    fun deletedCustomEffectsStaySaved() {
         val custom = PlaylistEffect("custom", emptyList(), "meu")
         assertNull(PlaylistEffects.choice(custom))
         assertEquals("Personalizado", PlaylistEffects.label(custom))

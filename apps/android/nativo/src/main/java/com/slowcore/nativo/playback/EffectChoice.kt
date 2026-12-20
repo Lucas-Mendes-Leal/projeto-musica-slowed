@@ -5,6 +5,7 @@ import com.slowcore.core.presets.AmbienceMix
 import com.slowcore.core.presets.AudioClamp
 import com.slowcore.core.presets.AudioSettings
 import com.slowcore.core.presets.AutoBpm
+import com.slowcore.core.presets.CustomPreset
 import com.slowcore.core.presets.PresetCatalog
 
 /**
@@ -21,26 +22,36 @@ import com.slowcore.core.presets.PresetCatalog
  *
  * N5.3b: com [custom] (o "Personalizado" do ajuste fino), os ajustes valem como estão, para todas as músicas. A
  * velocidade e os ambientes de onde ele saiu ficam guardados: religar o Automático volta a eles.
+ *
+ * N5.3c: com [saved] (um preset salvo), valem os ajustes dele, com os [ambiences] misturados por cima.
  */
 data class EffectChoice(
     val speedId: String = SpeedChoice.NORMAL,
     val ambiences: List<String> = emptyList(),
     val auto: Boolean = false,
     val custom: AudioSettings? = null,
+    val saved: CustomPreset? = null,
 ) {
     val speed: SpeedChoice.Option get() = SpeedChoice.byId(speedId)
 
+    /** O ajuste fino que ainda não foi salvo. */
     val isCustom: Boolean get() = custom != null
+
+    /** Só presets do catálogo, sem ajuste fino e sem um salvo. */
+    val fromCatalog: Boolean get() = !isCustom && saved == null
+
+    /** N5.3c: dá para misturar ambientes: o ajuste fino não, e dos salvos só os de Slowed e Acelerados. */
+    val canMix: Boolean get() = !isCustom && saved?.canMix != false
 
     val hasSpeed: Boolean get() = speedId != SpeedChoice.NORMAL
 
     /** Sem velocidade e sem ambiente: a música como ela é. */
-    val isOriginal: Boolean get() = !isCustom && !hasSpeed && ambiences.isEmpty()
+    val isOriginal: Boolean get() = fromCatalog && !hasSpeed && ambiences.isEmpty()
 
     /** O preset que o Automático ajusta; dois ambientes sem velocidade são uma mistura fixa do catálogo. */
     private val autoPreset: String?
         get() = when {
-            !auto || isCustom -> null
+            !auto || !fromCatalog -> null
             hasSpeed -> speedId
             else -> ambiences.singleOrNull()
         }
@@ -62,9 +73,9 @@ data class EffectChoice(
 
     fun engineFor(bpm: Int?, timbre: AutoBpm.SpectralProfile?): EngineSettings = SpeedChoice.engineFor(settingsFor(bpm, timbre))
 
-    /** Sem o Automático: o ajuste fino, o preset sozinho ou a mistura do catálogo. */
+    /** Sem o Automático: o ajuste fino, o salvo, o preset sozinho ou a mistura do catálogo. */
     private val settings: AudioSettings
-        get() = custom ?: when {
+        get() = custom ?: saved?.settingsWith(ambiences) ?: when {
             hasSpeed -> AmbienceMix.combine(speedId, ambiences.getOrNull(0), ambiences.getOrNull(1))
             ambiences.isNotEmpty() -> AmbienceMix.combineAlone(ambiences[0], ambiences.getOrNull(1))
             else -> NORMAL_SETTINGS
@@ -75,6 +86,7 @@ data class EffectChoice(
     /** Os presets do efeito, na ordem do nome: a velocidade (se houver) e os ambientes. */
     val presetIds: List<String> get() = when {
         isCustom -> listOf(AudioClamp.CUSTOM)
+        saved != null -> listOf(AudioClamp.CUSTOM) + ambiences
         hasSpeed || ambiences.isEmpty() -> listOf(speedId) + ambiences
         else -> ambiences
     }
@@ -82,26 +94,38 @@ data class EffectChoice(
     /** Trocar a velocidade mantém os ambientes; o Normal volta ao som original. */
     fun withSpeed(id: String): EffectChoice {
         val next = SpeedChoice.byId(id).id
-        return if (next == SpeedChoice.NORMAL) EffectChoice(next, auto = auto) else copy(speedId = next, custom = null)
+        return if (next == SpeedChoice.NORMAL) EffectChoice(next, auto = auto) else copy(speedId = next, custom = null, saved = null)
     }
 
+    /** "Nenhum": o preset, ou o salvo, sem a mistura. */
     fun withoutAmbiences(): EffectChoice = copy(ambiences = emptyList(), custom = null)
 
-    /** Ligar o Automático deixa o ajuste fino e volta ao preset de onde ele saiu. */
-    fun withAuto(on: Boolean): EffectChoice = copy(auto = on, custom = custom.takeIf { !on })
+    /** Ligar o Automático deixa o ajuste fino, ou o salvo, e volta ao preset de onde ele saiu. */
+    fun withAuto(on: Boolean): EffectChoice = if (on) copy(auto = true, custom = null, saved = null) else copy(auto = false)
 
     /** N5.3b: mexer em um controle, como no app antigo: vira "Personalizado" e o Automático desliga. */
     fun withCustom(settings: AudioSettings): EffectChoice = copy(
         auto = false,
-        custom = AudioClamp.clamp(settings.copy(presetId = AudioClamp.CUSTOM, enabled = true, ambienceId = null, secondAmbienceId = null)),
+        custom = AudioClamp.clamp(CustomPreset.pure(settings)),
+        saved = null,
     )
+
+    /**
+     * N5.3c: aplicar um preset salvo, puro e com o Automático desligado, como no app antigo. Com [keepAmbiences] (o
+     * efeito da playlist), os ambientes ficam se ele puder misturar.
+     */
+    fun withSaved(preset: CustomPreset, keepAmbiences: Boolean = false): EffectChoice =
+        copy(auto = false, custom = null, saved = preset, ambiences = if (keepAmbiences && preset.canMix) ambiences else emptyList())
+
+    /** O salvo foi excluído: o som continua igual, como ajuste fino. */
+    fun detached(): EffectChoice = if (saved == null) this else withCustom(settings)
 
     /** O cartão de um ambiente: só ele, sem velocidade, como no app antigo. */
     fun only(ambienceId: String): EffectChoice = EffectChoice(ambiences = listOf(ambienceId), auto = auto)
 
-    /** Tocar no chip de um ambiente; `null` = não muda (chip apagado, id estranho ou ajuste fino, que não mistura). */
+    /** Tocar no chip de um ambiente; `null` = não muda (chip apagado, id estranho ou um efeito que não mistura). */
     fun toggle(ambienceId: String): EffectChoice? {
-        if (isCustom || !AmbienceMix.isAmbience(ambienceId)) return null
+        if (!canMix || !AmbienceMix.isAmbience(ambienceId)) return null
         val next = AmbienceMix.toggle(ambiences, ambienceId)
         return if (next.ok) copy(ambiences = next.ids) else null
     }
@@ -113,6 +137,7 @@ data class EffectChoice(
     val title: String
         get() = when {
             isCustom -> CUSTOM_TITLE
+            saved != null -> (listOf(saved.name) + ambiences.map { PresetCatalog.byId(it)?.shortLabel ?: it }).joinToString(" + ")
             ambiences.isEmpty() -> PresetCatalog.byId(speedId)?.shortLabel ?: speed.label
             hasSpeed -> AmbienceMix.label(speedId, ambiences[0], ambiences.getOrNull(1))
             else -> AmbienceMix.labelAlone(ambiences[0], ambiences.getOrNull(1))
@@ -122,7 +147,7 @@ data class EffectChoice(
 
     /** "Velocidade 0,85x", "0,85x + Chuva", "Chuva" ou, no Automático com a velocidade [rate] da música, "Auto 0,82x + Chuva". */
     fun label(rate: Double?): String = when {
-        isCustom -> "$CUSTOM_TITLE ${SpeedChoice.rateLabel(engine.rate)}"
+        !fromCatalog -> "$title ${SpeedChoice.rateLabel(engine.rate)}"
         !hasSpeed && ambiences.isNotEmpty() -> title
         ambiences.isEmpty() && !followsRhythm -> "Velocidade " + speed.rateLabel
         else -> {
@@ -143,8 +168,15 @@ data class EffectChoice(
          * Monta a partir do que foi guardado ou recebido; o que não vale é descartado. [speedId] pode ser um
          * ambiente (o app antigo guarda assim um ambiente sozinho).
          */
-        fun of(speedId: String?, ambiences: List<String>?, auto: Boolean = false, custom: AudioSettings? = null): EffectChoice {
+        fun of(
+            speedId: String?,
+            ambiences: List<String>?,
+            auto: Boolean = false,
+            custom: AudioSettings? = null,
+            saved: CustomPreset? = null,
+        ): EffectChoice {
             if (custom != null) return of(speedId, ambiences).withCustom(custom)
+            if (saved != null) return of(speedId, ambiences).withSaved(saved, keepAmbiences = true)
             if (speedId != null && AmbienceMix.isAmbience(speedId)) return EffectChoice(ambiences = listOf(speedId), auto = auto)
             val speed = SpeedChoice.byId(speedId).id
             val valid = ambiences.orEmpty().filter { AmbienceMix.isAmbience(it) }.distinct()

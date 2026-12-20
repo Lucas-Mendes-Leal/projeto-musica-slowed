@@ -262,7 +262,7 @@ private fun DetailHeader(collection: Collection, onBack: () -> Unit, onSearch: (
 @Composable
 private fun EffectOf(collection: Collection, onEffect: () -> Unit) {
     val playlist = collection.playlist ?: return
-    val label = PlaylistEffects.label(playlist.effect)
+    val label = playlist.effectLabel
     SmallButton(label ?: PlaylistEffects.USE_CURRENT, on = label != null, icon = R.drawable.ic_speed, spoken = "Efeito da playlist: ${label ?: "usar o atual"}", onClick = onEffect)
 }
 

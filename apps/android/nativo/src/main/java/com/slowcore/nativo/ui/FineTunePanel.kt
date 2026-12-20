@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.core.presets.AudioSettings
+import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
@@ -44,7 +45,7 @@ private const val ANSWER_MS = 800L
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FineTunePanel(state: PlayerUiState, connection: PlayerConnection) {
+internal fun FineTunePanel(state: PlayerUiState, connection: PlayerConnection, onSave: (() -> Unit)?) {
     // enquanto o dedo anda, a tela mostra o valor dele; o do tocador chega um pouco depois
     var moving by remember { mutableStateOf<AudioSettings?>(null) }
     val shown = moving ?: state.settings
@@ -65,10 +66,16 @@ internal fun FineTunePanel(state: PlayerUiState, connection: PlayerConnection) {
         KnobRow(knob, shown, enabled, onChange = { change(knob.set(shown, it)) }, onDone = { moving?.let(send) })
     }
 
-    Hint(
-        if (state.isCustom) "Personalizado: vale para todas as músicas, até você escolher um preset."
-        else "Mexer em um controle cria o seu Personalizado" + if (state.auto) " e desliga o Automático." else ".",
-    )
+    // enquanto um salvo é alterado ([onSave] null), quem explica e guarda é o quadro de cima
+    if (onSave != null) {
+        Hint(
+            if (state.isCustom) "Personalizado: vale para todas as músicas, até você escolher um preset."
+            else "Mexer em um controle cria o seu Personalizado" + if (state.auto) " e desliga o Automático." else ".",
+        )
+        if (state.isCustom) {
+            SmallButton("Salvar como preset", icon = R.drawable.ic_add, spoken = "Salvar este ajuste como um preset seu", enabled = moving == null, onClick = onSave)
+        }
+    }
     Panel {
         knob(Knob.Speed, true)
         Hint("Mais devagar deixa a voz mais grave; mais rápido, mais fina.")

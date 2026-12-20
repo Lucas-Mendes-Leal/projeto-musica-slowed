@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import com.slowcore.nativo.R
 import com.slowcore.nativo.library.LibraryPlaylist
 import com.slowcore.nativo.library.LibraryTrack
-import com.slowcore.nativo.library.PlaylistEffects
 import com.slowcore.nativo.playback.EffectChoice
 
 /** O que a tela mostra de uma lista de músicas: "Todas as músicas" ([playlist] null) ou uma playlist. */
@@ -33,7 +32,7 @@ internal data class Collection(val playlist: LibraryPlaylist?, val tracks: List<
     val id: String get() = playlist?.id ?: ALL
     val name: String get() = playlist?.name ?: "Todas as músicas"
     /** O efeito que entra ao tocar; null = fica o atual. */
-    val effect: EffectChoice? get() = PlaylistEffects.choice(playlist?.effect)
+    val effect: EffectChoice? get() = playlist?.choice
     val color: Color get() = playlist?.let { playlistColor(it.color) } ?: StudioColors.Violet
 
     companion object {
