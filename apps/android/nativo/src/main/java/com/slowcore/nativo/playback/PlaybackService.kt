@@ -32,6 +32,7 @@ import com.slowcore.core.audio.RainTextures
 import com.slowcore.core.audio.SlowCoreAudio
 import com.slowcore.core.audio.TrackHead
 import com.slowcore.core.audio.WavFormat
+import com.slowcore.core.presets.AudioSettings
 import com.slowcore.core.presets.AutoBpm
 import com.slowcore.nativo.MainActivity
 import com.slowcore.nativo.export.ExportJob
@@ -485,14 +486,23 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun setEffect(choice: EffectChoice?): Boolean {
-        applyEffect(choice ?: return false)
-        save()
+        if (choice == null) return false
+        if (choice == effect) return true
+        applyEffect(choice)
+        // arrastando um controle chegam vários por segundo: guarda quando parar
+        handler.removeCallbacks(saveEffect)
+        handler.postDelayed(saveEffect, SAVE_EFFECT_MS)
         return true
     }
 
+    private val saveEffect = Runnable { save() }
+
     /** O efeito pedido pela tela ou pela playlist; o Automático continua como está, como no app antigo. */
     private fun effectFrom(args: Bundle): EffectChoice? =
-        args.getString(PlaybackCommands.ARG_PRESET)?.let { EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto) }
+        args.getString(PlaybackCommands.ARG_PRESET)?.let {
+            val custom = AudioSettingsJson.read(args.getString(PlaybackCommands.ARG_CUSTOM))
+            EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto, custom)
+        }
 
     private fun applyEffect(choice: EffectChoice) {
         effect = choice
@@ -501,7 +511,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Velocidade, tom e efeitos de uma música: o preset com os ambientes e, no Automático, o ritmo e o timbre dela. */
-    private fun engineFor(mediaId: String?): EngineSettings = effect.engineFor(sameVolume.bpmFor(mediaId), sameVolume.timbreFor(mediaId))
+    private fun settingsFor(mediaId: String?): AudioSettings = effect.settingsFor(sameVolume.bpmFor(mediaId), sameVolume.timbreFor(mediaId))
+
+    private fun engineFor(mediaId: String?): EngineSettings = SpeedChoice.engineFor(settingsFor(mediaId))
 
     private fun currentRate(): Double = engineFor(player.currentMediaItem?.mediaId).rate
 
@@ -510,7 +522,8 @@ class PlaybackService : MediaSessionService() {
         processor.refreshTrackSettings(glideSeconds)
         val rate = currentRate()
         reporting.setRate(rate)
-        Log.i(TAG, "efeito: ${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}, ${SpeedChoice.rateLabel(rate)}")
+        val name = if (effect.isCustom) "personalizado" else "${effect.speedId} ${effect.ambiences}${if (effect.autoActive) " automático" else ""}"
+        Log.i(TAG, "efeito: $name, ${SpeedChoice.rateLabel(rate)}")
     }
 
     /** N4.10c: a música atual com o efeito de agora, aproveitando o que já foi medido dela. */
@@ -530,7 +543,7 @@ class PlaybackService : MediaSessionService() {
     // ---- modo Automático (N4.10b) ----
 
     private fun setAuto(enabled: Boolean) {
-        applyEffect(effect.copy(auto = enabled))
+        applyEffect(effect.withAuto(enabled))
         save()
     }
 
@@ -687,7 +700,10 @@ class PlaybackService : MediaSessionService() {
             sameVolume.waveFor(current)?.let { putString(PlaybackCommands.EXTRA_WAVE, it) }
             sameVolume.manualBpmFor(current)?.let { putInt(PlaybackCommands.EXTRA_BPM_MANUAL, it) }
             putBoolean(PlaybackCommands.EXTRA_AUTO, effect.auto)
-            val engine = engineFor(current)
+            val settings = settingsFor(current)
+            putString(PlaybackCommands.EXTRA_SETTINGS, AudioSettingsJson.write(settings))
+            putBoolean(PlaybackCommands.EXTRA_IS_CUSTOM, effect.isCustom)
+            val engine = SpeedChoice.engineFor(settings)
             putDouble(PlaybackCommands.EXTRA_RATE, engine.rate)
             putDouble(PlaybackCommands.EXTRA_TAIL_S, WavFormat.tailSeconds(engine))
             effect.recommendation(sameVolume.bpmFor(current), sameVolume.timbreFor(current))?.let {
@@ -714,6 +730,7 @@ class PlaybackService : MediaSessionService() {
             speedPresetId = effect.speedId,
             ambienceIds = effect.ambiences,
             auto = effect.auto,
+            custom = effect.custom,
             sameVolume = sameVolume.enabled,
             crossfade = crossfade,
             originalOrder = originalOrder?.let { order -> queueIds().withIndex().associate { it.value to it.index }.let { at -> order.mapNotNull(at::get) } },
@@ -724,7 +741,7 @@ class PlaybackService : MediaSessionService() {
     private fun restore() {
         val allowed = contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
         val saved = PlaybackMemory.fromJson(prefs.getString(KEY_MEMORY, null))
-        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto)) // o efeito volta mesmo sem fila
+        applyEffect(EffectChoice.of(saved.speedPresetId, saved.ambienceIds, saved.auto, saved.custom)) // o efeito volta mesmo sem fila
         sameVolume.enabled = saved.sameVolume
         crossfade = saved.crossfade.normalized()
         val folder = PersonalPlaylistManager.playlistDir(this)
@@ -743,6 +760,7 @@ class PlaybackService : MediaSessionService() {
         private const val PREFS = "playback"
         private const val KEY_MEMORY = "memory"
         private const val SAVE_EVERY_MS = 5_000L
+        private const val SAVE_EFFECT_MS = 400L
         private const val MEASURE_AHEAD = 3
 
         /** O ritmo saiu com a música já tocando: a velocidade vai devagar até a do Automático. */

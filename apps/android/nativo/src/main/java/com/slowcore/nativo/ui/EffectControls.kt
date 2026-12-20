@@ -14,8 +14,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,15 +39,7 @@ import com.slowcore.nativo.playback.PlayerUiState
 /** N4.10b: a chave do Automático, o que ele escolheu para a música e a correção do ritmo (½x, 2x, à mão). */
 @Composable
 internal fun AutoSection(state: PlayerUiState, connection: PlayerConnection) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Automático", color = StudioColors.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Switch(
-            checked = state.auto,
-            onCheckedChange = { connection.setAuto(it) },
-            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
-        )
-    }
-    Text(state.autoExplanation, color = StudioColors.Muted, fontSize = 13.sp)
+    SwitchRow("Automático", state.autoExplanation, state.auto, connection::setAuto)
     if (!state.effect.followsRhythm) return
     Spacer(Modifier.height(8.dp))
     Text(state.rhythmLabel, color = StudioColors.Text, fontSize = 14.sp)

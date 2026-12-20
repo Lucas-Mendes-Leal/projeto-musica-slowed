@@ -59,6 +59,44 @@ class EffectChoiceTest {
     }
 
     @Test
+    fun movingAControlMakesACustomEffect() {
+        val timbre = AutoBpm.SpectralProfile(48.9, 25.3, 1.81, 3233.0)
+        val auto = slowed.copy(auto = true).toggle("rain")!!
+        val heard = auto.settingsFor(150, timbre)
+        val custom = auto.withCustom(heard.copy(bassBoostDb = 9.0))
+        assertTrue(custom.isCustom)
+        assertFalse("o Automático desliga", custom.auto || custom.autoActive || custom.followsRhythm)
+        assertFalse(custom.isOriginal)
+        // o resto continua como estava tocando, com a chuva do ambiente
+        assertEquals(auto.engineFor(150, timbre).copy(bassBoostDb = 9f), custom.engine)
+        assertTrue(custom.engine.rainLevel > 0)
+        assertEquals("igual em todas as músicas", custom.engine, custom.engineFor(70, timbre))
+        assertNull("não mistura", custom.toggle("cassette"))
+        assertEquals("Personalizado", custom.title)
+        assertEquals("Personalizado " + SpeedChoice.rateLabel(custom.engine.rate), custom.label)
+        assertEquals(listOf("custom"), custom.presetIds)
+        // sair dele: religar o Automático, escolher uma velocidade ou o Normal
+        assertEquals(auto, custom.withAuto(true))
+        assertEquals(EffectChoice("nightcore", listOf("rain")), custom.withSpeed("nightcore"))
+        assertEquals(EffectChoice(), custom.withSpeed("normal"))
+        assertFalse(custom.only("lofi").isCustom)
+        // guardado e lido de volta, e dentro dos limites
+        assertEquals(custom, EffectChoice.of(custom.speedId, custom.ambiences, custom.auto, AudioSettingsJson.read(AudioSettingsJson.write(custom.custom!!))))
+        assertEquals(10f, custom.withCustom(heard.copy(bassBoostDb = 99.0)).engine.bassBoostDb)
+    }
+
+    @Test
+    fun theOriginalSoundBecomesCustomToo() {
+        val custom = EffectChoice().withCustom(PlayerUiState().settings.copy(speed = 0.9))
+        assertTrue(custom.engine.effectsOn)
+        assertEquals(0.9f, custom.engine.speed)
+        val state = PlayerUiState(isCustom = true, settings = custom.custom!!)
+        assertEquals("Personalizado · 0,9x", state.effectLabel)
+        assertEquals(custom, state.effect)
+        assertTrue(state.autoExplanation, state.autoExplanation.endsWith("volta para: Normal."))
+    }
+
+    @Test
     fun theNameOfTheFileAndOfTheScreenFollowTheEffect() {
         assertEquals(listOf("normal"), EffectChoice().presetIds)
         assertEquals(listOf("slowed-reverb", "rain"), slowed.toggle("rain")!!.presetIds)

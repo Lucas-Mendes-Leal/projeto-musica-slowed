@@ -12,7 +12,7 @@ object PlaybackCommands {
     const val SLEEP_CANCEL = "slowcore.sleep.cancel"
     const val SET_SPEED = "slowcore.speed.set"
     const val TOGGLE_AMBIENCE = "slowcore.ambience.toggle"
-    /** N5.3a: o efeito inteiro de uma vez ([ARG_PRESET] e [ARG_AMBIENCES]). */
+    /** N5.3a: o efeito inteiro de uma vez ([ARG_PRESET], [ARG_AMBIENCES] e, no ajuste fino, [ARG_CUSTOM]). */
     const val SET_EFFECT = "slowcore.effect.set"
     const val SET_SAME_VOLUME = "slowcore.sameVolume.set"
     const val SET_CROSSFADE = "slowcore.crossfade.set"
@@ -38,6 +38,8 @@ object PlaybackCommands {
     const val ARG_AMBIENCE = "ambience"
     /** N5.2e: os ambientes do efeito da playlist, junto com [ARG_PRESET]. */
     const val ARG_AMBIENCES = "ambiences"
+    /** N5.3b: os ajustes do "Personalizado" ([AudioSettingsJson]). */
+    const val ARG_CUSTOM = "custom"
     const val ARG_ENABLED = "enabled"
     const val ARG_SECONDS = "seconds"
     /** O ritmo corrigido à mão para a música atual; 0 volta ao detectado. */
@@ -57,6 +59,9 @@ object PlaybackCommands {
     const val EXTRA_SLEEP_FADING = "sleep.fading"
     const val EXTRA_SPEED_PRESET = "speed.preset"
     const val EXTRA_AMBIENCES = "ambiences"
+    /** N5.3b: os ajustes da música atual ([AudioSettingsJson]) e se eles vêm do ajuste fino. */
+    const val EXTRA_SETTINGS = "settings"
+    const val EXTRA_IS_CUSTOM = "settings.custom"
     const val EXTRA_SAME_VOLUME = "sameVolume"
     /** O ganho da música atual em dB; ausente enquanto ela não foi medida. */
     const val EXTRA_SAME_VOLUME_DB = "sameVolume.db"

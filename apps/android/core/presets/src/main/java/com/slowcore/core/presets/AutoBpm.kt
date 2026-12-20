@@ -35,7 +35,7 @@ object AutoBpm {
     }
 
     private fun fromRhythm(preset: PresetDefinition, bpm: Int?): Recommendation {
-        val base = clamp(preset.settings)
+        val base = AudioClamp.clamp(preset.settings)
         val auto = preset.autoBpm ?: return Recommendation(
             detectedBpm = bpm,
             targetBpm = if (bpm != null) jsRound(bpm * base.speed) else 0,
@@ -81,7 +81,7 @@ object AutoBpm {
             note = " Filtro anti-chiado ajustado em ${fixed(lowPassHz / 1000, 1)} kHz para evitar agudos estridentes."
         }
 
-        val settings = clamp(base.copy(speed = speed, reverbWet = reverbWet, lowPassHz = lowPassHz))
+        val settings = AudioClamp.clamp(base.copy(speed = speed, reverbWet = reverbWet, lowPassHz = lowPassHz))
         val pace = when {
             bpm <= auto.referenceSlowBpm -> "Música já lenta"
             bpm >= auto.referenceFastBpm -> "Música agitada"
@@ -149,26 +149,9 @@ object AutoBpm {
 
         return rec.copy(
             explanation = rec.explanation + notes,
-            settings = clamp(
+            settings = AudioClamp.clamp(
                 base.copy(bassBoostDb = bass, midGainDb = mid, trebleGainDb = treble, highPassHz = highPass, lowPassHz = lowPass, reverbWet = wet),
             ),
-        )
-    }
-
-    /** `clampAudioSettings` para os campos que o Automático muda (os outros já vêm certos do catálogo). */
-    private fun clamp(s: AudioSettings): AudioSettings {
-        fun c(name: String, value: Double, decimals: Int): Double {
-            val l = PresetCatalog.limit(name)
-            return AmbienceMix.roundTo(min(l.max, max(l.min, value)), decimals)
-        }
-        return s.copy(
-            speed = c("speed", s.speed, 2),
-            reverbWet = if (s.reverbRoom == "none") 0.0 else c("reverbWet", s.reverbWet, 2),
-            bassBoostDb = c("bassBoostDb", s.bassBoostDb, 1),
-            midGainDb = c("midGainDb", s.midGainDb, 1),
-            trebleGainDb = c("trebleGainDb", s.trebleGainDb, 1),
-            highPassHz = c("highPassHz", s.highPassHz, 0),
-            lowPassHz = c("lowPassHz", s.lowPassHz, 0),
         )
     }
 

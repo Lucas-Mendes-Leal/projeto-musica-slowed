@@ -2,6 +2,8 @@ package com.slowcore.nativo.playback
 
 import com.slowcore.core.audio.EngineSettings
 import com.slowcore.core.presets.AmbienceMix
+import com.slowcore.core.presets.AudioClamp
+import com.slowcore.core.presets.AudioSettings
 import com.slowcore.core.presets.AutoBpm
 import com.slowcore.core.presets.PresetCatalog
 
@@ -16,23 +18,29 @@ import com.slowcore.core.presets.PresetCatalog
  * N4.10b: com [auto], o preset se ajusta ao ritmo e ao timbre de cada música ([engineFor]); os ambientes
  * entram por cima, como no app antigo. Um ambiente sozinho segue só o timbre (o Lo-Fi, também o ritmo); o som
  * original não muda.
+ *
+ * N5.3b: com [custom] (o "Personalizado" do ajuste fino), os ajustes valem como estão, para todas as músicas. A
+ * velocidade e os ambientes de onde ele saiu ficam guardados: religar o Automático volta a eles.
  */
 data class EffectChoice(
     val speedId: String = SpeedChoice.NORMAL,
     val ambiences: List<String> = emptyList(),
     val auto: Boolean = false,
+    val custom: AudioSettings? = null,
 ) {
     val speed: SpeedChoice.Option get() = SpeedChoice.byId(speedId)
+
+    val isCustom: Boolean get() = custom != null
 
     val hasSpeed: Boolean get() = speedId != SpeedChoice.NORMAL
 
     /** Sem velocidade e sem ambiente: a música como ela é. */
-    val isOriginal: Boolean get() = !hasSpeed && ambiences.isEmpty()
+    val isOriginal: Boolean get() = !isCustom && !hasSpeed && ambiences.isEmpty()
 
     /** O preset que o Automático ajusta; dois ambientes sem velocidade são uma mistura fixa do catálogo. */
     private val autoPreset: String?
         get() = when {
-            !auto -> null
+            !auto || isCustom -> null
             hasSpeed -> speedId
             else -> ambiences.singleOrNull()
         }
@@ -46,39 +54,54 @@ data class EffectChoice(
     fun recommendation(bpm: Int?, timbre: AutoBpm.SpectralProfile?): AutoBpm.Recommendation? =
         autoPreset?.let { AutoBpm.compute(it, bpm, timbre) }
 
-    /** Os ajustes do motor para uma música com este ritmo e timbre. */
-    fun engineFor(bpm: Int?, timbre: AutoBpm.SpectralProfile?): EngineSettings {
-        val settings = recommendation(bpm, timbre)?.settings ?: return engine
-        return SpeedChoice.engineFor(
-            if (!hasSpeed || ambiences.isEmpty()) settings else AmbienceMix.mixInto(settings, ambiences[0], ambiences.getOrNull(1)),
-        )
+    /** Os ajustes de uma música com este ritmo e timbre: é o que os controles do ajuste fino mostram. */
+    fun settingsFor(bpm: Int?, timbre: AutoBpm.SpectralProfile?): AudioSettings {
+        val auto = recommendation(bpm, timbre)?.settings ?: return settings
+        return if (!hasSpeed || ambiences.isEmpty()) auto else AmbienceMix.mixInto(auto, ambiences[0], ambiences.getOrNull(1))
     }
 
-    /** O que vai para o motor sem o Automático: o preset sozinho ou a mistura do catálogo. */
-    val engine: EngineSettings
-        get() = when {
-            ambiences.isEmpty() -> speed.engine
-            hasSpeed -> SpeedChoice.engineFor(AmbienceMix.combine(speedId, ambiences[0], ambiences.getOrNull(1)))
-            else -> SpeedChoice.engineFor(AmbienceMix.combineAlone(ambiences[0], ambiences.getOrNull(1)))
+    fun engineFor(bpm: Int?, timbre: AutoBpm.SpectralProfile?): EngineSettings = SpeedChoice.engineFor(settingsFor(bpm, timbre))
+
+    /** Sem o Automático: o ajuste fino, o preset sozinho ou a mistura do catálogo. */
+    private val settings: AudioSettings
+        get() = custom ?: when {
+            hasSpeed -> AmbienceMix.combine(speedId, ambiences.getOrNull(0), ambiences.getOrNull(1))
+            ambiences.isNotEmpty() -> AmbienceMix.combineAlone(ambiences[0], ambiences.getOrNull(1))
+            else -> NORMAL_SETTINGS
         }
 
+    val engine: EngineSettings get() = SpeedChoice.engineFor(settings)
+
     /** Os presets do efeito, na ordem do nome: a velocidade (se houver) e os ambientes. */
-    val presetIds: List<String> get() = if (hasSpeed || ambiences.isEmpty()) listOf(speedId) + ambiences else ambiences
+    val presetIds: List<String> get() = when {
+        isCustom -> listOf(AudioClamp.CUSTOM)
+        hasSpeed || ambiences.isEmpty() -> listOf(speedId) + ambiences
+        else -> ambiences
+    }
 
     /** Trocar a velocidade mantém os ambientes; o Normal volta ao som original. */
     fun withSpeed(id: String): EffectChoice {
         val next = SpeedChoice.byId(id).id
-        return if (next == SpeedChoice.NORMAL) EffectChoice(next, auto = auto) else copy(speedId = next)
+        return if (next == SpeedChoice.NORMAL) EffectChoice(next, auto = auto) else copy(speedId = next, custom = null)
     }
 
-    fun withoutAmbiences(): EffectChoice = copy(ambiences = emptyList())
+    fun withoutAmbiences(): EffectChoice = copy(ambiences = emptyList(), custom = null)
+
+    /** Ligar o Automático deixa o ajuste fino e volta ao preset de onde ele saiu. */
+    fun withAuto(on: Boolean): EffectChoice = copy(auto = on, custom = custom.takeIf { !on })
+
+    /** N5.3b: mexer em um controle, como no app antigo: vira "Personalizado" e o Automático desliga. */
+    fun withCustom(settings: AudioSettings): EffectChoice = copy(
+        auto = false,
+        custom = AudioClamp.clamp(settings.copy(presetId = AudioClamp.CUSTOM, enabled = true, ambienceId = null, secondAmbienceId = null)),
+    )
 
     /** O cartão de um ambiente: só ele, sem velocidade, como no app antigo. */
     fun only(ambienceId: String): EffectChoice = EffectChoice(ambiences = listOf(ambienceId), auto = auto)
 
-    /** Tocar no chip de um ambiente; `null` = não muda (chip apagado ou id estranho). */
+    /** Tocar no chip de um ambiente; `null` = não muda (chip apagado, id estranho ou ajuste fino, que não mistura). */
     fun toggle(ambienceId: String): EffectChoice? {
-        if (!AmbienceMix.isAmbience(ambienceId)) return null
+        if (isCustom || !AmbienceMix.isAmbience(ambienceId)) return null
         val next = AmbienceMix.toggle(ambiences, ambienceId)
         return if (next.ok) copy(ambiences = next.ids) else null
     }
@@ -89,6 +112,7 @@ data class EffectChoice(
     /** O nome do efeito, com os ambientes misturados. */
     val title: String
         get() = when {
+            isCustom -> CUSTOM_TITLE
             ambiences.isEmpty() -> PresetCatalog.byId(speedId)?.shortLabel ?: speed.label
             hasSpeed -> AmbienceMix.label(speedId, ambiences[0], ambiences.getOrNull(1))
             else -> AmbienceMix.labelAlone(ambiences[0], ambiences.getOrNull(1))
@@ -98,6 +122,7 @@ data class EffectChoice(
 
     /** "Velocidade 0,85x", "0,85x + Chuva", "Chuva" ou, no Automático com a velocidade [rate] da música, "Auto 0,82x + Chuva". */
     fun label(rate: Double?): String = when {
+        isCustom -> "$CUSTOM_TITLE ${SpeedChoice.rateLabel(engine.rate)}"
         !hasSpeed && ambiences.isNotEmpty() -> title
         ambiences.isEmpty() && !followsRhythm -> "Velocidade " + speed.rateLabel
         else -> {
@@ -107,6 +132,10 @@ data class EffectChoice(
     }
 
     companion object {
+        const val CUSTOM_TITLE = "Personalizado"
+
+        private val NORMAL_SETTINGS: AudioSettings by lazy { PresetCatalog.byId(SpeedChoice.NORMAL)!!.settings }
+
         /** Ambientes na ordem da tela: grupo por grupo, como no catálogo. */
         val ambienceIds: List<String> by lazy { PresetCatalog.ambienceGroupOrder.flatMap { PresetCatalog.ambienceGroups[it].orEmpty() } }
 
@@ -114,7 +143,8 @@ data class EffectChoice(
          * Monta a partir do que foi guardado ou recebido; o que não vale é descartado. [speedId] pode ser um
          * ambiente (o app antigo guarda assim um ambiente sozinho).
          */
-        fun of(speedId: String?, ambiences: List<String>?, auto: Boolean = false): EffectChoice {
+        fun of(speedId: String?, ambiences: List<String>?, auto: Boolean = false, custom: AudioSettings? = null): EffectChoice {
+            if (custom != null) return of(speedId, ambiences).withCustom(custom)
             if (speedId != null && AmbienceMix.isAmbience(speedId)) return EffectChoice(ambiences = listOf(speedId), auto = auto)
             val speed = SpeedChoice.byId(speedId).id
             val valid = ambiences.orEmpty().filter { AmbienceMix.isAmbience(it) }.distinct()

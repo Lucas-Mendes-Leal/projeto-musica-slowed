@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -447,17 +448,24 @@ internal fun OptionRow(icon: Int, title: String, status: String, color: Color? =
 }
 
 @Composable
-private fun SwitchRow(title: String, status: String?, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun SwitchRow(title: String, status: String?, on: Boolean, onChange: (Boolean) -> Unit) {
+    // a linha inteira liga e desliga, não só a chavinha
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Column(Modifier.weight(1f)) {
             Text(title, color = StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             if (status != null) Text(status, color = StudioColors.Muted, fontSize = 13.sp)
         }
         Switch(
             checked = on,
-            onCheckedChange = onChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
-            modifier = Modifier.semantics { contentDescription = title },
         )
     }
 }

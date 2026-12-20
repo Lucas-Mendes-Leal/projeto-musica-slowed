@@ -1,5 +1,7 @@
 package com.slowcore.nativo.playback
 
+import com.slowcore.core.presets.AudioSettings
+import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.studio.LoopState
 import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
@@ -31,6 +33,9 @@ data class PlayerUiState(
     val sleepFading: Boolean = false,
     val speedPresetId: String = SpeedChoice.NORMAL,
     val ambienceIds: List<String> = emptyList(),
+    /** N5.3b: os ajustes da música atual, para os controles do ajuste fino, e se são o "Personalizado". */
+    val settings: AudioSettings = PresetCatalog.byId(SpeedChoice.NORMAL)!!.settings,
+    val isCustom: Boolean = false,
     val sameVolume: Boolean = true,
     /** O ganho do "mesmo volume" da música atual em dB; null enquanto não foi medida. */
     val sameVolumeDb: Double? = null,
@@ -65,7 +70,7 @@ data class PlayerUiState(
     /** "0,82x", ao lado da música atual na fila. */
     val rateLabel: String get() = SpeedChoice.rateLabel(rate ?: effect.engine.rate)
 
-    val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto)
+    val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto, settings.takeIf { isCustom })
 
     /** "Velocidade 1x", "Velocidade 0,85x", "0,85x + Chuva", "Auto 0,82x". */
     val speedLabel: String get() = effect.label(rate)
@@ -105,6 +110,7 @@ data class PlayerUiState(
 
     /** O que o Automático está fazendo com a música atual. */
     val autoExplanation: String get() = when {
+        isCustom -> "Ligado, deixa o Personalizado e volta para: ${effect.copy(custom = null).title}."
         !auto -> "Ligado, a velocidade, o eco e os filtros se ajustam a cada música."
         !effect.autoActive -> "Escolha uma velocidade (Slowed, Nightcore...) para o Automático ajustar."
         effectiveBpm == null && bpm == null -> "Analisando o ritmo desta música. Até lá vale o padrão do preset."

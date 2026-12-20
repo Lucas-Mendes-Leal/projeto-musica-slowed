@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildAutoBpmCases } from './autoBpmCases.js';
+import { buildClampCases } from './clampCases.js';
 import {
   AUDIO_LIMITS,
   DEFAULT_AUDIO_SETTINGS,
@@ -194,6 +195,15 @@ describe('casos do modo Automático para o app nativo (Fase 18, N4.10b)', () => 
     const lines = buildAutoBpmCases().map((c) => JSON.stringify(c));
     await expect(`[\n${lines.join(',\n')}\n]\n`).toMatchFileSnapshot(
       '../schema/auto-bpm-cases.json',
+    );
+  });
+});
+
+describe('casos de limite dos ajustes para o app nativo (Fase 18, N5.3b)', () => {
+  it('mantem audio-clamp-cases.json identico ao codigo (para regravar: npx vitest run -u)', async () => {
+    const lines = buildClampCases().map((c) => JSON.stringify(c));
+    await expect(`[\n${lines.join(',\n')}\n]\n`).toMatchFileSnapshot(
+      '../schema/audio-clamp-cases.json',
     );
   });
 });

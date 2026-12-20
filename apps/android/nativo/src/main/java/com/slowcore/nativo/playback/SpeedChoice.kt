@@ -24,18 +24,16 @@ object SpeedChoice {
 
     val options: List<Option> by lazy {
         (listOf(NORMAL) + PresetCatalog.speedPresetIds).distinct().mapNotNull { id -> PresetCatalog.byId(id) }.map { p ->
-            val s = p.settings
-            if (p.id == NORMAL || !s.enabled) {
-                Option(p.id, p.label, EngineSettings()) // Normal: sem efeitos, como o "bypass" do motor web
-            } else {
-                Option(p.id, p.label, engineFor(s))
-            }
+            Option(p.id, p.label, engineFor(p.settings))
         }
     }
 
-    /** As configurações do catálogo (um preset ou uma mistura com ambientes) no motor nativo. */
+    /**
+     * As configurações do catálogo (um preset ou uma mistura com ambientes) ou do ajuste fino no motor nativo.
+     * Desligadas (o Normal): sem efeitos, como o "bypass" do motor web.
+     */
     fun engineFor(s: AudioSettings): EngineSettings =
-        EngineSettings(
+        if (!s.enabled) EngineSettings() else EngineSettings(
             speed = s.speed.toFloat(),
             detuneCents = (s.pitchSemitones * 100).toFloat(),
             effectsOn = true,

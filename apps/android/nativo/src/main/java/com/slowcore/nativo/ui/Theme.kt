@@ -18,6 +18,8 @@ object StudioColors {
     val Cyan = Color(0xFF06B6D4)
     /** A família Ambiente, o `indigo-400` do app antigo. */
     val Indigo = Color(0xFF818CF8)
+    /** O Personalizado, o `fuchsia-400` do app antigo. */
+    val Fuchsia = Color(0xFFE879F9)
     val Text = Color(0xFFF3F4F6)
     val Muted = Color(0xFF9CA3AF)
     val Amber = Color(0xFFF59E0B)

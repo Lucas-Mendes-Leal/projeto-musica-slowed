@@ -38,6 +38,16 @@ class PlaybackMemoryTest {
     }
 
     @Test
+    fun theCustomEffectIsRemembered() {
+        val custom = EffectChoice("slowed-reverb").withCustom(PlayerUiState().settings.copy(speed = 0.9, bassBoostDb = 4.0)).custom
+        val m = PlaybackMemory(listOf(a), speedPresetId = "slowed-reverb", auto = false, custom = custom)
+        assertEquals(m, PlaybackMemory.fromJson(m.toJson()))
+        assertEquals("sem fila também", custom, PlaybackMemory.fromJson(m.keepOnly { false }.toJson()).custom)
+        assertEquals("guardado antes da N5.3b", null, PlaybackMemory.fromJson("""{"version":1,"items":[{"uri":"content://x/a"}]}""").custom)
+        assertEquals("estragado: vale o preset", null, PlaybackMemory.fromJson("""{"version":1,"custom":"???","items":[{"uri":"content://x/a"}]}""").custom)
+    }
+
+    @Test
     fun crossfadeIsRememberedAndOffByDefault() {
         val on = PlaybackMemory(listOf(a), crossfade = CrossfadeSetting(true, 9))
         assertEquals(CrossfadeSetting(true, 9), PlaybackMemory.fromJson(on.toJson()).crossfade)

@@ -46,6 +46,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 #ifdef _WIN32
 #include <fcntl.h>
@@ -715,13 +716,14 @@ static void testEngineFiltersFromStart() {
 
 // "Curvatura" (segunda diferença) dividida pelo pico local: num seno de 1 kHz é (2π·1000/44100)² ≈ 0,0203
 // em qualquer volume; um estalo (salto ou quebra) faz ela disparar.
-static double worstCurvature(const std::vector<int16_t> &v, size_t from, size_t to) {
+template <typename Sample>
+static double worstCurvature(const std::vector<Sample> &v, size_t from, size_t to) {
     const size_t frames = v.size() / 2;
     to = std::min(to, frames - 1);
     double worst = 0;
     for (size_t i = std::max<size_t>(from, 1); i < to; ++i) {
-        int peak = 1;
-        for (size_t k = i > 220 ? i - 220 : 0; k < std::min(frames, i + 220); ++k) peak = std::max(peak, std::abs(int(v[k * 2])));
+        double peak = std::is_integral<Sample>::value ? 1.0 : 1.0 / 32768;
+        for (size_t k = i > 220 ? i - 220 : 0; k < std::min(frames, i + 220); ++k) peak = std::max(peak, std::fabs(double(v[k * 2])));
         const double d2 = std::fabs(double(v[(i + 1) * 2]) - 2.0 * v[i * 2] + v[(i - 1) * 2]);
         worst = std::max(worst, d2 / peak);
     }
@@ -1410,6 +1412,51 @@ static void testEngine8dLive() {
 }
 
 // ---------------- N4.6c · chuva ----------------
+
+// N5.3b: arrastar um controle do ajuste fino manda um valor novo a cada 60 ms. O som não pode dar estalo em nenhum.
+// Em float: com o som quase mudo num dos lados (8D, corte de graves), o passo de 16 bits já pareceria um estalo.
+static void testEngineDragging() {
+    using slowcore::ReverbRoom;
+    const size_t sec = 44100, block = 882, every = 3;  // 60 ms, em blocos de 20 ms
+    const auto in = sineStereo(440, sec * 3, 0.2);
+    const double natural = worstCurvature(in, 1000, 3000);
+    struct Drag {
+        const char *name;
+        std::function<void(Engine &, double)> set;  // 0 a 1: onde o dedo está
+        double allowed;                             // quanto a onda pode curvar a mais que o seno (grave reforçado, harmônicos)
+    };
+    const FilterSettings flat = filters(20, 20000, 0, 0, 0);
+    const auto fx = [](Engine &e, const FilterSettings &f, double sat, ReverbRoom room, double wet, bool pan, double rate) {
+        e.setEffects(true, f, sat, room, wet, pan, rate);
+    };
+    const std::vector<Drag> drags = {
+        {"velocidade", [&](Engine &e, double t) { fx(e, flat, 0, ReverbRoom::None, 0, false, 0.14); e.setSpeed(float(0.5 + t), 0.f); }, 2.6},
+        {"eco", [&](Engine &e, double t) { fx(e, flat, 0, ReverbRoom::Hall, 0.8 * t, false, 0.14); }, 1.5},
+        {"graves", [&](Engine &e, double t) { fx(e, filters(20, 20000, float(-6 + 16 * t), 0, 0), 0, ReverbRoom::None, 0, false, 0.14); }, 1.5},
+        {"médios", [&](Engine &e, double t) { fx(e, filters(20, 20000, 0, float(-6 + 12 * t), 0), 0, ReverbRoom::None, 0, false, 0.14); }, 1.5},
+        {"abafar agudos", [&](Engine &e, double t) { fx(e, filters(20, float(400 + 19600 * t), 0, 0, 0), 0, ReverbRoom::None, 0, false, 0.14); }, 1.5},
+        {"corte de graves", [&](Engine &e, double t) { fx(e, filters(float(20 + 1180 * t), 20000, 0, 0, 0), 0, ReverbRoom::None, 0, false, 0.14); }, 1.5},
+        {"rotação 8D", [&](Engine &e, double t) { fx(e, flat, 0, ReverbRoom::None, 0, true, 0.05 + 0.35 * t); }, 1.5},
+    };
+    std::printf("Arrastar um controle (curvatura / seno puro):");
+    for (const auto &d : drags) {
+        Engine engine{EngineConfig{}};
+        std::vector<float> out, tmp;
+        size_t n = 0;
+        for (size_t at = 0; at < sec * 3; at += block, ++n) {
+            const double t = double(at) / double(sec * 3);
+            if (n % every == 0) d.set(engine, t < 0.5 ? 2 * t : 2 - 2 * t);  // vai até o fim e volta
+            const size_t frames = std::min(block, sec * 3 - at);
+            tmp.assign(engine.maxOutputFrames(frames) * 2, 0.f);
+            const size_t w = engine.processFloat(in.data() + at * 2, frames, tmp.data(), tmp.size() / 2);
+            out.insert(out.end(), tmp.begin(), tmp.begin() + static_cast<std::ptrdiff_t>(w * 2));
+        }
+        const double c = worstCurvature(out, 400, out.size() / 2 - 400);
+        std::printf(" %s %.2f", d.name, c / natural);
+        CHECK(c <= natural * d.allowed, "arrastar %s: curvatura %.4f (seno: %.4f) — estalo", d.name, c, natural);
+    }
+    std::printf("\n");
+}
 
 static void testRainGainEqualsWeb() {
     using namespace slowcore;
@@ -2892,6 +2939,7 @@ int main(int argc, char **argv) {
     testFilterBlocksAndReset();
     testEngineFiltersFromStart();
     testEngineLiveChanges();
+    testEngineDragging();
     testSaturationCurveAndHarmonics();
     testSaturationBlocksAndLive();
     testImpulseResponseBasics();
