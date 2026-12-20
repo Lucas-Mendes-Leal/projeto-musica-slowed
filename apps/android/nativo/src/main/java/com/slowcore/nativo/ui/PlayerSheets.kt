@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -358,16 +360,7 @@ internal fun Sheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = StudioColors.Card,
     ) {
-        // a janela é outra e vem no tema claro: o relógio some no fundo escuro e a barra de botões fica branca
-        val view = LocalView.current
-        SideEffect {
-            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).run {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
-        }
+        DarkSystemBars()
         Column(
             Modifier
                 .imePadding()
@@ -375,7 +368,7 @@ internal fun Sheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // com a letra do sistema grande, os botões descem para a linha de baixo em vez de cortar o título
-            if (title != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null && !typingOnShortScreen()) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     title,
                     color = StudioColors.Text,
@@ -391,6 +384,25 @@ internal fun Sheet(
             }
             content()
         }
+    }
+}
+
+/** Com o celular deitado e o teclado aberto, o título e os botões de cima não deixavam lugar para o campo. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun typingOnShortScreen() = LocalConfiguration.current.screenHeightDp < 480 && WindowInsets.isImeVisible
+
+/** Uma janela é separada da tela e vem no tema claro: o relógio some no fundo escuro e a barra de botões fica branca. */
+@Composable
+internal fun DarkSystemBars() {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     }
 }
 

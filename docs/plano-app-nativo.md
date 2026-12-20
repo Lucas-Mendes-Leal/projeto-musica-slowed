@@ -290,7 +290,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Processador com Slowed + Reverb, em % de um núcleo: Estúdio 34 a 37, Playlists 35, Player 35, app fora da tela 29, arrastando a velocidade 46, pausado 0,1. Quase tudo é o som; a tela custa de 5 a 8.
     - Telas: todos os controles têm nome; com 360 dp e fonte 1,35, e deitado, dá para alcançar tudo. O TalkBack não foi ligado.
   - **Fica para depois:** efeito lembrado por música (4.15 do inventário), que no app antigo só existe nos sites (N5.6).
-- [ ] **N5.4 — Letra:** busca em cadeia, "Procurar no Letras", IA no PC, acompanhar.
+- [x] **N5.4 — Letra:** busca em cadeia, "Procurar no Letras", IA no PC, acompanhar.
   - **Base:** o painel atual (`LyricsPanel.tsx`, `LyricsNowLine.tsx`, `useTrackLyrics.ts`) e a seção 6 do [inventário](inventario-app-atual.md). Guardar a letra (`LyricsStore`), buscar nas fontes (`LyricsSourceChain`) e falar com o PC (`PcBridgeClient`) já estão em Kotlin e são os mesmos do app antigo, no mesmo formato. Faltam as telas e as regras que só existem em TypeScript (`lyrics.ts`): ler os tempos, achar a linha atual, limpar o nome para a busca e escolher a melhor letra. Elas vão para o `:core:data`, conferidas com casos gerados pelo código antigo. As micro-etapas mexem nos mesmos arquivos, então são feitas em ordem.
   - **Testes:** N5.4a a N5.4d no emulador; o moto g05 só na N5.4e.
   - [x] **N5.4a — Acompanhar:** botão Letra no Player, a letra guardada com a linha atual no centro ("Acompanhar": rolar desliga, tocar volta), tocar numa linha pula para ela, a linha de agora no Player, adiantar e atrasar 0,5 s, ajustar a duração, letra sem tempo e apagar. Teste: tempos e linhas iguais aos do app antigo; trocar de música, pular, girar.
@@ -307,8 +307,19 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Diferente do app antigo: só as partes do arquivo com a letra são lidas, e não a música inteira; a legenda é reconhecida pelo conteúdo, e não pelo nome do arquivo; textos do Bloco de Notas antigo (Windows-1252) e em UTF-16 abrem com os acentos certos; corrigir a letra mantém o ajuste de tempo, colar outra por cima zera; o texto pela metade não se perde ao girar, fechar a janela ou trocar de música, e é guardado na música em que foi começado.
     - Corrigido também no app antigo: ao converter a legenda do YouTube, uma frase começada por "Notei" sumia, confundida com um comentário ("NOTE").
     - Não testado na tela: colar um texto acima do limite (50 mil letras).
-  - [ ] **N5.4d — Letras e IA no PC:** "Procurar no Letras" com "Usar esta letra"; parear com o PC, sincronizar ou transcrever, e esquecer o PC. Teste: com o Estúdio do PC ligado e desligado.
-  - [ ] **N5.4e — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, letra no tempo certo do som e processador com a letra aberta.
+  - [x] **N5.4d — Letras e IA no PC:** "Procurar no Letras" com "Usar esta letra"; parear com o PC, sincronizar ou transcrever, e esquecer o PC. Teste: com o Estúdio do PC ligado e desligado.
+    - Feito (2026-12-20), no emulador com a ponte e a IA de verdade do Estúdio e uma voz sintética com frases inventadas: parear, escrever a letra ouvindo, marcar o tempo de um texto, código errado, PC desligado, PC que não reconhece mais o celular e esquecer o PC. O Letras abre numa janela do app, e "Usar esta letra" só acende na página de uma música. As regras do site ficaram em `LetrasPage.kt` (`:core:data`), as mesmas nos dois apps.
+    - Diferente do app antigo: "Esquecer o PC" tem botão (antes só existia por dentro); a letra vai para a música em que foi pedida, mesmo que outra já esteja tocando; se a pessoa escrever uma letra enquanto o PC trabalha, fica a dela; sem internet, o Letras mostra um aviso com "Tentar de novo".
+    - Com o celular deitado e o teclado aberto, o título das janelas some para o campo caber na tela.
+    - Falta ver no aparelho (N5.4e): achar o PC sozinho pela rede, que não dá para testar no emulador. Na música sem voz (um tom de teste), a IA do PC inventou duas palavras em vez de avisar que não há voz; é do Estúdio, e acontece igual no app antigo.
+  - [x] **N5.4e — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, letra no tempo certo do som e processador com a letra aberta.
+    - Feito (2026-12-20), no moto g05, com músicas de teste geradas por código e a letra do app antigo aberta para comparar: as mesmas funções; no novo, o Letras e o PC ficam à vista, e não dentro de "Opções".
+    - PC pela rede de casa: o celular achou o PC sozinho, pareou só com o código, escreveu a letra de 28 s de voz em 28 s e marcou o tempo de um texto em 11 s.
+    - Fontes: LRCLIB, KuGou (com tempo), YouTube Music (texto) e legenda automática funcionam no aparelho; com o LRCLIB fora do ar, a busca segue para as outras.
+    - Consertado nos dois apps: com o Estúdio fechado, o PC não recusa, fica mudo, e o aviso dizia que ele "demorou demais". Agora pergunta se ele está ligado, com a ponte aberta e no mesmo Wi-Fi.
+    - Letra no tempo do som: a linha trocava de 0,07 a 0,26 s depois do tempo dela, porque a tela só olhava a posição a cada 0,25 s. Agora olha também na hora da próxima linha: de 0,01 s antes a 0,10 s depois, no Normal e no Slowed. Medido no vídeo da tela contra a posição do tocador; o som na caixa não foi gravado.
+    - Processador, em % de um núcleo: Letra aberta 32, Player 29; com Slowed + Reverb, 40 nos dois. Nenhuma falha de som.
+    - Telas: 360 dp com fonte 1,35, e deitado, dá para alcançar tudo; todos os controles têm nome. O TalkBack não foi ligado.
 - [ ] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.
 - [ ] **N5.6 — Online:** aba do YouTube em WebView, com os efeitos ao vivo de hoje e o aviso ao sair.
 - [ ] **N5.7 — Bolha com o motor nativo:** trocar efeito fora do app, aparecer sozinha (Fase 11).

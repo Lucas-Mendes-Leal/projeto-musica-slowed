@@ -52,11 +52,11 @@ import com.slowcore.studio.playlist.LyricsOnlineFetcher
 
 /**
  * Procurar a letra na internet (N5.4b): o nome e o artista já vêm limpos, e a pessoa escolhe entre as achadas. Ou abrir um
- * arquivo e escrever (N5.4c).
+ * arquivo e escrever (N5.4c), ir ao Letras ou pedir ao PC (N5.4d). [plain] = a letra sem tempo que a música já tem.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Modifier, onOpenFile: () -> Unit, onWrite: () -> Unit) {
+internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, plain: String?, modifier: Modifier, onOpenFile: () -> Unit, onWrite: () -> Unit) {
     var title by rememberSaveable(song.key) { mutableStateOf(song.searchTitle) }
     var artist by rememberSaveable(song.key) { mutableStateOf(song.searchArtist) }
     var settings by rememberSaveable { mutableStateOf(false) }
@@ -92,6 +92,11 @@ internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Mo
             CandidateRow(candidate) { library.choose(candidate) }
         }
         Hint(LyricsFormat.privacy(song.fromYouTube))
+        Panel {
+            Hint("Não achou? O Letras.mus.br tem muitas músicas brasileiras.")
+            SmallButton("Procurar no Letras", icon = R.drawable.ic_search) { library.openLetras(song, title.ifBlank { song.searchTitle }, artist) }
+        }
+        if (song.inLibrary) PcLyricsPanel(library.pc, song, plain)
     }
 }
 

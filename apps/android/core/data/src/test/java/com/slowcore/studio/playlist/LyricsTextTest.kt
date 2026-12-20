@@ -78,4 +78,14 @@ class LyricsTextTest {
         // positivo = mais cedo: a linha de 10 s aparece aos 9,5 s
         assertEquals(9.5, LyricsTiming(offsetSeconds = 0.5).toTrack(10.0), 1e-9)
     }
+
+    @Test
+    fun knowsHowLongUntilTheNextLine() {
+        val lines = listOf(LyricsText.Line(4.0, "a"), LyricsText.Line(8.0, "b"))
+        val timing = LyricsTiming(offsetSeconds = 0.5)
+        assertEquals(2.5, timing.untilNextLine(lines, 1.0)!!, 1e-9)
+        assertEquals(3.5, timing.untilNextLine(lines, 4.0)!!, 1e-9)
+        assertNull(timing.untilNextLine(lines, 7.6))
+        assertNull(timing.untilNextLine(emptyList(), 1.0))
+    }
 }

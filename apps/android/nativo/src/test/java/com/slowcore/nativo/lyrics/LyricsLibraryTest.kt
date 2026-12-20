@@ -1,6 +1,7 @@
 package com.slowcore.nativo.lyrics
 
 import com.slowcore.nativo.library.LibraryTrack
+import com.slowcore.studio.playlist.LyricsContent
 import com.slowcore.studio.playlist.LyricsCandidate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -43,5 +44,16 @@ class LyricsLibraryTest {
         assertEquals("12,0 s mais tarde", LyricsFormat.offset(-12.0))
         assertEquals("♪", LyricsFormat.line(""))
         assertEquals("Guardada no aparelho", LyricsFormat.source("algo novo"))
+    }
+
+    @Test
+    fun readsTheAnswerOfThePc() {
+        fun ok(synced: String, mode: String) =
+            PcAnswer.of("""{"ok":true,"result":{"mode":"$mode","syncedLyrics":$synced,"warnings":["Um aviso."," "]}}""")
+        assertEquals(PcAnswer(LyricsContent("[00:01.00]Oi", "Oi"), "ai-aligned", "Um aviso."), ok("\"[00:01.00]Oi\\n\"", "aligned"))
+        assertEquals("ai-transcribed", ok("\"[00:01.00]Oi\"", "transcribed").source)
+        for (empty in listOf("\"\"", "null")) assertEquals("A IA não encontrou voz cantada nesta música.", ok(empty, "transcribed").error)
+        assertEquals(PcAnswer(error = "Pareie de novo.", needsPairing = true), PcAnswer.of("""{"ok":false,"error":"Pareie de novo.","needsPairing":true}"""))
+        for (broken in listOf("", "{}", "não é json", """{"ok":true}""")) assertEquals("O PC não conseguiu gerar a letra.", PcAnswer.of(broken).error)
     }
 }

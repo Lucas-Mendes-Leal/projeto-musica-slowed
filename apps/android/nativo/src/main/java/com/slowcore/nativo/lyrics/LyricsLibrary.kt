@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.studio.playlist.EmbeddedLyrics
+import com.slowcore.studio.playlist.LetrasPage
 import com.slowcore.studio.playlist.LyricsCandidate
 import com.slowcore.studio.playlist.LyricsContent
 import com.slowcore.studio.playlist.LyricsImport
@@ -35,10 +36,16 @@ data class LyricsSong(val key: String, val title: String, val artist: String, va
     val searchArtist: String = name.artist ?: LyricsSearch.cleanArtist(artist)
     val speedVariant: Boolean = LyricsSearch.isSpeedVariant(title)
     val fromYouTube: Boolean = LyricsSourceChain.videoIdFromTrackKey(key) != null
+
+    /** Uma música aberta direto do celular não está guardada no app, e só as guardadas vão para o PC. */
+    val inLibrary: Boolean = key != uri
 }
 
 /** O que a pessoa está escrevendo para uma música; [before] é a letra que ela tinha. */
 data class LyricsDraft(val song: LyricsSong, val text: String, val before: StoredLyrics?)
+
+/** A página do Letras aberta para [song]; a música pode trocar enquanto a pessoa procura. */
+class LetrasRequest(val song: LyricsSong, val url: String)
 
 /** A busca da música atual: as opções achadas, da melhor para a pior, ou o aviso de que não deu. */
 data class LyricsSearchState(val running: Boolean = false, val candidates: List<LyricsCandidate> = emptyList(), val message: String? = null)
@@ -129,12 +136,14 @@ class LyricsLibrary private constructor(private val context: Context) {
             main.post {
                 val record = result.getOrNull()
                 if (record == null) tell((result.exceptionOrNull() as? FileException)?.message ?: "Não foi possível abrir o arquivo agora.")
-                else {
-                    save(target.key, record)
-                    if (target.key != wanted) tell("Letra guardada em “${target.title}”.")
-                }
+                else keep(target, record)
             }
         }
+    }
+
+    private fun keep(target: LyricsSong, record: StoredLyrics) {
+        save(target.key, record)
+        if (target.key != wanted) tell("Letra guardada em “${target.title}”.")
     }
 
     private class FileException(message: String) : Exception(message)
@@ -187,6 +196,43 @@ class LyricsLibrary private constructor(private val context: Context) {
             },
         )
         draft = null
+    }
+
+    // ---- Letras.mus.br e IA no PC (N5.4d) ----
+
+    var letras by mutableStateOf<LetrasRequest?>(null)
+        private set
+
+    fun openLetras(song: LyricsSong, title: String, artist: String) {
+        letras = LetrasRequest(song, LetrasPage.searchUrl(title, artist))
+    }
+
+    fun closeLetras() {
+        letras = null
+    }
+
+    fun useLetras(picked: LetrasPage.Picked) {
+        val target = letras?.song ?: return
+        letras = null
+        keep(target, recordOf(target, LyricsContent(null, picked.text), "letras"))
+    }
+
+    val pc = PcLyrics(context, main) { song, answer, startedAt ->
+        val content = answer.content
+        when {
+            content == null -> if (song.key != wanted) tell("${answer.error} (“${song.title}”)")
+            else -> worker.execute {
+                val now = runCatching { StoredLyrics.fromJson(store().loadRawJson(song.key)) }.getOrNull()
+                main.post {
+                    if (now != null && now.savedAtMs > startedAt && now.source in BY_HAND) {
+                        tell("A letra de “${song.title}” mudou enquanto o PC trabalhava. Ficou a sua.")
+                    } else {
+                        keep(song, recordOf(song, content, answer.source))
+                        answer.warning?.let(::tell)
+                    }
+                }
+            }
+        }
     }
 
     // ---- busca (N5.4b) ----
@@ -307,6 +353,9 @@ class LyricsLibrary private constructor(private val context: Context) {
     companion object {
         private const val TAG = "SlowCoreLyrics"
         private const val SEARCH_DELAY_MS = 800L
+
+        /** As letras que a própria pessoa colocou: a do PC, que demora, não passa por cima de uma mais nova. */
+        private val BY_HAND = setOf("manual", "imported-lrc", "letras")
 
         @Volatile private var instance: LyricsLibrary? = null
 

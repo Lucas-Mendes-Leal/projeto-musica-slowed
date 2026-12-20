@@ -122,6 +122,9 @@ class PlayerConnection(context: Context) {
     }
 
     /** Só a posição (N4.9): o resto do estado chega pelos eventos do tocador e da sessão. */
+    /** A velocidade que está tocando, com o efeito. */
+    val playbackSpeed: Float get() = controller?.playbackParameters?.speed ?: 1f
+
     fun refreshPosition() {
         val c = controller ?: return
         state = state.copy(positionMs = c.currentPosition)

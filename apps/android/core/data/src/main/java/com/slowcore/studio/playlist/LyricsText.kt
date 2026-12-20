@@ -208,4 +208,10 @@ class LyricsTiming(
         val time = ((lineSeconds.coerceAtLeast(0.0) - offset) / ratio).coerceAtLeast(0.0)
         return if (trackDurationSeconds > 0) time.coerceAtMost(trackDurationSeconds) else time
     }
+
+    /** Quanto falta, em segundos da música, para a próxima linha; `null` quando não há outra. */
+    fun untilNextLine(lines: List<LyricsText.Line>, trackSeconds: Double): Double? {
+        val next = lines.getOrNull(LyricsText.activeLine(lines, toLyrics(trackSeconds)) + 1) ?: return null
+        return toTrack(next.timeSeconds) - trackSeconds
+    }
 }

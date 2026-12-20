@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.ConnectException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -173,7 +174,12 @@ object PcBridgeClient {
     ): Response {
         if (!isPrivateLanHost(endpoint.host)) throw BridgeException("Endereço fora da rede de casa.")
         Socket().use { socket ->
-            socket.connect(InetSocketAddress(endpoint.host, endpoint.port), CONNECT_TIMEOUT_MS)
+            try {
+                socket.connect(InetSocketAddress(endpoint.host, endpoint.port), CONNECT_TIMEOUT_MS)
+            } catch (_: SocketTimeoutException) {
+                // Com a ponte fechada, o firewall do PC não recusa: fica mudo. É "não atendeu", e não "demorou".
+                throw ConnectException("O PC não atendeu.")
+            }
             socket.soTimeout = readTimeoutMs
             val out = socket.getOutputStream().buffered(64 * 1024)
             val head = buildString {

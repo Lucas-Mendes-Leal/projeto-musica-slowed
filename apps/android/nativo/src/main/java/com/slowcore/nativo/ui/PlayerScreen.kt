@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,12 +119,15 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val untilNextLine by rememberUpdatedState { seconds: Double -> lyrics?.let { timing?.untilNextLine(it.text.lines, seconds) } }
     LaunchedEffect(lifecycle, state.isPlaying, state.sleepMode) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (state.isPlaying || state.sleepMode == SleepTimerMode.DURATION) {
                 connection.refreshPosition()
                 now = SystemClock.elapsedRealtime()
-                delay(250)
+                // a linha da letra troca na hora dela, sem esperar a próxima volta (N5.4e)
+                val next = if (state.isPlaying) untilNextLine(connection.state.positionMs / 1000.0) else null
+                delay(if (next == null) 250 else (next * 1000 / connection.playbackSpeed).toLong().coerceIn(20, 250))
             }
         }
     }
@@ -223,6 +227,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
         )
         null -> Unit
     }
+    // depois da janela da letra, para abrir em cima dela
+    lyricsLibrary.letras?.let { LetrasDialog(it, onPicked = lyricsLibrary::useLetras, onClose = lyricsLibrary::closeLetras) }
 }
 
 internal enum class PlayerSheet { Lyrics, Queue, More }

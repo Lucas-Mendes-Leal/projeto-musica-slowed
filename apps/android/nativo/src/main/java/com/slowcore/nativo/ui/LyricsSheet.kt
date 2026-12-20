@@ -88,6 +88,7 @@ internal fun LyricsSheet(
     // a letra que está sendo trocada, pela hora em que foi guardada: chegou outra, acabou a troca
     var replacingAt by rememberSaveable(lyrics?.key) { mutableStateOf<Long?>(null) }
     val replacing = record != null && replacingAt == record.savedAtMs
+    val plain = record?.plainLyrics?.takeIf { !synced && it.isNotBlank() }
     // o que ficou pela metade volta a aparecer, e a música seguinte não tira a pessoa do texto
     var writing by rememberSaveable { mutableStateOf(library.draft != null && library.draft?.song?.key == song?.key) }
     val draft = library.draft?.takeIf { writing }
@@ -110,9 +111,9 @@ internal fun LyricsSheet(
         if (record != null && !replacing) SmallButton("Opções", on = options) { options = !options }
         if (synced && !replacing) SmallButton("Acompanhar", on = follow, icon = R.drawable.ic_follow) { follow = true }
     }) {
-        Hint(listOfNotNull(song?.title, record?.source?.let(LyricsFormat::source)).joinToString(" · "))
+        if (!typingOnShortScreen()) Hint(listOfNotNull(song?.title, record?.source?.let(LyricsFormat::source)).joinToString(" · "))
         if (song != null && lyrics != null && (record == null || replacing)) {
-            LyricsFinder(library, song, Modifier.weight(1f, fill = false), onOpenFile, write)
+            LyricsFinder(library, song, plain, Modifier.weight(1f, fill = false), onOpenFile, write)
             return@Sheet
         }
         if (record != null && options) {
@@ -127,16 +128,16 @@ internal fun LyricsSheet(
         when {
             record == null || (options && short) -> Unit
             synced -> SyncedLines(lyrics.text.lines, active, follow, onDrag = { follow = false }, onSeekToLine)
-            else -> SelectionContainer(Modifier.weight(1f, fill = false)) {
-                Text(
-                    lyrics.text.plainText,
-                    color = StudioColors.Text,
-                    fontSize = 17.sp,
-                    lineHeight = 27.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                )
+            else -> Column(
+                Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (song?.inLibrary == true) PcLyricsPanel(library.pc, song, plain)
+                SelectionContainer {
+                    Text(lyrics.text.plainText, color = StudioColors.Text, fontSize = 17.sp, lineHeight = 27.sp, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     }
