@@ -59,7 +59,9 @@ class PlaylistEdits(private val store: PlaylistCollectionStore) {
     /** Liga ou desliga um ambiente, com as regras do catálogo; se não puder, o que está guardado não muda. */
     fun toggleAmbience(playlistId: String, ambienceId: String) {
         val playlist = store.findById(playlistId) ?: return
-        saveEffect(playlist, PlaylistEffects.choice(playlist.effect)?.toggle(ambienceId) ?: return)
+        // sem efeito guardado, o ambiente entra sozinho; o que o tocador ainda não conhece não muda
+        val current = if (playlist.effect == null) EffectChoice() else PlaylistEffects.choice(playlist.effect)
+        saveEffect(playlist, current?.toggle(ambienceId) ?: return)
     }
 
     private fun saveEffect(p: UserPlaylist, choice: EffectChoice?) {

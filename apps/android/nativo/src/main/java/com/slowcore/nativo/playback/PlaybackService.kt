@@ -197,6 +197,7 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SLEEP_CANCEL -> cancelSleep().let { true }
                 PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
                 PlaybackCommands.TOGGLE_AMBIENCE -> toggleAmbience(args.getString(PlaybackCommands.ARG_AMBIENCE))
+                PlaybackCommands.SET_EFFECT -> setEffect(effectFrom(args))
                 PlaybackCommands.SET_SAME_VOLUME -> setSameVolume(args.getBoolean(PlaybackCommands.ARG_ENABLED, true)).let { true }
                 PlaybackCommands.SET_CROSSFADE -> setCrossfade(
                     CrossfadeSetting(
@@ -213,8 +214,7 @@ class PlaybackService : MediaSessionService() {
                     args.getStringArrayList(PlaybackCommands.ARG_TITLES).orEmpty(),
                     args.getInt(PlaybackCommands.ARG_INDEX),
                     args.getBoolean(PlaybackCommands.ARG_SHUFFLE),
-                    // o Automático continua como está, como no app antigo
-                    args.getString(PlaybackCommands.ARG_PRESET)?.let { EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto) },
+                    effectFrom(args),
                 )
                 else -> false
             }
@@ -483,6 +483,16 @@ class PlaybackService : MediaSessionService() {
         save()
         return true
     }
+
+    private fun setEffect(choice: EffectChoice?): Boolean {
+        applyEffect(choice ?: return false)
+        save()
+        return true
+    }
+
+    /** O efeito pedido pela tela ou pela playlist; o Automático continua como está, como no app antigo. */
+    private fun effectFrom(args: Bundle): EffectChoice? =
+        args.getString(PlaybackCommands.ARG_PRESET)?.let { EffectChoice.of(it, args.getStringArrayList(PlaybackCommands.ARG_AMBIENCES), effect.auto) }
 
     private fun applyEffect(choice: EffectChoice) {
         effect = choice

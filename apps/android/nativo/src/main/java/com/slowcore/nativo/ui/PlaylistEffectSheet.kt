@@ -35,11 +35,13 @@ internal fun PlaylistEffectSheet(playlist: LibraryPlaylist, library: MusicLibrar
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SpeedChoice.options.forEach { option ->
                     val name = PresetCatalog.byId(option.id)?.shortLabel ?: option.label
-                    SmallButton("$name ${option.rateLabel}", on = option.id == choice?.speedId) { library.setPlaylistSpeed(playlist.id, option.id) }
+                    SmallButton("$name ${option.rateLabel}", on = choice != null && option.id == choice.speedId && (choice.hasSpeed || choice.isOriginal)) { library.setPlaylistSpeed(playlist.id, option.id) }
                 }
             }
-            Hint("Ambiente (até 2)")
-            Column { AmbienceChips(choice ?: EffectChoice(), onToggle = { library.togglePlaylistAmbience(playlist.id, it) }) }
+            if (playlist.effect == null || choice != null) {
+                Hint("Ambiente (até 2), com velocidade ou sozinho")
+                Column { AmbienceChips(choice ?: EffectChoice(), onToggle = { library.togglePlaylistAmbience(playlist.id, it) }) }
+            }
         }
     }
 }

@@ -106,6 +106,16 @@ object AmbienceMix {
     fun mixInto(base: AudioSettings, ambienceId: String, secondAmbienceId: String? = null): AudioSettings =
         if (isSpeed(base.presetId)) mixOnBase(base, resolve(ambienceId, secondAmbienceId)) else base
 
+    /** `combineAmbiencesForBubble`: 1 ou 2 ambientes sem velocidade; um só é o ambiente como ele é. */
+    fun combineAlone(ambienceId: String, secondAmbienceId: String? = null): AudioSettings {
+        val ids = resolve(ambienceId, secondAmbienceId)
+        return if (ids.size == 1) preset(ambienceId).settings else mixOnBase(preset("normal").settings, ids)
+    }
+
+    /** "Chuva", "Bass Boosted + Chuva". */
+    fun labelAlone(ambienceId: String, secondAmbienceId: String? = null): String =
+        resolve(ambienceId, secondAmbienceId).joinToString(" + ") { shortLabel(it) }
+
     /** "Slowed + Reverb + Chuva", "Nightcore + Lo-Fi Vinil + Chuva". */
     fun label(speedId: String, ambienceId: String? = null, secondAmbienceId: String? = null): String {
         if (ambienceId == null) return shortLabel(speedId)

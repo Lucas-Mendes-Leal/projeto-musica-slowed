@@ -116,7 +116,7 @@ class ExportService : Service() {
                 onProgress = { progress(it, 0, RENDER_PERCENT) },
                 isCancelled = { cancelled },
             ) ?: return null
-            val name = WavFormat.fileName(job.title, job.effect.speedId, job.effect.ambiences)
+            val name = WavFormat.fileName(job.title, job.effect.presetIds.first(), job.effect.presetIds.drop(1))
             val saved = MusicFolder.saveWav(this, name) { out ->
                 TrackExporter.writeWav(rendered, out, { progress(it, RENDER_PERCENT, 100) }) { cancelled }
             } ?: return null

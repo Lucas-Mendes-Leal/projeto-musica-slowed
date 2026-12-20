@@ -63,7 +63,7 @@ data class PlayerUiState(
     val effectLabel: String get() = effect.title + " · " + rateLabel
 
     /** "0,82x", ao lado da música atual na fila. */
-    val rateLabel: String get() = SpeedChoice.rateLabel(rate ?: effect.speed.rate)
+    val rateLabel: String get() = SpeedChoice.rateLabel(rate ?: effect.engine.rate)
 
     val effect: EffectChoice get() = EffectChoice.of(speedPresetId, ambienceIds, auto)
 
@@ -94,11 +94,11 @@ data class PlayerUiState(
     }
 
     /** N5.1c: quanto a música dura com o efeito, com a cauda do eco, como no app antigo. */
-    val effectDurationMs: Long get() = if (durationMs <= 0) 0 else (durationMs / (rate ?: effect.speed.rate) + tailSeconds * 1000).toLong()
+    val effectDurationMs: Long get() = if (durationMs <= 0) 0 else (durationMs / (rate ?: effect.engine.rate) + tailSeconds * 1000).toLong()
 
     /** N4.10c: "Arquivo de 3:14, cerca de 37 MB, salvo na pasta Música." */
     val exportEstimate: String get() {
-        val seconds = durationMs / 1000.0 / (rate ?: effect.speed.rate)
+        val seconds = durationMs / 1000.0 / (rate ?: effect.engine.rate)
         val megabytes = maxOf(1, Math.round(seconds * 48_000 * 4 / 1e6))
         return "Arquivo de ${PlayerFormat.time((seconds * 1000).toLong())}, cerca de $megabytes MB, salvo na pasta Música."
     }
@@ -106,7 +106,7 @@ data class PlayerUiState(
     /** O que o Automático está fazendo com a música atual. */
     val autoExplanation: String get() = when {
         !auto -> "Ligado, a velocidade, o eco e os filtros se ajustam a cada música."
-        !effect.canMix -> "Escolha uma velocidade (Slowed, Nightcore...) para o Automático ajustar."
+        !effect.autoActive -> "Escolha uma velocidade (Slowed, Nightcore...) para o Automático ajustar."
         effectiveBpm == null && bpm == null -> "Analisando o ritmo desta música. Até lá vale o padrão do preset."
         else -> autoText.orEmpty()
     }

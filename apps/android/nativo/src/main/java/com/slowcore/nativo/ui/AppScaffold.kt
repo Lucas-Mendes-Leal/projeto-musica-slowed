@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
@@ -89,13 +88,17 @@ fun AppScaffold() {
             val tab = selected
             tabs.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists })
+                    AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio })
                     AppTab.Playlists -> Column {
                         Box(Modifier.weight(1f)) { LibraryScreen(library, player) }
                         // com o teclado aberto, o lugar é dos resultados da busca
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
-                    else -> EmptyState(tab)
+                    AppTab.Studio -> Column {
+                        Box(Modifier.weight(1f)) { StudioScreen(player, onOpenPlaylists = { selected = AppTab.Playlists }) }
+                        if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
+                    }
+                    AppTab.Online -> EmptyState(tab)
                 }
             }
         }
@@ -149,15 +152,6 @@ private fun EmptyState(tab: AppTab) {
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
         )
-        if (tab == AppTab.Studio) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = studioCatalogLine(),
-                color = StudioColors.VioletLight,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
         Spacer(Modifier.height(24.dp))
         Surface(
             color = StudioColors.Card,
@@ -174,11 +168,4 @@ private fun EmptyState(tab: AppTab) {
             )
         }
     }
-}
-
-/** N2.2: prova de que o catálogo gerado de packages/audio-presets chegou ao app. */
-internal fun studioCatalogLine(): String {
-    val speed = PresetCatalog.speedPresetIds.size
-    val ambience = PresetCatalog.ambiencePresetIds.size
-    return "${PresetCatalog.presets.size} presets prontos: $speed de velocidade e $ambience de ambiente"
 }

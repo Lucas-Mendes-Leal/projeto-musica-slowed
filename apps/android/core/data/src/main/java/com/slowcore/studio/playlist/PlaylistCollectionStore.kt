@@ -474,7 +474,8 @@ class PlaylistCollectionStore(
                 )
             }
             if (!EffectState.isOfficialPresetId(presetId)) return null
-            val ambiences = if (presetId in SPEED_PRESET_IDS) {
+            // "normal" com ambientes = só os ambientes, sem velocidade
+            val ambiences = if (presetId in SPEED_PRESET_IDS || presetId == "normal") {
                 sanitizeAmbiences(effect.ambiences)
             } else {
                 emptyList()

@@ -53,11 +53,15 @@ class PlaylistEffectsTest {
     }
 
     @Test
-    fun ambienceNeedsASpeedAndNormalRemovesIt() {
+    fun ambienceWorksAloneAndNormalRemovesIt() {
         edits.toggleAmbience(id, first)
-        assertNull(effect())
+        edits.toggleAmbience(id, partner)
+        val alone = effect()!!
+        assertEquals(SpeedChoice.NORMAL, alone.presetId)
+        assertEquals("o par continua lá depois de salvo", setOf(first, partner), alone.ambiences.toSet())
+        assertEquals(alone.ambiences, PlaylistEffects.choice(alone)!!.ambiences)
         edits.setSpeed(id, speed)
-        edits.toggleAmbience(id, first)
+        assertEquals("a velocidade se junta aos ambientes", setOf(first, partner), effect()!!.ambiences.toSet())
         edits.setSpeed(id, SpeedChoice.NORMAL)
         assertEquals(PlaylistEffect(SpeedChoice.NORMAL, emptyList()), effect())
         edits.setSpeed(id, null)
@@ -77,18 +81,26 @@ class PlaylistEffectsTest {
         assertEquals(EffectChoice(speed, listOf(first)), PlaylistEffects.choice(PlaylistEffect(speed, listOf(first, clash))))
     }
 
-    /** Vindos do app antigo: continuam guardados, com o nome na tela, e tocar deixa o efeito atual. */
+    /** Como o app antigo guarda: um ambiente "puro" ou o Normal com ambientes. */
     @Test
-    fun effectsThatOnlyTheStudioWillPlayStaySaved() {
+    fun playsAmbiencesSavedByTheOldApp() {
         val alone = PlaylistEffect(first)
         val mixed = PlaylistEffect(SpeedChoice.NORMAL, listOf(first, partner))
+        assertEquals(EffectChoice(ambiences = listOf(first)), PlaylistEffects.choice(alone))
+        assertEquals(setOf(first, partner), PlaylistEffects.choice(mixed)!!.ambiences.toSet())
+        assertEquals(EffectChoice(ambiences = listOf(first)).title, PlaylistEffects.label(alone))
+    }
+
+    /** Vindos do app antigo: continuam guardados, com o nome na tela, e tocar deixa o efeito atual. */
+    @Test
+    fun customEffectsStaySaved() {
         val custom = PlaylistEffect("custom", emptyList(), "meu")
-        listOf(alone, mixed, custom).forEach { assertNull(PlaylistEffects.choice(it)) }
+        assertNull(PlaylistEffects.choice(custom))
         assertEquals("Personalizado", PlaylistEffects.label(custom))
-        assertEquals(PlaylistEffects.label(alone) + " + " + PlaylistEffects.label(PlaylistEffect(partner)), PlaylistEffects.label(mixed))
         store.save(id, "Noite", effect = custom)
         edits.save(id, "Outro nome", "#EF4444", "")
         edits.toggleAmbience(id, "não existe")
+        edits.toggleAmbience(id, first)
         assertEquals("custom", store.findById(id)?.effect?.presetId)
     }
 

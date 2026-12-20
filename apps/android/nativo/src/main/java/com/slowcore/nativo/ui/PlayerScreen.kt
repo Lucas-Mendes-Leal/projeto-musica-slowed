@@ -84,7 +84,7 @@ import kotlinx.coroutines.withContext
  * posição, os 5 controles e a barra Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
+fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -93,7 +93,7 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
         connection.addUris(uris)
     }
     var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
-    var dialog by rememberSaveable { mutableStateOf<PlayerDialog?>(null) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
@@ -147,7 +147,7 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { PlayerControls(state, connection, compact = true, onEffect = { dialog = PlayerDialog.Speed }, onSheet = { sheet = it }) }
+                ) { PlayerControls(state, connection, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) }
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
@@ -162,7 +162,7 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Cover(state.coverUri, side)
-                PlayerControls(state, connection, compact = false, onEffect = { dialog = PlayerDialog.Speed }, onSheet = { sheet = it })
+                PlayerControls(state, connection, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it })
             }
         }
     }
@@ -178,7 +178,7 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
             state,
             connection,
             now,
-            onExport = { dialog = PlayerDialog.Export },
+            onExport = { exporting = true },
             onReplace = {
                 sheet = null
                 picker.launch(AUDIO_TYPES)
@@ -187,14 +187,8 @@ fun PlayerScreen(connection: PlayerConnection, onOpenPlaylists: () -> Unit) {
         )
         null -> Unit
     }
-    when (dialog) {
-        PlayerDialog.Speed -> EffectDialog(state, connection) { dialog = null }
-        PlayerDialog.Export -> ExportDialog(state, connection) { dialog = null }
-        null -> Unit
-    }
+    if (exporting) ExportDialog(state, connection) { exporting = false }
 }
-
-internal enum class PlayerDialog { Speed, Export }
 
 internal enum class PlayerSheet { Queue, More }
 

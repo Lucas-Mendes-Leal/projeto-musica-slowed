@@ -1,7 +1,6 @@
 package com.slowcore.nativo.playback
 
 import com.slowcore.core.audio.EngineSettings
-import com.slowcore.core.presets.PresetCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,9 +16,7 @@ class FullSettingsParityTest {
 
     private fun engineFor(preset: String, ambiences: List<String>): EngineSettings = when {
         ambiences.isNotEmpty() -> EffectChoice.of(preset, ambiences).also { assertEquals("ambientes de $preset", ambiences, it.ambiences) }.engine
-        SpeedChoice.options.any { it.id == preset } -> EffectChoice(preset).engine
-        // um ambiente sozinho: o app só toca misturado a uma velocidade, mas o catálogo tem que dar o mesmo
-        else -> SpeedChoice.engineFor(PresetCatalog.byId(preset)!!.settings)
+        else -> EffectChoice.of(preset, null).also { assertEquals(listOf(preset), it.presetIds) }.engine
     }
 
     @Test

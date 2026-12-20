@@ -15,13 +15,55 @@ class EffectChoiceTest {
     private val slowed = EffectChoice("slowed-reverb")
 
     @Test
-    fun ambiencesMixOnlyWithASpeedPreset() {
+    fun ambiencesAlsoPlayWithoutSpeed() {
         val normal = EffectChoice()
-        assertNull(normal.toggle("rain"))
-        val chip = normal.chip("rain")
-        assertTrue(chip.disabled)
-        assertEquals(EffectChoice.NEEDS_SPEED_REASON, chip.reason)
+        assertTrue(normal.isOriginal)
         assertFalse(normal.engine.effectsOn) // Normal: som original
+        val rain = normal.toggle("rain")!!
+        assertFalse(rain.isOriginal)
+        assertEquals(normal.only("rain"), rain)
+        assertEquals(SpeedChoice.engineFor(PresetCatalog.byId("rain")!!.settings), rain.engine)
+        assertTrue(rain.engine.effectsOn)
+        assertEquals("a velocidade do próprio ambiente", 0.95f, normal.only("lofi").engine.speed)
+        // dois: a mistura da Bolha, com as mesmas regras
+        val two = rain.toggle("cassette")!!
+        assertEquals(SpeedChoice.engineFor(AmbienceMix.combineAlone("cassette", "rain")), two.engine)
+        assertNull(rain.toggle("underwater"))
+        assertEquals("Fita Cassete + Chuva", two.title)
+        assertEquals("Fita Cassete + Chuva", two.label)
+        // escolher uma velocidade mistura; tirar os ambientes volta ao original
+        assertEquals(EffectChoice("slowed-reverb", listOf("cassette", "rain")), two.withSpeed("slowed-reverb"))
+        assertTrue(two.withoutAmbiences().isOriginal)
+        assertEquals("o cartão deixa só o ambiente", rain, slowed.toggle("lofi")!!.only("rain"))
+    }
+
+    @Test
+    fun automaticAdjustsASingleAmbienceToTheTimbre() {
+        val timbre = AutoBpm.SpectralProfile(48.9, 25.3, 1.81, 3233.0)
+        val rain = EffectChoice(auto = true).only("rain")
+        assertTrue(rain.autoActive)
+        assertFalse("a velocidade não segue o ritmo", rain.followsRhythm)
+        assertEquals(SpeedChoice.engineFor(AutoBpm.compute("rain", 150, timbre).settings), rain.engineFor(150, timbre))
+        assertEquals(rain.engineFor(70, timbre), rain.engineFor(150, timbre))
+        assertEquals(rain.engine, rain.engineFor(null, null))
+        // o Lo-Fi tem faixa de ritmo no catálogo: a velocidade dele muda com a música
+        val lofi = rain.only("lofi")
+        assertTrue(lofi.followsRhythm)
+        assertEquals(SpeedChoice.engineFor(AutoBpm.compute("lofi", 70, timbre).settings), lofi.engineFor(70, timbre))
+        assertTrue(lofi.engineFor(70, null).speed != lofi.engineFor(150, null).speed)
+        assertTrue("toda velocidade segue o ritmo", PresetCatalog.speedPresetIds.all { EffectChoice(it, auto = true).followsRhythm })
+        // dois ambientes sem velocidade: mistura fixa do catálogo
+        val two = rain.toggle("cassette")!!
+        assertFalse(two.autoActive)
+        assertEquals(two.engine, two.engineFor(150, timbre))
+    }
+
+    @Test
+    fun theNameOfTheFileAndOfTheScreenFollowTheEffect() {
+        assertEquals(listOf("normal"), EffectChoice().presetIds)
+        assertEquals(listOf("slowed-reverb", "rain"), slowed.toggle("rain")!!.presetIds)
+        assertEquals(listOf("rain"), EffectChoice().only("rain").presetIds)
+        assertEquals("Lo-Fi Vinil · 0,95x", PlayerUiState(ambienceIds = listOf("lofi")).effectLabel)
     }
 
     @Test
@@ -65,8 +107,9 @@ class EffectChoiceTest {
     @Test
     fun savedChoicesAreCleanedUp() {
         assertEquals(EffectChoice("slowed-reverb", listOf("cassette", "rain")), EffectChoice.of("slowed-reverb", listOf("rain", "cassette")))
-        assertEquals(EffectChoice(), EffectChoice.of("normal", listOf("rain")))
-        assertEquals(EffectChoice(), EffectChoice.of("lofi", listOf("rain"))) // ambiente não é velocidade
+        assertEquals(EffectChoice(ambiences = listOf("rain")), EffectChoice.of("normal", listOf("rain")))
+        assertEquals(EffectChoice(ambiences = listOf("lofi")), EffectChoice.of("lofi", null)) // como o app antigo guarda
+        assertEquals(EffectChoice(), EffectChoice.of("???", null))
         assertEquals(EffectChoice("nightcore", listOf("underwater")), EffectChoice.of("nightcore", listOf("underwater", "rain"))) // par que não combina
         assertEquals(EffectChoice("nightcore", listOf("rain")), EffectChoice.of("nightcore", listOf("???", "rain", "rain")))
         assertEquals(EffectChoice("nightcore"), EffectChoice.of("nightcore", null))

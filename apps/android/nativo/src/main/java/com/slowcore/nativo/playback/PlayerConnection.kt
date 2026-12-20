@@ -177,6 +177,13 @@ class PlayerConnection(context: Context) {
 
     fun toggleAmbience(ambienceId: String) = send(PlaybackCommands.TOGGLE_AMBIENCE, Bundle().apply { putString(PlaybackCommands.ARG_AMBIENCE, ambienceId) })
 
+    fun setEffect(effect: EffectChoice) = send(PlaybackCommands.SET_EFFECT, Bundle().apply { putEffect(effect) })
+
+    private fun Bundle.putEffect(effect: EffectChoice) {
+        putString(PlaybackCommands.ARG_PRESET, effect.speedId)
+        putStringArrayList(PlaybackCommands.ARG_AMBIENCES, ArrayList(effect.ambiences))
+    }
+
     fun setCrossfade(setting: CrossfadeSetting) = send(
         PlaybackCommands.SET_CROSSFADE,
         Bundle().apply {
@@ -224,10 +231,7 @@ class PlayerConnection(context: Context) {
             putStringArrayList(PlaybackCommands.ARG_TITLES, tracks.mapTo(ArrayList()) { it.title })
             putInt(PlaybackCommands.ARG_INDEX, index)
             putBoolean(PlaybackCommands.ARG_SHUFFLE, shuffle)
-            if (effect != null) {
-                putString(PlaybackCommands.ARG_PRESET, effect.speedId)
-                putStringArrayList(PlaybackCommands.ARG_AMBIENCES, ArrayList(effect.ambiences))
-            }
+            if (effect != null) putEffect(effect)
         }
         withController { it.sendCustomCommand(SessionCommand(PlaybackCommands.PLAY_LIST, Bundle.EMPTY), args) }
     }

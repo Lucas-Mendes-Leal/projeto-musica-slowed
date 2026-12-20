@@ -51,6 +51,19 @@ class AmbienceMixParityTest {
     }
 
     @Test
+    fun ambiencesWithoutSpeedMatch() {
+        val mixes = JSONObject(json("bubble-ambience-mixes.json")).getJSONArray("mixes")
+        assertEquals(63, mixes.length()) // 12 sozinhos e os 51 pares que combinam
+        for (i in 0 until mixes.length()) {
+            val e = mixes.getJSONObject(i)
+            val a = e.getString("ambienceId")
+            val b = e.stringOrNull("secondAmbienceId")
+            catalog.assertSettings("$a + $b", e.getJSONObject("settings"), AmbienceMix.combineAlone(a, b))
+            assertEquals("$a + $b", e.getString("label"), AmbienceMix.labelAlone(a, b))
+        }
+    }
+
+    @Test
     fun chipTogglesAndPairsMatch() {
         val rules = JSONObject(json("bubble-ambience-mixes.json"))
         val toggles = rules.getJSONArray("toggles")
