@@ -454,7 +454,13 @@ internal fun SwitchRow(title: String, status: String?, on: Boolean, onChange: (B
         Switch(
             checked = on,
             onCheckedChange = null,
-            colors = SwitchDefaults.colors(checkedTrackColor = StudioColors.Violet),
+            // desligada, a cor padrão quase some no fundo escuro
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = StudioColors.Violet,
+                uncheckedThumbColor = StudioColors.Muted,
+                uncheckedTrackColor = StudioColors.Border,
+                uncheckedBorderColor = StudioColors.Muted,
+            ),
         )
     }
 }

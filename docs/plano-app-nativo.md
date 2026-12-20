@@ -253,7 +253,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Exportar (a janela mudou na N5.2f): pede a permissão do aviso, exporta 3 min em 19 s e 10 min em 70 s, e cancelar pela janela não deixa arquivo. Falta conferir o "Cancelar" do aviso na barra: o roteiro não conseguiu ler a gaveta de avisos do moto g05, e o celular virtual travou.
     - Instalar e mandar o Android recompilar o app sem o perfil de uso deixa tudo mais lento (abrir em 1,4 s, engasgos ao rolar): para medir, usar `cmd package compile -m speed`.
   - **Fica para depois, porque depende de outras telas:** Descobrir e rádio (N5.5), backup (N5.5 e N6.1), entrar na conta do YouTube para baixar (N5.6, precisa da tela do site), compartilhar link para o app (N5.6).
-- [ ] **N5.3 — Estúdio:** presets, até 2 ambientes, personalizados, Automático, comparar com o original, exportar.
+- [x] **N5.3 — Estúdio:** presets, até 2 ambientes, personalizados, Automático, comparar com o original, exportar.
   - **Base:** a aba atual (`MobileStudioView.tsx`, `PresetGrid.tsx`, `ManualControls.tsx`, `CustomPresetsSection.tsx`, `PresetJsonTools.tsx`) e a seção 4 do [inventário](inventario-app-atual.md). O motor já faz todos os efeitos e o Automático; falta a tela e deixar o tocador aceitar ajustes livres. As micro-etapas mexem nos mesmos arquivos (`EffectChoice`, `PlaybackService`, `StudioScreen`), então são feitas em ordem, na mesma sessão.
   - **Testes:** N5.3a a N5.3d no emulador; o moto g05 só na N5.3e.
   - [x] **N5.3a — Presets:** a aba Estúdio com os 19 presets em cartões, os filtros (Todos, Slowed, Acelerados, Ambiente), a mistura com até 2 ambientes e o Automático em "Ajuste"; o botão do efeito no Player abre o Estúdio, no lugar da janela provisória. Ambientes passam a tocar sem velocidade, aqui e no efeito da playlist. Teste: igualdade das misturas com o pacote, troca com a música tocando, reabrir com o efeito guardado.
@@ -281,7 +281,14 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Presets em arquivo: o mesmo formato da extensão (`serializePresetJson` e `parsePresetJson`). Salvar vai para Downloads; abrir junta os do arquivo aos salvos, e um com o mesmo id troca o que estava aqui (se estiver tocando, muda na hora). Um preset estragado recusa o arquivo todo, com o motivo, e nada muda.
     - A estimativa do arquivo exportado passou a contar a cauda do eco.
     - Testes: 23 arquivos gerados pelo pacote, aceitos e recusados igual a ele (`preset-file-cases.json`); no emulador, comparar, trocar de música comparando, exportar ouvindo o original, cancelar, abrir duas vezes o arquivo da extensão, abrir um estragado, e o arquivo salvo pelo app lido de volta pelo pacote; 360 dp com fonte 1,35 e deitado.
-  - [ ] **N5.3e — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, som ao arrastar os controles e processador.
+  - [x] **N5.3e — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, som ao arrastar os controles e processador.
+    - Feito (2026-12-20), no moto g05, com o app na versão de medição e os dois apps lado a lado: as três partes do Estúdio têm o mesmo que as do app antigo, fora as diferenças já anotadas acima.
+    - Corrigido: a chave desligada (Automático, Rotação 8D e as outras) quase sumia no fundo escuro; com 360 dp e fonte 1,35, "Personalizado" quebrava no meio da palavra no cartão.
+    - Som: nenhuma falha e sempre a mesma trilha ao arrastar a velocidade, ligar e desligar a comparação 4 vezes, abrir arquivos e alterar um salvo, tudo com a música tocando. Arrastando, 3 quadros atrasados em 533. O que dá para medir é a falta de falhas; ouvir os efeitos fica com a pessoa.
+    - Arquivo: o preset que está tocando muda na hora quando o arquivo traz outra versão dele (0,8x no lugar de 0,98x); o estragado não muda nada.
+    - Exportar: o "Cancelar" do aviso na barra, que faltava conferir desde a N5.2g, para a exportação e não deixa arquivo (música de 30 min).
+    - Processador com Slowed + Reverb, em % de um núcleo: Estúdio 34 a 37, Playlists 35, Player 35, app fora da tela 29, arrastando a velocidade 46, pausado 0,1. Quase tudo é o som; a tela custa de 5 a 8.
+    - Telas: todos os controles têm nome; com 360 dp e fonte 1,35, e deitado, dá para alcançar tudo. O TalkBack não foi ligado.
   - **Fica para depois:** efeito lembrado por música (4.15 do inventário), que no app antigo só existe nos sites (N5.6).
 - [ ] **N5.4 — Letra:** busca em cadeia, "Procurar no Letras", IA no PC, acompanhar.
 - [ ] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.

@@ -326,7 +326,7 @@ internal fun familyColor(family: String): Color = when (family) {
 @Composable
 internal fun EffectCard(title: String, summary: String, color: Color, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
@@ -334,14 +334,14 @@ internal fun EffectCard(title: String, summary: String, color: Color, on: Boolea
             .border(if (on) 2.dp else 1.dp, if (on) color else StudioColors.Border, shape)
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 64.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(summary, color = StudioColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // a largura toda e sem espaço extra entre as letras: "Personalizado" quebrava no meio com a letra grande
+        Text(title, color = StudioColors.Text, fontSize = 15.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(summary, color = StudioColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (on) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = StudioColors.Text, modifier = Modifier.size(18.dp))
         }
-        if (on) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = StudioColors.Text, modifier = Modifier.size(18.dp))
     }
 }
