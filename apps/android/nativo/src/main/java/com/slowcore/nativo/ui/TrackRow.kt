@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
+import com.slowcore.nativo.discover.YouTubeMusicLinks
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
@@ -137,6 +138,18 @@ internal fun TrackActions(
                 act {
                     player.addTrack(track)
                     Toast.makeText(context, "Adicionada à fila.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            YouTubeMusicLinks.radio(track.videoId, track.title, track.author)?.let { url ->
+                OptionRow(R.drawable.ic_radio, "Rádio desta música", "Abre no YouTube Music, sem o efeito do SlowCore") {
+                    act {
+                        if (player.state.isPlaying) player.togglePlay() // duas músicas ao mesmo tempo, não
+                        YouTubeMusicLinks.open(
+                            context,
+                            url,
+                            if (YouTubeMusicLinks.isVideoId(track.videoId)) "Rádio no YouTube Music, sem o efeito do SlowCore." else "Buscando no YouTube Music, sem o efeito do SlowCore.",
+                        )
+                    }
                 }
             }
             OptionRow(R.drawable.ic_download, "Salvar em Downloads", "Uma cópia para usar em outros apps") {

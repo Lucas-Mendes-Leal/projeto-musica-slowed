@@ -15,6 +15,8 @@ data class LibraryTrack(
     val coverPath: String?,
     /** Como veio da música; vazio = não se sabe ([artist] tem sempre um texto para mostrar). */
     val author: String = "",
+    /** De onde a música foi baixada (N5.5c: a rádio dela); vazio = arquivo do celular. */
+    val videoId: String = "",
 ) {
     /** "Banda · 3:17"; sem duração conhecida, só o artista. */
     val subtitle: String =
@@ -35,6 +37,7 @@ data class LibraryTrack(
             audioPath = File(folder, track.fileName).path,
             coverPath = track.thumbnailFileName.takeIf { it.isNotBlank() && '/' !in it }?.let { File(folder, it).path },
             author = track.author.trim(),
+            videoId = track.videoId.trim(),
         )
     }
 }

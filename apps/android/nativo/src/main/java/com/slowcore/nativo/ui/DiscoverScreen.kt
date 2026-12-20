@@ -2,6 +2,8 @@ package com.slowcore.nativo.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,12 +30,13 @@ import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
-private enum class DiscoverPart(val label: String) { ListenAgain("Ouvir de novo"), Recap("Retrospectiva") }
+private enum class DiscoverPart(val label: String) { ListenAgain("Ouvir de novo"), Releases("Lançamentos"), Radios("Rádios"), Recap("Retrospectiva") }
 
 /**
  * A parte Descobrir da aba Playlists, como em `DiscoverSection.tsx`: as músicas paradas há mais tempo (N5.5a) e a
  * retrospectiva do mês (N5.5b).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, library: MusicLibrary, player: PlayerConnection, header: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -44,6 +47,9 @@ internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, 
     var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var part by rememberSaveable { mutableStateOf(DiscoverPart.ListenAgain) }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
+    val releases = discover.releases
+    val radios = discover.radios
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -51,14 +57,24 @@ internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, 
     ) {
         item(key = "header") { header() }
         item(key = "parts") {
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiscoverPart.entries.forEach { SmallButton(it.label, on = it == part) { part = it } }
+            FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiscoverPart.entries.forEach {
+                    val count = when (it) {
+                        DiscoverPart.Releases -> releases?.items?.size ?: 0
+                        DiscoverPart.Radios -> radios.radios.size
+                        else -> 0
+                    }
+                    SmallButton(if (count > 0) "${it.label} ($count)" else it.label, on = it == part) { part = it }
+                }
             }
         }
-        if (part == DiscoverPart.Recap) {
-            item(key = "recap") { RecapSection(discover.recapSource) }
-            return@LazyColumn
+        when (part) {
+            DiscoverPart.Recap -> item(key = "recap") { RecapSection(discover.recapSource) }
+            DiscoverPart.Releases -> releasesPart(discover, releases)
+            DiscoverPart.Radios -> radiosPart(radios) { removing = it.id }
+            DiscoverPart.ListenAgain -> Unit
         }
+        if (part != DiscoverPart.ListenAgain) return@LazyColumn
         if (shown == null) return@LazyColumn // lendo do disco: uma fração de segundo
         item(key = "title") { ListenAgainTitle(shown, onClear = { clearing = true }) }
         items(shown.items, key = { it.track.id }) { item ->
@@ -74,6 +90,18 @@ internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, 
     }
     tracks.firstOrNull { it.id == actionsFor }?.let { track ->
         TrackActions(track, track.id in favorites, playlistId = null, library, player, onDismiss = { actionsFor = null })
+    }
+    radios.radios.firstOrNull { it.id == removing }?.let { radio ->
+        Sheet("Remover a rádio?", onDismiss = { removing = null }) {
+            Text("“${radio.name}” sai da lista de rádios guardadas. As músicas baixadas ficam. Não dá para desfazer.", color = StudioColors.Text, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("Remover", on = true, color = Danger, icon = R.drawable.ic_delete) {
+                    discover.removeRadio(radio.id)
+                    removing = null
+                }
+                SmallButton("Cancelar") { removing = null }
+            }
+        }
     }
     if (clearing) ClearHistorySheet(onClear = { discover.clearHistory(); clearing = false }, onDismiss = { clearing = false })
 }
