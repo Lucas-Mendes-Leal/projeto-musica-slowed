@@ -258,6 +258,12 @@ class PlayerConnection(context: Context) {
         if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
     }
 
+    /** N5.2d: a música foi excluída do aparelho; sai da fila quantas vezes estiver. Se era a atual, a próxima continua. */
+    fun removeTrack(uri: String) {
+        val c = controller ?: return
+        for (i in c.mediaItemCount - 1 downTo 0) if (c.getMediaItemAt(i).mediaId == uri) c.removeMediaItem(i)
+    }
+
     fun move(from: Int, to: Int) {
         val c = controller ?: return
         if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)

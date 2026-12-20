@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -26,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
 import com.slowcore.nativo.library.LibraryFormat
 import com.slowcore.nativo.library.LibraryPlaylist
+import com.slowcore.nativo.library.LibrarySearch
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.studio.playlist.PlaylistCollectionStore
@@ -149,7 +152,7 @@ internal fun PlaylistForm(
     }
 }
 
-private val Danger = Color(0xFFF43F5E)
+internal val Danger = Color(0xFFF43F5E)
 
 /** As 8 cores do app antigo (`PALETTE_COLORS`), com nome para o leitor de tela. */
 private val COLORS = PlaylistCollectionStore.PALETTE_COLORS.zip(listOf("Violeta", "Ciano", "Verde", "Âmbar", "Rosa", "Azul", "Vermelho", "Índigo"))
@@ -173,26 +176,29 @@ internal fun TrackPicker(playlist: LibraryPlaylist, allTracks: List<LibraryTrack
         val inside = playlist.tracks.mapTo(HashSet()) { it.id }
         allTracks.filter { it.id !in inside }
     }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(available, query) { LibrarySearch.Query(query).let { q -> available.filter(q::matches) } }
     var marked by rememberSaveable { mutableStateOf(ArrayList<String>()) }
     val markedSet = remember(marked) { marked.toHashSet() }
     // entram na ordem da lista, não na dos toques
     val chosen = remember(available, markedSet) { available.filter { it.id in markedSet }.map { it.id } }
 
     Sheet("Adicionar em ${playlist.name}", onDismiss, actions = {
-        if (available.isNotEmpty()) {
-            if (chosen.isEmpty()) {
-                SmallButton("Marcar todas") { marked = available.mapTo(ArrayList()) { it.id } }
-            } else {
-                SmallButton("Limpar", spoken = "Desmarcar todas") { marked = ArrayList() }
-            }
+        // com a busca, "Marcar todas" junta só as que estão à vista
+        if ((chosen.isEmpty() || query.isNotBlank()) && shown.any { it.id !in markedSet }) {
+            SmallButton("Marcar todas") { marked = ArrayList(markedSet + shown.map { it.id }) }
         }
+        if (chosen.isNotEmpty()) SmallButton("Limpar", spoken = "Desmarcar todas") { marked = ArrayList() }
     }) {
         if (available.isEmpty()) {
             Hint("Todas as músicas do app já estão nesta playlist.")
             return@Sheet
         }
-        LazyColumn(Modifier.weight(1f, fill = false)) {
-            items(available, key = { it.id }) { track ->
+        SearchField(query, "Buscar por nome ou artista") { query = it }
+        if (shown.isEmpty()) Hint(LibrarySearch.nothingFound(query))
+        // com muitas músicas a janela fica na altura toda: não muda de tamanho a cada letra da busca
+        LazyColumn(Modifier.weight(1f, fill = available.size > 6), state = key(query) { rememberLazyListState() }) {
+            items(shown, key = { it.id }) { track ->
                 val checked = track.id in markedSet
                 Row(
                     Modifier

@@ -53,6 +53,10 @@ class PlaylistEdits(private val store: PlaylistCollectionStore) {
         store.setTracks(playlistId, playlist.trackIds + trackIds)
     }
 
+    fun toggleFavorite(trackId: String) {
+        store.toggleFavorite(trackId)
+    }
+
     fun remove(playlistId: String, trackId: String) {
         store.removeTrack(playlistId, trackId)
     }

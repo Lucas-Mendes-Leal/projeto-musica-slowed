@@ -21,6 +21,9 @@ data class LibraryTrack(
     /** O endereço da música no tocador, para saber qual está tocando. */
     val uri: String = LibraryFiles.uriOf(audioPath)
 
+    /** O que a busca olha, já sem acento. */
+    val searchText: String = LibrarySearch.normalize("$title $artist")
+
     companion object {
         fun from(track: PersonalPlaylistTrack, folder: File) = LibraryTrack(
             id = track.id,
@@ -71,6 +74,18 @@ object LibraryFormat {
         }
     }
 
+    /** O nome do arquivo salvo em Downloads: o título, sem o que não pode em nome de arquivo. */
+    fun downloadName(title: String, extension: String): String {
+        val clean = title.replace(FORBIDDEN, " ").replace(Regex("\\s+"), " ").trim(' ', '.')
+        val short = if (clean.length <= MAX_NAME) clean else clean.take(MAX_NAME).trimEnd { it.isHighSurrogate() || it == ' ' }
+        return "${short.ifEmpty { "Música" }}.${extension.lowercase().ifEmpty { "m4a" }}"
+    }
+
+    private val FORBIDDEN = Regex("[<>:\"/\\\\|?*\\u0000-\\u001F]")
+    private const val MAX_NAME = 100
+
+    const val DOWNLOAD_FAILED = "Não foi possível salvar o áudio em Downloads."
+    const val DELETE_FAILED = "Não foi possível excluir a música agora."
     const val SAVE_FAILED = "Não foi possível salvar a playlist agora."
     const val LOW_SPACE = "Pouco espaço livre. Libere 20 MB para adicionar músicas."
 }

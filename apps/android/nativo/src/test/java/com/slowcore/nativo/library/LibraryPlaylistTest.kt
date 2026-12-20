@@ -74,6 +74,15 @@ class LibraryPlaylistTest {
     }
 
     @Test
+    fun favoritesSwitchOnAndOff() {
+        edits.toggleFavorite("b")
+        edits.toggleFavorite("a")
+        assertEquals(listOf("b", "a"), tracksOf(FAVORITES_ID))
+        edits.toggleFavorite("b")
+        assertEquals(listOf("a"), tracksOf(FAVORITES_ID))
+    }
+
+    @Test
     fun movesPastSongsThatAreNoLongerOnThePhone() {
         val id = edits.save(null, "P", "#06B6D4", "")!!
         edits.add(id, listOf("a", "sumiu", "b", "c"))

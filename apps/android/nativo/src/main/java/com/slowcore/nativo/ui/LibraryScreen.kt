@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
 import com.slowcore.nativo.library.LibraryFormat
+import com.slowcore.nativo.library.LibrarySearch
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
@@ -59,6 +62,7 @@ import com.slowcore.nativo.playback.PlayerConnection
 fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
     // guardado: com pouca memória, o Android pode fechar o app enquanto o seletor está aberto
     var importTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -73,6 +77,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
 
     val tracks = library.tracks ?: return // lendo do disco: uma fração de segundo, sem piscar a tela vazia
     val playlists = library.playlists
+    val favorites = remember(playlists) { playlists.firstOrNull { it.isFavorites }?.tracks.orEmpty().mapTo(HashSet()) { it.id } }
     val all = remember(tracks) { Collection.all(tracks) }
     // uma playlist que acabou de ser excluída volta sozinha para a lista
     val detail = if (opened == Collection.ALL) all else playlists.firstOrNull { it.id == opened }?.let(Collection::of)
@@ -83,7 +88,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
             detail != null -> {
                 BackHandler { opened = null }
                 key(detail.id) {
-                    PlaylistDetail(detail, library, player, onBack = { opened = null }, onPick = { pick(detail.playlist?.id) }, onEdit = { editor = detail.id })
+                    PlaylistDetail(detail, library, player, onBack = { opened = null }, onPick = { pick(detail.playlist?.id) }, onEdit = { editor = detail.id }, favorites)
                 }
             }
             tracks.isEmpty() && playlists.all { it.isFavorites } -> EmptyMessage(
@@ -96,8 +101,12 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
             )
             else -> Collections(
                 listOf(all) + playlists.map(Collection::of),
+                favorites,
                 library,
+                player,
                 grid,
+                query,
+                onQuery = { query = it },
                 onAdd = { adding = true },
                 onOpen = { opened = it },
                 onEdit = { editor = it },
@@ -141,14 +150,27 @@ private const val NEW_PLAYLIST = "new"
 @Composable
 private fun Collections(
     collections: List<Collection>,
+    favorites: Set<String>,
     library: MusicLibrary,
+    player: PlayerConnection,
     state: LazyGridState,
+    query: String,
+    onQuery: (String) -> Unit,
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onEdit: (String) -> Unit,
     onPlay: (Collection) -> Unit,
 ) {
     val asGrid = library.asGrid
+    val tracks = collections[0].tracks // "Todas as músicas"
+    val search = remember(query) { LibrarySearch.Query(query) }
+    // na busca: as playlists com o nome ou com uma música encontrada e, embaixo, as músicas, como no app antigo
+    val shown = remember(collections, search) { if (search.isEmpty) collections else collections.filter { it.playlist?.let(search::matches) == true } }
+    val found = remember(tracks, search) { if (search.isEmpty) emptyList() else tracks.filter(search::matches) }
+    val currentUri by remember(player) { derivedStateOf { player.state.currentUri } }
+    var actionsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(query.isNotEmpty()) { onQuery("") }
+    val focus = LocalFocusManager.current
     LazyVerticalGrid(
         // em pé: 2 capas por linha ou 1 linha de lista; deitado, cabem mais
         columns = GridCells.Adaptive(if (asGrid) 150.dp else 300.dp),
@@ -181,9 +203,32 @@ private fun Collections(
                 ) { Icon(painterResource(R.drawable.ic_add), "Nova playlist ou música") }
             }
         }
-        items(collections, key = { it.id }) { collection ->
-            CollectionCard(collection, asGrid, onOpen = { onOpen(collection.id) }, onEdit = { onEdit(collection.id) }, onPlay = { onPlay(collection) })
+        if (tracks.isNotEmpty()) {
+            item(key = "search", span = { GridItemSpan(maxLineSpan) }) { SearchField(query, "Buscar músicas, artistas ou playlists", onChange = onQuery) }
         }
+        items(shown, key = { it.id }) { collection ->
+            CollectionCard(collection, asGrid, onOpen = { onOpen(collection.id) }, onEdit = { onEdit(collection.id) }, onPlay = {
+                focus.clearFocus()
+                onPlay(collection)
+            })
+        }
+        if (!search.isEmpty) {
+            item(key = "found", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    if (found.isEmpty()) LibrarySearch.nothingFound(query) else "Músicas encontradas (${found.size})",
+                    color = StudioColors.Muted,
+                    fontSize = 14.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            items(found.size, key = { "track-${found[it].id}" }, span = { GridItemSpan(maxLineSpan) }) { i ->
+                val track = found[i]
+                TrackRow(track, track.uri == currentUri, track.id in favorites, onPlay = { player.playTracks(found, i) }, onMore = { actionsFor = track.id })
+            }
+        }
+    }
+    tracks.firstOrNull { it.id == actionsFor }?.let { track ->
+        TrackActions(track, track.id in favorites, playlistId = null, library, player, onDismiss = { actionsFor = null })
     }
 }
 

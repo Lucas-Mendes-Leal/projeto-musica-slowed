@@ -515,18 +515,27 @@ internal fun Field(
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = StudioColors.Text,
-            unfocusedTextColor = StudioColors.Text,
-            focusedBorderColor = StudioColors.Violet,
-            unfocusedBorderColor = StudioColors.Border,
-            focusedLabelColor = StudioColors.VioletLight,
-            unfocusedLabelColor = StudioColors.Muted,
-            cursorColor = StudioColors.VioletLight,
-        ),
+        colors = fieldColors(),
         modifier = modifier,
     )
 }
+
+@Composable
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = StudioColors.Text,
+    unfocusedTextColor = StudioColors.Text,
+    focusedBorderColor = StudioColors.Violet,
+    unfocusedBorderColor = StudioColors.Border,
+    focusedLabelColor = StudioColors.VioletLight,
+    unfocusedLabelColor = StudioColors.Muted,
+    focusedPlaceholderColor = StudioColors.Muted,
+    unfocusedPlaceholderColor = StudioColors.Muted,
+    focusedLeadingIconColor = StudioColors.VioletLight,
+    unfocusedLeadingIconColor = StudioColors.Muted,
+    focusedTrailingIconColor = StudioColors.Muted,
+    unfocusedTrailingIconColor = StudioColors.Muted,
+    cursorColor = StudioColors.VioletLight,
+)
 
 @Composable
 internal fun Hint(text: String) = Text(text, color = StudioColors.Muted, fontSize = 13.sp)

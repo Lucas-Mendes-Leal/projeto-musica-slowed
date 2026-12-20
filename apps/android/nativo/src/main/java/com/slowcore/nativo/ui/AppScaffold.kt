@@ -5,10 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +45,7 @@ import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppScaffold() {
     var selected by rememberSaveable { mutableTabState() }
@@ -76,7 +82,9 @@ fun AppScaffold() {
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding(), // a lista termina em cima do teclado
         ) {
             val tab = selected
             tabs.SaveableStateProvider(tab.name) {
@@ -84,7 +92,8 @@ fun AppScaffold() {
                     AppTab.Player -> PlayerScreen(player, onOpenPlaylists = { selected = AppTab.Playlists })
                     AppTab.Playlists -> Column {
                         Box(Modifier.weight(1f)) { LibraryScreen(library, player) }
-                        MiniPlayer(player, onOpen = { selected = AppTab.Player })
+                        // com o teclado aberto, o lugar é dos resultados da busca
+                        if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
                     else -> EmptyState(tab)
                 }

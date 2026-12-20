@@ -10,8 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.slowcore.nativo.export.MusicFolder
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.storage.StorageHygiene
+import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -40,6 +42,7 @@ class MusicLibrary private constructor(private val context: Context) {
 
     private val main = Handler(Looper.getMainLooper())
     private val reader = Executors.newSingleThreadExecutor { r -> Thread(r, "slowcore-library").apply { isDaemon = true } }
+    private val copier = Executors.newSingleThreadExecutor { r -> Thread(r, "slowcore-copy").apply { isDaemon = true } }
     private val reloadPending = AtomicBoolean(false)
 
     /** As músicas da última leitura, pelo id. Só a linha [reader] mexe aqui. */
@@ -69,6 +72,8 @@ class MusicLibrary private constructor(private val context: Context) {
 
     fun removeFromPlaylist(id: String, trackId: String) = change({ remove(id, trackId) })
 
+    fun toggleFavorite(trackId: String) = change({ toggleFavorite(trackId) })
+
     fun moveInPlaylist(id: String, trackId: String, step: Int) = change({ move(id, trackId, step, byId.keys) })
 
     /**
@@ -89,6 +94,25 @@ class MusicLibrary private constructor(private val context: Context) {
     }
 
     private fun readPlaylists() = PersonalPlaylistManager.getCollectionStore(context).list().map { LibraryPlaylist.from(it, byId) }
+
+    // ---- ações da música (N5.2d) ----
+
+    /** Apaga o arquivo guardado no app e tira a música de todas as playlists. [onDeleted] só se apagou mesmo. */
+    fun deleteTrack(id: String, onDeleted: () -> Unit) = reader.execute {
+        val result = runCatching { PersonalPlaylistManager.removeTrackFromDevice(context, id) } // ele mesmo avisa para reler
+        result.exceptionOrNull()?.let { Log.w(TAG, "não deu para excluir: ${it.javaClass.simpleName}") }
+        main.post { if (result.getOrDefault(false)) onDeleted() else tell(LibraryFormat.DELETE_FAILED) }
+    }
+
+    /** Copia a música para a pasta Downloads. Numa linha só dela: um arquivo grande não atrasa as playlists. */
+    fun saveToDownloads(track: LibraryTrack) = copier.execute {
+        val result = runCatching {
+            val file = File(track.audioPath)
+            MusicFolder.saveToDownloads(context, LibraryFormat.downloadName(track.title, file.extension), file)
+        }
+        result.exceptionOrNull()?.let { Log.w(TAG, "não deu para salvar em Downloads: ${it.javaClass.simpleName}") }
+        main.post { tell(result.getOrNull()?.let { "Áudio salvo em ${it.folder}: ${it.fileName}" } ?: LibraryFormat.DOWNLOAD_FAILED) }
+    }
 
     /** Copia as músicas escolhidas para dentro do app (as repetidas não entram duas vezes) e, se for o caso, põe na playlist. */
     fun import(uris: List<Uri>, playlistId: String? = null) {
