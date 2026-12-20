@@ -108,6 +108,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     val lyricsSong = remember(state.currentUri, state.title, state.artist, state.durationMs, library.tracks) {
         LyricsLibrary.songOf(state.currentUri, state.title, state.artist, state.durationMs, library.tracks)
     }
+    val lyricsFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> if (uri != null) lyricsLibrary.openFile(uri) }
     // ao girar, a tela recomeça sem música até o tocador responder: a letra já lida continua valendo
     LaunchedEffect(lyricsSong, state.connected) { if (state.connected) lyricsLibrary.open(lyricsSong) }
     // na troca de música, a letra de antes não aparece na nova
@@ -196,6 +197,12 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
             onSeekToLine = { if (timing != null) connection.seekTo((timing.toTrack(it.timeSeconds) * 1000).roundToLong()) },
             onChange = { if (lyrics != null) lyricsLibrary.save(lyrics.key, it) },
             onDelete = { if (lyrics != null) lyricsLibrary.delete(lyrics.key) },
+            onOpenFile = {
+                if (lyricsSong != null) {
+                    lyricsLibrary.chooseFileFor(lyricsSong)
+                    lyricsFile.launch(ANY_FILE)
+                }
+            },
             onDismiss = { sheet = null },
         )
         PlayerSheet.Queue -> QueueSheet(
@@ -221,6 +228,9 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
 internal enum class PlayerSheet { Lyrics, Queue, More }
 
 internal val AUDIO_TYPES = arrayOf("audio/*")
+
+/** O Android não conhece o tipo dos arquivos .lrc, então todos aparecem. */
+private val ANY_FILE = arrayOf("*/*")
 
 /** A capa do arquivo da música (N5.1b) ou, sem ela, o degradê com a nota. */
 @Composable

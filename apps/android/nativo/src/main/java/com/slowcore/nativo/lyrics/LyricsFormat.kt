@@ -11,6 +11,9 @@ object LyricsFormat {
     const val OFFLINE = "Sem internet agora. Quando voltar, toque em Buscar."
     const val SEARCH_FAILED = "Não foi possível buscar a letra agora."
 
+    const val FILE_TOO_BIG = "Este arquivo é grande demais para ser uma letra."
+    const val TEXT_TOO_BIG = "Esse texto é grande demais para ser uma letra."
+
     fun searching(fromYouTube: Boolean) =
         if (fromYouTube) "Procurando a letra em várias fontes. Pode levar até 30 segundos." else "Procurando a letra…"
 

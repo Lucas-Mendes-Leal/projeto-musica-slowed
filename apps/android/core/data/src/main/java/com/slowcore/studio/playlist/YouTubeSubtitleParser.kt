@@ -14,6 +14,8 @@ object YouTubeSubtitleParser {
     private val TAG_REGEX = Regex("""<[^>]+>|\{\\[^}]+\}""")
     private val MULTI_SPACE_REGEX = Regex("""\s+""")
     private val ZERO_WIDTH_REGEX = Regex("[\u200B-\u200D\u2060\uFEFF]")
+    /** O comentário das legendas; uma frase que começa com "Notei" não é um. */
+    private val NOTE_REGEX = Regex("^NOTE(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
     private val SRT_INDEX_REGEX = Regex("""^\d+$""")
 
     /** Pedaços de legenda separados por até isso contam como a mesma frase ainda na tela. */
@@ -122,7 +124,7 @@ object YouTubeSubtitleParser {
             }
 
             val textLines = payload.map(::cleanCueLine).filter { clean ->
-                clean.isNotEmpty() && !clean.startsWith("NOTE", ignoreCase = true)
+                clean.isNotEmpty() && !NOTE_REGEX.containsMatchIn(clean)
             }
             if (textLines.isNotEmpty()) {
                 cues.add(Cue(startMs, endMs, textLines))
@@ -188,7 +190,7 @@ object YouTubeSubtitleParser {
         return decoded.replace(MULTI_SPACE_REGEX, " ").trim()
     }
 
-    private fun formatLrcTimestamp(ms: Long): String {
+    internal fun formatLrcTimestamp(ms: Long): String {
         val safe = ms.coerceAtLeast(0L)
         val totalMinutes = safe / 60_000L
         val seconds = (safe % 60_000L) / 1000L

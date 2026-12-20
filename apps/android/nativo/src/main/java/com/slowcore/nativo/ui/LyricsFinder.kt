@@ -4,9 +4,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,10 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,16 +41,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
+import com.slowcore.nativo.lyrics.LyricsDraft
 import com.slowcore.nativo.lyrics.LyricsFormat
 import com.slowcore.nativo.lyrics.LyricsLibrary
 import com.slowcore.nativo.lyrics.LyricsSettings
 import com.slowcore.nativo.lyrics.LyricsSong
 import com.slowcore.studio.playlist.LyricsCandidate
+import com.slowcore.studio.playlist.LyricsImport
 import com.slowcore.studio.playlist.LyricsOnlineFetcher
 
-/** Procurar a letra na internet (N5.4b): o nome e o artista já vêm limpos, e a pessoa escolhe entre as achadas. */
+/**
+ * Procurar a letra na internet (N5.4b): o nome e o artista já vêm limpos, e a pessoa escolhe entre as achadas. Ou abrir um
+ * arquivo e escrever (N5.4c).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Modifier, onChosen: () -> Unit) {
+internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Modifier, onOpenFile: () -> Unit, onWrite: () -> Unit) {
     var title by rememberSaveable(song.key) { mutableStateOf(song.searchTitle) }
     var artist by rememberSaveable(song.key) { mutableStateOf(song.searchArtist) }
     var settings by rememberSaveable { mutableStateOf(false) }
@@ -59,9 +71,11 @@ internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Mo
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Field(title, "Nome da música", Modifier.fillMaxWidth(), KeyboardType.Text, onDone = start) { title = it }
         Field(artist, "Artista (opcional)", Modifier.fillMaxWidth(), KeyboardType.Text, onDone = start) { artist = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("Buscar", on = true, icon = R.drawable.ic_search, enabled = title.isNotBlank() && !search.running, onClick = start)
             SmallButton("Ajustes da busca", on = settings) { settings = !settings }
+            SmallButton("Abrir arquivo", icon = R.drawable.ic_folder, spoken = "Abrir um arquivo de letra ou legenda", onClick = onOpenFile)
+            SmallButton("Colar ou escrever", icon = R.drawable.ic_edit, spoken = "Colar ou escrever a letra", onClick = onWrite)
         }
         if (settings) SettingsPanel(library.settings, library::change)
         if (search.running || search.message != null) {
@@ -75,12 +89,36 @@ internal fun LyricsFinder(library: LyricsLibrary, song: LyricsSong, modifier: Mo
             }
         }
         search.candidates.forEach { candidate ->
-            CandidateRow(candidate) {
-                library.choose(candidate)
-                onChosen()
-            }
+            CandidateRow(candidate) { library.choose(candidate) }
         }
         Hint(LyricsFormat.privacy(song.fromYouTube))
+    }
+}
+
+/**
+ * O texto da letra, para colar ou corrigir (N5.4c). Uma letra com tempo aparece com os tempos, que podem ser mudados.
+ * [beside] = os botões, com o celular deitado: em cima do campo, com o teclado aberto, não sobrava altura para o texto.
+ */
+@Composable
+internal fun ColumnScope.LyricsEditor(draft: LyricsDraft, onChange: (String) -> Unit, beside: (@Composable RowScope.() -> Unit)?) {
+    var tooBig by remember { mutableStateOf(false) }
+    if (tooBig) Hint(LyricsFormat.TEXT_TOO_BIG) else if (beside == null) Hint(draft.song.title)
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = draft.text,
+            onValueChange = {
+                tooBig = it.length > LyricsImport.MAX_TEXT_CHARS
+                if (!tooBig) onChange(it)
+            },
+            isError = tooBig,
+            placeholder = { Text("Cole ou escreva a letra aqui. Para ela acompanhar a música, ponha o tempo antes de cada linha: [00:12.50] Verso", fontSize = 15.sp) },
+            colors = fieldColors(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .semantics { contentDescription = "Texto da letra" },
+        )
+        if (beside != null) beside()
     }
 }
 

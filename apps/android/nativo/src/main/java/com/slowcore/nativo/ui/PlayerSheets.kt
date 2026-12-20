@@ -347,7 +347,7 @@ private fun TimeField(value: String, label: String, modifier: Modifier, onCommit
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun Sheet(
-    title: String,
+    title: String?,
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
@@ -375,7 +375,7 @@ internal fun Sheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // com a letra do sistema grande, os botões descem para a linha de baixo em vez de cortar o título
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (title != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     title,
                     color = StudioColors.Text,

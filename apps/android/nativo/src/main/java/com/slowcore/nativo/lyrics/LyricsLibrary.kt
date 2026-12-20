@@ -1,6 +1,7 @@
 package com.slowcore.nativo.lyrics
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -8,26 +9,36 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import com.slowcore.nativo.library.LibraryTrack
+import com.slowcore.studio.playlist.EmbeddedLyrics
 import com.slowcore.studio.playlist.LyricsCandidate
+import com.slowcore.studio.playlist.LyricsContent
+import com.slowcore.studio.playlist.LyricsImport
 import com.slowcore.studio.playlist.LyricsSearch
 import com.slowcore.studio.playlist.LyricsSearchResult
 import com.slowcore.studio.playlist.LyricsSourceChain
+import com.slowcore.studio.playlist.LyricsStore
 import com.slowcore.studio.playlist.LyricsText
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.playlist.StoredLyrics
+import java.io.ByteArrayOutputStream
+import java.io.FileInputStream
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
 /** A música atual, com o nome como veio; [LyricsSearch] limpa o nome para a busca. */
-data class LyricsSong(val key: String, val title: String, val artist: String, val durationSeconds: Int) {
+data class LyricsSong(val key: String, val title: String, val artist: String, val durationSeconds: Int, val uri: String) {
     private val name = LyricsSearch.cleanTitle(title)
     val searchTitle: String = name.title.ifEmpty { title }
     val searchArtist: String = name.artist ?: LyricsSearch.cleanArtist(artist)
     val speedVariant: Boolean = LyricsSearch.isSpeedVariant(title)
     val fromYouTube: Boolean = LyricsSourceChain.videoIdFromTrackKey(key) != null
 }
+
+/** O que a pessoa está escrevendo para uma música; [before] é a letra que ela tinha. */
+data class LyricsDraft(val song: LyricsSong, val text: String, val before: StoredLyrics?)
 
 /** A busca da música atual: as opções achadas, da melhor para a pior, ou o aviso de que não deu. */
 data class LyricsSearchState(val running: Boolean = false, val candidates: List<LyricsCandidate> = emptyList(), val message: String? = null)
@@ -76,8 +87,9 @@ class LyricsLibrary private constructor(private val context: Context) {
         search = LyricsSearchState()
         searchId++
         if (key == null) return
+        val deleted = key in skipped
         worker.execute {
-            val record = runCatching { StoredLyrics.fromJson(store().loadRawJson(key)) }.getOrNull()
+            val record = runCatching { StoredLyrics.fromJson(store().loadRawJson(key)) }.getOrNull() ?: if (deleted) null else readEmbedded(next)
             val text = record?.parsed ?: LyricsText.Parsed.EMPTY
             main.post {
                 if (wanted != key) return@post
@@ -85,6 +97,96 @@ class LyricsLibrary private constructor(private val context: Context) {
                 if (record == null) searchAlone(key)
             }
         }
+    }
+
+    /** N5.4c: a letra que veio dentro do arquivo da música passa a ser a guardada. */
+    private fun readEmbedded(song: LyricsSong): StoredLyrics? = runCatching {
+        val content = context.contentResolver.openFileDescriptor(song.uri.toUri(), "r")?.use { file ->
+            FileInputStream(file.fileDescriptor).use { EmbeddedLyrics.read(it.channel) }
+        } ?: return null
+        recordOf(song, content, "embedded").copy(savedAtMs = System.currentTimeMillis()).takeIf { store().saveRawJson(song.key, it.toJson()) }
+    }.onFailure { Log.w(TAG, "não deu para ler a letra do arquivo: ${it.javaClass.simpleName}") }.getOrNull()
+
+    private fun recordOf(song: LyricsSong, content: LyricsContent, source: String) = StoredLyrics(
+        song.key, song.searchTitle, song.searchArtist, song.durationSeconds, content.syncedLyrics, content.plainLyrics, source, savedAtMs = 0,
+    )
+
+    // ---- de um arquivo ou escrita (N5.4c) ----
+
+    /** A música para a qual o arquivo está sendo escolhido: ela pode acabar antes de a pessoa escolher. */
+    private var choosingFor: LyricsSong? = null
+
+    fun chooseFileFor(song: LyricsSong) {
+        choosingFor = song
+    }
+
+    fun openFile(uri: Uri) {
+        val target = choosingFor ?: song ?: return
+        choosingFor = null
+        worker.execute {
+            val result = runCatching { readFile(target, uri) }
+            result.exceptionOrNull()?.let { Log.w(TAG, "não deu para abrir a letra: ${it.javaClass.simpleName}") }
+            main.post {
+                val record = result.getOrNull()
+                if (record == null) tell((result.exceptionOrNull() as? FileException)?.message ?: "Não foi possível abrir o arquivo agora.")
+                else {
+                    save(target.key, record)
+                    if (target.key != wanted) tell("Letra guardada em “${target.title}”.")
+                }
+            }
+        }
+    }
+
+    private class FileException(message: String) : Exception(message)
+
+    private fun readFile(song: LyricsSong, uri: Uri): StoredLyrics {
+        val bytes = checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+            val out = ByteArrayOutputStream()
+            val block = ByteArray(16 * 1024)
+            while (out.size() <= LyricsImport.MAX_FILE_BYTES) {
+                val n = input.read(block)
+                if (n < 0) break
+                out.write(block, 0, n)
+            }
+            out.toByteArray()
+        }
+        if (bytes.size > LyricsImport.MAX_FILE_BYTES) throw FileException(LyricsFormat.FILE_TOO_BIG)
+        val text = LyricsImport.decode(bytes) ?: throw FileException("Este arquivo não é de letra nem de legenda.")
+        val content = LyricsImport.fromFile(text) ?: throw FileException("Este arquivo está vazio.")
+        return recordOf(song, content, "imported-lrc").also { if (it.toJson().length > LyricsStore.MAX_JSON_CHARS) throw FileException(LyricsFormat.FILE_TOO_BIG) }
+    }
+
+    /** Fica aqui, e não na tela, para não se perder se a pessoa girar o celular ou fechar a janela sem querer. */
+    var draft by mutableStateOf<LyricsDraft?>(null)
+        private set
+
+    fun startWriting(song: LyricsSong) {
+        val before = current?.takeIf { it.key == song.key }?.record
+        draft = LyricsDraft(song, before?.run { syncedLyrics ?: plainLyrics }.orEmpty(), before)
+    }
+
+    fun write(text: String) {
+        draft = draft?.copy(text = text)
+    }
+
+    fun stopWriting() {
+        draft = null
+    }
+
+    fun saveDraft() {
+        val written = draft ?: return
+        val content = LyricsImport.fromText(written.text) ?: return
+        val record = recordOf(written.song, content, "manual")
+        val before = written.before
+        save(
+            written.song.key,
+            if (before != null && LyricsImport.isSameTiming(before.parsed, record.parsed)) {
+                record.copy(durationSeconds = before.durationSeconds, offsetSeconds = before.offsetSeconds, useDurationRatio = before.useDurationRatio)
+            } else {
+                record
+            },
+        )
+        draft = null
     }
 
     // ---- busca (N5.4b) ----
@@ -195,8 +297,10 @@ class LyricsLibrary private constructor(private val context: Context) {
         val result = runCatching(action)
         if (result.getOrDefault(false)) return@execute
         Log.w(TAG, "não deu para $what a letra: ${result.exceptionOrNull()?.javaClass?.simpleName}")
-        main.post { Toast.makeText(context, "Não foi possível $what a letra agora.", Toast.LENGTH_LONG).show() }
+        main.post { tell("Não foi possível $what a letra agora.") }
     }
+
+    private fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
     private fun store() = PersonalPlaylistManager.getLyricsStore(context)
 
@@ -218,6 +322,7 @@ class LyricsLibrary private constructor(private val context: Context) {
                 track?.title ?: title,
                 track?.author?.ifEmpty { null } ?: artist.orEmpty(),
                 track?.durationSeconds?.takeIf { it > 0 } ?: (durationMs / 1000.0).roundToInt(),
+                uri.orEmpty(),
             )
         }
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,30 +78,48 @@ internal fun LyricsSheet(
     onSeekToLine: (LyricsText.Line) -> Unit,
     onChange: (StoredLyrics) -> Unit,
     onDelete: () -> Unit,
+    onOpenFile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val record = lyrics?.record
     val synced = record != null && lyrics.text.synced
     var follow by rememberSaveable(lyrics?.key) { mutableStateOf(true) }
     var options by rememberSaveable(lyrics?.key) { mutableStateOf(false) }
-    var replacing by rememberSaveable(lyrics?.key) { mutableStateOf(false) }
+    // a letra que está sendo trocada, pela hora em que foi guardada: chegou outra, acabou a troca
+    var replacingAt by rememberSaveable(lyrics?.key) { mutableStateOf<Long?>(null) }
+    val replacing = record != null && replacingAt == record.savedAtMs
+    // o que ficou pela metade volta a aparecer, e a música seguinte não tira a pessoa do texto
+    var writing by rememberSaveable { mutableStateOf(library.draft != null && library.draft?.song?.key == song?.key) }
+    val draft = library.draft?.takeIf { writing }
     // com o celular deitado as opções tomam o lugar das linhas e rolam
     val short = LocalConfiguration.current.screenHeightDp < 480
+    if (draft != null) {
+        val buttons: @Composable RowScope.() -> Unit = {
+            SmallButton("Cancelar", spoken = "Cancelar o texto") { library.stopWriting() }
+            SmallButton("Salvar", on = true, enabled = draft.text.isNotBlank(), icon = R.drawable.ic_check, spoken = "Salvar a letra") { library.saveDraft() }
+        }
+        Sheet(if (short) null else "Escrever a letra", onDismiss, buttons) { LyricsEditor(draft, library::write, if (short) buttons else null) }
+        return
+    }
+    val write = {
+        if (song != null) library.startWriting(song)
+        writing = true
+    }
     Sheet("Letra", onDismiss, actions = {
-        if (record != null && replacing) SmallButton("Voltar à letra") { replacing = false }
+        if (replacing) SmallButton("Voltar à letra") { replacingAt = null }
         if (record != null && !replacing) SmallButton("Opções", on = options) { options = !options }
         if (synced && !replacing) SmallButton("Acompanhar", on = follow, icon = R.drawable.ic_follow) { follow = true }
     }) {
         Hint(listOfNotNull(song?.title, record?.source?.let(LyricsFormat::source)).joinToString(" · "))
         if (song != null && lyrics != null && (record == null || replacing)) {
-            LyricsFinder(library, song, Modifier.weight(1f, fill = false), onChosen = { replacing = false })
+            LyricsFinder(library, song, Modifier.weight(1f, fill = false), onOpenFile, write)
             return@Sheet
         }
         if (record != null && options) {
             Column(if (short) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier) {
-                OptionsPanel(record, synced, onChange, onDelete, onReplace = {
+                OptionsPanel(record, synced, onChange, onDelete, onWrite = write, onReplace = {
                     options = false
-                    replacing = true
+                    replacingAt = record.savedAtMs
                     if (song != null && library.search.candidates.isEmpty() && !library.search.running) library.find(song.searchTitle, song.searchArtist)
                 })
             }
@@ -170,7 +189,7 @@ private fun LyricsLine(text: String, active: Boolean, onClick: () -> Unit) = Tex
 /** Os ajustes da letra guardada: ficam escondidos para sobrar lugar para as linhas. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OptionsPanel(record: StoredLyrics, synced: Boolean, onChange: (StoredLyrics) -> Unit, onDelete: () -> Unit, onReplace: () -> Unit) {
+private fun OptionsPanel(record: StoredLyrics, synced: Boolean, onChange: (StoredLyrics) -> Unit, onDelete: () -> Unit, onWrite: () -> Unit, onReplace: () -> Unit) {
     var deleting by rememberSaveable { mutableStateOf(false) }
     Panel {
         if (synced) {
@@ -195,6 +214,7 @@ private fun OptionsPanel(record: StoredLyrics, synced: Boolean, onChange: (Store
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("Não é esta letra", icon = R.drawable.ic_search, onClick = onReplace)
+                SmallButton("Editar", icon = R.drawable.ic_edit, spoken = "Editar a letra", onClick = onWrite)
                 SmallButton("Apagar letra", icon = R.drawable.ic_delete) { deleting = true }
             }
         }
