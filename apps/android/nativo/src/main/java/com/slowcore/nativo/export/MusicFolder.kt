@@ -28,6 +28,17 @@ object MusicFolder {
         return save(context, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, folder, "Música/$FOLDER", name, "audio/wav", write)
     }
 
+    /** N5.5b: uma imagem na pasta Imagens, onde a galeria acha. */
+    fun savePng(context: Context, name: String, write: (OutputStream) -> Boolean): Saved {
+        val saved = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            saveInAppFolder(context, Environment.DIRECTORY_PICTURES, name, write)
+        } else {
+            val folder = "${Environment.DIRECTORY_PICTURES}/$FOLDER"
+            save(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, folder, "Imagens/$FOLDER", name, "image/png", write)
+        }
+        return saved ?: throw IOException("imagem vazia")
+    }
+
     /** Uma cópia do arquivo, do jeito que ele é. */
     fun saveToDownloads(context: Context, name: String, source: File): Saved =
         saveToDownloads(context, name, source.extension) { out -> source.inputStream().use { it.copyTo(out, 64 * 1024) } > 0 }

@@ -142,7 +142,7 @@ function normalizeFoldKey(text: string): string {
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ') // nomes em outros alfabetos não são todos o mesmo artista
     .trim();
 }
 

@@ -10,6 +10,8 @@ import com.slowcore.nativo.download.DownloadTicks
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.playback.PlayerFormat
 import com.slowcore.studio.playlist.ListenAgainTrack
+import com.slowcore.studio.playlist.MonthlyHistorySnapshot
+import com.slowcore.studio.playlist.PersonalPlaylistTrack
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -43,10 +45,16 @@ data class ListenAgain(val items: List<ListenAgainItem>, val hasHistory: Boolean
     }
 }
 
+/** N5.5b: de onde sai a retrospectiva; as contas são feitas só quando ela aparece. */
+data class RecapSource(val history: MonthlyHistorySnapshot, val library: List<PersonalPlaylistTrack>)
+
 /** N5.5a: o que a parte Descobrir mostra. Lê o disco fora da linha da tela, e de novo quando o histórico muda. */
 class Discover private constructor(private val context: Context) {
     /** null = ainda lendo. */
     var listenAgain by mutableStateOf<ListenAgain?>(null)
+        private set
+
+    var recapSource by mutableStateOf<RecapSource?>(null)
         private set
 
     private val main = Handler(Looper.getMainLooper())
@@ -70,9 +78,14 @@ class Discover private constructor(private val context: Context) {
             val history = PersonalPlaylistManager.getHistoryStore(context)
             val stored = PersonalPlaylistManager.getStore(context).list()
             history.pruneMissingTracks(stored.mapTo(HashSet()) { it.id })
-            val hasHistory = history.list().isNotEmpty() || history.monthlySnapshot().buckets.isNotEmpty()
+            val monthly = history.monthlySnapshot()
+            val hasHistory = history.list().isNotEmpty() || monthly.buckets.isNotEmpty()
             val next = ListenAgain.of(history.listenAgain(stored, nowMsOverride = now), this.tracks, hasHistory, now)
-            main.post { if (next != listenAgain) listenAgain = next }
+            val recap = RecapSource(monthly, stored)
+            main.post {
+                if (next != listenAgain) listenAgain = next
+                if (recap != recapSource) recapSource = recap
+            }
         }
     }
 
