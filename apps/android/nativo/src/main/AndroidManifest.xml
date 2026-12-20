@@ -7,6 +7,9 @@
     <!-- N4.10c: exportar para WAV em segundo plano -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- N5.2f: baixar do YouTube -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -32,6 +35,10 @@
         </service>
         <service
             android:name=".export.ExportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

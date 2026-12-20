@@ -1,10 +1,5 @@
 package com.slowcore.nativo.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +14,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.slowcore.nativo.export.ExportStatus
 import com.slowcore.nativo.export.Exports
 import com.slowcore.nativo.playback.PlayerConnection
@@ -36,13 +30,7 @@ internal fun exportLabel(status: ExportStatus?): String = when (status) {
 internal fun ExportDialog(state: PlayerUiState, connection: PlayerConnection, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val status = Exports.status
-    // o aviso com o andamento precisa de permissão (Android 13+); sem ela, exporta do mesmo jeito
-    val askThenExport = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { connection.export() }
-    val export = {
-        val needsToAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsToAsk) askThenExport.launch(Manifest.permission.POST_NOTIFICATIONS) else connection.export()
-    }
+    val export = rememberAskNotifications { connection.export() }
     val close = {
         Exports.clear()
         onDismiss()

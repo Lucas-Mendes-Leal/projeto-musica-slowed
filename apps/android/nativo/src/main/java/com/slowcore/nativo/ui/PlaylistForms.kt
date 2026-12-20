@@ -158,7 +158,7 @@ internal val Danger = Color(0xFFF43F5E)
 private val COLORS = PlaylistCollectionStore.PALETTE_COLORS.zip(listOf("Violeta", "Ciano", "Verde", "Âmbar", "Rosa", "Azul", "Vermelho", "Índigo"))
 
 @Composable
-private fun MainButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun MainButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,

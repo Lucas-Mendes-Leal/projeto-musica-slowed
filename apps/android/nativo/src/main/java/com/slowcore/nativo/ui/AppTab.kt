@@ -23,7 +23,7 @@ enum class AppTab(
         label = "Playlists",
         icon = R.drawable.ic_tab_playlists,
         emptyTitle = "Nenhuma música no celular ainda",
-        emptyText = "Adicione arquivos de música do celular. O app guarda uma cópia.",
+        emptyText = "Adicione arquivos de música do celular ou baixe do YouTube. O app guarda uma cópia.",
     ),
     Studio(
         label = "Estúdio",

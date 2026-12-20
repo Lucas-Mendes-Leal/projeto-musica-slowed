@@ -21,4 +21,14 @@ object YouTubeDownloadPlan {
         if (useAccount) add(Attempt(fastClient = false, useCookies = true))
         add(Attempt(fastClient = false, useCookies = false))
     }
+
+    /** O erro do baixador ([detail], em inglês) numa frase com o que a pessoa pode fazer. */
+    fun failureMessage(detail: String): String = when {
+        // muitos downloads seguidos: atualizar o baixador não resolve, só esperar
+        detail.contains("not a bot", ignoreCase = true) ->
+            "O YouTube está limitando os downloads nesta internet. Espere um pouco e tente de novo."
+        listOf("Sign in", "403", "nsig").any { detail.contains(it, ignoreCase = true) } ->
+            "O YouTube recusou esta faixa agora. Tente tocar em \"Atualizar baixador\" e baixar novamente."
+        else -> "Não foi possível baixar o áudio deste link. Verifique a conexão ou tente \"Atualizar baixador\"."
+    }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
+import com.slowcore.nativo.download.Downloads
 import com.slowcore.nativo.library.LibraryFormat
 import com.slowcore.nativo.library.LibrarySearch
 import com.slowcore.nativo.library.MusicLibrary
@@ -65,6 +67,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var downloading by rememberSaveable { mutableStateOf(false) }
     // guardado: com pouca memória, o Android pode fechar o app enquanto o seletor está aberto
     var importTo by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
@@ -85,6 +88,7 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
 
     Column(Modifier.fillMaxSize()) {
         if (library.importing > 0) ImportingRow(library.importing)
+        if (Downloads.status.busy) DownloadRow(Downloads.status, onOpen = { downloading = true })
         when {
             detail != null -> {
                 BackHandler { opened = null }
@@ -99,6 +103,10 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                 action = "Adicionar do celular",
                 enabled = library.importing == 0,
                 onAction = { pick(null) },
+                secondary = {
+                    Spacer(Modifier.height(8.dp))
+                    SmallButton("Baixar do YouTube", icon = R.drawable.ic_download) { downloading = true }
+                },
             )
             else -> Collections(
                 listOf(all) + playlists.map(Collection::of),
@@ -126,8 +134,13 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                 adding = false
                 pick(null)
             }
+            OptionRow(R.drawable.ic_download, "Baixar do YouTube", "Com o link do vídeo") {
+                adding = false
+                downloading = true
+            }
         }
     }
+    if (downloading) DownloadSheet(library, onDismiss = { downloading = false })
     editor?.let { id ->
         val editing = playlists.firstOrNull { it.id == id }
         if (id == NEW_PLAYLIST || editing != null) {

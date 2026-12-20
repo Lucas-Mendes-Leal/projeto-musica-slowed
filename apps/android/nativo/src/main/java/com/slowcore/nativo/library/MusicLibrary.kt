@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.slowcore.nativo.download.DownloadTicks
 import com.slowcore.nativo.export.MusicFolder
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.storage.StorageHygiene
@@ -49,7 +50,8 @@ class MusicLibrary private constructor(private val context: Context) {
     private var byId: Map<String, LibraryTrack> = emptyMap()
 
     init {
-        PersonalPlaylistManager.addListener(::reload)
+        val ticks = DownloadTicks(PersonalPlaylistManager::getState)
+        PersonalPlaylistManager.addListener { if (ticks.songsMayHaveChanged()) reload() }
         reload()
     }
 

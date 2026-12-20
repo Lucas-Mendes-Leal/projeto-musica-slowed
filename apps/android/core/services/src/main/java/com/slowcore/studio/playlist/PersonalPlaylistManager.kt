@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.util.Log
 import com.slowcore.studio.SharedPresetStore
 import com.slowcore.studio.storage.BackupPreview
 import com.slowcore.studio.storage.BackupRestoreMode
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object PersonalPlaylistManager {
 
+    private const val TAG = "SlowCoreDownloader"
     private const val PLAYLIST_DIR_NAME = "personal_playlist"
     private const val PREFS_NAME = "slowcore_playlist_prefs"
     private const val PREF_USE_YOUTUBE_ACCOUNT = "use_youtube_account"
@@ -48,7 +50,13 @@ object PersonalPlaylistManager {
     }
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val engineLock = Any()
-    private val cancelRequested = AtomicBoolean(false)
+
+    /**
+     * O "cancelar" do download atual. Cada download tem o seu: com um só para todos, baixar de novo logo
+     * depois de cancelar descancelava o anterior, que voltava a baixar.
+     */
+    @Volatile
+    private var activeCancel = AtomicBoolean(false)
     private val releasesRefreshing = AtomicBoolean(false)
     private val attemptedBackfillVideoIds = ConcurrentHashMap.newKeySet<String>()
 
@@ -782,7 +790,8 @@ object PersonalPlaylistManager {
             return true
         }
 
-        cancelRequested.set(false)
+        val cancelled = AtomicBoolean(false)
+        activeCancel = cancelled
         updateState(
             DownloadProgressState(
                 stage = DownloadStage.INITIALIZING,
@@ -800,6 +809,7 @@ object PersonalPlaylistManager {
                 videoId = validation.videoId,
                 canonicalUrl = validation.canonicalUrl,
                 preferredTitle = preferredTitle,
+                cancelled = cancelled,
             )
         }
         return true
@@ -809,7 +819,7 @@ object PersonalPlaylistManager {
         if (!currentState.busy) {
             return false
         }
-        cancelRequested.set(true)
+        activeCancel.set(true)
         val pid = activeProcessId
         if (pid != null) {
             runCatching { YoutubeDL.getInstance().destroyProcessById(pid) }
@@ -878,6 +888,7 @@ object PersonalPlaylistManager {
         videoId: String,
         canonicalUrl: String,
         preferredTitle: String,
+        cancelled: AtomicBoolean,
     ) {
         val rootDir = playlistDir(appContext)
         StorageHygiene.cleanupStaleTempEntries(rootDir)
@@ -888,8 +899,8 @@ object PersonalPlaylistManager {
 
         try {
             ensureEngineInitialized(appContext)
-            if (cancelRequested.get()) {
-                handleCancelled(canonicalUrl)
+            if (cancelled.get()) {
+                handleCancelled(canonicalUrl, cancelled)
                 return
             }
 
@@ -899,7 +910,7 @@ object PersonalPlaylistManager {
             )
             var lastError: Exception? = null
             for ((index, attempt) in attempts.withIndex()) {
-                if (cancelRequested.get()) break
+                if (cancelled.get()) break
                 val cookiesFile: File? = if (attempt.useCookies) {
                     val file = File(tempDir, "cookies.txt")
                     if (YouTubeCookieExporter.exportToFile(file)) file else null
@@ -929,21 +940,24 @@ object PersonalPlaylistManager {
                         processId = processId,
                         cookiesFile = cookiesFile,
                         fastClient = attempt.fastClient,
+                        cancelled = cancelled,
                     )
                     lastError = null
                     break
                 } catch (error: Exception) {
                     lastError = error
+                    // a tela mostra uma frase simples; o motivo exato fica só no registro do aparelho
+                    if (!cancelled.get()) Log.w(TAG, "tentativa ${index + 1} falhou: ${error.message?.trim()?.takeLast(600)}")
                     runCatching { cookiesFile?.delete() }
                     YouTubeDownloadMetadata.cleanTempAudioArtifacts(tempDir)
                 }
             }
-            if (lastError != null && !cancelRequested.get()) {
+            if (lastError != null && !cancelled.get()) {
                 throw lastError
             }
 
-            if (cancelRequested.get()) {
-                handleCancelled(canonicalUrl)
+            if (cancelled.get()) {
+                handleCancelled(canonicalUrl, cancelled)
                 return
             }
 
@@ -1051,18 +1065,10 @@ object PersonalPlaylistManager {
                 ),
             )
         } catch (error: Exception) {
-            if (cancelRequested.get()) {
-                handleCancelled(canonicalUrl)
+            if (cancelled.get()) {
+                handleCancelled(canonicalUrl, cancelled)
             } else {
-                val detail = error.message?.take(180).orEmpty()
-                val friendly = if (detail.contains("Sign in", ignoreCase = true) ||
-                    detail.contains("403", ignoreCase = true) ||
-                    detail.contains("nsig", ignoreCase = true)
-                ) {
-                    "O YouTube recusou esta faixa agora. Tente tocar em \"Atualizar baixador\" e baixar novamente."
-                } else {
-                    "Não foi possível baixar o áudio deste link. Verifique a conexão ou tente \"Atualizar baixador\"."
-                }
+                val friendly = YouTubeDownloadPlan.failureMessage(error.message?.take(180).orEmpty())
                 updateState(
                     DownloadProgressState(
                         stage = DownloadStage.ERROR,
@@ -1079,7 +1085,8 @@ object PersonalPlaylistManager {
         }
     }
 
-    private fun handleCancelled(canonicalUrl: String) {
+    private fun handleCancelled(canonicalUrl: String, cancelled: AtomicBoolean) {
+        if (cancelled !== activeCancel) return // já começou outro: o estado é dele
         updateState(
             DownloadProgressState(
                 stage = DownloadStage.CANCELLED,
@@ -1135,10 +1142,11 @@ object PersonalPlaylistManager {
         processId: String,
         cookiesFile: File?,
         fastClient: Boolean,
+        cancelled: AtomicBoolean,
     ) {
         val request = buildDownloadRequest(canonicalUrl, outputTemplate, cookiesFile, fastClient)
         YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, line ->
-            if (cancelRequested.get()) return@execute
+            if (cancelled.get()) return@execute
             val isExtracting = line.contains("[ExtractAudio]") || line.contains("[Fixup")
             if (isExtracting) {
                 updateState(
