@@ -1,6 +1,7 @@
 package com.slowcore.nativo
 
 import android.os.Bundle
+import com.slowcore.nativo.export.TempCleanup
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -17,6 +18,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // N5.5d: as sobras de downloads, exportações e compartilhamentos, longe da tela
+        if (savedInstanceState == null) Thread({ TempCleanup.run(applicationContext) }, "slowcore-cleanup").apply { isDaemon = true }.start()
         setContent {
             SlowCoreTheme {
                 AppScaffold()

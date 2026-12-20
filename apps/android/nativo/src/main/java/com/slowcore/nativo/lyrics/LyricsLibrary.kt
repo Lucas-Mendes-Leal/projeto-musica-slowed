@@ -314,6 +314,11 @@ class LyricsLibrary private constructor(private val context: Context) {
         settings = readSettings()
     }
 
+    /** Depois de restaurar um backup, que traz a escolha dele. */
+    fun reloadSettings() {
+        settings = readSettings()
+    }
+
     private fun readSettings() = LyricsSettings(
         PersonalPlaylistManager.isAutoFetchLyricsOnDownloadEnabled(context),
         PersonalPlaylistManager.getLyricsProviderBaseUrl(context),

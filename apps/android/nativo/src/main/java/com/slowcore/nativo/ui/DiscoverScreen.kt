@@ -30,7 +30,7 @@ import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
 
-private enum class DiscoverPart(val label: String) { ListenAgain("Ouvir de novo"), Releases("Lançamentos"), Radios("Rádios"), Recap("Retrospectiva") }
+private enum class DiscoverPart(val label: String) { ListenAgain("Ouvir de novo"), Releases("Lançamentos"), Radios("Rádios"), Recap("Retrospectiva"), Backup("Backup") }
 
 /**
  * A parte Descobrir da aba Playlists, como em `DiscoverSection.tsx`: as músicas paradas há mais tempo (N5.5a) e a
@@ -70,6 +70,7 @@ internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, 
         }
         when (part) {
             DiscoverPart.Recap -> item(key = "recap") { RecapSection(discover.recapSource) }
+            DiscoverPart.Backup -> item(key = "backup") { BackupSection() }
             DiscoverPart.Releases -> releasesPart(discover, releases)
             DiscoverPart.Radios -> radiosPart(radios) { removing = it.id }
             DiscoverPart.ListenAgain -> Unit
