@@ -85,7 +85,7 @@ class SitePlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
     private companion object {
         const val ITEM_ID = "site"
-        val ARTWORK_HOSTS = listOf("ytimg.com", "ggpht.com", "googleusercontent.com")
+        val ARTWORK_HOSTS = listOf("ytimg.com", "ggpht.com", "googleusercontent.com", "sndcdn.com", "bcbits.com")
 
         /** Só capas https dos sites conhecidos vão para a notificação. */
         fun safeArtwork(url: String): Uri? {

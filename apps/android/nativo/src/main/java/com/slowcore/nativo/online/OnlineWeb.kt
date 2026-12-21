@@ -23,6 +23,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.slowcore.studio.EffectState
 import com.slowcore.studio.MediaCommandScript
+import com.slowcore.studio.OnlineBarChip
 import com.slowcore.studio.PlaybackDetails
 import com.slowcore.studio.WebTabLifecycle
 import com.slowcore.studio.OnlineSource
@@ -52,7 +53,11 @@ object OnlineWeb {
     /** A aba Online está na tela (a tela avisa). */
     var tabVisible = false
 
-    /** O site aberto (YouTube ou YouTube Music). */
+    /** O último endereço aberto em Links (SoundCloud, Bandcamp ou outro tocador), N5.6c. */
+    var lastLinkUrl by mutableStateOf(SOUNDCLOUD_URL)
+        private set
+
+    /** O site aberto (YouTube, YouTube Music ou Links). */
     var source by mutableStateOf(OnlineSource.YOUTUBE)
         private set
 
@@ -126,6 +131,25 @@ object OnlineWeb {
         if (loadedSource == next) return
         loadedSource = next
         view.loadUrl(homeOf(next))
+    }
+
+    /** Abre um endereço já conferido ([com.slowcore.studio.SharedUrlParser]) no site dele. */
+    fun openUrl(next: OnlineSource, url: String) {
+        source = next
+        if (next == OnlineSource.LINKS) lastLinkUrl = url
+        val view = web
+        if (view == null) {
+            pendingUrl = url
+            loadedSource = null
+            return
+        }
+        loadedSource = next
+        view.loadUrl(url)
+    }
+
+    /** SoundCloud e Bandcamp: volta para a página em que estava; se era outro site, abre o início. */
+    fun openLinkSite(chip: OnlineBarChip, homeUrl: String) {
+        if (OnlineBarChip.activeFor(OnlineSource.LINKS, lastLinkUrl) == chip) open(OnlineSource.LINKS) else openUrl(OnlineSource.LINKS, homeUrl)
     }
 
     /** Carrega a página da vez; sem WebView (descartada), pede outra para a tela. */
@@ -293,9 +317,12 @@ object OnlineWeb {
         if (view == null || view !== web || url == null) return
         canGoBack = view.canGoBack()
         // o voltar e os links trocam de site sem passar pelos botões: eles seguem a página
-        sourceOf(url)?.let {
-            source = it
-            loadedSource = it
+        val site = sourceOf(url)
+        if (site != null) {
+            source = site
+            loadedSource = site
+        } else if (source == OnlineSource.LINKS && url.startsWith("https://")) {
+            lastLinkUrl = url
         }
         val target = SharedUrlParser.parse(url)
         val wanted = target is SharedTarget.YouTubeMobile || target is SharedTarget.YouTubeMusic || target is SharedTarget.WebPlayer
@@ -326,7 +353,8 @@ object OnlineWeb {
 
     fun homeOf(source: OnlineSource): String = when (source) {
         OnlineSource.YT_MUSIC -> YOUTUBE_MUSIC_URL
-        else -> YOUTUBE_URL
+        OnlineSource.LINKS -> lastLinkUrl
+        OnlineSource.YOUTUBE -> YOUTUBE_URL
     }
 
     const val BRIDGE_NAME = "SlowCoreAndroid"
@@ -336,5 +364,7 @@ object OnlineWeb {
     private val MEDIA_HOOK_ORIGINS = setOf("https://soundcloud.com", "https://*.soundcloud.com")
     private const val YOUTUBE_URL = "https://m.youtube.com"
     private const val YOUTUBE_MUSIC_URL = "https://music.youtube.com"
+    const val SOUNDCLOUD_URL = "https://soundcloud.com"
+    const val BANDCAMP_URL = "https://bandcamp.com"
     private const val BACKGROUND = 0xFF0E1016.toInt()
 }
