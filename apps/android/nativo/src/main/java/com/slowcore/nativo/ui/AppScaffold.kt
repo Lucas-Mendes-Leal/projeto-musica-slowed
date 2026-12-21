@@ -129,6 +129,7 @@ fun AppScaffold() {
         }
     }
     SharedLinkSheets(onTab = { selected = it })
+    SiteAddToPlaylistSheet(library)
 }
 
 private fun mutableTabState() = androidx.compose.runtime.mutableStateOf(AppTab.Player)

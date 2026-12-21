@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
@@ -50,12 +51,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slowcore.nativo.R
 import com.slowcore.nativo.download.Downloads
+import com.slowcore.nativo.library.LibraryFormat
+import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.online.IncomingLink
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.studio.OnlineBarChip
 import com.slowcore.studio.OnlineSource
 import com.slowcore.studio.SharedTarget
 import com.slowcore.studio.SharedUrlParser
+import com.slowcore.studio.playlist.PlaylistCollectionStore
 import com.slowcore.studio.playlist.YouTubeUrlValidator
 import com.slowcore.studio.playlist.YouTubeValidationResult
 
@@ -203,6 +207,56 @@ private fun DrmSheet(service: String, onDismiss: () -> Unit, onPlayer: () -> Uni
         }
         SmallButton("Entendi", onClick = onDismiss)
     }
+}
+
+/** N5.6e: "Adicionar a uma playlist" do painel do site, para a música aberta que já foi baixada. */
+@Composable
+internal fun SiteAddToPlaylistSheet(library: MusicLibrary) {
+    val trackId = OnlineWeb.addToPlaylistTrackId ?: return
+    val title = library.tracks?.firstOrNull { it.id == trackId }?.title
+    Sheet("Adicionar a uma playlist", onDismiss = { OnlineWeb.addToPlaylistTrackId = null }) {
+        title?.let { Hint(it) }
+        if (library.playlists.isEmpty()) Hint("Ainda não há playlists. Crie uma na aba Playlists.")
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            PlaylistChoices(trackId, library)
+            NewPlaylistWith(trackId, library)
+        }
+        SmallButton("Pronto") { OnlineWeb.addToPlaylistTrackId = null }
+    }
+}
+
+/** Como no app antigo: criar a playlist ali mesmo, já com a música. */
+@Composable
+private fun NewPlaylistWith(trackId: String, library: MusicLibrary) {
+    var name by rememberSaveable(trackId) { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun create() {
+        if (PlaylistCollectionStore.sanitizeName(name).isEmpty()) {
+            error = "Digite um nome para a playlist."
+            return
+        }
+        if (saving) return // dois toques rápidos criariam duas playlists
+        saving = true
+        library.savePlaylist(null, name, PlaylistCollectionStore.DEFAULT_COLOR, "") { id ->
+            saving = false
+            if (id == null) {
+                error = LibraryFormat.SAVE_FAILED
+                return@savePlaylist
+            }
+            library.addToPlaylist(id, listOf(trackId))
+            name = ""
+            error = null
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Field(name, "Nova playlist", Modifier.weight(1f), KeyboardType.Text, error = error != null, onDone = ::create) {
+            name = it
+            error = null
+        }
+        SmallButton("Criar", enabled = name.isNotBlank() && !saving, onClick = ::create)
+    }
+    error?.let { Text(it, color = StudioColors.Amber, fontSize = 13.sp) }
 }
 
 /**

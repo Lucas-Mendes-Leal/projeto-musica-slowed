@@ -22,4 +22,12 @@ class OnlineWebTest {
         assertNull(OnlineWeb.sourceOf("não é um endereço"))
         assertNull(OnlineWeb.sourceOf(""))
     }
+
+    @Test
+    fun theGoogleSignInPageGetsNoOverlay() {
+        assertEquals(true, OnlineWeb.isSignInPage("https://accounts.google.com/v3/signin/identifier?continue=x"))
+        assertEquals(true, OnlineWeb.isSignInPage("https://accounts.youtube.com/accounts/SetSID"))
+        assertEquals(false, OnlineWeb.isSignInPage("https://m.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals(false, OnlineWeb.isSignInPage(null))
+    }
 }

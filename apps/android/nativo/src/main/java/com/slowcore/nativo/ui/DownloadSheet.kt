@@ -15,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,10 @@ import com.slowcore.nativo.R
 import com.slowcore.nativo.download.Downloads
 import com.slowcore.nativo.library.LibraryFormat
 import com.slowcore.nativo.library.MusicLibrary
+import com.slowcore.nativo.online.OnlineWeb
+import com.slowcore.studio.OnlineSource
+import com.slowcore.studio.playlist.PersonalPlaylistManager
+import com.slowcore.studio.playlist.YouTubeCookieExporter
 import com.slowcore.studio.playlist.DownloadProgressState
 import com.slowcore.studio.playlist.DownloadStage
 
@@ -76,6 +81,12 @@ internal fun DownloadSheet(library: MusicLibrary, onDismiss: () -> Unit) {
                 )
             }
             status.trackId?.let { AddToPlaylist(it, library) }
+            YouTubeAccount(onSignIn = {
+                Downloads.clear()
+                onDismiss()
+                OnlineWeb.open(OnlineSource.YOUTUBE)
+                OnlineWeb.onSwitchTab?.invoke("online")
+            })
             SmallButton("Atualizar baixador", icon = R.drawable.ic_download) { Downloads.updateEngine(context) }
             Hint("Se o YouTube recusar uma música, atualize o baixador e tente de novo.")
         }
@@ -91,6 +102,12 @@ private fun AddToPlaylist(trackId: String, library: MusicLibrary) {
         return
     }
     Hint("Adicionar a:")
+    PlaylistChoices(trackId, library)
+}
+
+/** Cada playlist numa linha; a que já tem a música fica marcada. */
+@Composable
+internal fun PlaylistChoices(trackId: String, library: MusicLibrary) {
     library.playlists.forEach { playlist ->
         val inside = playlist.tracks.any { it.id == trackId }
         OptionRow(
@@ -98,6 +115,26 @@ private fun AddToPlaylist(trackId: String, library: MusicLibrary) {
             playlist.name,
             if (inside) "A música está nesta playlist" else LibraryFormat.count(playlist.tracks.size),
         ) { if (!inside) library.addToPlaylist(playlist.id, listOf(trackId)) }
+    }
+}
+
+/**
+ * N5.6e: a conta do YouTube nos downloads, como em `PlaylistDownloadBox.tsx`. Entrar é na própria página do YouTube,
+ * na aba Online (o app nunca vê a senha); o baixador usa só os cookies dessa página.
+ */
+@Composable
+private fun YouTubeAccount(onSignIn: () -> Unit) {
+    val context = LocalContext.current
+    val loggedIn = remember { YouTubeCookieExporter.isLoggedIn() }
+    var useAccount by remember { mutableStateOf(PersonalPlaylistManager.isUseYouTubeAccountEnabled(context)) }
+    if (loggedIn) {
+        SwitchRow("Usar minha conta do YouTube", "Conta conectada: qualidade máxima quando houver", useAccount) {
+            useAccount = it
+            PersonalPlaylistManager.setUseYouTubeAccountEnabled(context, it)
+        }
+    } else {
+        Hint("Se você tem YouTube Premium, entre na sua conta para baixar na qualidade máxima.")
+        SmallButton("Entrar no YouTube", onClick = onSignIn)
     }
 }
 

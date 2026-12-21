@@ -8,6 +8,7 @@ import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.widget.Toast
 import com.slowcore.nativo.discover.Discover
+import com.slowcore.nativo.download.Downloads
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.EffectState
 import com.slowcore.studio.PlaybackDetails
@@ -65,6 +66,49 @@ class SiteBridge(private val app: Context) {
     }
 
     /** O som da chuva para o ambiente do site. */
+    // ---- N5.6e: baixar a música aberta, pôr numa playlist e o timer de sono ----
+
+    @JavascriptInterface
+    fun getYoutubeDownloadStatusJson(): String = PersonalPlaylistManager.getState().toJsonString()
+
+    @JavascriptInterface
+    fun isYoutubeVideoInPlaylist(url: String): Boolean = PersonalPlaylistManager.isVideoInPlaylist(app, url)
+
+    @JavascriptInterface
+    fun startYoutubeAudioDownload(url: String, preferredTitle: String): Boolean {
+        val busy = PersonalPlaylistManager.getState().busy
+        main.post {
+            if (!busy) Downloads.start(app, url, preferredTitle)
+            Toast.makeText(app, if (busy) "Já tem um download em andamento." else "Baixando música...", Toast.LENGTH_SHORT).show()
+        }
+        return !busy
+    }
+
+    @JavascriptInterface
+    fun openAddToPlaylistDialog(trackRef: String): Boolean {
+        val track = PersonalPlaylistManager.resolveDownloadedTrack(app, trackRef) ?: return false
+        main.post { OnlineWeb.addToPlaylistTrackId = track.id }
+        return true
+    }
+
+    @JavascriptInterface
+    fun getSleepTimerJson(): String = SiteSleep.json()
+
+    @JavascriptInterface
+    fun startSleepTimerMinutes(minutes: Int): Boolean = SiteSleep.startMinutes(minutes)
+
+    @JavascriptInterface
+    fun startSleepTimerEndOfTrack(): Boolean {
+        main.post { SiteSleep.startEndOfTrack() }
+        return true
+    }
+
+    @JavascriptInterface
+    fun cancelSleepTimer(): Boolean = SiteSleep.cancel()
+
+    @JavascriptInterface
+    fun notifyTrackEnded(): Boolean = SiteSleep.trackEnded()
+
     @JavascriptInterface
     fun readTextureBase64(fileName: String?): String {
         if (fileName == null || fileName !in RAIN_FILES) return ""

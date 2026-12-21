@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.MutableContextWrapper
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.JsResult
@@ -24,6 +26,7 @@ import androidx.webkit.WebViewFeature
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.studio.EffectState
 import com.slowcore.studio.bubble.RadioHandoff
+import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.MediaCommandScript
 import com.slowcore.studio.OnlineBarChip
 import com.slowcore.studio.PlaybackDetails
@@ -98,6 +101,7 @@ object OnlineWeb {
     var playerEffect: (() -> EffectChoice?)? = null
 
     @Volatile private var pendingHandoff: SiteHandoff.Pending? = null
+    private var listening = false
 
     val hasPage: Boolean get() = web != null && loadedSource != null
 
@@ -224,6 +228,15 @@ object OnlineWeb {
     }
 
     /** O tocador do app começou: o site para. */
+    /** Roda um aviso curto na página (ex.: "o timer mudou"); sem página, não faz nada. */
+    fun runScript(js: String) {
+        if (loadedSource == null) return
+        web?.evaluateJavascript(js, null)
+    }
+
+    /** N5.6e: a música aberta no site pede para ir a uma playlist (o id é o da música baixada). */
+    var addToPlaylistTrackId by mutableStateOf<String?>(null)
+
     fun pauseSite() {
         if (!isPlaying) return
         web?.evaluateJavascript(PAUSE_SCRIPT, null)
@@ -231,6 +244,9 @@ object OnlineWeb {
 
     internal fun playbackChanged(playing: Boolean, newTitle: String) {
         title = newTitle.trim().take(200)
+        // como no app antigo: só tocando (pausar e pular passam por títulos de transição, como "YouTube Music")
+        if (playing && isSongTitle(title)) SiteSleep.titleChanged(title)
+        if (playing) SiteSleep.onPlaying()
         val started = playing && !isPlaying
         isPlaying = playing
         if (started) {
@@ -286,6 +302,12 @@ object OnlineWeb {
     @SuppressLint("SetJavaScriptEnabled")
     private fun configure(view: WebView, app: Context) {
         view.setBackgroundColor(BACKGROUND)
+        if (!listening) {
+            listening = true
+            // o botão de baixar do painel acompanha o download (andamento, "já baixada"), como no app antigo
+            val main = Handler(Looper.getMainLooper())
+            PersonalPlaylistManager.addListener { main.post { runScript("window.__SLOWCORE_PLAYLIST_UPDATED__?.()") } }
+        }
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -347,7 +369,8 @@ object OnlineWeb {
             lastLinkUrl = url
         }
         val target = SharedUrlParser.parse(url)
-        val wanted = target is SharedTarget.YouTubeMobile || target is SharedTarget.YouTubeMusic || target is SharedTarget.WebPlayer
+        val wanted = (target is SharedTarget.YouTubeMobile || target is SharedTarget.YouTubeMusic || target is SharedTarget.WebPlayer) &&
+            !isSignInPage(url)
         if (!wanted || !guard.tryBeginProbe(url, SystemClock.elapsedRealtime())) return
         view.evaluateJavascript("window.__SLOWCORE_ANDROID_INJECTED__===true") { probe ->
             guard.finishProbe(url)
@@ -372,6 +395,14 @@ object OnlineWeb {
             else -> null
         }
     }
+
+    /** N5.6e: a página de entrar na conta do Google fica sem o botão do SlowCore (não tem música e ele tapa o "Próxima"). */
+    internal fun isSignInPage(url: String?): Boolean {
+        val host = runCatching { java.net.URI(url?.trim().orEmpty()).host?.lowercase() }.getOrNull() ?: return false
+        return SIGN_IN_HOSTS.any { host == it || host.endsWith(".$it") }
+    }
+
+    private val SIGN_IN_HOSTS = listOf("accounts.google.com", "accounts.youtube.com")
 
     fun homeOf(source: OnlineSource): String = when (source) {
         OnlineSource.YT_MUSIC -> YOUTUBE_MUSIC_URL

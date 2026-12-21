@@ -39,13 +39,14 @@ object Downloads {
         PersonalPlaylistManager.addListener { if (ticks.changed()) main.post(::refresh) }
     }
 
-    fun start(context: Context, link: String) = run(context) { app ->
+    /** [title]: o nome que o site mostra, para a música não ficar com o nome cru do vídeo. */
+    fun start(context: Context, link: String, title: String = "") = run(context) { app ->
         offlineMessage(
             YouTubeUrlValidator.validate(link),
             isOnline = { PersonalPlaylistManager.hasInternetConnection(app) },
             isSaved = { PersonalPlaylistManager.isVideoInPlaylist(app, link) },
         )?.let { return@run DownloadProgressState(DownloadStage.ERROR, message = it, errorMessage = it) }
-        PersonalPlaylistManager.startDownload(app, link)
+        PersonalPlaylistManager.startDownload(app, link, title)
         null
     }
 
