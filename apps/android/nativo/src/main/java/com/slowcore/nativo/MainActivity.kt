@@ -1,8 +1,10 @@
 package com.slowcore.nativo
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import com.slowcore.nativo.export.TempCleanup
+import com.slowcore.nativo.online.IncomingLink
 import com.slowcore.nativo.online.OnlineWeb
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,11 +25,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // N5.5d: as sobras de downloads, exportações e compartilhamentos, longe da tela
         if (savedInstanceState == null) Thread({ TempCleanup.run(applicationContext) }, "slowcore-cleanup").apply { isDaemon = true }.start()
+        if (savedInstanceState == null) IncomingLink.receive(intent)
         setContent {
             SlowCoreTheme {
                 AppScaffold()
             }
         }
+    }
+
+    /** N5.6d: um link compartilhado com o app já aberto. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        IncomingLink.receive(intent)
     }
 
     /** N5.6b: saiu pelo Início ou pelos recentes com o YouTube tocando (apagar a tela não passa por aqui). */

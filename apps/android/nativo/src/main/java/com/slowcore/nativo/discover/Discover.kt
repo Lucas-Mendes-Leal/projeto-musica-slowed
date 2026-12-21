@@ -84,6 +84,9 @@ class Discover private constructor(private val context: Context) {
         PersonalPlaylistManager.addListener { if (ticks.songsMayHaveChanged()) refresh(tracks) }
     }
 
+    /** Lê de novo com as músicas que já tinha (ex.: uma rádio guardada na aba Online). */
+    fun reload() = refresh(tracks)
+
     fun refresh(tracks: List<LibraryTrack>) {
         this.tracks = tracks
         if (!pending.compareAndSet(false, true)) return

@@ -39,7 +39,7 @@ import com.slowcore.nativo.discover.Discover
 import com.slowcore.nativo.discover.Releases
 import com.slowcore.nativo.discover.SavedRadios
 import com.slowcore.nativo.discover.WebThumbnails
-import com.slowcore.nativo.discover.YouTubeMusicLinks
+import com.slowcore.nativo.online.SiteHandoff
 import com.slowcore.studio.playlist.ChannelReleaseItem
 import com.slowcore.studio.playlist.SavedRadioQueue
 import com.slowcore.studio.playlist.SavedRadioTrack
@@ -102,7 +102,7 @@ private fun ReleaseRow(item: ChannelReleaseItem, updatedAtMs: Long) {
         subtitle = listOf(item.channelName, releasedText(item.publishedAtMs, now)).filter { it.isNotBlank() }.joinToString(" · "),
         spoken = "Abrir o lançamento ${item.title} no YouTube Music",
     ) {
-        YouTubeMusicLinks.watch(item.videoId)?.let { YouTubeMusicLinks.open(context, it, "Abrindo no YouTube Music, sem o efeito do SlowCore.") }
+        SiteHandoff.watch(item.videoId)?.let { SiteHandoff.open(context, it, "Abrindo lançamento no YT Music…") }
     }
 }
 
@@ -166,8 +166,7 @@ private fun RadioTrackRow(track: SavedRadioTrack, downloaded: Boolean, key: Stri
         side = 40.dp,
         spoken = "Abrir ${track.title} no YouTube Music",
     ) {
-        val url = YouTubeMusicLinks.watch(track.videoId) ?: YouTubeMusicLinks.radio(null, track.title, track.artist)
-        if (url != null) YouTubeMusicLinks.open(context, url, "Abrindo no YouTube Music, sem o efeito do SlowCore.")
+        SiteHandoff.watch(track.videoId, track.title, track.artist)?.let { SiteHandoff.open(context, it, "Abrindo música da rádio no YT Music…") }
     }
 }
 

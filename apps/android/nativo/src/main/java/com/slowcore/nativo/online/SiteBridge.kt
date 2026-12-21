@@ -6,6 +6,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import android.widget.Toast
+import com.slowcore.nativo.discover.Discover
+import com.slowcore.studio.playlist.PersonalPlaylistManager
 import com.slowcore.studio.EffectState
 import com.slowcore.studio.PlaybackDetails
 import com.slowcore.studio.SharedPresetStore
@@ -47,7 +50,19 @@ class SiteBridge(private val app: Context) {
     fun saveCustomPresetsJson(json: String): Boolean = false
 
     @JavascriptInterface
-    fun consumePendingHandoff(pageUrl: String?): String = ""
+    fun consumePendingHandoff(pageUrl: String?): String = OnlineWeb.consumeHandoff(pageUrl)
+
+    /** N5.6d: o botão "Guardar rádio" da página manda a fila "A seguir" do YouTube Music. */
+    @JavascriptInterface
+    fun saveRadioQueue(payloadJson: String): Boolean {
+        val saved = PersonalPlaylistManager.saveRadioQueueJson(app, payloadJson)
+        main.post {
+            val message = if (saved != null) "Rádio guardada (${saved.tracks.size} músicas) para ver sem internet." else "Abra a fila “A seguir” no YT Music para guardar a rádio."
+            Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+            if (saved != null) Discover.get(app).reload()
+        }
+        return saved != null
+    }
 
     /** O som da chuva para o ambiente do site. */
     @JavascriptInterface

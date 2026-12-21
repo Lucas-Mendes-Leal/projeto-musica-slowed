@@ -62,16 +62,19 @@ fun AppScaffold() {
     LaunchedEffect(nativePlaying) { if (nativePlaying) OnlineWeb.pauseSite() }
     DisposableEffect(player) {
         OnlineWeb.onSitePlaying = { player.pause() }
+        OnlineWeb.playerEffect = { player.state.effect }
         OnlineWeb.onSwitchTab = { tab ->
             selected = when (tab) {
                 "playlists" -> AppTab.Playlists
                 "studio", "editor" -> AppTab.Studio
+                "online" -> AppTab.Online
                 else -> AppTab.Player
             }
         }
         onDispose {
             OnlineWeb.onSitePlaying = null
             OnlineWeb.onSwitchTab = null
+            OnlineWeb.playerEffect = null
         }
     }
     Scaffold(
@@ -125,6 +128,7 @@ fun AppScaffold() {
             }
         }
     }
+    SharedLinkSheets(onTab = { selected = it })
 }
 
 private fun mutableTabState() = androidx.compose.runtime.mutableStateOf(AppTab.Player)

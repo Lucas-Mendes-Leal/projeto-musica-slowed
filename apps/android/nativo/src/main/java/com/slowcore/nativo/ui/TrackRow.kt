@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.R
-import com.slowcore.nativo.discover.YouTubeMusicLinks
+import com.slowcore.nativo.online.SiteHandoff
 import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.playback.PlayerConnection
@@ -140,15 +140,13 @@ internal fun TrackActions(
                     Toast.makeText(context, "Adicionada à fila.", Toast.LENGTH_SHORT).show()
                 }
             }
-            YouTubeMusicLinks.radio(track.videoId, track.title, track.author)?.let { url ->
-                OptionRow(R.drawable.ic_radio, "Rádio desta música", "Abre no YouTube Music, sem o efeito do SlowCore") {
+            if (SiteHandoff.radio(track.videoId, track.title, track.author) != null) {
+                OptionRow(R.drawable.ic_radio, "Rádio desta música", "Abre no YouTube Music da aba Online, com o efeito do Player") {
                     act {
-                        if (player.state.isPlaying) player.togglePlay() // duas músicas ao mesmo tempo, não
-                        YouTubeMusicLinks.open(
-                            context,
-                            url,
-                            if (YouTubeMusicLinks.isVideoId(track.videoId)) "Rádio no YouTube Music, sem o efeito do SlowCore." else "Buscando no YouTube Music, sem o efeito do SlowCore.",
-                        )
+                        // o efeito é o da hora do toque
+                        SiteHandoff.radio(track.videoId, track.title, track.author)?.let { radio ->
+                            SiteHandoff.open(context, radio, if (radio.videoId != null) "Abrindo rádio desta música no YT Music…" else "Buscando esta música no YT Music…")
+                        }
                     }
                 }
             }

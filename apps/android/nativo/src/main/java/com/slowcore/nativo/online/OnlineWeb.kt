@@ -21,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.studio.EffectState
+import com.slowcore.studio.bubble.RadioHandoff
 import com.slowcore.studio.MediaCommandScript
 import com.slowcore.studio.OnlineBarChip
 import com.slowcore.studio.PlaybackDetails
@@ -92,6 +94,11 @@ object OnlineWeb {
     /** O script pede para ir a outra aba do app ("local", "playlists", "studio"). */
     var onSwitchTab: ((String) -> Unit)? = null
 
+    /** N5.6d: o efeito do Player, que vai junto quando uma rádio ou um lançamento abre aqui. */
+    var playerEffect: (() -> EffectChoice?)? = null
+
+    @Volatile private var pendingHandoff: SiteHandoff.Pending? = null
+
     val hasPage: Boolean get() = web != null && loadedSource != null
 
     /** O endereço aberto agora (linha da tela). */
@@ -145,6 +152,21 @@ object OnlineWeb {
         }
         loadedSource = next
         view.loadUrl(url)
+    }
+
+    /** N5.6d: abre a rádio no YouTube Music desta aba, com o efeito, e pausa o Player (duas músicas, não). */
+    fun openHandoff(handoff: RadioHandoff) {
+        onSitePlaying?.invoke()
+        pendingHandoff = SiteHandoff.pending(handoff)
+        openUrl(OnlineSource.YT_MUSIC, handoff.url)
+        onSwitchTab?.invoke("online")
+    }
+
+    /** A página pergunta, na hora de carregar, se tem um efeito para ela (fio do JavaScript). */
+    internal fun consumeHandoff(pageUrl: String?): String {
+        val (json, done) = SiteHandoff.take(pendingHandoff, pageUrl, SystemClock.elapsedRealtime())
+        if (done) pendingHandoff = null
+        return json
     }
 
     /** SoundCloud e Bandcamp: volta para a página em que estava; se era outro site, abre o início. */

@@ -49,11 +49,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.slowcore.nativo.R
+import com.slowcore.nativo.download.Downloads
+import com.slowcore.nativo.online.IncomingLink
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.studio.OnlineBarChip
 import com.slowcore.studio.OnlineSource
 import com.slowcore.studio.SharedTarget
 import com.slowcore.studio.SharedUrlParser
+import com.slowcore.studio.playlist.YouTubeUrlValidator
+import com.slowcore.studio.playlist.YouTubeValidationResult
 
 /**
  * N5.6a: a aba Online. Fica montada depois da primeira visita, escondida nas outras abas,
@@ -180,19 +184,69 @@ private fun OnlineBar() {
         }
     }
     HorizontalDivider(color = StudioColors.Border, thickness = 1.dp)
-    drmService?.let { service ->
-        Sheet("$service usa DRM", onDismiss = { drmService = null }) {
-            Text(
-                "Serviços com DRM (proteção contra cópia) não deixam mudar a velocidade por fora, e o SlowCore não quebra essa proteção.\n\n" +
-                    "Para Slowed + Reverb ou Nightcore de verdade, use suas músicas no Player ou links do YouTube, YouTube Music, SoundCloud ou Bandcamp.",
-                color = StudioColors.Text,
-                fontSize = 15.sp,
-            )
-            MainButton("Ir para o Player", enabled = true) {
-                drmService = null
-                OnlineWeb.onSwitchTab?.invoke("local")
+    drmService?.let { service -> DrmSheet(service, onDismiss = { drmService = null }) { OnlineWeb.onSwitchTab?.invoke("local") } }
+}
+
+/** Sites com DRM (Spotify e outros): o porquê e o caminho que funciona. */
+@Composable
+private fun DrmSheet(service: String, onDismiss: () -> Unit, onPlayer: () -> Unit) {
+    Sheet("$service usa DRM", onDismiss = onDismiss) {
+        Text(
+            "Serviços com DRM (proteção contra cópia) não deixam mudar a velocidade por fora, e o SlowCore não quebra essa proteção.\n\n" +
+                "Para Slowed + Reverb ou Nightcore de verdade, use suas músicas no Player ou links do YouTube, YouTube Music, SoundCloud ou Bandcamp.",
+            color = StudioColors.Text,
+            fontSize = 15.sp,
+        )
+        MainButton("Ir para o Player", enabled = true) {
+            onDismiss()
+            onPlayer()
+        }
+        SmallButton("Entendi", onClick = onDismiss)
+    }
+}
+
+/**
+ * N5.6d: o que fazer com um link compartilhado, como no app antigo: um vídeo do YouTube pergunta se é para ouvir ou
+ * baixar; os outros tocadores abrem na aba Online; DRM explica; o resto avisa.
+ */
+@Composable
+internal fun SharedLinkSheets(onTab: (AppTab) -> Unit) {
+    val context = LocalContext.current
+    val target = IncomingLink.target ?: return
+    val youtube = when (target) {
+        is SharedTarget.YouTubeMobile -> OnlineSource.YOUTUBE to target.url
+        is SharedTarget.YouTubeMusic -> OnlineSource.YT_MUSIC to target.url
+        else -> null
+    }
+    val askYouTube = youtube != null && YouTubeUrlValidator.validate(youtube.second) is YouTubeValidationResult.Valid
+    fun openHere(source: OnlineSource, url: String) {
+        IncomingLink.done()
+        OnlineWeb.openUrl(source, url)
+        onTab(AppTab.Online)
+    }
+    LaunchedEffect(target) {
+        when {
+            askYouTube || target is SharedTarget.DrmRestricted -> Unit
+            youtube != null -> openHere(youtube.first, youtube.second)
+            target is SharedTarget.WebPlayer -> openHere(OnlineSource.LINKS, target.url)
+            else -> {
+                IncomingLink.done()
+                Toast.makeText(context, "Nenhum link de áudio ou vídeo válido no que foi compartilhado.", Toast.LENGTH_LONG).show()
             }
-            SmallButton("Entendi") { drmService = null }
+        }
+    }
+    if (target is SharedTarget.DrmRestricted) {
+        DrmSheet(target.serviceName, onDismiss = IncomingLink::done) { onTab(AppTab.Player) }
+    } else if (askYouTube && youtube != null) {
+        Sheet("Link do YouTube recebido", onDismiss = IncomingLink::done) {
+            Text("Quer ouvir agora no SlowCore ou baixar a música para o celular?", color = StudioColors.Text, fontSize = 15.sp)
+            MainButton("Ouvir na aba Online", enabled = true) { openHere(youtube.first, youtube.second) }
+            SmallButton("Baixar música") {
+                IncomingLink.done()
+                Downloads.start(context, youtube.second)
+                onTab(AppTab.Playlists)
+            }
+            SmallButton("Cancelar", onClick = IncomingLink::done)
         }
     }
 }
