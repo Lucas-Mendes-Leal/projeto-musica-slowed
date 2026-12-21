@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.slowcore.nativo.bubble.NativeBubbleHost
 import com.slowcore.nativo.playback.EffectChoice
 import com.slowcore.studio.EffectState
 import com.slowcore.studio.bubble.RadioHandoff
@@ -166,6 +167,21 @@ object OnlineWeb {
         onSwitchTab?.invoke("online")
     }
 
+    /**
+     * N5.7d: "Ouvir no SlowCore" na Bolha, com outro app tocando ([BubbleHandoff]): abre o vídeo ou a busca com o
+     * efeito escolhido, pausa o Player e vai para esta aba (que pode ainda nem existir, com o app abrindo agora).
+     */
+    internal fun openBubbleHandoff(next: OnlineSource, url: String, pending: SiteHandoff.Pending) {
+        onSitePlaying?.invoke()
+        pendingHandoff = pending
+        openUrl(next, url)
+        val switch = onSwitchTab
+        if (switch != null) switch("online") else pendingTab = "online"
+    }
+
+    /** A aba pedida antes de a tela existir; a tela lê e apaga ao abrir. */
+    var pendingTab: String? = null
+
     /** A página pergunta, na hora de carregar, se tem um efeito para ela (fio do JavaScript). */
     internal fun consumeHandoff(pageUrl: String?): String {
         val (json, done) = SiteHandoff.take(pendingHandoff, pageUrl, SystemClock.elapsedRealtime())
@@ -256,6 +272,7 @@ object OnlineWeb {
         }
         syncSuspension()
         onStateChanged?.invoke()
+        NativeBubbleHost.siteChanged()
     }
 
     internal fun detailsChanged(next: PlaybackDetails) {
@@ -265,6 +282,7 @@ object OnlineWeb {
 
     internal fun effectChanged(state: EffectState) {
         effect = state
+        NativeBubbleHost.siteChanged()
     }
 
     internal fun switchTab(tab: String) {
@@ -287,6 +305,7 @@ object OnlineWeb {
         suspended = false
         guard.reset()
         onStateChanged?.invoke()
+        NativeBubbleHost.siteChanged()
         app?.let(SiteSessionService::stop)
         (view.parent as? ViewGroup)?.removeView(view)
         view.stopLoading()

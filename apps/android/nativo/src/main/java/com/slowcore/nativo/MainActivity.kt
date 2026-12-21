@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.widget.Toast
 import com.slowcore.nativo.export.TempCleanup
+import com.slowcore.nativo.online.BubbleHandoff
 import com.slowcore.nativo.online.IncomingLink
 import com.slowcore.nativo.online.OnlineWeb
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
         // N5.5d: as sobras de downloads, exportações e compartilhamentos, longe da tela
         if (savedInstanceState == null) Thread({ TempCleanup.run(applicationContext) }, "slowcore-cleanup").apply { isDaemon = true }.start()
         if (savedInstanceState == null) IncomingLink.receive(intent)
+        if (savedInstanceState == null) BubbleHandoff.receive(this, intent)
         NativeBubbleHost.connect()
         setContent {
             SlowCoreTheme {
@@ -60,9 +62,9 @@ class MainActivity : ComponentActivity() {
             alreadyRunning = FloatingBubbleService.isRunning,
             appPlaying = NativeBubbleHost.isAppPlaying,
             screenInteractive = getSystemService(PowerManager::class.java)?.isInteractive ?: true,
-            // a Bolha com o site é a N5.7d
-            playingFromWeb = false,
-            webPageUrl = null,
+            // N5.7d: com o site tocando também; no YouTube não (ele para fora do app, recurso do Premium)
+            playingFromWeb = OnlineWeb.isPlaying,
+            webPageUrl = OnlineWeb.pageUrl,
         )
         if (show) FloatingBubbleService.startAuto(this)
     }
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         IncomingLink.receive(intent)
+        BubbleHandoff.receive(this, intent)
     }
 
     /** N5.6b: saiu pelo Início ou pelos recentes com o YouTube tocando (apagar a tela não passa por aqui). */

@@ -1,5 +1,6 @@
 package com.slowcore.nativo.online
 
+import com.slowcore.nativo.bubble.NativeBubbleHost
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -106,7 +107,10 @@ internal object SiteSleep {
         }
     }
 
-    private fun changed() = OnlineWeb.runScript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()")
+    private fun changed() {
+        OnlineWeb.runScript("window.__SLOWCORE_SLEEP_TIMER_UPDATED__?.()")
+        NativeBubbleHost.siteChanged()
+    }
 }
 
 /** Longe do fim, o timer acorda pouco (no máximo a cada minuto); perto da hora de abaixar o som, a cada segundo. */

@@ -71,6 +71,11 @@ fun AppScaffold() {
                 else -> AppTab.Player
             }
         }
+        // N5.7d: a Bolha abriu o app direto na aba Online
+        OnlineWeb.pendingTab?.let { tab ->
+            OnlineWeb.pendingTab = null
+            OnlineWeb.onSwitchTab?.invoke(tab)
+        }
         onDispose {
             OnlineWeb.onSitePlaying = null
             OnlineWeb.onSwitchTab = null
