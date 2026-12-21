@@ -292,6 +292,11 @@ class PlayerConnection(context: Context) {
         if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount && from != to) c.moveMediaItem(from, to)
     }
 
+    /** N5.6a: o site começou a tocar; uma música por vez. */
+    fun pause() {
+        controller?.pause()
+    }
+
     fun togglePlay() {
         val c = controller ?: return
         Util.handlePlayPauseButtonAction(c) // também recomeça quando a fila acabou ou a música deu erro

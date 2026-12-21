@@ -1,0 +1,63 @@
+package com.slowcore.nativo.online
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import com.slowcore.studio.EffectState
+import com.slowcore.studio.SharedPresetStore
+
+/**
+ * N5.6a: a ponte `SlowCoreAndroid` que o script do site chama (mesmos nomes do app antigo,
+ * `SlowCoreJsBridge`). Os métodos rodam numa linha do WebView: o que mexe na tela vai para a principal.
+ * O que o script trata como opcional e ainda não existe aqui (baixar, rádio, timer) chega na N5.6d e na N5.6e.
+ */
+class SiteBridge(private val app: Context) {
+    private val main = Handler(Looper.getMainLooper())
+
+    @JavascriptInterface
+    fun notifyPlaybackState(isPlaying: Boolean, title: String) {
+        main.post { OnlineWeb.playbackChanged(isPlaying, title) }
+    }
+
+    @JavascriptInterface
+    fun notifyRepeatState(on: Boolean) = Unit
+
+    @JavascriptInterface
+    fun notifyPlaybackDetails(json: String) = Unit
+
+    @JavascriptInterface
+    fun notifyEffectState(json: String) {
+        val state = EffectState.parse(json) ?: return
+        main.post { OnlineWeb.effectChanged(state) }
+    }
+
+    /** Os presets salvos no Estúdio valem no site; o site só lê. */
+    @JavascriptInterface
+    fun loadCustomPresetsJson(): String = SharedPresetStore.load(app)
+
+    @JavascriptInterface
+    fun saveCustomPresetsJson(json: String): Boolean = false
+
+    @JavascriptInterface
+    fun consumePendingHandoff(pageUrl: String?): String = ""
+
+    /** O som da chuva para o ambiente do site. */
+    @JavascriptInterface
+    fun readTextureBase64(fileName: String?): String {
+        if (fileName == null || fileName !in RAIN_FILES) return ""
+        return runCatching {
+            app.assets.open("textures/$fileName").use { Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) }
+        }.getOrDefault("")
+    }
+
+    @JavascriptInterface
+    fun switchTab(tab: String) {
+        main.post { OnlineWeb.switchTab(tab) }
+    }
+
+    private companion object {
+        val RAIN_FILES = setOf("rain-calm.ogg", "rain-storm.ogg")
+    }
+}

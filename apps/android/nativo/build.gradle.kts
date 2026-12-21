@@ -60,8 +60,25 @@ android {
     }
 }
 
+// N5.6a: a aba Online usa o mesmo script do site do app antigo (gaveta de efeitos, som pelo Web Audio),
+// gerado na raiz por `npm run build:android-assets` dentro de app/src/main/assets.
+val siteAssetsDir = layout.buildDirectory.dir("generated/siteAssets")
+val copySiteAssets = tasks.register<Sync>("copySiteAssets") {
+    val source = rootProject.file("app/src/main/assets")
+    from(source) { include("slowcore-inject.js", "slowcore-media-hook.js", "textures/*.ogg", "textures/CREDITOS.md") }
+    into(siteAssetsDir)
+    doFirst {
+        if (!File(source, "slowcore-inject.js").isFile) {
+            throw GradleException("Falta o script do site: rode `npm run build:android-assets` na raiz do projeto.")
+        }
+    }
+}
+android.sourceSets.getByName("main").assets.srcDir(siteAssetsDir)
+tasks.named("preBuild") { dependsOn(copySiteAssets) }
+
 dependencies {
     implementation(project(":core:presets"))
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation(project(":core:audio"))
     // regras puras do app antigo: timer para dormir, repetir trecho (N4.1c)
     implementation(project(":core:data"))

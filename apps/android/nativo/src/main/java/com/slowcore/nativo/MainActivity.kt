@@ -2,6 +2,7 @@ package com.slowcore.nativo
 
 import android.os.Bundle
 import com.slowcore.nativo.export.TempCleanup
+import com.slowcore.nativo.online.OnlineWeb
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -25,5 +26,10 @@ class MainActivity : ComponentActivity() {
                 AppScaffold()
             }
         }
+    }
+
+    override fun onDestroy() {
+        OnlineWeb.detach(this) // girar mantém o site; fechar de vez para a página
+        super.onDestroy()
     }
 }

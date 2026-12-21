@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.library.MusicLibrary
+import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.nativo.playback.PlayerConnection
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -53,6 +55,25 @@ fun AppScaffold() {
     DisposableEffect(Unit) { onDispose { player.release() } }
     val library = remember { MusicLibrary.get(context) }
     val tabs = rememberSaveableStateHolder() // a playlist aberta e o ponto da lista continuam ao trocar de aba
+    // N5.6a: uma música por vez entre o tocador do app e o site; o site fica montado depois da primeira visita
+    var onlineOpened by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (selected == AppTab.Online) onlineOpened = true
+    val nativePlaying = player.state.isPlaying
+    LaunchedEffect(nativePlaying) { if (nativePlaying) OnlineWeb.pauseSite() }
+    DisposableEffect(player) {
+        OnlineWeb.onSitePlaying = { player.pause() }
+        OnlineWeb.onSwitchTab = { tab ->
+            selected = when (tab) {
+                "playlists" -> AppTab.Playlists
+                "studio", "editor" -> AppTab.Studio
+                else -> AppTab.Player
+            }
+        }
+        onDispose {
+            OnlineWeb.onSitePlaying = null
+            OnlineWeb.onSwitchTab = null
+        }
+    }
     Scaffold(
         containerColor = StudioColors.Bg,
         bottomBar = {
@@ -86,6 +107,7 @@ fun AppScaffold() {
                 .imePadding(), // a lista termina em cima do teclado
         ) {
             val tab = selected
+            if (onlineOpened) OnlineScreen(visible = tab == AppTab.Online)
             tabs.SaveableStateProvider(tab.name) {
                 when (tab) {
                     AppTab.Player -> PlayerScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio })
@@ -98,7 +120,7 @@ fun AppScaffold() {
                         Box(Modifier.weight(1f)) { StudioScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }) }
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
-                    AppTab.Online -> EmptyState(tab)
+                    AppTab.Online -> Unit // a página fica fora, em OnlineScreen
                 }
             }
         }
