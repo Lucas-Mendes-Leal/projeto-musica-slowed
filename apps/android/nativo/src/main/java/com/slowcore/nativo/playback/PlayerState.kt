@@ -55,8 +55,13 @@ data class PlayerUiState(
     val autoText: String? = null,
     /** N4.7c3: a passagem suave entre as músicas. */
     val crossfade: CrossfadeSetting = CrossfadeSetting(),
+    /** N5.7c: a fila chegou ao fim (o tocador parou depois da última música). */
+    val ended: Boolean = false,
 ) {
     val hasQueue: Boolean get() = queueTitles.isNotEmpty()
+
+    /** N5.7c: tem música para tocar; no fim da fila a Bolha que abriu sozinha fecha (como no app antigo). */
+    val hasSession: Boolean get() = hasQueue && !ended
 
     /** "Fila (3)", como no app antigo. */
     val queueButtonLabel: String get() = "Fila (${queueTitles.size})"

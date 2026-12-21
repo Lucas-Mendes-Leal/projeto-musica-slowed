@@ -34,6 +34,11 @@ object NativeBubbleHost : BubbleHost {
         BubbleHost.install(this)
     }
 
+    /** N5.7c: liga no tocador ao abrir o app, para saber se a música toca na hora de sair (só na linha principal). */
+    fun connect() {
+        player()
+    }
+
     /** Só na linha principal: a conexão do Media3 pede isso. */
     private fun player(): PlayerConnection = connection ?: PlayerConnection(app).also {
         connection = it
@@ -49,7 +54,7 @@ object NativeBubbleHost : BubbleHost {
             val effect = effectStateOf(next)
             effectListeners.toList().forEach { it(effect) }
         }
-        if (before == null || before.isPlaying != next.isPlaying || before.hasQueue != next.hasQueue || before.title != next.title) {
+        if (before == null || before.isPlaying != next.isPlaying || before.hasSession != next.hasSession || before.title != next.title) {
             playbackListeners.toList().forEach { it() }
         }
         val sleep = sleepOf(next)
@@ -76,7 +81,7 @@ object NativeBubbleHost : BubbleHost {
         return onMain { toggleAmbience(ambienceId) }
     }
 
-    override val hasAppSession: Boolean get() = state.hasQueue
+    override val hasAppSession: Boolean get() = state.hasSession
     override val isAppPlaying: Boolean get() = state.isPlaying
     override val currentTrackTitle: String get() = state.title
     override fun addPlaybackStateListener(listener: () -> Unit) { playbackListeners += listener; onMain { } }

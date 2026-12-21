@@ -1,5 +1,6 @@
 package com.slowcore.nativo.bubble
 
+import com.slowcore.studio.bubble.BubbleAutoShow
 import com.slowcore.core.presets.AmbienceMix
 import com.slowcore.core.presets.PresetCatalog
 import com.slowcore.nativo.playback.PlayerUiState
@@ -76,5 +77,18 @@ class NativeBubbleHostTest {
         val queries = manifest.substringAfter("<queries>").substringBefore("</queries>")
         val declared = Regex("""<package android:name="([\w.]+)"""").findAll(queries).map { it.groupValues[1] }.toSet()
         assertEquals(KnownPlayers.packages, declared)
+    }
+
+    @Test
+    fun theEndOfTheQueueClosesTheBubbleThatOpenedByItself() {
+        val playing = PlayerUiState(queueTitles = listOf("a", "b"), isPlaying = true)
+        assertTrue(playing.hasSession)
+        // pausada continua com música: a Bolha fica
+        assertTrue(playing.copy(isPlaying = false).hasSession)
+        val ended = playing.copy(isPlaying = false, ended = true)
+        assertFalse(ended.hasSession)
+        assertTrue(BubbleAutoShow.shouldCloseOnPlaybackEnded(openedAutomatically = true, hasAppSession = ended.hasSession))
+        assertFalse(BubbleAutoShow.shouldCloseOnPlaybackEnded(openedAutomatically = false, hasAppSession = ended.hasSession))
+        assertFalse(PlayerUiState().hasSession)
     }
 }

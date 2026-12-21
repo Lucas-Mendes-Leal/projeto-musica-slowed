@@ -117,6 +117,7 @@ class PlayerConnection(context: Context) {
             wave = c.sessionExtras.getString(PlaybackCommands.EXTRA_WAVE),
             shuffled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_SHUFFLED),
             hasNext = c.hasNextMediaItem(),
+            ended = c.playbackState == Player.STATE_ENDED,
             crossfade = CrossfadeSetting(
                 enabled = c.sessionExtras.getBoolean(PlaybackCommands.EXTRA_CROSSFADE),
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
