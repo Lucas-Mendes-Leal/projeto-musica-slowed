@@ -60,6 +60,7 @@ internal fun DiscoverScreen(tracks: List<LibraryTrack>, favorites: Set<String>, 
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DiscoverPart.entries.forEach {
                     val count = when (it) {
+                        DiscoverPart.ListenAgain -> shown?.items?.size ?: 0
                         DiscoverPart.Releases -> releases?.items?.size ?: 0
                         DiscoverPart.Radios -> radios.radios.size
                         else -> 0
