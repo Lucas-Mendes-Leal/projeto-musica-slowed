@@ -1,5 +1,9 @@
 package com.slowcore.nativo.playback
 
+import android.view.KeyEvent
+import androidx.core.content.IntentCompat
+import com.slowcore.nativo.online.OnlineWeb
+import com.slowcore.nativo.online.SiteKeys
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -177,6 +181,18 @@ class PlaybackService : MediaSessionService() {
                 Futures.immediateFuture(mediaItems.map { it.withQueueId().withDetails() }.toMutableList())
             }
 
+        /**
+         * N5.6b: o Android manda as teclas de mídia (fone, relógio) para esta sessão mesmo com o site
+         * tocando. Se o site foi o último a tocar, elas vão para ele.
+         */
+        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+            if (!OnlineWeb.siteIsLast || player.isPlaying) return false
+            val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+            val command = SiteKeys.commandFor(key.keyCode) ?: return false
+            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) OnlineWeb.command(command)
+            return true
+        }
+
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             // os comandos próprios valem só para o próprio app (a notificação usa os padrões)
             if (controller.packageName != packageName) return super.onConnect(session, controller)
@@ -266,6 +282,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) OnlineWeb.siteIsLast = false
             if (isPlaying) scheduleTick() else save()
             followListening(isPlaying)
         }

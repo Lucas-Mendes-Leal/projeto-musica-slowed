@@ -3,15 +3,18 @@ package com.slowcore.nativo.online
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import com.slowcore.studio.EffectState
+import com.slowcore.studio.PlaybackDetails
 import com.slowcore.studio.SharedPresetStore
 
 /**
  * N5.6a: a ponte `SlowCoreAndroid` que o script do site chama (mesmos nomes do app antigo,
  * `SlowCoreJsBridge`). Os métodos rodam numa linha do WebView: o que mexe na tela vai para a principal.
  * O que o script trata como opcional e ainda não existe aqui (baixar, rádio, timer) chega na N5.6d e na N5.6e.
+ * N5.6b: os detalhes da música vão para a notificação ([SitePlayer]).
  */
 class SiteBridge(private val app: Context) {
     private val main = Handler(Looper.getMainLooper())
@@ -25,7 +28,10 @@ class SiteBridge(private val app: Context) {
     fun notifyRepeatState(on: Boolean) = Unit
 
     @JavascriptInterface
-    fun notifyPlaybackDetails(json: String) = Unit
+    fun notifyPlaybackDetails(json: String) {
+        val details = PlaybackDetails.parse(json, SystemClock.elapsedRealtime()) ?: return
+        main.post { OnlineWeb.detailsChanged(details) }
+    }
 
     @JavascriptInterface
     fun notifyEffectState(json: String) {

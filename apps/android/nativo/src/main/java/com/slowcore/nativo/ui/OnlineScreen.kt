@@ -30,7 +30,11 @@ import com.slowcore.studio.OnlineSource
 internal fun OnlineScreen(visible: Boolean) {
     val activity = LocalActivity.current ?: return
     BackHandler(enabled = visible && OnlineWeb.canGoBack) { OnlineWeb.goBack() }
-    LaunchedEffect(visible) { if (visible) OnlineWeb.ensureLoaded() }
+    LaunchedEffect(visible, OnlineWeb.generation) {
+        OnlineWeb.tabVisible = visible
+        if (visible) OnlineWeb.ensureLoaded()
+        OnlineWeb.syncSuspension()
+    }
     Column(Modifier.fillMaxSize()) {
         if (visible) {
             Row(

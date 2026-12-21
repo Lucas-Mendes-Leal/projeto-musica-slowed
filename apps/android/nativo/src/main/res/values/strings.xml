@@ -2,5 +2,6 @@
 <resources>
     <string name="app_name" translatable="false">SlowCore Nativo</string>
     <!-- fala do leitor de tela fora da janela que sobe; o Compose diz "Fechar planilha" em português -->
+    <string name="site_channel_name">Sites (aba Online)</string>
     <string name="close_sheet">Fechar janela</string>
 </resources>

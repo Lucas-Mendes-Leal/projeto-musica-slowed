@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- repetido aqui porque a tradução do Compose para este idioma ganha da que está em values/ -->
 <resources>
+    <string name="site_channel_name">Sites (aba Online)</string>
     <string name="close_sheet">Fechar janela</string>
 </resources>

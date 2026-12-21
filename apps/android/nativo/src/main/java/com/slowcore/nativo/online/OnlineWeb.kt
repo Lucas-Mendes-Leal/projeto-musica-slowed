@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.slowcore.studio.EffectState
+import com.slowcore.studio.MediaCommandScript
+import com.slowcore.studio.PlaybackDetails
+import com.slowcore.studio.WebTabLifecycle
 import com.slowcore.studio.OnlineSource
 import com.slowcore.studio.SharedTarget
 import com.slowcore.studio.SharedUrlParser
@@ -41,12 +44,19 @@ object OnlineWeb {
     private val guard = WebInjectionProbeGuard()
     private var injectScript: String? = null
     private var loadedSource: OnlineSource? = null
+    private var app: Context? = null
+    private var suspended = false
+    /** A página que caiu (o processo dela parou): abre de novo quando a aba aparecer. */
+    private var pendingUrl: String? = null
+
+    /** A aba Online está na tela (a tela avisa). */
+    var tabVisible = false
 
     /** O site aberto (YouTube ou YouTube Music). */
     var source by mutableStateOf(OnlineSource.YOUTUBE)
         private set
 
-    /** Muda quando a WebView é feita de novo (o processo da página caiu): a tela monta a nova. */
+    /** Muda quando a WebView precisa ser feita de novo (a página caiu ou foi descartada): a tela monta a nova. */
     var generation by mutableIntStateOf(0)
         private set
 
@@ -57,9 +67,19 @@ object OnlineWeb {
     var canGoBack by mutableStateOf(false)
         private set
 
+    /** Posição, duração, capa e botões que a página contou (N5.6b, para a notificação). */
+    @Volatile var details: PlaybackDetails = PlaybackDetails.EMPTY
+        private set
+
+    /** A notificação do site pede para se atualizar (linha da tela). */
+    var onStateChanged: (() -> Unit)? = null
+
     /** O efeito que o site disse estar usando (para a Bolha e a notificação, nas próximas etapas). */
     @Volatile var effect: EffectState = EffectState.EMPTY
         private set
+
+    /** O site tocou depois do tocador do app: as teclas de mídia vão para ele (N5.6b). */
+    @Volatile var siteIsLast = false
 
     /** Chamado na linha da tela quando o site começa a tocar: o tocador do app pausa. */
     var onSitePlaying: (() -> Unit)? = null
@@ -68,6 +88,9 @@ object OnlineWeb {
     var onSwitchTab: ((String) -> Unit)? = null
 
     val hasPage: Boolean get() = web != null && loadedSource != null
+
+    /** O endereço aberto agora (linha da tela). */
+    val pageUrl: String? get() = web?.url
 
     /** A WebView, já com o contexto desta atividade; criada na primeira vez. */
     fun attach(activity: Activity): WebView {
@@ -79,6 +102,8 @@ object OnlineWeb {
         }
         val context = MutableContextWrapper(activity)
         wrapper = context
+        app = activity.applicationContext
+        suspended = false
         return WebView(context).also {
             // com a altura "do conteúdo", o 100vh da página vira 0 e a gaveta do SlowCore some
             it.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -103,13 +128,46 @@ object OnlineWeb {
         view.loadUrl(homeOf(next))
     }
 
-    /** Carrega a página da vez, se a tela acabou de montar a WebView. */
+    /** Carrega a página da vez; sem WebView (descartada), pede outra para a tela. */
     fun ensureLoaded() {
-        val view = web ?: return
-        if (loadedSource == null) {
-            loadedSource = source
-            view.loadUrl(homeOf(source))
+        val view = web ?: run {
+            generation++
+            return
         }
+        if (loadedSource == null) {
+            val url = pendingUrl ?: homeOf(source)
+            pendingUrl = null
+            loadedSource = sourceOf(url) ?: source
+            view.loadUrl(url)
+        }
+    }
+
+    /** Escondida e sem tocar, a página descansa (como no app antigo); volta ao aparecer ou tocar. */
+    fun syncSuspension() {
+        val view = web ?: return
+        val rest = WebTabLifecycle.shouldSuspendWebView(webTabVisible = tabVisible, webAudioPlaying = isPlaying, hasWebView = true)
+        if (rest && !suspended) {
+            if (loadedSource != null) view.evaluateJavascript(PAUSE_SCRIPT, null)
+            view.onPause()
+            suspended = true
+        } else if (!rest && suspended) {
+            view.onResume()
+            suspended = false
+        }
+    }
+
+    /** Pouca memória: a página escondida e parada é descartada e abre de novo depois. */
+    fun trim(level: Int) {
+        if (!WebTabLifecycle.shouldReleaseHiddenWebViewOnTrim(level, tabVisible, isPlaying, web != null)) return
+        pendingUrl = web?.url?.takeIf { it.startsWith("https://") }
+        release()
+    }
+
+    /** Um botão da notificação ou da tela de bloqueio ([MediaCommandScript]: só comandos conhecidos). */
+    fun command(command: String) {
+        val view = web ?: return
+        if (!WebTabLifecycle.shouldDispatchJsToWebView(hasWebView = true, hasLoadedPage = loadedSource != null)) return
+        MediaCommandScript.build(command)?.let { view.evaluateJavascript(it, null) }
     }
 
     fun goBack(): Boolean {
@@ -122,14 +180,25 @@ object OnlineWeb {
     /** O tocador do app começou: o site para. */
     fun pauseSite() {
         if (!isPlaying) return
-        web?.evaluateJavascript("window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()", null)
+        web?.evaluateJavascript(PAUSE_SCRIPT, null)
     }
 
     internal fun playbackChanged(playing: Boolean, newTitle: String) {
         title = newTitle.trim().take(200)
         val started = playing && !isPlaying
         isPlaying = playing
-        if (started) onSitePlaying?.invoke()
+        if (started) {
+            siteIsLast = true
+            onSitePlaying?.invoke()
+            app?.let(SiteSessionService::start)
+        }
+        syncSuspension()
+        onStateChanged?.invoke()
+    }
+
+    internal fun detailsChanged(next: PlaybackDetails) {
+        details = next
+        onStateChanged?.invoke()
     }
 
     internal fun effectChanged(state: EffectState) {
@@ -151,7 +220,12 @@ object OnlineWeb {
         isPlaying = false
         title = ""
         canGoBack = false
+        details = PlaybackDetails.EMPTY
+        siteIsLast = false
+        suspended = false
         guard.reset()
+        onStateChanged?.invoke()
+        app?.let(SiteSessionService::stop)
         (view.parent as? ViewGroup)?.removeView(view)
         view.stopLoading()
         view.onPause()
@@ -200,14 +274,9 @@ object OnlineWeb {
 
             override fun onRenderProcessGone(v: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 if (v !== web) return true
-                val lastUrl = v?.url
-                val activity = (wrapper?.baseContext as? Activity)
+                pendingUrl = v?.url?.takeIf { it.startsWith("https://") }
                 release()
-                if (activity != null && !lastUrl.isNullOrBlank()) {
-                    attach(activity).loadUrl(lastUrl)
-                    loadedSource = source
-                }
-                generation++
+                if (tabVisible) generation++ // aparecendo, já abre de novo; escondida, espera a aba
                 return true
             }
         }
@@ -261,6 +330,7 @@ object OnlineWeb {
     }
 
     const val BRIDGE_NAME = "SlowCoreAndroid"
+    private const val PAUSE_SCRIPT = "window.__SLOWCORE_ANDROID_CONTROL__?.pause?.()"
     private const val INJECT_ASSET = "slowcore-inject.js"
     private const val MEDIA_HOOK_ASSET = "slowcore-media-hook.js"
     private val MEDIA_HOOK_ORIGINS = setOf("https://soundcloud.com", "https://*.soundcloud.com")

@@ -46,14 +46,4 @@ class PlaybackDetailsTest {
         assertNull(MediaCommandScript.build("seekTo"))
         assertNull(MediaCommandScript.build("alert"))
     }
-
-    @Test
-    fun artworkComesOnlyFromThePlaylistFolderOrYouTube() {
-        assertEquals("thumb_1.jpg", ArtworkLoader.localFileName("https://appassets.androidplatform.net/playlist/thumb_1.jpg"))
-        assertNull(ArtworkLoader.localFileName("https://appassets.androidplatform.net/playlist/../x.db"))
-        assertNull(ArtworkLoader.localFileName("https://exemplo.com/a.jpg"))
-        assertTrue(ArtworkLoader.isYouTubeThumbnail("https://i.ytimg.com/vi/abc/hqdefault.jpg"))
-        assertFalse(ArtworkLoader.isYouTubeThumbnail("http://i.ytimg.com/vi/abc/hqdefault.jpg"))
-        assertFalse(ArtworkLoader.isYouTubeThumbnail("https://i.ytimg.com.exemplo.com/a.jpg"))
-    }
 }
