@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- N4.1a: tocar em segundo plano (serviço de mídia) sem o celular dormir no meio -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -10,7 +11,39 @@
     <!-- N5.2f: baixar do YouTube -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- N5.7a: a Bolha, como no app antigo. A permissão "sobre outros apps" só é pedida quando a pessoa liga a Bolha -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- efeitos AudioEffect nos outros apps de música -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Modo Estúdio: cópia do som dos apps de música para mudar o tom ao vivo. Pedidas só ao ligar o Modo
+         Estúdio na Bolha; o microfone nunca é usado e nada é gravado em arquivo. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Opcional: só vale se a pessoa liberar pelo PC (`adb shell pm grant ... android.permission.DUMP`). Nunca exigida. -->
+    <uses-permission
+        android:name="android.permission.DUMP"
+        tools:ignore="ProtectedPermissions" />
+    <!-- No Android 11+ o nome dos outros apps fica escondido; sem isto a Bolha não sabe qual player está tocando.
+         Igual à lista KnownPlayers (BubblePrefs.kt), conferido por teste. -->
+    <queries>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="app.revanced.android.youtube" />
+        <package android:name="com.spotify.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.soundcloud.android" />
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.bandcamp.android" />
+        <package android:name="com.google.android.apps.youtube.kids" />
+        <package android:name="org.videolan.vlc" />
+        <package android:name="com.maxmpz.audioplayer" />
+        <package android:name="com.motorola.motomusic" />
+    </queries>
     <application
+        android:name=".SlowCoreNativoApp"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -58,6 +91,36 @@
             android:name=".download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- N5.7a: a Bolha e o Modo Estúdio (as classes estão em :core:effects, as mesmas do app antigo) -->
+        <service
+            android:name="com.slowcore.studio.bubble.FloatingBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="floating_audio_controls" />
+        </service>
+        <activity
+            android:name="com.slowcore.studio.studio.StudioConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name="com.slowcore.studio.studio.StudioModeService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+        <!-- Opcional: só para a Bolha saber o nome da música tocando em outro app -->
+        <service
+            android:name="com.slowcore.studio.bubble.MediaAccessListener"
+            android:exported="true"
+            android:label="@string/media_access_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <!-- N5.5b: compartilhar a imagem da retrospectiva -->
         <provider
             android:name="androidx.core.content.FileProvider"

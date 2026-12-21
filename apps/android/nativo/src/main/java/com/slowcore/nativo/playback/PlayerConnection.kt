@@ -60,6 +60,9 @@ class PlayerConnection(context: Context) {
     var state by mutableStateOf(PlayerUiState())
         private set
 
+    /** N5.7a: avisa quem não é tela (a Bolha) a cada mudança do estado. */
+    var onChange: ((PlayerUiState) -> Unit)? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
     }
@@ -119,6 +122,7 @@ class PlayerConnection(context: Context) {
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
             ),
         )
+        onChange?.invoke(state)
     }
 
     /** Só a posição (N4.9): o resto do estado chega pelos eventos do tocador e da sessão. */

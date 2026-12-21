@@ -113,13 +113,18 @@ fun AppScaffold() {
             if (onlineOpened) OnlineScreen(visible = tab == AppTab.Online)
             tabs.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    AppTab.Player -> PlayerScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio })
+                    AppTab.Player -> Column {
+                        BubbleBar()
+                        Box(Modifier.weight(1f)) { PlayerScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio }) }
+                    }
                     AppTab.Playlists -> Column {
+                        if (!WindowInsets.isImeVisible) BubbleBar()
                         Box(Modifier.weight(1f)) { LibraryScreen(library, player) }
                         // com o teclado aberto, o lugar é dos resultados da busca
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }
                     AppTab.Studio -> Column {
+                        if (!WindowInsets.isImeVisible) BubbleBar()
                         Box(Modifier.weight(1f)) { StudioScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }) }
                         if (!WindowInsets.isImeVisible) MiniPlayer(player, onOpen = { selected = AppTab.Player })
                     }

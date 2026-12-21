@@ -65,7 +65,7 @@ android {
 val siteAssetsDir = layout.buildDirectory.dir("generated/siteAssets")
 val copySiteAssets = tasks.register<Sync>("copySiteAssets") {
     val source = rootProject.file("app/src/main/assets")
-    from(source) { include("slowcore-inject.js", "slowcore-media-hook.js", "textures/*.ogg", "textures/CREDITOS.md") }
+    from(source) { include("slowcore-inject.js", "slowcore-media-hook.js", "textures/*.ogg", "textures/CREDITOS.md", "audio-presets.json") }
     into(siteAssetsDir)
     doFirst {
         if (!File(source, "slowcore-inject.js").isFile) {
@@ -84,6 +84,8 @@ dependencies {
     implementation(project(":core:data"))
     // N5.2a: músicas guardadas, importação e downloads, os mesmos do app antigo
     implementation(project(":core:services"))
+    // N5.7a: a Bolha, os efeitos em outros apps e o Modo Estúdio, os mesmos do app antigo
+    implementation(project(":core:effects"))
     implementation("androidx.media3:media3-session:1.11.1")
     val composeBom = platform("androidx.compose:compose-bom:2025.06.01")
     implementation(composeBom)
