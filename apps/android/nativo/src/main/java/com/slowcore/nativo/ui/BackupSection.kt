@@ -100,6 +100,7 @@ internal fun BackupSection() = Column(Modifier.padding(top = 8.dp), verticalArra
         }
     }
 
+    OldAppCard()
     Hint("Guarda playlists, presets, letras, rádios e o histórico num arquivo .json leve, para levar para outro celular ou para o app antigo. As músicas, senhas e cookies não vão.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SmallButton("Salvar em Downloads", on = true, icon = R.drawable.ic_download, enabled = !busy) {

@@ -190,36 +190,6 @@ class PersonalPlaylistStore(private val rootDir: File) {
         resolveTrackFile(fileName)?.delete()
     }
 
-    private fun parseTrack(obj: JSONObject): PersonalPlaylistTrack? {
-        val id = obj.optString("id", "").trim()
-        val title = obj.optString("title", "").trim()
-        val videoId = obj.optString("videoId", "").trim()
-        val contentHash = obj.optString("contentHash", "").trim().lowercase()
-        val fileName = obj.optString("fileName", "").trim()
-        if (id.isEmpty() || title.isEmpty() || fileName.isEmpty()) {
-            return null
-        }
-        if (videoId.isEmpty() && contentHash.isEmpty()) {
-            return null
-        }
-        return PersonalPlaylistTrack(
-            id = id,
-            title = title,
-            author = obj.optString("author", ""),
-            durationSeconds = obj.optInt("durationSeconds", 0).coerceAtLeast(0),
-            sourceUrl = obj.optString("sourceUrl", ""),
-            videoId = videoId,
-            fileName = fileName,
-            mimeType = obj.optString("mimeType", "audio/mp4").ifBlank { "audio/mp4" },
-            sizeBytes = obj.optLong("sizeBytes", 0L).coerceAtLeast(0L),
-            addedAtMs = obj.optLong("addedAtMs", 0L).coerceAtLeast(0L),
-            thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
-            audioBitrateKbps = obj.optInt("audioBitrateKbps", 0).coerceAtLeast(0),
-            contentHash = contentHash,
-            channelId = YouTubeRssReleases.sanitizeChannelId(obj.optString("channelId", "")),
-        )
-    }
-
     fun trackToJson(track: PersonalPlaylistTrack): JSONObject {
         val thumbUrl = if (
             track.thumbnailFileName.isNotEmpty() &&
@@ -252,5 +222,39 @@ class PersonalPlaylistStore(private val rootDir: File) {
     companion object {
         const val PLAYLIST_URL_PREFIX = "https://appassets.androidplatform.net/playlist/"
         private const val INDEX_FILE_NAME = "playlist.json"
+
+        /** Lê uma música do `playlist.json` (o mesmo formato nos dois apps); `null` se faltar o essencial. */
+        fun parseTrack(obj: JSONObject): PersonalPlaylistTrack? {
+            val id = obj.optString("id", "").trim()
+            val title = obj.optString("title", "").trim()
+            val videoId = obj.optString("videoId", "").trim()
+            val contentHash = obj.optString("contentHash", "").trim().lowercase()
+            val fileName = obj.optString("fileName", "").trim()
+            if (id.isEmpty() || title.isEmpty() || fileName.isEmpty()) {
+                return null
+            }
+            if (videoId.isEmpty() && contentHash.isEmpty()) {
+                return null
+            }
+            return PersonalPlaylistTrack(
+                id = id,
+                title = title,
+                author = obj.optString("author", ""),
+                durationSeconds = obj.optInt("durationSeconds", 0).coerceAtLeast(0),
+                sourceUrl = obj.optString("sourceUrl", ""),
+                videoId = videoId,
+                fileName = fileName,
+                mimeType = obj.optString("mimeType", "audio/mp4").ifBlank { "audio/mp4" },
+                sizeBytes = obj.optLong("sizeBytes", 0L).coerceAtLeast(0L),
+                addedAtMs = obj.optLong("addedAtMs", 0L).coerceAtLeast(0L),
+                thumbnailFileName = obj.optString("thumbnailFileName", "").trim(),
+                audioBitrateKbps = obj.optInt("audioBitrateKbps", 0).coerceAtLeast(0),
+                contentHash = contentHash,
+                channelId = YouTubeRssReleases.sanitizeChannelId(obj.optString("channelId", "")),
+            )
+        }
+
+        /** A lista que `toJsonArrayString` escreve, lida de volta (N6.1: a lista que chega do app antigo). */
+        fun parseTracksJson(raw: String): List<PersonalPlaylistTrack>? = SafeJsonFile.parseJsonArrayItems(raw, ::parseTrack)
     }
 }

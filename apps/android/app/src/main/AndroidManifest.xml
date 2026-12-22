@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- N6.1: a porta da biblioteca entre os dois apps, só para apps com a mesma assinatura.
+         Declarada nos dois apps para valer em qualquer ordem de instalação. -->
+    <permission
+        android:name="com.slowcore.studio.permission.LIBRARY_BRIDGE"
+        android:label="Ler a biblioteca do SlowCore"
+        android:protectionLevel="signature" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -109,6 +115,12 @@
             </intent-filter>
         </service>
 
+        <!-- N6.1: o app novo copia as músicas, as capas e o backup por aqui (só leitura) -->
+        <provider
+            android:name="com.slowcore.studio.playlist.LibraryBridgeProvider"
+            android:authorities="com.slowcore.studio.librarybridge"
+            android:exported="true"
+            android:permission="com.slowcore.studio.permission.LIBRARY_BRIDGE" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

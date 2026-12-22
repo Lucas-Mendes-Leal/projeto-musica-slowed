@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- N6.1: a porta da biblioteca entre os dois apps, só para apps com a mesma assinatura.
+         Declarada nos dois apps para valer em qualquer ordem de instalação. -->
+    <permission
+        android:name="com.slowcore.studio.permission.LIBRARY_BRIDGE"
+        android:label="Ler a biblioteca do SlowCore"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.slowcore.studio.permission.LIBRARY_BRIDGE" />
     <!-- N4.1a: tocar em segundo plano (serviço de mídia) sem o celular dormir no meio -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -41,6 +48,8 @@
         <package android:name="org.videolan.vlc" />
         <package android:name="com.maxmpz.audioplayer" />
         <package android:name="com.motorola.motomusic" />
+        <!-- N6.1: ver a porta da biblioteca do app antigo -->
+        <provider android:authorities="com.slowcore.studio.librarybridge" />
     </queries>
     <application
         android:name=".SlowCoreNativoApp"
