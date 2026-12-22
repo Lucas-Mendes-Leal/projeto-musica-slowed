@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,6 +60,8 @@ object OldAppImport {
             main.post {
                 LyricsLibrary.get(app).reloadSettings()
                 state = done
+                // a tela pode ter mudado: a biblioteca vazia vira a lista de playlists assim que as músicas chegam
+                Toast.makeText(app, OldAppText.brief(done.text), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -138,10 +141,15 @@ object OldAppText {
                 else -> "Nenhuma música copiada."
             },
         )
-        append(" Playlists, presets, letras, rádios e histórico juntados com os daqui.")
+        append(MERGED)
         if (result.missingCovers > 0) append(" ${count(result.missingCovers, "ficou", "ficaram")} sem capa.")
         if (result.failed > 0) append(" ${count(result.failed, "não veio", "não vieram")}: toque de novo para tentar.")
     }
+
+    /** Para o aviso rápido, que corta depois de duas linhas. */
+    fun brief(text: String): String = text.replace(MERGED, "")
+
+    private const val MERGED = " Playlists, presets, letras, rádios e histórico juntados com os daqui."
 
     private fun songs(n: Int) = count(n, "música", "músicas")
 }

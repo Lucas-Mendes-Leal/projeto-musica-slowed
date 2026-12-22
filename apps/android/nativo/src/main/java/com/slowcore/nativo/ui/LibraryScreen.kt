@@ -117,6 +117,9 @@ fun LibraryScreen(library: MusicLibrary, player: PlayerConnection) {
                 secondary = {
                     Spacer(Modifier.height(8.dp))
                     SmallButton("Baixar do YouTube", icon = R.drawable.ic_download) { downloading = true }
+                    // N6.1c: quem vem do app antigo começa por aqui, e com a biblioteca vazia não há a parte Descobrir
+                    Spacer(Modifier.height(24.dp))
+                    OldAppCard()
                 },
             )
             discovering -> {

@@ -38,6 +38,8 @@ class OldAppTextTest {
             "1 música copiada.$merged 1 ficou sem capa. 2 não vieram: toque de novo para tentar.",
             OldAppText.finished(LibraryTransfer.Result(copied = 1, failed = 2, missingCovers = 1)),
         )
+        assertEquals("60 músicas copiadas.", OldAppText.brief(OldAppText.finished(LibraryTransfer.Result(copied = 60))))
+        assertEquals("58 músicas copiadas. 2 não vieram: toque de novo para tentar.", OldAppText.brief(OldAppText.finished(LibraryTransfer.Result(copied = 58, failed = 2))))
         assertEquals("Cópia parada: nenhuma música veio ainda.", OldAppText.cancelled(0))
         assertEquals("Cópia parada: 1 música já veio. Toque em “Trazer tudo” para continuar de onde parou.", OldAppText.cancelled(1))
     }
