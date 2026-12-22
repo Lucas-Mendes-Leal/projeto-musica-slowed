@@ -12,11 +12,16 @@ class AppTabTest {
     }
 
     @Test
-    fun everyTabHasTextForTheEmptyScreen() {
-        for (tab in AppTab.entries) {
+    fun theTabsWithAnEmptyScreenHaveItsText() {
+        // o Estúdio funciona sem música e a Online abre o site: só estas duas ficam vazias
+        for (tab in listOf(AppTab.Player, AppTab.Playlists)) {
             assertTrue(tab.name, tab.emptyTitle.isNotBlank() && tab.emptyText.isNotBlank())
-            // textos curtos para caber em 360dp sem rolar para o lado
-            assertTrue(tab.name, tab.label.length <= 10)
         }
+    }
+
+    @Test
+    fun theLabelsFitInTheBar() {
+        // textos curtos para caber em 360dp sem rolar para o lado
+        for (tab in AppTab.entries) assertTrue(tab.name, tab.label.length <= 10)
     }
 }

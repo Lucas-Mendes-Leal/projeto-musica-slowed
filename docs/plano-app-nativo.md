@@ -403,6 +403,8 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
 
 ### N7 — Paridade e fundos
 - [ ] **N7.1 — Lista de conferência completa:** cada item do inventário da N0.2 marcado como igual, melhor ou de propósito diferente (com o OK do usuário).
+  - [x] **N7.1a — A lista:** os 101 itens do [inventário](inventario-app-atual.md) marcados: 72 iguais, 17 melhores, 9 diferentes e 3 com algo faltando. Corrigido no caminho: o texto das Rádios vazias (dizia que guardar a fila ainda ia chegar), a tela da N2.1 que ninguém mais usava e o Player, que podia dizer "Nenhuma música tocando" antes de o tocador responder numa abertura lenta.
+  - [ ] **N7.1b — O que faltou:** o que o usuário escolher entre D1 (abrir em Playlists), D2 (rádio no Mais do Player) e D3 (repetir na notificação), e o OK dele nas diferenças.
 - [ ] **N7.2 — Fundos animados (retoma a Fase 17):** os fundos escolhidos (1, 2, 4, 6, 7, 10, 11, 12, 13, 14, 16, 17 e 20) feitos no nativo, com a mesma medição de processador da 17.2.
 
 ### N8 — Fechamento

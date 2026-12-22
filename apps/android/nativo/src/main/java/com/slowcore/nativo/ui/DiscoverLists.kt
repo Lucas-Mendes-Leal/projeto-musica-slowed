@@ -113,7 +113,7 @@ internal fun LazyListScope.radiosPart(saved: SavedRadios, onRemove: (SavedRadioQ
             Hint("Rádios do YouTube Music guardadas para ver sem internet.")
             if (saved.radios.isEmpty()) {
                 Text(
-                    "Nenhuma rádio guardada. Guardar a fila de uma rádio chega com a aba Online.",
+                    "Nenhuma rádio guardada. Abra uma rádio no YouTube Music da aba Online e, no botão do SlowCore, toque em “Guardar esta rádio”.",
                     color = StudioColors.Text,
                     fontSize = 14.sp,
                 )

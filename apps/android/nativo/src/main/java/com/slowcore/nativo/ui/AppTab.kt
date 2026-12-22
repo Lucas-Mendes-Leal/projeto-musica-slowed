@@ -10,8 +10,8 @@ import com.slowcore.nativo.R
 enum class AppTab(
     val label: String,
     @DrawableRes val icon: Int,
-    val emptyTitle: String,
-    val emptyText: String,
+    val emptyTitle: String = "",
+    val emptyText: String = "",
 ) {
     Player(
         label = "Player",
@@ -28,13 +28,9 @@ enum class AppTab(
     Studio(
         label = "Estúdio",
         icon = R.drawable.ic_tab_studio,
-        emptyTitle = "Presets e ajustes",
-        emptyText = "Os mesmos presets do app antigo, com o som igual, conferido por teste.",
     ),
     Online(
         label = "Online",
         icon = R.drawable.ic_tab_online,
-        emptyTitle = "Sites de música",
-        emptyText = "YouTube, YouTube Music, SoundCloud e Bandcamp abrem aqui.",
     ),
 }

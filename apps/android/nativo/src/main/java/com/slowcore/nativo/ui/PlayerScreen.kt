@@ -132,6 +132,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
         }
     }
 
+    // ainda sem resposta do tocador: não dá para dizer que não há música (N7.1)
+    if (!state.connected) return
     if (!state.hasQueue) {
         EmptyMessage(
             icon = AppTab.Player.icon,

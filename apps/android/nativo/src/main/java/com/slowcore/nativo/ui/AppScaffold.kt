@@ -1,30 +1,20 @@
 package com.slowcore.nativo.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,14 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.nativo.playback.PlayerConnection
@@ -143,66 +129,3 @@ fun AppScaffold() {
 }
 
 private fun mutableTabState() = androidx.compose.runtime.mutableStateOf(AppTab.Player)
-
-/** Tela vazia no padrão do app (docs/design.md §9.3): ícone em caixa violeta, título e frase. */
-@Composable
-private fun EmptyState(tab: AppTab) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = "SlowCore Nativo",
-            color = StudioColors.Muted,
-            fontSize = 13.sp,
-            letterSpacing = 1.sp,
-        )
-        Spacer(Modifier.height(20.dp))
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .background(StudioColors.Violet.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(tab.icon),
-                contentDescription = null,
-                tint = StudioColors.VioletLight,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = tab.emptyTitle,
-            color = StudioColors.Text,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = tab.emptyText,
-            color = StudioColors.Muted,
-            fontSize = 15.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Surface(
-            color = StudioColors.Card,
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, StudioColors.Border),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = "Versão de construção (Fase 18). O app antigo continua instalado e funcionando.",
-                color = StudioColors.Muted,
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-    }
-}
