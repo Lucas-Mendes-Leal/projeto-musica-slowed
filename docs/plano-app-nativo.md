@@ -402,9 +402,11 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - *Conferido no moto g05:* cópia de segurança do app antigo no PC (fora do projeto), os dois apps atualizados por cima e os dados do antigo iguais. "Trazer tudo" → 60 de 60 músicas (172 MB em 7,3 s), 0 falhas, na mesma ordem; músicas, capas e letras iguais byte a byte; histórico com as mesmas 33 músicas. Quatro músicas tocaram seguidas sem erro, com capa, efeito e letra. Juntar de novo → nada mudou nem duplicou. Os arquivos do app antigo ficaram idênticos e ele abre com as 60. 360 dp com fonte 1,35 cabe no cartão da parte Backup (a tela vazia foi vista assim no celular virtual, trazendo tudo por ela). 0 quedas. Não vêm a lista de lançamentos (o app busca de novo) nem o ponto onde cada música parou.
 
 ### N7 — Paridade e fundos
-- [ ] **N7.1 — Lista de conferência completa:** cada item do inventário da N0.2 marcado como igual, melhor ou de propósito diferente (com o OK do usuário).
+- [x] **N7.1 — Lista de conferência completa:** cada item do inventário da N0.2 marcado como igual, melhor ou de propósito diferente (com o OK do usuário).
   - [x] **N7.1a — A lista:** os 101 itens do [inventário](inventario-app-atual.md) marcados: 72 iguais, 17 melhores, 9 diferentes e 3 com algo faltando. Corrigido no caminho: o texto das Rádios vazias (dizia que guardar a fila ainda ia chegar), a tela da N2.1 que ninguém mais usava e o Player, que podia dizer "Nenhuma música tocando" antes de o tocador responder numa abertura lenta.
-  - [ ] **N7.1b — O que faltou:** o que o usuário escolher entre D1 (abrir em Playlists), D2 (rádio no Mais do Player) e D3 (repetir na notificação), e o OK dele nas diferenças.
+  - [x] **N7.1b — O que faltou:** os três itens, escolhidos pelo usuário.
+    - *Feito:* `StartTab` abre em Playlists quando há músicas, no Player quando não há e onde a música está quando algo já toca; "Rádio desta música" no Mais do Player (a mesma linha do "…" da música); `RepeatButton` põe o repetir na notificação do app e na do site, como comando próprio, porque o painel de mídia do Android só mostra botões extras desse tipo.
+    - *Conferido no celular virtual:* com músicas → Playlists; sem → Player; app tirado dos recentes com a música tocando e reaberto → Player, sem parar o som. Repetir tocado na notificação ligou, ficou lembrado ao reabrir e desligou; num vídeo do YouTube, o próprio vídeo entrou em repetição. A rádio abriu o YouTube Music pela busca do nome (a música de teste não tem vídeo). 360 dp com fonte 1,35 cabe. 0 quedas.
 - [ ] **N7.2 — Fundos animados (retoma a Fase 17):** os fundos escolhidos (1, 2, 4, 6, 7, 10, 11, 12, 13, 14, 16, 17 e 20) feitos no nativo, com a mesma medição de processador da 17.2.
 
 ### N8 — Fechamento

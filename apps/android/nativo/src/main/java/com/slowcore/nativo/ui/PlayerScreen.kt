@@ -221,6 +221,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
             state,
             connection,
             now,
+            track = library.tracks?.firstOrNull { it.uri == state.currentUri },
             onReplace = {
                 sheet = null
                 picker.launch(AUDIO_TYPES)

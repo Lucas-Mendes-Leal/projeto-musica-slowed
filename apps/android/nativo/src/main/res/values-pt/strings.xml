@@ -2,5 +2,7 @@
 <!-- repetido aqui porque a tradução do Compose para este idioma ganha da que está em values/ -->
 <resources>
     <string name="site_channel_name">Sites (aba Online)</string>
+    <string name="notif_repeat_on">Repetir: ligado</string>
+    <string name="notif_repeat_off">Repetir: desligado</string>
     <string name="close_sheet">Fechar janela</string>
 </resources>

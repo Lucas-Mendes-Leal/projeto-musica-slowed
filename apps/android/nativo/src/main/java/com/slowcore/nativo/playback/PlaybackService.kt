@@ -136,6 +136,7 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, reporting)
             .setSessionActivity(openApp)
             .setCallback(callback)
+            .setMediaButtonPreferences(RepeatButton.of(this, on = false))
             .build()
         restore()
         publishExtras()
@@ -151,6 +152,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         save()
+        isPlayingNow = false
         handler.removeCallbacksAndMessages(null)
         followListening()
         listening.release()
@@ -219,6 +221,10 @@ class PlaybackService : MediaSessionService() {
                 PlaybackCommands.SLEEP_MINUTES -> startSleepMinutes(args.getInt(PlaybackCommands.ARG_MINUTES))
                 PlaybackCommands.SLEEP_END_OF_TRACK -> startSleepEndOfTrack().let { true }
                 PlaybackCommands.SLEEP_CANCEL -> cancelSleep().let { true }
+                PlaybackCommands.TOGGLE_REPEAT -> {
+                    player.repeatMode = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+                    true
+                }
                 PlaybackCommands.SET_SPEED -> setSpeed(args.getString(PlaybackCommands.ARG_PRESET))
                 PlaybackCommands.TOGGLE_AMBIENCE -> toggleAmbience(args.getString(PlaybackCommands.ARG_AMBIENCE))
                 PlaybackCommands.SET_EFFECT -> setEffect(effectFrom(args))
@@ -282,12 +288,14 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            isPlayingNow = isPlaying
             if (isPlaying) OnlineWeb.siteIsLast = false
             if (isPlaying) scheduleTick() else save()
             followListening(isPlaying)
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
+            session?.setMediaButtonPreferences(RepeatButton.of(this@PlaybackService, on = repeatMode == Player.REPEAT_MODE_ONE))
             refreshCrossfade()
             save()
         }
@@ -822,6 +830,10 @@ class PlaybackService : MediaSessionService() {
         private const val TAG = "SlowCorePlayback"
         private const val PREFS = "playback"
         private const val KEY_MEMORY = "memory"
+        /** N7.1b: há música tocando agora, para o app abrir no Player. */
+        @Volatile var isPlayingNow = false
+            private set
+
         private const val SAVE_EVERY_MS = 5_000L
         private const val SAVE_EFFECT_MS = 400L
         private const val MEASURE_AHEAD = 3

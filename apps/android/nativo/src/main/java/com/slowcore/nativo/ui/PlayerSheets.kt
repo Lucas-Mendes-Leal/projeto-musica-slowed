@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.slowcore.nativo.R
+import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.playback.CrossfadeSetting
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
@@ -228,6 +229,8 @@ internal fun MoreSheet(
     state: PlayerUiState,
     connection: PlayerConnection,
     now: Long,
+    /** A música atual na biblioteca; null se ela foi aberta direto do celular. */
+    track: LibraryTrack?,
     onReplace: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -256,6 +259,7 @@ internal fun MoreSheet(
                 expanded = open == MorePanel.Section,
             ) { toggle(MorePanel.Section) }
             if (open == MorePanel.Section) SectionPanel(state.loop, connection)
+            RadioRow(track?.videoId, track?.title ?: state.title, if (track != null) track.author else state.artist, onDismiss)
             OptionRow(R.drawable.ic_folder, "Trocar arquivos", "Escolher outras músicas do celular", onClick = onReplace)
         }
     }

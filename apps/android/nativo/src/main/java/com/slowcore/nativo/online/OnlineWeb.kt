@@ -82,6 +82,10 @@ object OnlineWeb {
     @Volatile var details: PlaybackDetails = PlaybackDetails.EMPTY
         private set
 
+    /** N7.1b: a página está repetindo a música (ou um trecho dela). */
+    var repeating = false
+        private set
+
     /** A notificação do site pede para se atualizar (linha da tela). */
     var onStateChanged: (() -> Unit)? = null
 
@@ -280,6 +284,11 @@ object OnlineWeb {
         onStateChanged?.invoke()
     }
 
+    internal fun repeatChanged(on: Boolean) {
+        repeating = on
+        onStateChanged?.invoke()
+    }
+
     internal fun effectChanged(state: EffectState) {
         effect = state
         NativeBubbleHost.siteChanged()
@@ -301,6 +310,7 @@ object OnlineWeb {
         title = ""
         canGoBack = false
         details = PlaybackDetails.EMPTY
+        repeating = false
         siteIsLast = false
         suspended = false
         guard.reset()

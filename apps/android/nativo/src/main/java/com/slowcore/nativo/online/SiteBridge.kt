@@ -29,7 +29,9 @@ class SiteBridge(private val app: Context) {
     }
 
     @JavascriptInterface
-    fun notifyRepeatState(on: Boolean) = Unit
+    fun notifyRepeatState(on: Boolean) {
+        main.post { OnlineWeb.repeatChanged(on) }
+    }
 
     @JavascriptInterface
     fun notifyPlaybackDetails(json: String) {

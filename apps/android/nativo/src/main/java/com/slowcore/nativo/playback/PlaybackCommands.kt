@@ -23,13 +23,16 @@ object PlaybackCommands {
     /** N4.10c: exporta a música atual com o efeito de agora. */
     const val EXPORT = "slowcore.export"
 
+    /** N7.1b: o botão de repetir da notificação ([RepeatButton]). */
+    const val TOGGLE_REPEAT = "slowcore.repeat.toggle"
+
     /** N5.1a: liga ou desliga o aleatório. */
     const val SET_SHUFFLE = "slowcore.shuffle.set"
 
     /** N5.2b: troca a fila pelas músicas da biblioteca e começa a tocar. */
     const val PLAY_LIST = "slowcore.list.play"
 
-    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_EFFECT, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_COMPARING, SET_BPM, EXPORT, SET_SHUFFLE, PLAY_LIST)
+    val ALL = listOf(SET_SECTION, CLEAR_SECTION, SLEEP_MINUTES, SLEEP_END_OF_TRACK, SLEEP_CANCEL, SET_SPEED, TOGGLE_AMBIENCE, SET_EFFECT, SET_SAME_VOLUME, SET_CROSSFADE, SET_AUTO, SET_COMPARING, SET_BPM, EXPORT, SET_SHUFFLE, TOGGLE_REPEAT, PLAY_LIST)
 
     // argumentos
     const val ARG_START_S = "start"

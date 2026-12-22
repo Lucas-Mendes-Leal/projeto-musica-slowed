@@ -3,6 +3,9 @@
     <string name="app_name" translatable="false">SlowCore Nativo</string>
     <!-- fala do leitor de tela fora da janela que sobe; o Compose diz "Fechar planilha" em português -->
     <string name="site_channel_name">Sites (aba Online)</string>
+    <!-- N7.1b: o botão de repetir da notificação -->
+    <string name="notif_repeat_on">Repetir: ligado</string>
+    <string name="notif_repeat_off">Repetir: desligado</string>
     <string name="close_sheet">Fechar janela</string>
     <!-- N5.7a: nome mostrado em "Acesso às notificações" (só para a Bolha ver qual música toca em outro app) -->
     <string name="media_access_label" translatable="false">SlowCore Nativo · nome da música tocando</string>

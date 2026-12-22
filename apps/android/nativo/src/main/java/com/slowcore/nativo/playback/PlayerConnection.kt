@@ -371,7 +371,10 @@ class PlayerConnection(context: Context) {
         controller = null
     }
 
-    private companion object {
-        const val DEFAULT_BPM = 120
+    companion object {
+        /** N7.1b: há música tocando agora, antes mesmo de a tela conectar ao tocador. */
+        val isPlayingNow: Boolean get() = PlaybackService.isPlayingNow
+
+        private const val DEFAULT_BPM = 120
     }
 }

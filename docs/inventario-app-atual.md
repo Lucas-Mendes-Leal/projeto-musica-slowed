@@ -4,16 +4,16 @@
 >
 > Legenda da coluna "Onde hoje": **W** = tela/motor no WebView, **K** = Kotlin nativo, **W+K** = tela no WebView usando função nativa pela ponte.
 
-> **Conferência da N7.1 (2026-12-22):** 101 itens: 72 iguais, 17 melhores, 9 diferentes e 3 com algo faltando. Feita pelo código dos dois apps, pelas conferências das etapas N4 a N6 (emulador e moto g05) e, nas dúvidas, abrindo os dois no celular virtual.
+> **Conferência da N7.1 (2026-12-22):** 101 itens: 75 iguais, 17 melhores e 9 diferentes. Feita pelo código dos dois apps, pelas conferências das etapas N4 a N6 (emulador e moto g05) e, nas dúvidas, abrindo os dois no celular virtual. Os três itens em que faltava algo (1.3, 2.9 e 3.9) foram feitos na N7.1b.
 >
-> **Para o usuário decidir:** **D1** abrir em Playlists quando há músicas (1.3); **D2** "Rádio desta música" no Mais do Player (2.9, 5.9); **D3** repetir na notificação (3.9). As diferenças (1.2, 1.7, 3.4, 4.8, 4.12, 5.1, 5.9, 7.1, 7.7) esperam o OK do usuário.
+> **Diferenças** (1.2, 1.7, 3.4, 4.8, 4.12, 5.1, 5.9, 7.1, 7.7): mostradas ao usuário, que mandou seguir; qualquer uma pode voltar ao jeito antigo durante a N8.1.
 
 ## 1. Estrutura geral
 | # | Função | Onde hoje | Nativo |
 |---|---|---|---|
 | 1.1 | 4 abas na barra de baixo: Player, Playlists, Estúdio, Online (barra nativa) | K | igual |
 | 1.2 | Barra de cima: nome da tela, botão "Bolha" com bolinha de estado, atalho de opções (Mais ações) | W | **diferente**: sem o nome da tela no alto; a Bolha e as opções dela estão lá |
-| 1.3 | Abre na aba certa (última usada / Player quando há música) | K (`StartTabPlanner`) | **falta**: abre sempre no Player; o antigo abre em Playlists quando há músicas (D1) |
+| 1.3 | Abre na aba certa (última usada / Player quando há música) | K (`StartTabPlanner`) | igual: e, se algo já está tocando, abre onde a música está |
 | 1.4 | Compartilhar link do YouTube, YT Music, SoundCloud ou Bandcamp para o app (`ACTION_SEND`, texto) | K (`SharedUrlParser`) | igual |
 | 1.5 | Respeita as barras do sistema do Android 15 (tela de ponta a ponta) | K + W | igual |
 | 1.6 | Tela vazia com ações ("Nenhuma música tocando" → Abrir Playlists / Escolher do celular) em cada aba | W | igual: e a tela vazia de Playlists também traz do app antigo |
@@ -30,7 +30,7 @@
 | 2.6 | 5 controles: aleatório, anterior (reinicia se passou de 3 s), tocar/pausar, próxima, repetir música | W | igual |
 | 2.7 | Linha da letra atual em destaque (negrito, brilho roxo, entra com animação curta) + próxima linha apagada; toque abre a Letra; some sem letra sincronizada | W | igual |
 | 2.8 | Barra Letra · Fila (n) · Mais, com bolinha quando há timer ou trecho ligado | W | igual |
-| 2.9 | Mais: Timer para dormir, Repetir trecho, Rádio desta música, Trocar arquivo | W | **falta**: falta "Rádio desta música" em Mais (existe no "…" de cada música) (D2) |
+| 2.9 | Mais: Timer para dormir, Repetir trecho, Rádio desta música, Trocar arquivo | W | igual |
 | 2.10 | Fila dentro do Player | W | **melhor**: janela própria, com Organizar |
 | 2.11 | Fundo do Player (degradê roxo; base da Fase 17 com cores da capa, escondida) | W | igual: os fundos animados são a N7.2 |
 
@@ -45,7 +45,7 @@
 | 3.6 | Retomar de onde parou (fila de até 500 itens, posição, efeito), salvo a cada 5 s | W + K | **melhor**: sem o limite de 500 |
 | 3.7 | Repetir música e repetir trecho (marcar início/fim) | W | igual |
 | 3.8 | Timer para dormir: 15/30/60 min, outro tempo (1–480), fim desta música; abaixa o volume em 20 s antes de pausar | W + K | igual |
-| 3.9 | Toca em segundo plano com notificação e controles na tela bloqueada (MediaSession) | K (`MediaPlaybackService`) | **falta**: a notificação não tem repetir nem parar (D3) |
+| 3.9 | Toca em segundo plano com notificação e controles na tela bloqueada (MediaSession) | K (`MediaPlaybackService`) | igual: com o repetir, também no site; sem o botão "Parar" (pausar já para) |
 | 3.10 | Foco de áudio (pausa em ligação/outro app, regras próprias) | K (`AudioFocusPolicy`) | igual: regras do Media3 |
 | 3.11 | Fones/Bluetooth: botões de mídia funcionam | K | igual: e pausa ao tirar o fone |
 | 3.12 | Abrir áudio do celular (.mp3, .wav, .flac…), vários de uma vez para montar fila | W + K | igual |
@@ -82,7 +82,7 @@
 | 5.6 | Escolher músicas para a playlist (marcar várias, selecionar visíveis, limpar) | W | igual |
 | 5.7 | Ações da música: adicionar à fila, salvar em Downloads, tirar da playlist, excluir do aparelho (tira de todas), reordenar | W + K | igual |
 | 5.8 | Tocar playlist, aleatório, adicionar à fila | W | igual: a fila recebe uma música de cada vez, também no antigo |
-| 5.9 | Mini player na aba Playlists (progresso, próxima, aleatório, rádio, mais ações) | W | **diferente**: aleatório direto na barra; a rádio não está ali (D2); tocar na barra abre o Player, e não o Estúdio |
+| 5.9 | Mini player na aba Playlists (progresso, próxima, aleatório, rádio, mais ações) | W | **diferente**: aleatório direto na barra; a rádio fica no Mais do Player; tocar na barra abre o Player, e não o Estúdio |
 | 5.10 | Adicionar músicas do celular (importar arquivos) | K (`LocalDeviceTrackImporter`) | igual |
 | 5.11 | Baixar do YouTube/YT Music por link: progresso, cancelar, escolher playlist, aviso de já baixada | K (youtubedl-android) | **melhor**: continua com o app fechado, com aviso na barra |
 | 5.12 | Atualizar o baixador | K | igual |

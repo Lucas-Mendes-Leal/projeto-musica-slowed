@@ -140,16 +140,7 @@ internal fun TrackActions(
                     Toast.makeText(context, "Adicionada à fila.", Toast.LENGTH_SHORT).show()
                 }
             }
-            if (SiteHandoff.radio(track.videoId, track.title, track.author) != null) {
-                OptionRow(R.drawable.ic_radio, "Rádio desta música", "Abre no YouTube Music da aba Online, com o efeito do Player") {
-                    act {
-                        // o efeito é o da hora do toque
-                        SiteHandoff.radio(track.videoId, track.title, track.author)?.let { radio ->
-                            SiteHandoff.open(context, radio, if (radio.videoId != null) "Abrindo rádio desta música no YT Music…" else "Buscando esta música no YT Music…")
-                        }
-                    }
-                }
-            }
+            RadioRow(track.videoId, track.title, track.author, onDismiss)
             OptionRow(R.drawable.ic_download, "Salvar em Downloads", "Uma cópia para usar em outros apps") {
                 act { library.saveToDownloads(track) }
             }
@@ -161,5 +152,19 @@ internal fun TrackActions(
                 OptionRow(R.drawable.ic_delete, "Excluir do aparelho", "Apaga o arquivo guardado no app", color = Danger) { deleting = true }
             }
         }
+    }
+}
+
+/** "Rádio desta música", no "…" da música e no Mais do Player (N7.1b); some quando não dá para procurar por ela. */
+@Composable
+internal fun RadioRow(videoId: String?, title: String, artist: String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    if (SiteHandoff.radio(videoId, title, artist) == null) return
+    OptionRow(R.drawable.ic_radio, "Rádio desta música", "Abre no YouTube Music da aba Online, com o efeito do Player") {
+        // o efeito é o da hora do toque
+        SiteHandoff.radio(videoId, title, artist)?.let { radio ->
+            SiteHandoff.open(context, radio, if (radio.videoId != null) "Abrindo rádio desta música no YT Music…" else "Buscando esta música no YT Music…")
+        }
+        onDismiss()
     }
 }

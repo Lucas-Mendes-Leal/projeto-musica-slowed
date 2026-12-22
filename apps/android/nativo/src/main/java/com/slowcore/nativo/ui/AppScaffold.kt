@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -31,18 +32,22 @@ import androidx.compose.ui.unit.dp
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.nativo.playback.PlayerConnection
+import com.slowcore.studio.playlist.PersonalPlaylistManager
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppScaffold() {
-    var selected by rememberSaveable { mutableTabState() }
     val context = LocalContext.current
+    var selected by rememberSaveable {
+        val hasTracks = PersonalPlaylistManager.getStore(context).list().isNotEmpty()
+        mutableStateOf(StartTab.choose(PlayerConnection.isPlayingNow, OnlineWeb.isPlaying, hasTracks))
+    }
     val player = remember { PlayerConnection(context) }
     DisposableEffect(Unit) { onDispose { player.release() } }
     val library = remember { MusicLibrary.get(context) }
     val tabs = rememberSaveableStateHolder() // a playlist aberta e o ponto da lista continuam ao trocar de aba
     // N5.6a: uma música por vez entre o tocador do app e o site; o site fica montado depois da primeira visita
-    var onlineOpened by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var onlineOpened by rememberSaveable { mutableStateOf(false) }
     if (selected == AppTab.Online) onlineOpened = true
     val nativePlaying = player.state.isPlaying
     LaunchedEffect(nativePlaying) { if (nativePlaying) OnlineWeb.pauseSite() }
@@ -127,5 +132,3 @@ fun AppScaffold() {
     SharedLinkSheets(onTab = { selected = it })
     SiteAddToPlaylistSheet(library)
 }
-
-private fun mutableTabState() = androidx.compose.runtime.mutableStateOf(AppTab.Player)
