@@ -1,5 +1,8 @@
 package com.slowcore.nativo.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,17 +16,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
+import com.slowcore.nativo.R
+import com.slowcore.nativo.library.OldAppImport
 import com.slowcore.nativo.library.OldAppLibrary
-import java.util.Locale
+import com.slowcore.nativo.library.OldAppText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** N6.1a: quanto o app antigo tem e quanto já está aqui. Some se o app antigo não está no celular. */
+/** N6.1: quanto o app antigo tem, quanto já está aqui e o botão que traz o resto. Some se o app antigo não está no celular. */
 @Composable
 internal fun OldAppCard() {
     val context = LocalContext.current
@@ -36,37 +42,53 @@ internal fun OldAppCard() {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(refresh) {
-        status = withContext(Dispatchers.IO) { OldAppLibrary.status(context) }
+    val state = OldAppImport.state
+    LaunchedEffect(refresh, OldAppImport.busy) {
+        if (!OldAppImport.busy) status = withContext(Dispatchers.IO) { OldAppLibrary.status(context) }
     }
-    val shown = status ?: return
-    if (shown is OldAppLibrary.Status.Missing) return
+    val shown = status
+    // durante a cópia o cartão fica, mesmo que a tela tenha acabado de abrir
+    if (!OldAppImport.busy && (shown == null || shown is OldAppLibrary.Status.Missing)) return
     Panel {
         Text("Trazer do app antigo", color = StudioColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        val bar = Modifier.fillMaxWidth()
+        when (state) {
+            is OldAppImport.State.Copying -> {
+                val progress = state.progress
+                Hint(OldAppText.progress(progress))
+                if (progress != null && progress.totalBytes > 0) {
+                    LinearProgressIndicator({ progress.bytes.toFloat() / progress.totalBytes }, bar, color = StudioColors.Violet, trackColor = StudioColors.Border)
+                } else {
+                    LinearProgressIndicator(bar, color = StudioColors.Violet, trackColor = StudioColors.Border)
+                }
+                SmallButton("Cancelar", spoken = "Cancelar a cópia") { OldAppImport.cancel() }
+                return@Panel
+            }
+            OldAppImport.State.Merging -> {
+                Hint("Juntando playlists, letras e histórico…")
+                LinearProgressIndicator(bar, color = StudioColors.Violet, trackColor = StudioColors.Border)
+                return@Panel
+            }
+            is OldAppImport.State.Done, OldAppImport.State.Idle -> Unit
+        }
         when (shown) {
             is OldAppLibrary.Status.NoBridge -> Hint(shown.reason)
             is OldAppLibrary.Status.Ready -> {
-                val s = shown.summary
-                Hint(oldAppText(s.tracks, s.bytes, s.alreadyHere, s.toCopy, s.bytesToCopy))
+                Hint(OldAppText.summary(shown.summary))
+                Hint("Vêm as músicas, as capas, as playlists, os presets, as letras, as rádios e o histórico. O app antigo não muda.")
+                SmallButton(if (shown.summary.toCopy > 0) "Trazer tudo" else "Juntar os dados de novo", on = shown.summary.toCopy > 0, icon = R.drawable.ic_download) {
+                    OldAppImport.start(context)
+                }
             }
-            OldAppLibrary.Status.Missing -> Unit
+            OldAppLibrary.Status.Missing, null -> Unit
+        }
+        if (state is OldAppImport.State.Done) {
+            Text(
+                state.text,
+                color = if (state.ok) StudioColors.Emerald else Danger,
+                fontSize = 14.sp,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
-}
-
-internal fun oldAppText(tracks: Int, bytes: Long, alreadyHere: Int, toCopy: Int, bytesToCopy: Long): String {
-    if (tracks == 0) return "O app antigo não tem músicas guardadas."
-    val head = "${count(tracks, "música", "músicas")} no app antigo (${megas(bytes)})"
-    return when {
-        toCopy == 0 -> "$head. Todas já estão aqui."
-        alreadyHere == 0 -> "$head. Nenhuma está aqui ainda."
-        else -> "$head. ${count(alreadyHere, "já está", "já estão")} aqui; ${count(toCopy, "falta", "faltam")} (${megas(bytesToCopy)})."
-    }
-}
-
-private fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
-
-private fun megas(bytes: Long): String {
-    val mb = bytes / (1024.0 * 1024.0)
-    return if (mb < 10) String.format(Locale.forLanguageTag("pt-BR"), "%.1f MB", mb) else "${mb.toLong()} MB"
 }

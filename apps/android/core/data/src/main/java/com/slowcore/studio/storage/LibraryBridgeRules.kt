@@ -39,8 +39,12 @@ object LibraryBridgeRules {
         val bytesToCopy: Long,
     )
 
+    /** O que falta trazer, na ordem do app antigo. */
+    fun missing(incoming: List<PersonalPlaylistTrack>, local: List<PersonalPlaylistTrack>): List<PersonalPlaylistTrack> =
+        incoming.filterNot { isAlreadyHere(it, local) }
+
     fun summarize(incoming: List<PersonalPlaylistTrack>, local: List<PersonalPlaylistTrack>): Summary {
-        val missing = incoming.filterNot { isAlreadyHere(it, local) }
+        val missing = missing(incoming, local)
         return Summary(
             tracks = incoming.size,
             bytes = incoming.sumOf { it.sizeBytes },
