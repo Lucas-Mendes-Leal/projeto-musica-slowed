@@ -32,7 +32,7 @@
 | 2.8 | Barra Letra · Fila (n) · Mais, com bolinha quando há timer ou trecho ligado | W | igual |
 | 2.9 | Mais: Timer para dormir, Repetir trecho, Rádio desta música, Trocar arquivo | W | igual |
 | 2.10 | Fila dentro do Player | W | **melhor**: janela própria, com Organizar |
-| 2.11 | Fundo do Player (degradê roxo; base da Fase 17 com cores da capa, escondida) | W | igual: os fundos animados são a N7.2 |
+| 2.11 | Fundo do Player (degradê roxo; base da Fase 17 com cores da capa, escondida) | W | feito e ampliado: fundos animados, vinil e modo palco (N7.2) |
 
 ## 3. Tocador e reprodução
 | # | Função | Onde hoje | Nativo |

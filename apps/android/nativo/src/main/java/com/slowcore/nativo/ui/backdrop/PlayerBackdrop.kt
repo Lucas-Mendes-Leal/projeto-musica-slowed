@@ -42,7 +42,14 @@ import kotlin.math.roundToInt
 
 /** N7.2a: o visual escolhido para a música atual. O fundo e a capa desenham com o mesmo relógio. */
 @Stable
-class PlayerScene internal constructor(internal val look: PlayerLook, internal val backdrop: Backdrop?, internal val tape: Tape?, internal val time: FloatState, internal val playing: Boolean) {
+class PlayerScene internal constructor(
+    internal val look: PlayerLook,
+    internal val backdrop: Backdrop?,
+    internal val tape: Tape?,
+    internal val vinyl: Vinyl?,
+    internal val time: FloatState,
+    internal val playing: Boolean,
+) {
     /** Atrás do texto há imagem, e não só o fundo escuro. */
     val busy: Boolean get() = look.background != PlayerBackground.Classic
 }
@@ -58,8 +65,12 @@ fun rememberPlayerScene(state: PlayerUiState, moving: Boolean): PlayerScene {
     val art = rememberCoverArt(state.coverUri, needed = look.background != PlayerBackground.Classic)
     val tilt = rememberTilt(active = moving && look.background == PlayerBackground.Depth)
     val backdrop = remember(look.background, art) { art?.let { Backdrop.of(look.background, it, tilt) } }
-    val time = rememberBackdropTime(moving && (backdrop?.animated == true || tape != null)) { backdrop?.step(it, rate.toFloat()) }
-    return remember(look, backdrop, tape, time, state.isPlaying) { PlayerScene(look, backdrop, tape, time, state.isPlaying) }
+    val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
+    val time = rememberBackdropTime(moving && (backdrop?.animated == true || tape != null || vinyl != null)) {
+        backdrop?.step(it, rate.toFloat())
+        vinyl?.step(it, rate.toFloat())
+    }
+    return remember(look, backdrop, tape, vinyl, time, state.isPlaying) { PlayerScene(look, backdrop, tape, vinyl, time, state.isPlaying) }
 }
 
 /** O fundo, atrás do Player inteiro. */
@@ -107,7 +118,7 @@ fun Modifier.sceneCover(scene: PlayerScene): Modifier {
             rotationX = backdrop.coverTilt.y
             cameraDistance = 12f
         }
-        PlayerBackground.Retro -> drawBehind { with(backdrop) { paintAroundCover() } }
+        PlayerBackground.Retro -> drawBehind { with(backdrop) { paintAroundCover(round = scene.vinyl != null) } }
         else -> this
     }
 }

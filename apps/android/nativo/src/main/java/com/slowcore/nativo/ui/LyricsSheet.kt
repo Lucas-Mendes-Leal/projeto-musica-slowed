@@ -161,13 +161,13 @@ private fun ColumnScope.SyncedLines(lines: List<LyricsText.Line>, active: Int, f
 }
 
 /** Leva a linha para o meio; nas pontas da letra, até onde dá. */
-private suspend fun LazyListState.center(index: Int) {
+internal suspend fun LazyListState.center(index: Int) {
     if (index < 0) return animateScrollToItem(0)
     fun distance(): Float? {
         val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return null
         return item.offset + item.size / 2f - (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
     }
-    if (distance() == null) scrollToItem(index, -layoutInfo.viewportSize.height / 2)
+    if (distance() == null) scrollToItem(index, -(layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2)
     distance()?.let { animateScrollBy(it) }
 }
 
@@ -224,7 +224,7 @@ private fun OptionsPanel(record: StoredLyrics, synced: Boolean, onChange: (Store
 
 /**
  * A linha que está tocando e a próxima, em cima da barra do Player (`LyricsNowLine.tsx`). A altura é sempre a de três
- * linhas: se mudasse a cada verso, os botões de baixo fugiriam do dedo. [compact] = celular deitado, só a de agora.
+ * linhas: se mudasse a cada verso, os botões de baixo fugiriam do dedo. Tocar abre o modo palco (N7.2b). [compact] = celular deitado, só a de agora.
  */
 @Composable
 internal fun LyricsNowLine(lines: List<LyricsText.Line>, active: Int, compact: Boolean, onOpen: () -> Unit) {
@@ -238,7 +238,7 @@ internal fun LyricsNowLine(lines: List<LyricsText.Line>, active: Int, compact: B
             .background(Brush.horizontalGradient(listOf(StudioColors.Violet.copy(alpha = 0.22f), Color.Transparent)))
             .clickable(role = Role.Button, onClick = onOpen)
             .clearAndSetSemantics {
-                contentDescription = "Abrir a letra. Agora: $now"
+                contentDescription = "Letra em tela cheia. Agora: $now"
                 role = Role.Button
                 onClick { onOpen(); true }
             },

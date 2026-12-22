@@ -414,7 +414,10 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - *Medido no celular virtual* (% de um núcleo, música tocando): Padrão 22; Cores da capa 43, Capa viva 39, Profundidade 48, Chuva 49, Horizonte 42, Estrelas 47, Retícula 40, Fumaça 43; a Fita VHS quase não soma quando já há um fundo. Pausado e fora do app, zero. No app antigo, no moto g05, um fundo a 30 quadros ia de 58 para 224.
     - *Achado no teste:* pedir o quadro à tela para saber a hora desenhava duas vezes por passo (de 47 para 33 quadros por segundo depois da troca).
     - *Conferido:* capa colorida, clara, escura e sem capa; inclinar, próxima música, deitado, 360 dp com fonte 1,35; a letra aberta, sair do app e "Remover animações" param o fundo e o sensor; Nightcore, Chuva e a mistura dos dois no Automático; "Desligar tudo". 0 quedas depois da correção da Chuva.
-  - [ ] **N7.2b — Vinil girando (6) e Modo palco (7):** o vinil na velocidade do efeito; e a letra em tela cheia sobre o fundo escolhido.
+  - [x] **N7.2b — Vinil girando (6) e Modo palco (7):** o vinil na velocidade do efeito; e a letra em tela cheia sobre o fundo escolhido.
+    - *Feito:* `Vinyl.kt` (interruptor "Vinil girando" em Visual do Player; soma com qualquer fundo; uma volta em 3,6 s na velocidade normal; trocar o efeito não dá salto) e `StageScreen.kt`. O modo palco abre ao tocar na linha da letra do Player; o botão Letra continua abrindo a janela com as opções. Nele, tocar num verso leva a música até ele, rolar para de acompanhar por 4 s, a tela não apaga com a música tocando, e a próxima música continua no palco mesmo sem letra.
+    - *Medido no celular virtual* (% de um núcleo): Padrão com o vinil 47, palco com o fundo padrão 33 (o Player parado no Padrão usa 22).
+    - *Conferido:* vinil com Horizonte, Chuva, Profundidade e Capa viva com a fita; pausar para o disco; palco em pé e deitado, tocar num verso, rolar e voltar, X e botão de voltar, próxima sem letra; janela em 360 dp com fonte 1,35. 0 quedas.
   - [ ] **N7.2c — Conferência no moto g05:** cada fundo com músicas do usuário (avisar antes), processador e aquecimento; o usuário decide o que fica, o que muda e qual é o padrão.
   - [ ] **N7.2d — Trecho do clipe em loop (10):** avisar o usuário antes de começar, para ele decidir.
 

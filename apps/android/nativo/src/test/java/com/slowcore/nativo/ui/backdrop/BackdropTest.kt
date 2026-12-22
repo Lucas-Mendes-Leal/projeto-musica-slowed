@@ -77,6 +77,18 @@ class BackdropTest {
         assertEquals(0f, tilt.x, 0.01f)
     }
 
+    /** Trocar o efeito muda só a velocidade: o disco continua de onde estava. */
+    @Test
+    fun theRecordTurnsAtTheSpeedOfTheEffect() {
+        val vinyl = Vinyl()
+        repeat(30) { vinyl.step(1 / 30f, 1f) }
+        assertEquals(100f, vinyl.angle, 0.1f)
+        repeat(30) { vinyl.step(1 / 30f, 0.8f) }
+        assertEquals(180f, vinyl.angle, 0.1f)
+        repeat(60) { vinyl.step(1 / 30f, 1.25f) }
+        assertEquals(70f, vinyl.angle, 0.1f)
+    }
+
     @Test
     fun unknownBackgroundGoesBackToTheDefault() {
         assertEquals(PlayerBackground.Classic, PlayerBackground.of(null))

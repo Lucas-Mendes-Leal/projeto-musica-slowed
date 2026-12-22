@@ -134,8 +134,8 @@ internal class RetroBackdrop(art: CoverArt) : Backdrop(art) {
         drawRect(fade)
     }
 
-    override fun DrawScope.paintAroundCover() {
-        val corner = 24 * density
+    override fun DrawScope.paintAroundCover(round: Boolean) {
+        val corner = if (round) size.width / 2 else 24 * density
         for (i in 12 downTo 1) {
             val out = i * 1.5f * density
             drawRoundRect(

@@ -58,10 +58,14 @@ class PlayerVisual private constructor(context: Context) {
     var vhs by mutableStateOf(prefs.getBoolean(KEY_VHS, false))
         private set
 
-    val isOn: Boolean get() = vhs || background != PlayerBackground.Classic
+    /** N7.2b: a capa vira o selo de um disco que gira; também soma com qualquer fundo. */
+    var vinyl by mutableStateOf(prefs.getBoolean(KEY_VINYL, false))
+        private set
+
+    val isOn: Boolean get() = vhs || vinyl || background != PlayerBackground.Classic
 
     /** "Capa viva + Fita VHS", para a linha do Mais. */
-    val summary: String get() = background.label + if (vhs) " + Fita VHS" else ""
+    val summary: String get() = listOfNotNull(background.label, "Vinil".takeIf { vinyl }, "Fita VHS".takeIf { vhs }).joinToString(" + ")
 
     fun choose(background: PlayerBackground) {
         this.background = background
@@ -73,14 +77,21 @@ class PlayerVisual private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_VHS, on) }
     }
 
+    fun useVinyl(on: Boolean) {
+        vinyl = on
+        prefs.edit { putBoolean(KEY_VINYL, on) }
+    }
+
     fun turnOff() {
         choose(PlayerBackground.Classic)
         useVhs(false)
+        useVinyl(false)
     }
 
     companion object {
         private const val KEY_BACKGROUND = "background"
         private const val KEY_VHS = "vhs"
+        private const val KEY_VINYL = "vinyl"
         private var instance: PlayerVisual? = null
 
         /** Só na linha da tela. */

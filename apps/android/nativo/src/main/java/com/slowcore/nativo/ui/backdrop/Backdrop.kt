@@ -39,7 +39,7 @@ internal abstract class Backdrop(protected val art: CoverArt) {
     /** O que o fundo põe em cima da capa e em volta dela. */
     open fun DrawScope.paintOnCover(t: Float) = Unit
 
-    open fun DrawScope.paintAroundCover() = Unit
+    open fun DrawScope.paintAroundCover(round: Boolean) = Unit
 
     /** A inclinação da capa, em graus. */
     open val coverTilt: Offset get() = Offset.Zero

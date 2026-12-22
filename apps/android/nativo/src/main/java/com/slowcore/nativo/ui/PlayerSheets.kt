@@ -329,8 +329,9 @@ internal fun VisualSheet(onDismiss: () -> Unit) {
                 PlayerBackground.entries.forEach { SmallButton(it.label, on = visual.background == it) { visual.choose(it) } }
             }
             Hint(visual.background.text)
+            SwitchRow("Vinil girando", "A capa vira o selo de um disco, na velocidade do efeito", visual.vinyl) { visual.useVinyl(it) }
             SwitchRow("Fita VHS por cima", "Soma com qualquer fundo", visual.vhs) { visual.useVhs(it) }
-            if (visual.isOn && !ValueAnimator.areAnimatorsEnabled()) Hint("As animações do Android estão desligadas, então o fundo fica parado.")
+            if (visual.isOn && !ValueAnimator.areAnimatorsEnabled()) Hint("As animações do Android estão desligadas, então o visual fica parado.")
         }
     }
 }

@@ -87,6 +87,7 @@ import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.backdrop.PlayerScene
 import com.slowcore.nativo.ui.backdrop.SceneOnCover
+import com.slowcore.nativo.ui.backdrop.VinylCover
 import com.slowcore.nativo.ui.backdrop.sceneCover
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.playlist.LyricsText
@@ -101,7 +102,7 @@ import kotlinx.coroutines.withContext
  * posição, os 5 controles, a linha da letra (N5.4a) e a barra Letra / Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: PlayerScene?, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit, onCovered: (Boolean) -> Unit) {
+fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: PlayerScene?, stage: Boolean, onStage: (Boolean) -> Unit, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit, onCovered: (Boolean) -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -159,6 +160,14 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
         return
     }
 
+    val seekToLine = { target: LyricsText.Line -> if (timing != null) connection.seekTo((timing.toTrack(target.timeSeconds) * 1000).roundToLong()) }
+    if (stage) {
+        val lines = lyrics?.let { if (it.text.synced) it.text.lines else emptyList() }
+        ReadableOver(scene) { StageScreen(state, connection, lines, line, seekToLine, onClose = { onStage(false) }) }
+        return
+    }
+    val openStage = { onStage(true) }
+
     BoxWithConstraints(
         Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -181,7 +190,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) } }
+                ) { ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) } }
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
@@ -197,7 +206,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Cover(state.coverUri, side, scene)
-                ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it }) }
+                ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) }
             }
         }
     }
@@ -208,7 +217,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
             lyricsLibrary,
             song = lyricsSong,
             active = line,
-            onSeekToLine = { if (timing != null) connection.seekTo((timing.toTrack(it.timeSeconds) * 1000).roundToLong()) },
+            onSeekToLine = seekToLine,
             onChange = { if (lyrics != null) lyricsLibrary.save(lyrics.key, it) },
             onDelete = { if (lyrics != null) lyricsLibrary.delete(lyrics.key) },
             onOpenFile = {
@@ -260,27 +269,38 @@ private fun Cover(uri: String?, side: Dp, scene: PlayerScene?) {
         val path = uri?.toUri()?.path
         image = if (path == null) null else withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path)?.asImageBitmap() }
     }
+    val vinyl = scene?.vinyl
+    if (vinyl != null) {
+        VinylCover(vinyl, side, scene) {
+            Box(Modifier.fillMaxSize().background(CoverGradient), contentAlignment = Alignment.Center) { CoverImage(image, side / 6) }
+        }
+        return
+    }
     val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier
             .size(side)
             .then(if (scene == null) Modifier else Modifier.sceneCover(scene))
             .clip(shape)
-            .background(Brush.linearGradient(listOf(CoverStart, StudioColors.Violet.copy(alpha = 0.8f), StudioColors.Cyan.copy(alpha = 0.7f))), shape)
+            .background(CoverGradient, shape)
             .border(1.dp, Color.White.copy(alpha = 0.1f), shape),
         contentAlignment = Alignment.Center,
     ) {
-        val cover = image
-        if (cover != null) {
-            Image(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else {
-            Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(side / 3))
-        }
+        CoverImage(image, side / 3)
         if (scene != null) SceneOnCover(scene, Modifier.matchParentSize())
     }
 }
 
-private val CoverStart = Color(0xFF4C1D95)
+@Composable
+private fun CoverImage(image: ImageBitmap?, noteSide: Dp) {
+    if (image != null) {
+        Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    } else {
+        Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(noteSide))
+    }
+}
+
+private val CoverGradient = Brush.linearGradient(listOf(Color(0xFF4C1D95), StudioColors.Violet.copy(alpha = 0.8f), StudioColors.Cyan.copy(alpha = 0.7f)))
 
 /** O cinza dos textos de apoio do Player; com um fundo desenhado atrás (N7.2), um cinza mais claro. */
 internal val LocalSoftText = compositionLocalOf { StudioColors.Muted }
@@ -305,6 +325,7 @@ private fun PlayerControls(
     line: Int,
     compact: Boolean,
     onEffect: () -> Unit,
+    onStage: () -> Unit,
     onSheet: (PlayerSheet) -> Unit,
 ) {
     val title = state.title.ifEmpty { "Carregando…" }
@@ -328,7 +349,7 @@ private fun PlayerControls(
     if (!compact) EffectButton(state, onClick = onEffect)
     Waveform(state, compact, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
-    if (lyrics != null && lyrics.text.synced) LyricsNowLine(lyrics.text.lines, line, compact) { onSheet(PlayerSheet.Lyrics) }
+    if (lyrics != null && lyrics.text.synced) LyricsNowLine(lyrics.text.lines, line, compact, onStage)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (compact) EffectButton(state, Modifier.weight(1.5f), onEffect)
         BarButton(R.drawable.ic_lyrics, "Letra", Modifier.weight(1f)) { onSheet(PlayerSheet.Lyrics) }
