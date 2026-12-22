@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.nativo.playback.PlayerConnection
+import com.slowcore.nativo.ui.backdrop.PlayerBackdrop
+import com.slowcore.nativo.ui.backdrop.rememberPlayerScene
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -98,6 +100,10 @@ fun AppScaffold() {
             }
         },
     ) { padding ->
+        // N7.2: o fundo do Player vai até o topo da tela, atrás do relógio e da barra da Bolha
+        var playerCovered by remember { mutableStateOf(false) }
+        val scene = if (selected == AppTab.Player && player.state.hasQueue) rememberPlayerScene(player.state, moving = nativePlaying && !playerCovered) else null
+        if (scene != null) PlayerBackdrop(scene, Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()))
         Box(
             Modifier
                 .fillMaxSize()
@@ -111,7 +117,7 @@ fun AppScaffold() {
                 when (tab) {
                     AppTab.Player -> Column {
                         BubbleBar()
-                        Box(Modifier.weight(1f)) { PlayerScreen(player, library, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio }) }
+                        Box(Modifier.weight(1f)) { PlayerScreen(player, library, scene, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio }, onCovered = { playerCovered = it }) }
                     }
                     AppTab.Playlists -> Column {
                         if (!WindowInsets.isImeVisible) BubbleBar()

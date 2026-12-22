@@ -1,10 +1,12 @@
 package com.slowcore.nativo.ui
 
+import android.animation.ValueAnimator
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -82,6 +86,8 @@ import com.slowcore.nativo.library.LibraryTrack
 import com.slowcore.nativo.playback.CrossfadeSetting
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
+import com.slowcore.nativo.ui.backdrop.PlayerBackground
+import com.slowcore.nativo.ui.backdrop.PlayerVisual
 import com.slowcore.studio.LoopPoint
 import com.slowcore.studio.LoopRange
 import com.slowcore.studio.LoopState
@@ -231,6 +237,7 @@ internal fun MoreSheet(
     now: Long,
     /** A música atual na biblioteca; null se ela foi aberta direto do celular. */
     track: LibraryTrack?,
+    onVisual: () -> Unit,
     onReplace: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -259,6 +266,7 @@ internal fun MoreSheet(
                 expanded = open == MorePanel.Section,
             ) { toggle(MorePanel.Section) }
             if (open == MorePanel.Section) SectionPanel(state.loop, connection)
+            OptionRow(R.drawable.ic_palette, "Visual do Player", PlayerVisual.get(LocalContext.current).summary, onClick = onVisual)
             RadioRow(track?.videoId, track?.title ?: state.title, if (track != null) track.author else state.artist, onDismiss)
             OptionRow(R.drawable.ic_folder, "Trocar arquivos", "Escolher outras músicas do celular", onClick = onReplace)
         }
@@ -301,6 +309,29 @@ private fun SleepPanel(state: PlayerUiState, connection: PlayerConnection) {
                 "O volume abaixa aos poucos nos últimos ${SleepTimerLogic.FADE_DURATION_SECONDS} s.",
         )
         if (state.sleepMode != SleepTimerMode.OFF) SmallButton("Desligar timer", icon = R.drawable.ic_close) { connection.cancelSleep() }
+    }
+}
+
+/** N7.2: o fundo do Player. A janela é baixa e não escurece a tela, para ver cada fundo ao tocar nele. */
+@Composable
+internal fun VisualSheet(onDismiss: () -> Unit) {
+    val visual = PlayerVisual.get(LocalContext.current)
+    Sheet("Visual do Player", onDismiss, scrim = Color.Transparent, actions = {
+        if (visual.isOn) SmallButton("Desligar tudo") { visual.turnOff() }
+    }) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PlayerBackground.entries.forEach { SmallButton(it.label, on = visual.background == it) { visual.choose(it) } }
+            }
+            Hint(visual.background.text)
+            SwitchRow("Fita VHS por cima", "Soma com qualquer fundo", visual.vhs) { visual.useVhs(it) }
+            if (visual.isOn && !ValueAnimator.areAnimatorsEnabled()) Hint("As animações do Android estão desligadas, então o fundo fica parado.")
+        }
     }
 }
 
@@ -356,6 +387,7 @@ internal fun Sheet(
     title: String?,
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
+    scrim: Color = BottomSheetDefaults.ScrimColor,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -363,6 +395,7 @@ internal fun Sheet(
         // aberta pela metade, a música atual e os últimos botões ficavam escondidos
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = StudioColors.Card,
+        scrimColor = scrim,
     ) {
         DarkSystemBars()
         Column(

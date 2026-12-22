@@ -34,10 +34,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -51,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -80,6 +85,9 @@ import com.slowcore.nativo.lyrics.LyricsLibrary
 import com.slowcore.nativo.lyrics.TrackLyrics
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
+import com.slowcore.nativo.ui.backdrop.PlayerScene
+import com.slowcore.nativo.ui.backdrop.SceneOnCover
+import com.slowcore.nativo.ui.backdrop.sceneCover
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.playlist.LyricsText
 import com.slowcore.studio.playlist.LyricsTiming
@@ -93,7 +101,7 @@ import kotlinx.coroutines.withContext
  * posição, os 5 controles, a linha da letra (N5.4a) e a barra Letra / Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit) {
+fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: PlayerScene?, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit, onCovered: (Boolean) -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -103,6 +111,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     }
     var sheet by rememberSaveable { mutableStateOf<PlayerSheet?>(null) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    // a letra e a fila cobrem a tela: o fundo animado (N7.2) para enquanto isso
+    LaunchedEffect(sheet) { onCovered(sheet == PlayerSheet.Lyrics || sheet == PlayerSheet.Queue) }
 
     val context = LocalContext.current
     val lyricsLibrary = remember { LyricsLibrary.get(context) }
@@ -150,9 +160,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
     }
 
     BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(0f to StudioColors.Violet.copy(alpha = 0.2f), 0.5f to StudioColors.Bg)),
+        Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
         val sideBySide = maxWidth > maxHeight && maxHeight < 480.dp
@@ -165,7 +173,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(state.coverUri, side)
+                Cover(state.coverUri, side, scene)
                 Column(
                     Modifier
                         .weight(1f)
@@ -173,7 +181,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) }
+                ) { ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onSheet = { sheet = it }) } }
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
@@ -188,8 +196,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Cover(state.coverUri, side)
-                PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it })
+                Cover(state.coverUri, side, scene)
+                ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onSheet = { sheet = it }) }
             }
         }
     }
@@ -222,19 +230,21 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, onOpenPlay
             connection,
             now,
             track = library.tracks?.firstOrNull { it.uri == state.currentUri },
+            onVisual = { sheet = PlayerSheet.Visual },
             onReplace = {
                 sheet = null
                 picker.launch(AUDIO_TYPES)
             },
             onDismiss = { sheet = null },
         )
+        PlayerSheet.Visual -> VisualSheet(onDismiss = { sheet = null })
         null -> Unit
     }
     // depois da janela da letra, para abrir em cima dela
     lyricsLibrary.letras?.let { LetrasDialog(it, onPicked = lyricsLibrary::useLetras, onClose = lyricsLibrary::closeLetras) }
 }
 
-internal enum class PlayerSheet { Lyrics, Queue, More }
+internal enum class PlayerSheet { Lyrics, Queue, More, Visual }
 
 internal val AUDIO_TYPES = arrayOf("audio/*")
 
@@ -243,7 +253,7 @@ private val ANY_FILE = arrayOf("*/*")
 
 /** A capa do arquivo da música (N5.1b) ou, sem ela, o degradê com a nota. */
 @Composable
-private fun Cover(uri: String?, side: Dp) {
+private fun Cover(uri: String?, side: Dp, scene: PlayerScene?) {
     // na troca de música a capa de antes fica até a nova abrir, sem piscar o degradê
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(uri) {
@@ -254,6 +264,7 @@ private fun Cover(uri: String?, side: Dp) {
     Box(
         Modifier
             .size(side)
+            .then(if (scene == null) Modifier else Modifier.sceneCover(scene))
             .clip(shape)
             .background(Brush.linearGradient(listOf(CoverStart, StudioColors.Violet.copy(alpha = 0.8f), StudioColors.Cyan.copy(alpha = 0.7f))), shape)
             .border(1.dp, Color.White.copy(alpha = 0.1f), shape),
@@ -265,10 +276,22 @@ private fun Cover(uri: String?, side: Dp) {
         } else {
             Icon(painterResource(R.drawable.ic_music_note), contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(side / 3))
         }
+        if (scene != null) SceneOnCover(scene, Modifier.matchParentSize())
     }
 }
 
 private val CoverStart = Color(0xFF4C1D95)
+
+/** O cinza dos textos de apoio do Player; com um fundo desenhado atrás (N7.2), um cinza mais claro. */
+internal val LocalSoftText = compositionLocalOf { StudioColors.Muted }
+
+/** Com um fundo desenhado, os textos ganham uma sombra e o cinza clareia, para ler com qualquer capa. */
+@Composable
+private fun ReadableOver(scene: PlayerScene?, content: @Composable () -> Unit) {
+    if (scene?.busy != true) return content()
+    val shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(0f, 2f), blurRadius = 10f)
+    CompositionLocalProvider(LocalSoftText provides Color(0xFFD1D5DB), LocalTextStyle provides LocalTextStyle.current.copy(shadow = shadow), content = content)
+}
 
 /**
  * Do título à barra Letra / Fila / Mais. [compact] = celular deitado, onde só cabem uns 230 dp de altura: título e
@@ -289,7 +312,7 @@ private fun PlayerControls(
         text = buildAnnotatedString {
             append(title)
             if (compact && state.artist != null) {
-                withStyle(SpanStyle(color = StudioColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Normal)) { append("  ${state.artist}") }
+                withStyle(SpanStyle(color = LocalSoftText.current, fontSize = 16.sp, fontWeight = FontWeight.Normal)) { append("  ${state.artist}") }
             }
         },
         color = StudioColors.Text,
@@ -300,7 +323,7 @@ private fun PlayerControls(
         overflow = TextOverflow.Ellipsis,
     )
     if (!compact && state.artist != null) {
-        Text(state.artist, color = StudioColors.Muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(state.artist, color = LocalSoftText.current, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (!compact) EffectButton(state, onClick = onEffect)
     Waveform(state, compact, onSeek = { connection.seekTo(it) })
@@ -402,7 +425,7 @@ private fun ToggleControl(icon: Int, label: String, on: Boolean, color: Color, e
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (on) color else StudioColors.Muted
+        val tint = if (on) color else LocalSoftText.current
         Icon(painterResource(icon), contentDescription = null, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(24.dp))
     }
 }

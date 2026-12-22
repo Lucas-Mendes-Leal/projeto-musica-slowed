@@ -91,9 +91,9 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
 
     if (compact) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(shown, color = StudioColors.Muted, fontSize = 13.sp)
+            Text(shown, color = LocalSoftText.current, fontSize = 13.sp)
             bar(Modifier.weight(1f), 48.dp)
-            Text(total, color = StudioColors.Muted, fontSize = 13.sp)
+            Text(total, color = LocalSoftText.current, fontSize = 13.sp)
         }
         return
     }
@@ -109,7 +109,7 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
                 val text = "Trecho: ${PlayerFormat.time((it.start * 1000).toLong())} – ${PlayerFormat.time((it.end * 1000).toLong())}"
                 Text(
                     text + if (state.loop.sectionActive) " (repetindo)" else " (desligado)",
-                    color = if (state.loop.sectionActive) StudioColors.Amber else StudioColors.Muted,
+                    color = if (state.loop.sectionActive) StudioColors.Amber else LocalSoftText.current,
                     fontSize = 13.sp,
                 )
             }
@@ -120,7 +120,7 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
                         append(PlayerFormat.time(state.effectDurationMs))
                     }
                 },
-                color = StudioColors.Muted,
+                color = LocalSoftText.current,
                 fontSize = 13.sp,
             )
         }
