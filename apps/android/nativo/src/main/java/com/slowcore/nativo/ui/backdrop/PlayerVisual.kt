@@ -10,6 +10,9 @@ import androidx.core.content.edit
 enum class PlayerBackground(val id: String, val label: String, val text: String) {
     Classic("classic", "Padrão", "O degradê roxo, parado."),
     Auto("auto", "Automático", "Segue o efeito: chuva no ambiente Chuva, horizonte nos acelerados, fita VHS no Lo-Fi e no Vinil e profundidade nos outros."),
+    World("world", "Mundo da Música", "As montanhas são a onda da música. Um viajante anda por elas do amanhecer à noite, e a capa é a lua."),
+    Dive("dive", "Mergulho", "A música é uma descida ao fundo do mar. A letra sobe em bolhas e no fim há um tesouro."),
+    Sketch("sketch", "Desenhista", "Uma mão desenha a capa enquanto a música toca e assina no fim. O material muda com o efeito."),
     Colors("colors", "Cores da capa", "Luzes nas cores da capa, que andam devagar."),
     Cover("cover", "Capa viva", "A capa grande e um pouco borrada atrás dela mesma, chegando perto e se afastando."),
     Depth("depth", "Profundidade", "Três camadas que andam quando você inclina o celular. A capa inclina junto."),
@@ -19,6 +22,9 @@ enum class PlayerBackground(val id: String, val label: String, val text: String)
     Dots("dots", "Retícula", "A capa em pontinhos de gibi, que ondulam."),
     Smoke("smoke", "Fumaça", "Fumaça nas cores da capa, subindo devagar."),
     ;
+
+    /** N7.4: os que contam uma história com a onda da música e arrumam a tela do jeito deles. */
+    val story: Boolean get() = this == World || this == Dive || this == Sketch
 
     companion object {
         /** Um fundo desconhecido (de uma versão mais nova, por exemplo) volta ao padrão. */
@@ -62,10 +68,16 @@ class PlayerVisual private constructor(context: Context) {
     var vinyl by mutableStateOf(prefs.getBoolean(KEY_VINYL, false))
         private set
 
-    val isOn: Boolean get() = vhs || vinyl || background != PlayerBackground.Classic
+    /** N7.4: o Morador, o bichinho que vive no Player; também soma com qualquer fundo. */
+    var pet by mutableStateOf(prefs.getBoolean(KEY_PET, false))
+        private set
+
+    internal val live = SceneLive()
+
+    val isOn: Boolean get() = vhs || vinyl || pet || background != PlayerBackground.Classic
 
     /** "Capa viva + Fita VHS", para a linha do Mais. */
-    val summary: String get() = listOfNotNull(background.label, "Vinil".takeIf { vinyl }, "Fita VHS".takeIf { vhs }).joinToString(" + ")
+    val summary: String get() = listOfNotNull(background.label, "Morador".takeIf { pet }, "Vinil".takeIf { vinyl }, "Fita VHS".takeIf { vhs }).joinToString(" + ")
 
     fun choose(background: PlayerBackground) {
         this.background = background
@@ -82,16 +94,23 @@ class PlayerVisual private constructor(context: Context) {
         prefs.edit { putBoolean(KEY_VINYL, on) }
     }
 
+    fun usePet(on: Boolean) {
+        pet = on
+        prefs.edit { putBoolean(KEY_PET, on) }
+    }
+
     fun turnOff() {
         choose(PlayerBackground.Classic)
         useVhs(false)
         useVinyl(false)
+        usePet(false)
     }
 
     companion object {
         private const val KEY_BACKGROUND = "background"
         private const val KEY_VHS = "vhs"
         private const val KEY_VINYL = "vinyl"
+        private const val KEY_PET = "pet"
         private var instance: PlayerVisual? = null
 
         /** Só na linha da tela. */

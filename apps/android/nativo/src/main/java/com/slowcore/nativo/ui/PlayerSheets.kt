@@ -233,6 +233,8 @@ internal fun MoreSheet(
     now: Long,
     /** A música atual na biblioteca; null se ela foi aberta direto do celular. */
     track: LibraryTrack?,
+    favorite: Boolean,
+    onFavorite: (LibraryTrack) -> Unit,
     onVisual: () -> Unit,
     onReplace: () -> Unit,
     onDismiss: () -> Unit,
@@ -246,6 +248,11 @@ internal fun MoreSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (track != null) OptionRow(
+                R.drawable.ic_favorite,
+                if (favorite) "Tirar de Favoritas" else "Favoritar",
+                if (favorite) "A música continua no app" else "Vai para o fim de Favoritas",
+            ) { onFavorite(track) }
             OptionRow(
                 R.drawable.ic_bedtime,
                 "Timer para dormir",

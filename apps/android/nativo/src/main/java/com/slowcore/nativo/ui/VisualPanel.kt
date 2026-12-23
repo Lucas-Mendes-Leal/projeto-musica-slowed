@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.slowcore.nativo.R
+import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.backdrop.PlayerBackground
 import com.slowcore.nativo.ui.backdrop.PlayerVisual
 import com.slowcore.nativo.ui.backdrop.rememberBackdropPreviews
@@ -81,7 +82,7 @@ import com.slowcore.nativo.ui.backdrop.rememberBackdropPreviews
  * voltar, tocando fora ou arrastando para a direita. Um fundo novo em [PlayerBackground] aparece aqui sozinho.
  */
 @Composable
-internal fun VisualPanel(coverUri: String?, onDismiss: () -> Unit) {
+internal fun VisualPanel(state: PlayerUiState, onDismiss: () -> Unit) {
     val shown = remember { MutableTransitionState(false).apply { targetState = true } }
     val close = { shown.targetState = false }
     LaunchedEffect(shown.currentState, shown.isIdle) { if (shown.isIdle && !shown.currentState && !shown.targetState) onDismiss() }
@@ -115,16 +116,16 @@ internal fun VisualPanel(coverUri: String?, onDismiss: () -> Unit) {
                             }
                         }
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)),
-                ) { PanelContent(coverUri, close) }
+                ) { PanelContent(state, close) }
             }
         }
     }
 }
 
 @Composable
-private fun PanelContent(coverUri: String?, onClose: () -> Unit) {
+private fun PanelContent(state: PlayerUiState, onClose: () -> Unit) {
     val visual = PlayerVisual.get(LocalContext.current)
-    val previews = rememberBackdropPreviews(coverUri)
+    val previews = rememberBackdropPreviews(state.coverUri, state.wave, state.currentUri, state.durationMs)
     Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Visual", color = StudioColors.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
         IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), "Fechar", tint = StudioColors.Text) }
@@ -139,6 +140,7 @@ private fun PanelContent(coverUri: String?, onClose: () -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Hint(visual.background.text)
+                SwitchRow("Morador", "Um bichinho que empurra a música e reage a você", visual.pet) { visual.usePet(it) }
                 SwitchRow("Vinil girando", null, visual.vinyl) { visual.useVinyl(it) }
                 SwitchRow("Fita VHS por cima", null, visual.vhs) { visual.useVhs(it) }
                 if (visual.isOn && !ValueAnimator.areAnimatorsEnabled()) Hint("As animações do Android estão desligadas, então o visual fica parado.")

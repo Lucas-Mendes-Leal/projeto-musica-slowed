@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,11 +26,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +52,10 @@ import com.slowcore.core.audio.TrackWaveform
 import com.slowcore.nativo.playback.PlayerFormat
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.playback.WaveformTouch
+import com.slowcore.nativo.ui.backdrop.PlayerScene
+import com.slowcore.nativo.ui.backdrop.SongStory
+import com.slowcore.nativo.ui.backdrop.WaveHills
+import com.slowcore.nativo.ui.backdrop.spot
 import kotlin.math.abs
 
 /**
@@ -56,9 +64,12 @@ import kotlin.math.abs
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> Unit) {
+internal fun Waveform(state: PlayerUiState, compact: Boolean, scene: PlayerScene?, onSeek: (Long) -> Unit) {
     // enquanto o dedo arrasta, a onda e o tempo acompanham o dedo; a música só pula ao soltar
     var dragged by remember { mutableStateOf<Float?>(null) }
+    // nas cenas (N7.4) a onda vira os morros por onde a bolinha do tempo anda, e a cena segue o dedo
+    val hills = scene?.story
+    val live = scene?.live
     val duration = state.durationMs.coerceAtLeast(1)
     val progress = dragged ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
     val shown = PlayerFormat.time((progress.toDouble() * duration).toLong())
@@ -76,7 +87,7 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
             modifier
                 .height(height)
                 .systemGestureExclusion() // arrastar a partir da borda não volta a tela
-                .seekGesture(state.durationMs, onDrag = { dragged = it }, onSeek = { onSeek((it.toDouble() * duration).toLong()) })
+                .seekGesture(state.durationMs, onDrag = { dragged = it; if (hills != null) live?.drag(it) }, onSeek = { onSeek((it.toDouble() * duration).toLong()) })
                 .semantics {
                     contentDescription = "Posição da música"
                     stateDescription = "$shown de $total"
@@ -86,7 +97,7 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
                         true
                     }
                 },
-        ) { Bars(bars, WaveformTouch.played(progress, bars.size), region) }
+        ) { if (hills != null) Hills(hills, progress, region, scene) else Bars(bars, WaveformTouch.played(progress, bars.size), region) }
     }
 
     if (compact) {
@@ -97,8 +108,8 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, onSeek: (Long) -> 
         }
         return
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        bar(Modifier.fillMaxWidth(), 80.dp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (hills != null) 2.dp else 8.dp)) {
+        bar(Modifier.fillMaxWidth(), if (hills != null) 48.dp else 80.dp)
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -165,6 +176,39 @@ private fun Bars(bars: IntArray, played: Int, region: Region?) {
                 CornerRadius(width / 2),
             )
         }
+    }
+}
+
+/** N7.4: a onda em forma de morros, sem moldura, com a bolinha do tempo em cima. A bolinha é maior com o Morador, que a empurra. */
+@Composable
+private fun Hills(story: SongStory, progress: Float, region: Region?, scene: PlayerScene) {
+    val ball = if (scene.pet != null) 7f else 4.5f
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height((WaveHills.HIGH * 1.1f).dp)
+                .spot(scene.live) { wave = it }
+                .drawWithCache {
+                    val shape = Path()
+                    shape.moveTo(0f, size.height * 0.95f)
+                    for (i in 0..160) shape.lineTo(size.width * i / 160, size.height * WaveHills.height(story, i / 160f))
+                    shape.lineTo(size.width, size.height * 0.95f)
+                    shape.close()
+                    onDrawBehind {
+                        val x = size.width * progress
+                        drawPath(shape, Color.White.copy(alpha = 0.28f))
+                        clipRect(right = x) { drawPath(shape, StudioColors.VioletLight) }
+                        if (region != null && region.end > region.start) {
+                            val color = if (region.active) StudioColors.Amber else StudioColors.Muted
+                            clipRect(left = size.width * region.start, right = size.width * region.end) { drawPath(shape, color.copy(alpha = 0.35f)) }
+                            for (at in listOf(region.start, region.end)) drawLine(color, Offset(size.width * at, 0f), Offset(size.width * at, size.height * 0.95f), 2.dp.toPx())
+                        }
+                        val r = ball.dp.toPx()
+                        drawCircle(Color.White, r, Offset(x.coerceIn(r, size.width - r), size.height * WaveHills.height(story, progress) - r + 2.dp.toPx()))
+                    }
+                },
+        )
     }
 }
 

@@ -24,8 +24,9 @@ internal object BackdropPreview {
     /** Chuva, fumaça e estrelas começam vazias ou espalhadas demais; alguns segundos arrumam. */
     private const val WARM_STEPS = 90
 
-    fun draw(background: PlayerBackground, art: CoverArt): ImageBitmap? {
-        val backdrop = Backdrop.of(background, art, Tilt()) ?: return null
+    fun draw(background: PlayerBackground, art: CoverArt, story: SongStory): ImageBitmap? {
+        val backdrop = Backdrop.of(background, art, Tilt(), story, SceneLive()) ?: return null
+        (backdrop as? StoryBackdrop)?.still = true
         val image = ImageBitmap(WIDTH, HEIGHT)
         val scope = CanvasDrawScope()
         fun paint() = scope.draw(Density(DENSITY), LayoutDirection.Ltr, Canvas(image), Size(WIDTH.toFloat(), HEIGHT.toFloat())) { with(backdrop) { draw(2f) } }
@@ -38,13 +39,14 @@ internal object BackdropPreview {
 
 /** As miniaturas aparecem uma a uma; na troca de música, as de antes ficam até as novas saírem. */
 @Composable
-internal fun rememberBackdropPreviews(coverUri: String?): Map<PlayerBackground, ImageBitmap> {
+internal fun rememberBackdropPreviews(coverUri: String?, wave: String?, uri: String?, durationMs: Long): Map<PlayerBackground, ImageBitmap> {
     val art = rememberCoverArt(coverUri, needed = true)
     val previews = remember { mutableStateMapOf<PlayerBackground, ImageBitmap>() }
     LaunchedEffect(art) {
         if (art == null) return@LaunchedEffect
+        val story = withContext(Dispatchers.Default) { SongStory.of(wave, uri, durationMs) }
         for (background in PlayerBackground.entries) {
-            withContext(Dispatchers.Default) { BackdropPreview.draw(background, art) }?.let { previews[background] = it }
+            withContext(Dispatchers.Default) { BackdropPreview.draw(background, art, story) }?.let { previews[background] = it }
         }
     }
     return previews

@@ -41,7 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -82,13 +84,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.slowcore.nativo.R
 import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.lyrics.LyricsLibrary
-import com.slowcore.nativo.lyrics.TrackLyrics
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.playback.PlayerUiState
+import com.slowcore.nativo.ui.backdrop.PlayerBackground
 import com.slowcore.nativo.ui.backdrop.PlayerScene
 import com.slowcore.nativo.ui.backdrop.SceneOnCover
 import com.slowcore.nativo.ui.backdrop.VinylCover
 import com.slowcore.nativo.ui.backdrop.sceneCover
+import com.slowcore.nativo.ui.backdrop.spot
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.playlist.LyricsText
 import com.slowcore.studio.playlist.LyricsTiming
@@ -102,7 +105,7 @@ import kotlinx.coroutines.withContext
  * posição, os 5 controles, a linha da letra (N5.4a) e a barra Letra / Fila / Mais. Com o celular deitado, a capa fica de um lado e o resto do outro.
  */
 @Composable
-fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: PlayerScene?, stage: Boolean, onStage: (Boolean) -> Unit, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit, onCovered: (Boolean) -> Unit) {
+fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: PlayerScene?, stage: Boolean, effectOnTop: Boolean, onStage: (Boolean) -> Unit, onOpenPlaylists: () -> Unit, onOpenStudio: () -> Unit, onCovered: (Boolean) -> Unit) {
     val state = connection.state
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
         connection.playUris(uris)
@@ -127,6 +130,14 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
     val lyrics = lyricsLibrary.current?.takeIf { it.key == lyricsSong?.key }
     val timing = remember(lyrics, state.durationMs) { lyrics?.record?.let { LyricsTiming(it, lyrics.text, state.durationMs / 1000.0) } }
     val line = if (lyrics == null || timing == null) -1 else LyricsText.activeLine(lyrics.text.lines, timing.toLyrics(state.positionMs / 1000.0))
+
+    // enquanto a letra da próxima é lida, o espaço da linha fica: senão a tela inteira pula a cada troca (N7.4)
+    var lyricRoom by remember { mutableStateOf(false) }
+    if (lyrics != null) SideEffect { lyricRoom = lyrics.text.synced }
+    val withLyric = lyrics?.text?.synced ?: lyricRoom
+
+    // no Mergulho, os versos sobem em bolhas (N7.4)
+    LaunchedEffect(lyrics?.key, line) { scene?.live?.sing(lyrics?.text?.lines?.getOrNull(line)?.text) }
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -167,6 +178,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
         return
     }
     val openStage = { onStage(true) }
+    DisposableEffect(scene?.live) { onDispose { scene?.live?.spots?.clear() } }
 
     BoxWithConstraints(
         Modifier.fillMaxSize(),
@@ -190,11 +202,15 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = true, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) } }
+                ) { ReadableOver(scene) { PlayerControls(state, connection, if (withLyric) lyrics?.text?.lines.orEmpty() else null, line, scene, compact = true, effect = !effectOnTop, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) } }
+            }
+        } else if (scene?.scenic == true) {
+            ScenicPlayer(state, scene, maxHeight, maxWidth, synced = withLyric) {
+                PlayerControls(state, connection, if (withLyric) lyrics?.text?.lines.orEmpty() else null, line, scene, compact = false, effect = !effectOnTop, names = false, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it })
             }
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
-            val below = if (lyrics?.text?.synced == true) 576.dp else 468.dp // com a linha da letra
+            val below = if (withLyric) 576.dp else 468.dp // com a linha da letra
             val side = minOf(maxHeight - below, maxWidth - 48.dp).coerceIn(148.dp, 280.dp)
             // sem folga para a capa, os espaços encolhem para a barra Letra / Fila / Mais aparecer (N7.2c)
             val tight = maxHeight - below < 200.dp
@@ -208,7 +224,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
                 verticalArrangement = Arrangement.spacedBy(if (tight) 9.dp else 14.dp),
             ) {
                 Cover(state.coverUri, side, scene)
-                ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) }
+                ReadableOver(scene) { PlayerControls(state, connection, if (withLyric) lyrics?.text?.lines.orEmpty() else null, line, scene, compact = false, effect = !effectOnTop, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) }
             }
         }
     }
@@ -241,6 +257,11 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
             connection,
             now,
             track = library.tracks?.firstOrNull { it.uri == state.currentUri },
+            favorite = library.isFavorite(state.currentUri),
+            onFavorite = {
+                library.toggleFavorite(it.id)
+                sheet = null
+            },
             onVisual = { sheet = PlayerSheet.Visual },
             onReplace = {
                 sheet = null
@@ -248,11 +269,56 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
             },
             onDismiss = { sheet = null },
         )
-        PlayerSheet.Visual -> VisualPanel(state.coverUri, onDismiss = { sheet = null })
+        PlayerSheet.Visual -> VisualPanel(state, onDismiss = { sheet = null })
         null -> Unit
     }
     // depois da janela da letra, para abrir em cima dela
     lyricsLibrary.letras?.let { LetrasDialog(it, onPicked = lyricsLibrary::useLetras, onClose = lyricsLibrary::closeLetras) }
+}
+
+/**
+ * N7.4: o Player com um visual que conta uma história. A capa vira parte da cena (a lua do Mundo da Música, a folha do
+ * Desenhista) ou encolhe num canto (Mergulho), e entre ela e os controles fica livre para o desenho.
+ */
+@Composable
+private fun ScenicPlayer(state: PlayerUiState, scene: PlayerScene, high: Dp, wide: Dp, synced: Boolean, controls: @Composable () -> Unit) {
+    val look = scene.look.background
+    Column(
+        Modifier
+            .widthIn(max = 480.dp)
+            .heightIn(min = high)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        ReadableOver(scene) {
+            if (look == PlayerBackground.Dive) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(state.coverUri, 52.dp, scene)
+                    Column { Names(state, TextAlign.Start) }
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (look == PlayerBackground.World) 4.dp else 0.dp)) {
+                    val below = if (synced) 372.dp else 276.dp // os controles
+                    val side = if (look == PlayerBackground.World) minOf(wide * 0.36f, high - below - 200.dp).coerceIn(96.dp, 180.dp) else minOf(wide * 0.755f, high - below - 64.dp).coerceIn(180.dp, 360.dp)
+                    Cover(state.coverUri, side, scene)
+                    Spacer(Modifier.height(if (look == PlayerBackground.Sketch) 14.dp else 4.dp))
+                    Names(state, TextAlign.Center)
+                }
+            }
+            // na tela baixa a página rola, mas a cena continua aparecendo
+            Spacer(Modifier.height(if (look == PlayerBackground.Sketch) 4.dp else 110.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) { controls() }
+        }
+    }
+}
+
+/** O nome e o artista nas cenas, numa linha cada. */
+@Composable
+private fun Names(state: PlayerUiState, align: TextAlign) {
+    Text(state.title.ifEmpty { "Carregando…" }, color = StudioColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (state.artist != null) Text(state.artist, color = LocalSoftText.current, fontSize = 14.sp, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 internal enum class PlayerSheet { Lyrics, Queue, More, Visual }
@@ -271,16 +337,22 @@ private fun Cover(uri: String?, side: Dp, scene: PlayerScene?) {
         val path = uri?.toUri()?.path
         image = if (path == null) null else withContext(Dispatchers.IO) { BitmapFactory.decodeFile(path)?.asImageBitmap() }
     }
-    val vinyl = scene?.vinyl
+    val place = Modifier.spot(scene?.live) { cover = it }
+    if (scene?.look?.background == PlayerBackground.Sketch) {
+        // a folha é desenhada pelo fundo, bem neste lugar
+        Spacer(place.size(side))
+        return
+    }
+    val vinyl = scene?.disc
     if (vinyl != null) {
-        VinylCover(vinyl, side, scene) {
+        VinylCover(vinyl, side, scene, place) {
             Box(Modifier.fillMaxSize().background(CoverGradient), contentAlignment = Alignment.Center) { CoverImage(image, side / 6) }
         }
         return
     }
-    val shape = RoundedCornerShape(24.dp)
+    val shape = if (scene?.look?.background == PlayerBackground.World) CircleShape else RoundedCornerShape(if (side < 80.dp) 12.dp else 24.dp)
     Box(
-        Modifier
+        place
             .size(side)
             .then(if (scene == null) Modifier else Modifier.sceneCover(scene))
             .clip(shape)
@@ -323,15 +395,20 @@ private fun ReadableOver(scene: PlayerScene?, content: @Composable () -> Unit) {
 private fun PlayerControls(
     state: PlayerUiState,
     connection: PlayerConnection,
-    lyrics: TrackLyrics?,
+    /** Os versos da linha da letra; vazio = ainda lendo, null = sem a linha. */
+    verses: List<LyricsText.Line>?,
     line: Int,
+    scene: PlayerScene?,
     compact: Boolean,
+    /** O botão do efeito fica aqui; nas cenas, ele sobe para a linha da Bolha. */
+    effect: Boolean,
+    names: Boolean = true,
     onEffect: () -> Unit,
     onStage: () -> Unit,
     onSheet: (PlayerSheet) -> Unit,
 ) {
     val title = state.title.ifEmpty { "Carregando…" }
-    Text(
+    if (names) Text(
         text = buildAnnotatedString {
             append(title)
             if (compact && state.artist != null) {
@@ -345,15 +422,16 @@ private fun PlayerControls(
         maxLines = if (compact) 1 else 2,
         overflow = TextOverflow.Ellipsis,
     )
-    if (!compact && state.artist != null) {
+    if (names && !compact && state.artist != null) {
         Text(state.artist, color = LocalSoftText.current, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    if (!compact) EffectButton(state, onClick = onEffect)
-    Waveform(state, compact, onSeek = { connection.seekTo(it) })
-    TransportControls(state, connection, playSize = if (compact) 64.dp else 72.dp)
-    if (lyrics != null && lyrics.text.synced) LyricsNowLine(lyrics.text.lines, line, compact, onStage)
+    // no lugar do botão, espaço para a cabeça do Morador
+    if (!compact && effect) EffectButton(state, onClick = onEffect) else if (!compact && names) Spacer(Modifier.height(48.dp))
+    Waveform(state, compact, scene, onSeek = { connection.seekTo(it) })
+    TransportControls(state, connection, scene, playSize = if (compact) 64.dp else 72.dp)
+    if (verses != null) Box(Modifier.spot(scene?.live) { lyric = it }) { LyricsNowLine(verses, line, compact, onStage) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (compact) EffectButton(state, Modifier.weight(1.5f), onEffect)
+        if (compact && effect) EffectButton(state, Modifier.weight(1.5f), onEffect)
         BarButton(R.drawable.ic_lyrics, "Letra", Modifier.weight(1f)) { onSheet(PlayerSheet.Lyrics) }
         BarButton(R.drawable.ic_tab_playlists, state.queueButtonLabel, Modifier.weight(1.2f)) { onSheet(PlayerSheet.Queue) }
         // a bolinha avisa que há algo ligado lá dentro; o leitor de tela fala o quê
@@ -368,7 +446,7 @@ private fun PlayerControls(
 }
 
 @Composable
-private fun EffectButton(state: PlayerUiState, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun EffectButton(state: PlayerUiState, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val label = state.effectLabel
     val color = if (state.comparing) StudioColors.Amber else StudioColors.Violet
     OutlinedButton(
@@ -398,7 +476,7 @@ private fun EffectButton(state: PlayerUiState, modifier: Modifier = Modifier, on
 internal fun effectColor(state: PlayerUiState): Color = if (state.comparing) StudioColors.Amber else StudioColors.VioletLight
 
 @Composable
-private fun TransportControls(state: PlayerUiState, connection: PlayerConnection, playSize: Dp) {
+private fun TransportControls(state: PlayerUiState, connection: PlayerConnection, scene: PlayerScene?, playSize: Dp) {
     Row(
         Modifier
             .widthIn(max = 420.dp)
@@ -413,7 +491,7 @@ private fun TransportControls(state: PlayerUiState, connection: PlayerConnection
         IconButton(
             onClick = { connection.togglePlay() },
             colors = IconButtonDefaults.iconButtonColors(containerColor = StudioColors.Violet, contentColor = Color.White),
-            modifier = Modifier.size(playSize),
+            modifier = Modifier.spot(scene?.live) { play = it }.size(playSize),
         ) {
             Icon(
                 painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),

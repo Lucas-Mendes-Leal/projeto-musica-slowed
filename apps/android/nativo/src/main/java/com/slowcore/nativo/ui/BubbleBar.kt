@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -85,7 +86,7 @@ import kotlinx.coroutines.delay
  * N5.7b: a engrenagem abre o menu do app antigo: Mostrar/Fechar, "Mostrar ao sair com música" e "Opções avançadas".
  */
 @Composable
-fun BubbleBar() {
+fun BubbleBar(leading: @Composable RowScope.() -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember { BubblePrefs(context) }
     var running by remember { mutableStateOf(FloatingBubbleService.isRunning) }
@@ -145,6 +146,7 @@ fun BubbleBar() {
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            leading()
             OutlinedButton(
                 onClick = toggle,
                 shape = RoundedCornerShape(12.dp),

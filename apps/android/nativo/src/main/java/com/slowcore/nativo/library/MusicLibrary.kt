@@ -92,6 +92,9 @@ class MusicLibrary private constructor(private val context: Context) {
 
     fun togglePlaylistAmbience(id: String, ambienceId: String) = change({ toggleAmbience(id, ambienceId) })
 
+    /** A música de endereço [uri] está nas Favoritas? */
+    fun isFavorite(uri: String?): Boolean = uri != null && playlists.firstOrNull { it.isFavorites }?.tracks?.any { it.uri == uri } == true
+
     fun toggleFavorite(trackId: String) = change({ toggleFavorite(trackId) })
 
     fun moveInPlaylist(id: String, trackId: String, step: Int) = change({ move(id, trackId, step, byId.keys) })

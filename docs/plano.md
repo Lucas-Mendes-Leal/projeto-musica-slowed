@@ -412,7 +412,7 @@ Plano completo, com decisões do usuário, arquivos, verificação e limites, em
 
 ## Fase 17 — Player mais vivo (pendente: retomada no app nativo)
 
-> **Pausada em 2026-12-17.** A medição da 17.2 mostrou que, no WebView, qualquer animação redesenha a tela inteira. O usuário decidiu construir o app nativo em Kotlin (Fase 18) e fazer os fundos lá (micro-etapa N7.2 de [`plano-app-nativo.md`](plano-app-nativo.md)). O que foi feito na 17.2 fica no app atual com o fundo de antes como padrão.
+> **Pausada em 2026-12-17.** A medição da 17.2 mostrou que, no WebView, qualquer animação redesenha a tela inteira. O usuário decidiu construir o app nativo em Kotlin (Fase 18) e fazer os fundos lá (micro-etapas N7.2 e N7.4 de [`plano-app-nativo.md`](plano-app-nativo.md)). O que foi feito na 17.2 fica no app atual com o fundo de antes como padrão.
 
 **Objetivo:** deixar a tela do Player menos parada. Quem dá vida é o **fundo**, feito a partir da capa (cores ou imagem); em alguns, a capa também entra no efeito. Cada efeito pode ser escolhido ou desligado em **Mais → Visual do Player**. Só um fundo roda por vez, e todos param com a tela apagada, o app minimizado ou "Remover animações" ligado no Android.
 

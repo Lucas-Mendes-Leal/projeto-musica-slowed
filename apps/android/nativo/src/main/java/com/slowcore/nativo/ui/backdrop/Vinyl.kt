@@ -41,9 +41,9 @@ internal class Vinyl {
 
 /** O disco no lugar da capa; [label] é a capa, que vira o selo. O brilho fica parado, como a luz da sala. */
 @Composable
-internal fun VinylCover(vinyl: Vinyl, side: Dp, scene: PlayerScene, label: @Composable () -> Unit) {
+internal fun VinylCover(vinyl: Vinyl, side: Dp, scene: PlayerScene, modifier: Modifier = Modifier, label: @Composable () -> Unit) {
     Box(
-        Modifier
+        modifier
             .size(side)
             .sceneCover(scene)
             .drawBehind {

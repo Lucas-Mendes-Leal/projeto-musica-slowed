@@ -1,11 +1,14 @@
 package com.slowcore.nativo.ui.backdrop
 
+import android.animation.ValueAnimator
 import android.graphics.BitmapShader
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,8 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -34,14 +40,23 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withScale
+import androidx.core.net.toUri
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.StudioColors
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** N7.2a: o visual escolhido para a música atual. O fundo e a capa desenham com o mesmo relógio. */
 @Stable
@@ -52,28 +67,97 @@ class PlayerScene internal constructor(
     internal val vinyl: Vinyl?,
     internal val time: FloatState,
     internal val playing: Boolean,
+    internal val live: SceneLive,
+    /** N7.4: o relevo da música, para os visuais com história e o Morador; null = sem uso ou ainda lendo. */
+    internal val story: SongStory?,
+    internal val pet: PetArt?,
 ) {
+    /** O fundo que desenha a cena conta com espaço livre em cima da onda. */
+    val scenic: Boolean get() = look.background.story
+
+    /** O disco não cabe na capa pequena do Mergulho nem na folha do Desenhista. */
+    internal val disc: Vinyl? get() = vinyl.takeUnless { look.background == PlayerBackground.Dive || look.background == PlayerBackground.Sketch }
+
+    /** Lido por quem desenha, para redesenhar a cada passo e também quando algo muda com a música parada. */
+    internal fun now(): Float {
+        live.tick
+        return time.floatValue
+    }
+
     /** Atrás do texto há imagem, e não só o fundo escuro. */
     val busy: Boolean get() = look.background != PlayerBackground.Classic
 }
 
-/** [moving] = a música toca e nada cobre a tela. */
+/** [covered] = uma janela cobre a tela: o fundo para, mesmo com a música tocando. */
 @Composable
-fun rememberPlayerScene(state: PlayerUiState, moving: Boolean): PlayerScene {
+fun rememberPlayerScene(state: PlayerUiState, covered: Boolean, favorite: Boolean): PlayerScene {
     val visual = PlayerVisual.get(LocalContext.current)
-    val rate = state.rate ?: state.effect.engine.rate
+    val live = visual.live
+    val moving = state.isPlaying && !covered
+    val rate = if (state.comparing) 1.0 else state.rate ?: state.effect.engine.rate
     val look = PlayerLook.of(visual.background, visual.vhs, state.ambienceIds, rate)
     val density = LocalDensity.current
+    live.unit = LocalWindowInfo.current.containerSize.let { minOf(it.width, it.height) }.coerceAtLeast(1) / StoryBackdrop.WIDTH
     val tape = remember(look.vhs, density) { if (look.vhs) Tape(density) else null }
-    val art = rememberCoverArt(state.coverUri, needed = look.background != PlayerBackground.Classic)
+    val art = rememberCoverArt(state.coverUri, needed = look.background != PlayerBackground.Classic || visual.pet)
     val tilt = rememberTilt(active = moving && look.background == PlayerBackground.Depth)
-    val backdrop = remember(look.background, art) { art?.let { Backdrop.of(look.background, it, tilt) } }
-    val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
-    val time = rememberBackdropTime(moving && (backdrop?.animated == true || tape != null || vinyl != null)) {
-        backdrop?.step(it, rate.toFloat())
-        vinyl?.step(it, rate.toFloat())
+    val told = rememberStory(state, art, needed = look.background.story || visual.pet, sketch = look.background == PlayerBackground.Sketch)
+    val backdrop = if (look.background.story) {
+        remember(look.background, told) { told?.let { Backdrop.of(look.background, it.art, tilt, it.story, live) } }
+    } else {
+        remember(look.background, art) { art?.let { Backdrop.of(look.background, it, tilt, SongStory.of(null, null, 0), live) } }
     }
-    return remember(look, backdrop, tape, vinyl, time, state.isPlaying) { PlayerScene(look, backdrop, tape, vinyl, time, state.isPlaying) }
+    val pet = remember(visual.pet, told?.art) { if (visual.pet) told?.let { PetArt(it.art.palette) } else null }
+    val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
+    if (look.background.story || visual.pet) Follow(live, state, rate, favorite, told)
+    val animated = backdrop?.animated == true || tape != null || vinyl != null || pet != null
+    val time = rememberBackdropTime((moving && animated) || (live.awake && !covered)) {
+        live.step(it, rate.toFloat())
+        if (moving || backdrop is StoryBackdrop) backdrop?.step(it, rate.toFloat())
+        if (moving) vinyl?.step(it, rate.toFloat())
+        if (pet != null && told != null) live.stepPet(it, told.story, density.density, state)
+        live.awake = !state.isPlaying && ((backdrop as? StoryBackdrop)?.busy == true || (pet != null && live.pet.restless) || !live.mood.settled)
+    }
+    return remember(look, backdrop, tape, vinyl, time, state.isPlaying, told, pet) { PlayerScene(look, backdrop, tape, vinyl, time, state.isPlaying, live, told?.story, pet) }
+}
+
+/** O relevo da música junto da capa dela, para os dois trocarem ao mesmo tempo. */
+private class Told(val art: CoverArt, val story: SongStory)
+
+@Composable
+private fun rememberStory(state: PlayerUiState, art: CoverArt?, needed: Boolean, sketch: Boolean): Told? {
+    var told by remember { mutableStateOf<Told?>(null) }
+    val path = state.coverUri?.toUri()?.path.orEmpty()
+    LaunchedEffect(needed, sketch, art, path, state.wave, state.currentUri, state.durationMs / 1000) {
+        // na troca de música, espera a capa nova: a de antes ficaria com o relevo da nova por um instante
+        if (!needed || art == null || art !== CoverArt.ready[path] || state.durationMs <= 0) return@LaunchedEffect
+        told = withContext(Dispatchers.Default) {
+            val story = SongStory.of(state.wave, state.currentUri, state.durationMs)
+            if (sketch) SketchBoard.prepare(art, story.seed) // o roteiro do Desenhista demora
+            Told(art, story)
+        }
+    }
+    return told.takeIf { needed }
+}
+
+/** Conta à cena o que muda no tocador. */
+@Composable
+private fun Follow(live: SceneLive, state: PlayerUiState, rate: Double, favorite: Boolean, told: Told?) {
+    val kind = Mood.of(rate)
+    LaunchedEffect(state.positionMs, state.durationMs, state.isPlaying, state.currentUri) {
+        live.playing = state.isPlaying
+        live.song(state.currentUri, state.index, state.crossfade.takeIf { it.enabled }?.seconds ?: 0, rate.toFloat())
+        live.feed(state.positionMs, state.durationMs)
+        if (!state.isPlaying) live.touched()
+    }
+    LaunchedEffect(kind, told) {
+        if (live.mood.kind != kind) {
+            live.mood.kind = kind
+            live.pet.effectChanged(kind)
+        }
+        if (!state.isPlaying) live.touched()
+    }
+    LaunchedEffect(state.currentUri, favorite) { live.favorite(state.currentUri, favorite) }
 }
 
 /** O fundo, atrás do Player inteiro. */
@@ -97,7 +181,7 @@ fun PlayerBackdrop(scene: PlayerScene, modifier: Modifier = Modifier) {
                         .fillMaxSize()
                         .graphicsLayer { alpha = shown.value }
                         .drawBehind {
-                            val t = scene.time.floatValue
+                            val t = scene.now()
                             translate(left = if (scene.tape == null) 0f else Tape.shake(t) * density) { with(backdrop) { draw(t) } }
                         },
                 )
@@ -106,7 +190,7 @@ fun PlayerBackdrop(scene: PlayerScene, modifier: Modifier = Modifier) {
         val tape = scene.tape
         if (tape != null) {
             val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            Spacer(Modifier.fillMaxSize().drawBehind { with(tape) { draw(scene.time.floatValue, top.toPx(), scene.playing) } })
+            Spacer(Modifier.fillMaxSize().drawBehind { with(tape) { draw(scene.now(), top.toPx(), scene.playing) } })
         }
     }
 }
@@ -116,14 +200,14 @@ fun Modifier.sceneCover(scene: PlayerScene): Modifier {
     val backdrop = scene.backdrop ?: return this
     return when (scene.look.background) {
         PlayerBackground.Depth -> graphicsLayer {
-            scene.time.floatValue // redesenha a cada passo
+            scene.now() // redesenha a cada passo
             rotationY = backdrop.coverTilt.x
             rotationX = backdrop.coverTilt.y
             cameraDistance = 12f
         }
         // solta a capa do fundo, que é a mesma imagem
-        PlayerBackground.Cover -> if (scene.vinyl != null) this else shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
-        PlayerBackground.Retro -> drawBehind { with(backdrop) { paintAroundCover(round = scene.vinyl != null) } }
+        PlayerBackground.Cover -> if (scene.disc != null) this else shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+        PlayerBackground.Retro -> drawBehind { with(backdrop) { paintAroundCover(round = scene.disc != null) } }
         else -> this
     }
 }
@@ -134,11 +218,56 @@ fun SceneOnCover(scene: PlayerScene, modifier: Modifier = Modifier) {
     if (scene.backdrop == null && scene.tape == null) return
     Spacer(
         modifier.drawBehind {
-            val t = scene.time.floatValue
+            val t = scene.now()
             scene.backdrop?.run { paintOnCover(t) }
             scene.tape?.run { drawLines() }
         },
     )
+}
+
+/** O Morador, por cima do Player; os toques passam por ele (ver [petTouch]). */
+@Composable
+fun PlayerPet(scene: PlayerScene, modifier: Modifier = Modifier) {
+    val pet = scene.pet ?: return
+    Spacer(
+        modifier.drawBehind {
+            scene.now()
+            val live = scene.live
+            if (live.spots.play == null) return@drawBehind
+            if (!ValueAnimator.areAnimatorsEnabled()) scene.story?.let { live.restPet(it, density) }
+            val unit = live.unit
+            drawIntoCanvas {
+                it.nativeCanvas.withScale(unit, unit) { pet.draw(this, live.pet, live.mood, live.playing, size.width / unit, size.height / unit) }
+            }
+        },
+    )
+}
+
+/** O toque no Morador é dele; em volta, os botões continuam funcionando. O olhar dele acompanha o dedo. */
+fun Modifier.petTouch(scene: PlayerScene?): Modifier {
+    if (scene?.pet == null) return this
+    val live = scene.live
+    var origin = Offset.Zero
+    return onGloballyPositioned { origin = it.positionInRoot() }.pointerInput(live) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            fun place(at: Offset) = Pet.Place((at.x + origin.x) / live.unit, (at.y + origin.y) / live.unit)
+            val at = place(down.position)
+            live.pet.finger = at
+            val mine = live.spots.play != null && live.pet.touches(at.x, at.y)
+            if (mine) {
+                live.pet.poke()
+                live.touched()
+            }
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                live.pet.finger = place(change.position)
+                if (mine) change.consume()
+            } while (change.pressed)
+            live.pet.finger = null
+        }
+    }
 }
 
 /** 17 · Fita VHS: linhas de TV, a faixa que desce, "PLAY" no canto e uma tremida rara. Soma com qualquer fundo. */

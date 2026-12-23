@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +38,8 @@ import com.slowcore.nativo.library.MusicLibrary
 import com.slowcore.nativo.online.OnlineWeb
 import com.slowcore.nativo.playback.PlayerConnection
 import com.slowcore.nativo.ui.backdrop.PlayerBackdrop
+import com.slowcore.nativo.ui.backdrop.PlayerPet
+import com.slowcore.nativo.ui.backdrop.petTouch
 import com.slowcore.nativo.ui.backdrop.rememberPlayerScene
 import com.slowcore.studio.playlist.PersonalPlaylistManager
 
@@ -109,7 +113,9 @@ fun AppScaffold() {
     ) { padding ->
         // N7.2: o fundo do Player vai até o topo da tela, atrás do relógio e da barra da Bolha
         var playerCovered by remember { mutableStateOf(false) }
-        val scene = if (selected == AppTab.Player && player.state.hasQueue) rememberPlayerScene(player.state, moving = nativePlaying && !playerCovered) else null
+        val scene = if (selected == AppTab.Player && player.state.hasQueue) rememberPlayerScene(player.state, covered = playerCovered, favorite = library.isFavorite(player.state.currentUri)) else null
+        // a cena ocupa o lugar do botão do efeito, que sobe para a linha da Bolha (N7.4)
+        val effectOnTop = (scene?.scenic == true || scene?.pet != null) && LocalConfiguration.current.let { it.screenHeightDp >= it.screenWidthDp || it.screenHeightDp >= 640 }
         if (scene != null) PlayerBackdrop(scene, Modifier.fillMaxSize().padding(bottom = if (stage) 0.dp else padding.calculateBottomPadding()))
         // os versos apagados precisam de um fundo mais escuro
         if (stage) Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (scene?.busy == true) 0.6f else 0.4f)))
@@ -124,9 +130,14 @@ fun AppScaffold() {
             if (onlineOpened) OnlineScreen(visible = tab == AppTab.Online)
             tabs.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    AppTab.Player -> Column {
-                        if (!stage) BubbleBar()
-                        Box(Modifier.weight(1f)) { PlayerScreen(player, library, scene, stage, onStage = { stageOpen = it }, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio }, onCovered = { playerCovered = it }) }
+                    AppTab.Player -> Column(Modifier.petTouch(scene.takeUnless { stage })) {
+                        if (!stage) BubbleBar {
+                            if (effectOnTop) {
+                                Box(Modifier.weight(1f)) { EffectButton(player.state) { selected = AppTab.Studio } }
+                                Spacer(Modifier.width(8.dp))
+                            }
+                        }
+                        Box(Modifier.weight(1f)) { PlayerScreen(player, library, scene, stage, effectOnTop, onStage = { stageOpen = it }, onOpenPlaylists = { selected = AppTab.Playlists }, onOpenStudio = { selected = AppTab.Studio }, onCovered = { playerCovered = it }) }
                     }
                     AppTab.Playlists -> Column {
                         if (!WindowInsets.isImeVisible) BubbleBar()
@@ -143,6 +154,7 @@ fun AppScaffold() {
                 }
             }
         }
+        if (scene != null && !stage) PlayerPet(scene, Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()))
     }
     SharedLinkSheets(onTab = { selected = it })
     SiteAddToPlaylistSheet(library)
