@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.StudioColors
@@ -118,6 +121,8 @@ fun Modifier.sceneCover(scene: PlayerScene): Modifier {
             rotationX = backdrop.coverTilt.y
             cameraDistance = 12f
         }
+        // solta a capa do fundo, que é a mesma imagem
+        PlayerBackground.Cover -> if (scene.vinyl != null) this else shadow(18.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
         PlayerBackground.Retro -> drawBehind { with(backdrop) { paintAroundCover(round = scene.vinyl != null) } }
         else -> this
     }

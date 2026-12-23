@@ -11,7 +11,7 @@ enum class PlayerBackground(val id: String, val label: String, val text: String)
     Classic("classic", "Padrão", "O degradê roxo, parado."),
     Auto("auto", "Automático", "Segue o efeito: chuva no ambiente Chuva, horizonte nos acelerados, fita VHS no Lo-Fi e no Vinil e profundidade nos outros."),
     Colors("colors", "Cores da capa", "Luzes nas cores da capa, que andam devagar."),
-    Cover("cover", "Capa viva", "A capa desfocada, chegando perto e se afastando devagar."),
+    Cover("cover", "Capa viva", "A capa grande e um pouco borrada atrás dela mesma, chegando perto e se afastando."),
     Depth("depth", "Profundidade", "Três camadas que andam quando você inclina o celular. A capa inclina junto."),
     Rain("rain", "Chuva no vidro", "Gotas que crescem, se juntam e escorrem, também em cima da capa."),
     Retro("retro", "Horizonte retrô", "Sol, montanhas e uma grade que corre na velocidade do efeito."),

@@ -7,15 +7,17 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * N7.2a: as cores da capa para os fundos do Player, com a mesma conta do app antigo (`coverPalette.ts`).
+ * N7.2a: as cores da capa para os fundos do Player. Nasceu de `coverPalette.ts`; na N7.2c, com capas de verdade, a
+ * conta passou a juntar os tons parecidos: um vermelho espalhado em dez tons perdia para um bege só.
  *
- * [base] é a cor que mais aparece, escurecida para o texto claro continuar legível; [accent], a mais viva com
- * presença razoável; [light], um tom claro dela para os brilhos. Todas em ARGB, sem transparência.
+ * [base] é a cor que mais aparece, escurecida para o texto claro continuar legível; [accent], a mais viva com presença
+ * razoável; [light], um tom claro dela para os brilhos; [second], outra cor forte da capa ou, sem ela, um tom fundo da
+ * [accent]. Todas em ARGB, sem transparência.
  */
-data class CoverPalette(val base: Int, val accent: Int, val light: Int) {
+data class CoverPalette(val base: Int, val accent: Int, val light: Int, val second: Int) {
     companion object {
         /** O roxo do tema: sem capa ou com ela estragada. */
-        val DEFAULT = CoverPalette(base = 0xFF2E1065.toInt(), accent = 0xFF8B5CF6.toInt(), light = 0xFFC4B5FD.toInt())
+        val DEFAULT = CoverPalette(base = 0xFF2E1065.toInt(), accent = 0xFF8B5CF6.toInt(), light = 0xFFC4B5FD.toInt(), second = 0xFF0891B2.toInt())
 
         /** O lado da cópia da capa em que as cores são contadas. */
         const val SAMPLE_SIDE = 48
@@ -23,6 +25,16 @@ data class CoverPalette(val base: Int, val accent: Int, val light: Int) {
         private const val MIN_OPAQUE_PIXELS = 16
         private const val BASE_MAX_LIGHTNESS = 0.32
         private const val LIGHT_MIN_LIGHTNESS = 0.72
+
+        /** Os matizes são contados em 24 grupos de 15 graus. */
+        private const val HUES = 24
+
+        /** Menos força que isto é capa em preto e branco. */
+        private const val MIN_FORCE = 0.008
+
+        /** A segunda cor fica a pelo menos 45 graus da primeira e tem parte da força dela. */
+        private const val SECOND_AWAY = 3
+        private const val SECOND_FORCE = 0.12
 
         /** Conta as cores em caixas de 4 bits por canal; null quando quase tudo é transparente. */
         fun of(pixels: IntArray): CoverPalette? {
@@ -42,24 +54,48 @@ data class CoverPalette(val base: Int, val accent: Int, val light: Int) {
             }
             if (opaque < MIN_OPAQUE_PIXELS) return null
             val colors = bins.values.map { (count, r, g, b) ->
-                Shade(count.toDouble() / opaque, Hsl.of(r.toDouble() / count, g.toDouble() / count, b.toDouble() / count))
+                Shade(count.toDouble() / opaque, r.toDouble() / count, g.toDouble() / count, b.toDouble() / count)
             }
 
             // a cor dominante, puxando para as que têm alguma cor
-            val dominant = colors.maxBy { it.share * (0.6 + it.hsl.s) }.hsl
+            val dominant = colors.maxBy { it.share * (0.6 + it.chroma) }
+                // num quase preto, a cor é só sujeira da imagem
+                .let { it.hsl.copy(s = it.hsl.s * min(1.0, it.chroma / 0.1)) }
             val base = Hsl(dominant.h, min(0.75, dominant.s), (dominant.l * 0.6).coerceIn(0.12, BASE_MAX_LIGHTNESS))
 
-            // a mais viva entre as que ocupam pelo menos 1,5% da capa
-            val vivid = colors.filter { it.share >= 0.015 }.ifEmpty { colors }
-                .maxBy { sqrt(it.share) * it.hsl.s * it.hsl.s * (1 - abs(it.hsl.l - 0.55)) }.hsl
-            val gray = vivid.s < 0.12
-            val accent = if (gray) Hsl(0.0, 0.0, 0.62) else Hsl(vivid.h, max(0.45, vivid.s), vivid.l.coerceIn(0.48, 0.66))
-            val light = if (gray) Hsl(0.0, 0.0, 0.88) else Hsl(accent.h, min(0.9, accent.s), max(LIGHT_MIN_LIGHTNESS, accent.l + 0.22))
-            return CoverPalette(base.toArgb(), accent.toArgb(), light.toArgb())
+            val force = DoubleArray(HUES)
+            for (it in colors) force[it.hue] += it.force
+            // com os vizinhos, para uma cor na divisa de dois grupos não perder metade da força
+            val wide = DoubleArray(HUES) { force[it] + 0.5 * (force[(it + 1) % HUES] + force[(it + HUES - 1) % HUES]) }
+            fun away(a: Int, b: Int) = abs(a - b).let { min(it, HUES - it) }
+            fun mean(hue: Int): Hsl {
+                val near = colors.filter { away(it.hue, hue) <= 1 && it.force > 0 }
+                val total = near.sumOf { it.force }
+                return Hsl.of(near.sumOf { it.r * it.force } / total, near.sumOf { it.g * it.force } / total, near.sumOf { it.b * it.force } / total)
+            }
+
+            val first = wide.indices.maxBy { wide[it] }
+            if (wide[first] < MIN_FORCE) return CoverPalette(base.toArgb(), Hsl(0.0, 0.0, 0.62).toArgb(), Hsl(0.0, 0.0, 0.88).toArgb(), Hsl(0.0, 0.0, 0.42).toArgb())
+            val accent = mean(first).let { Hsl(it.h, max(0.5, it.s), it.l.coerceIn(0.48, 0.66)) }
+            val light = Hsl(accent.h, min(0.9, accent.s), max(LIGHT_MIN_LIGHTNESS, accent.l + 0.22))
+            val other = wide.indices.filter { away(it, first) >= SECOND_AWAY }.maxBy { wide[it] }
+            val second = if (wide[other] < max(MIN_FORCE, wide[first] * SECOND_FORCE)) {
+                accent.copy(l = 0.4)
+            } else {
+                mean(other).let { Hsl(it.h, max(0.45, it.s), it.l.coerceIn(0.42, 0.62)) }
+            }
+            return CoverPalette(base.toArgb(), accent.toArgb(), light.toArgb(), second.toArgb())
         }
     }
 
-    private class Shade(val share: Double, val hsl: Hsl)
+    private class Shade(val share: Double, val r: Double, val g: Double, val b: Double) {
+        val hsl = Hsl.of(r, g, b)
+
+        /** O quanto a cor se afasta do cinza; ao contrário da saturação, não engana nos tons quase pretos. */
+        val chroma = (maxOf(r, g, b) - minOf(r, g, b)) / 255
+        val force = share * chroma * sqrt(chroma)
+        val hue = (hsl.h / (360 / HUES)).toInt() % HUES
+    }
 }
 
 /** Matiz (0 a 360), saturação e claridade (0 a 1). */

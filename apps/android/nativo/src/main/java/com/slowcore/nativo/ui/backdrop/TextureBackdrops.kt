@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
@@ -201,40 +202,44 @@ internal class DotsBackdrop(art: CoverArt) : Backdrop(art) {
     override val animated: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     override fun start() {
-        cell = minOf(size.width, size.height) / 40
+        cell = minOf(size.width, size.height) / DOTS_ACROSS
         columns = ceil(size.width / cell).toInt()
-        rows = ceil(size.height / cell).toInt()
+        rows = ceil(minOf(size.height, coverTop + coverSide) / cell).toInt()
         val count = columns * rows
         radius = FloatArray(count)
         corners = FloatArray(count * 8)
         texture = FloatArray(count * 8)
         colors = IntArray(count * 8)
         triangles = ShortArray(count * 6)
-        val across = maxOf(columns, rows)
+        val across = ceil(coverSide / cell).toInt()
         val pixels = CoverArt.pixels(art.sharp, across)
+        val left = (across - columns) / 2
+        val top = (-coverTop / cell).roundToInt()
+        fun lightOf(pixel: Int) = ((pixel shr 16 and 0xFF) * 0.3f + (pixel shr 8 and 0xFF) * 0.59f + (pixel and 0xFF) * 0.11f) / 255
+        // do mais escuro ao mais claro da capa: numa capa escura os pontos também mudam de tamanho
+        val lights = FloatArray(pixels.size) { lightOf(pixels[it]) }.sortedArray()
+        val darkest = lights[lights.size * 5 / 100]
+        val spread = (lights[lights.size * 95 / 100] - darkest).coerceAtLeast(0.15f)
         for (j in 0 until rows) for (i in 0 until columns) {
             val n = j * columns + i
-            val pixel = pixels[(j + (across - rows) / 2) * across + i + (across - columns) / 2]
-            val r = pixel shr 16 and 0xFF
-            val g = pixel shr 8 and 0xFF
-            val b = pixel and 0xFF
-            val light = (r * 0.3f + g * 0.59f + b * 0.11f) / 255
-            radius[n] = cell * 0.5f * minOf(1f, 0.18f + light * 1.2f)
-            val color = if ((i + j) % 7 == 0) dim(art.palette.accent, 0.7f) else dim(pixel, minOf(0.62f, 0.4f / light.coerceAtLeast(0.01f)))
+            val pixel = pixels[(j + top).coerceIn(0, across - 1) * across + (i + left).coerceIn(0, across - 1)]
+            val light = lightOf(pixel)
+            radius[n] = cell * 0.58f * (0.14f + 0.86f * ((light - darkest) / spread).coerceIn(0f, 1f))
+            val color = dim(pixel, (0.44f / light.coerceAtLeast(0.01f)).coerceIn(0.5f, 1.5f))
             for (k in 0 until 4) colors[n * 4 + k] = color
             val s = DOT_SIDE.toFloat()
             floatArrayOf(0f, 0f, s, 0f, s, s, 0f, s).copyInto(texture, n * 8)
             for ((k, corner) in CORNERS.withIndex()) triangles[n * 6 + k] = (n * 4 + corner).toShort()
         }
-        fade = shade(0.35f)
+        fade = shadeCover()
     }
 
     private fun dim(color: Int, by: Float): Int {
-        fun part(shift: Int) = ((color shr shift and 0xFF) * by).roundToInt() shl shift
+        fun part(shift: Int) = ((color shr shift and 0xFF) * by).roundToInt().coerceAtMost(255) shl shift
         return (0xFF shl 24) or part(16) or part(8) or part(0)
     }
 
-    private fun wave(n: Int, t: Float) = 0.75f + 0.25f * sin(t * 1.1f + n % columns * 0.35f + n / columns * 0.22f)
+    private fun wave(n: Int, t: Float) = 0.84f + 0.16f * sin(t * 1.1f + n % columns * 0.35f + n / columns * 0.22f)
 
     override fun DrawScope.paint(t: Float) {
         drawRect(Color(0xFF0B0D14))
@@ -266,6 +271,7 @@ internal class DotsBackdrop(art: CoverArt) : Backdrop(art) {
 
     private companion object {
         const val DOT_SIDE = 32
+        const val DOTS_ACROSS = 48
         val CORNERS = intArrayOf(0, 1, 2, 0, 2, 3)
     }
 }
@@ -275,14 +281,18 @@ internal class SmokeBackdrop(art: CoverArt) : Backdrop(art) {
     private class Puff(val x: Float, val phase: Float, val radius: Float, val spin: Float, val color: ColorFilter, var age: Float)
 
     private val random = Random(20)
-    private val colors = listOf(art.palette.accent, art.palette.light, art.palette.accent, art.palette.base).map { ColorFilter.tint(Color(it)) }
+    private val colors = listOf(art.palette.accent, art.palette.second, art.palette.accent, art.palette.light).map { ColorFilter.tint(Color(it)) }
     private var puffs = emptyList<Puff>()
+    private lateinit var room: Brush
     private lateinit var fade: Brush
 
     override fun start() {
         // já começa com a fumaça espalhada
-        puffs = List(COUNT) { born(it, it.toFloat() / COUNT) }
-        fade = shade(0.45f, 0.85f)
+        // num quadro pequeno (a miniatura do painel), menos nuvens: todas juntas viravam um clarão
+        val count = (COUNT * size.width * size.height / (FULL_AREA_DP * dp * dp)).roundToInt().coerceIn(6, COUNT)
+        puffs = List(count) { born(it, it.toFloat() / count) }
+        room = Brush.verticalGradient(listOf(lerp(Color(0xFF0B0D14), Color(art.palette.base), 0.75f), Color(0xFF0B0D14)))
+        fade = shade(0.5f, 0.85f)
     }
 
     private fun born(i: Int, age: Float) =
@@ -293,12 +303,12 @@ internal class SmokeBackdrop(art: CoverArt) : Backdrop(art) {
     }
 
     override fun DrawScope.paint(t: Float) {
-        drawRect(Color(0xFF0B0D14))
+        drawRect(room)
         for (p in puffs) {
             val y = size.height * (0.98f - 1.05f * p.age)
             val x = size.width * p.x + sin(p.age * 5 + p.phase) * 34 * density
             val r = p.radius * density * (0.7f + 1.1f * p.age)
-            val alpha = 0.62f * minOf(1f, p.age * 5) * (1 - p.age)
+            val alpha = 0.85f * minOf(1f, p.age * 5) * (1 - p.age)
             rotate(p.phase * 57 + p.spin * p.age * 2, Offset(x, y)) {
                 drawImage(
                     CLOUD, IntOffset.Zero, IntSize(CLOUD.width, CLOUD.height),
@@ -312,6 +322,7 @@ internal class SmokeBackdrop(art: CoverArt) : Backdrop(art) {
 
     private companion object {
         const val COUNT = 26
+        const val FULL_AREA_DP = 360 * 600f
         const val LIFE_S = 22f
 
         /** Uma nuvem redonda e irregular, em branco; a cor entra na hora de desenhar. */

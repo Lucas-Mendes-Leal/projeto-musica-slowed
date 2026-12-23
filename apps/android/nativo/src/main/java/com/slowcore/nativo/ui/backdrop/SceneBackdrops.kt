@@ -33,7 +33,7 @@ internal class DepthBackdrop(art: CoverArt, private val tilt: Tilt) : Backdrop(a
 
     override fun start() {
         val random = Random(11)
-        val colors = listOf(art.palette.accent, art.palette.light, art.palette.base).map(::Color)
+        val colors = listOf(art.palette.accent, art.palette.light, art.palette.second).map(::Color)
         balls = List(11) {
             val radius = (24 + random.nextFloat() * 52) * dp
             Ball(random.nextFloat(), random.nextFloat() * 0.85f, radius, glow(colors[it % 3], 0.22f + random.nextFloat() * 0.25f, radius))
@@ -95,7 +95,7 @@ internal class RetroBackdrop(art: CoverArt) : Backdrop(art) {
         horizon = size.height * 0.56f
         sunRadius = minOf(size.width * 0.36f, size.height * 0.24f)
         sky = Brush.verticalGradient(listOf(dark, lerp(dark, Color(art.palette.base), 0.9f), lerp(dark, main, 0.45f)), 0f, horizon)
-        sun = Brush.verticalGradient(listOf(lerp(lerp(sunny, main, 0.45f), dark, 0.25f), lerp(main, dark, 0.55f)), -sunRadius, sunRadius)
+        sun = Brush.verticalGradient(listOf(lerp(lerp(sunny, main, 0.45f), dark, 0.25f), lerp(Color(art.palette.second), dark, 0.45f)), -sunRadius, sunRadius)
         halo = glow(main, 0.4f, sunRadius * 1.7f)
         haze = Brush.verticalGradient(listOf(main.copy(alpha = 0.45f), main.copy(alpha = 0f)), horizon, horizon + size.height * 0.12f)
         fade = Brush.verticalGradient(0.56f to StudioColors.Bg.copy(alpha = 0.15f), 0.95f to StudioColors.Bg.copy(alpha = 0.8f))
@@ -147,7 +147,7 @@ internal class RetroBackdrop(art: CoverArt) : Backdrop(art) {
     }
 
     override fun DrawScope.paintOnCover(t: Float) {
-        val glow = Brush.verticalGradient(0.5f to main.copy(alpha = 0f), 1f to main.copy(alpha = 0.55f))
+        val glow = Brush.verticalGradient(0.5f to main.copy(alpha = 0f), 1f to main.copy(alpha = 0.32f))
         for ((from, to) in SLICES) clipRect(top = size.height * (0.5f + from / 2), bottom = size.height * (0.5f + to / 2)) { drawRect(glow, blendMode = BlendMode.Screen) }
     }
 
@@ -166,11 +166,16 @@ internal class StarsBackdrop(art: CoverArt) : Backdrop(art) {
     private val z = FloatArray(COUNT)
     private var speed = 0f
     private lateinit var cloud: Brush
+    private lateinit var warm: Brush
+    private lateinit var cold: Brush
     private lateinit var fade: Brush
 
     override fun start() {
         for (i in 0 until COUNT) born(i, 0.05f + random.nextFloat() * 0.95f)
         cloud = glow(Color(art.palette.base), 0.9f, size.width * 0.95f)
+        // duas nebulosas nas cores da capa, que rodam devagar em volta do centro
+        warm = glow(Color(art.palette.accent), 0.42f, size.width * 0.62f)
+        cold = glow(Color(art.palette.second), 0.38f, size.width * 0.55f)
         fade = shade(0.5f, 0.75f)
         speed = pace(1f)
     }
@@ -198,6 +203,9 @@ internal class StarsBackdrop(art: CoverArt) : Backdrop(art) {
         drawRect(Color(0xFF080910))
         val middle = Offset(size.width / 2, size.height * MIDDLE)
         translate(middle.x, middle.y) { drawCircle(cloud, size.width * 0.95f, Offset.Zero) }
+        val turn = Offset(cos(t / 14f), sin(t / 14f)) * (size.width * 0.3f)
+        translate(middle.x + turn.x, middle.y + turn.y) { drawCircle(warm, size.width * 0.62f, Offset.Zero, blendMode = BlendMode.Plus) }
+        translate(middle.x - turn.x, middle.y - turn.y) { drawCircle(cold, size.width * 0.55f, Offset.Zero, blendMode = BlendMode.Plus) }
         val colored = Color(art.palette.light)
         for (i in 0 until COUNT) {
             val near = 1 - z[i]
@@ -205,7 +213,7 @@ internal class StarsBackdrop(art: CoverArt) : Backdrop(art) {
             val before = size.width * 0.5f / (z[i] + speed * TRAIL_S)
             val place = Offset(x[i], y[i])
             drawLine(
-                (if (i % 4 == 0) colored else Color.White).copy(alpha = (near * 1.1f).coerceIn(0.05f, 0.95f)),
+                (if (i % 3 == 0) colored else Color.White).copy(alpha = (near * 1.1f).coerceIn(0.05f, 0.95f)),
                 middle + place * before, middle + place * now, (0.6f + near * 1.9f) * dp, StrokeCap.Round,
             )
         }

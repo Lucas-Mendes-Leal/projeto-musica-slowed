@@ -61,6 +61,18 @@ internal abstract class Backdrop(protected val art: CoverArt) {
     protected fun shade(from: Float, strength: Float = 0.9f): Brush =
         Brush.verticalGradient(from to StudioColors.Bg.copy(alpha = 0f), 0.92f to StudioColors.Bg.copy(alpha = strength))
 
+    /**
+     * A capa na largura da tela, do topo até mais da metade (Retícula): esticada até a altura toda, só o miolo dela
+     * aparecia e não dava para reconhecer (N7.2c). Deitado, cobre a largura.
+     */
+    protected val coverSide: Float get() = if (size.height > size.width) size.width * 1.35f else size.width * 1.04f
+
+    protected val coverTop: Float get() = if (size.height > size.width) 0f else (size.height - coverSide) * 0.4f
+
+    /** Some aos poucos até a beirada de baixo da capa grande. */
+    protected fun shadeCover(): Brush =
+        if (size.height <= size.width) shade(0.45f) else Brush.verticalGradient(0f to StudioColors.Bg.copy(alpha = 0f), 0.45f to StudioColors.Bg.copy(alpha = 0.12f), 0.97f to StudioColors.Bg, startY = 0f, endY = coverSide)
+
     companion object {
         fun of(background: PlayerBackground, art: CoverArt, tilt: Tilt): Backdrop? = when (background) {
             PlayerBackground.Classic, PlayerBackground.Auto -> null
@@ -95,12 +107,12 @@ internal class ColorsBackdrop(art: CoverArt) : Backdrop(art) {
     /** O centro e o quanto anda, em partes da largura e da altura; os períodos são em segundos. */
     private class Light(
         val x: Float, val y: Float, val radius: Float, val alpha: Float,
-        val moveX: Float, val moveY: Float, val periodX: Float, val periodY: Float, val bright: Boolean = false,
+        val moveX: Float, val moveY: Float, val periodX: Float, val periodY: Float, val second: Boolean = false,
     )
 
     private val lights = listOf(
         Light(0.30f, 0.18f, 0.62f, 0.42f, 0.18f, 0.07f, 7f, 9f),
-        Light(0.74f, 0.36f, 0.50f, 0.22f, 0.15f, 0.07f, 8f, 10f, bright = true),
+        Light(0.74f, 0.36f, 0.55f, 0.40f, 0.15f, 0.07f, 8f, 10f, second = true),
         Light(0.55f, 0.05f, 0.45f, 0.25f, 0.22f, 0.04f, 13f, 11f),
     )
     private lateinit var top: Brush
@@ -110,7 +122,7 @@ internal class ColorsBackdrop(art: CoverArt) : Backdrop(art) {
     override fun start() {
         val side = size.width
         top = glow(Color(art.palette.base), 0.95f, side * 0.95f)
-        glows = lights.map { glow(Color(if (it.bright) art.palette.light else art.palette.accent), it.alpha, side * it.radius) }
+        glows = lights.map { glow(Color(if (it.second) art.palette.second else art.palette.accent), it.alpha, side * it.radius) }
         fade = shade(0.42f, 1f)
     }
 
@@ -126,20 +138,24 @@ internal class ColorsBackdrop(art: CoverArt) : Backdrop(art) {
     }
 }
 
-/** 2 · Capa viva: a capa desfocada chegando perto e se afastando. */
+/**
+ * 2 · Capa viva: a capa na frente e ela mesma grande atrás, só um pouco borrada, chegando perto e se afastando. É a
+ * composição do gerador de vídeo do Estúdio do PC (`video_exporter.py`).
+ */
 internal class CoverBackdrop(art: CoverArt) : Backdrop(art) {
     private lateinit var fade: Brush
 
     override fun start() {
-        fade = shade(0.35f)
+        fade = shade(0.5f, 0.85f)
     }
 
     override fun DrawScope.paint(t: Float) {
-        val zoom = 1.18f + 0.14f * sin(t / 5f)
-        val side = maxOf(size.width, size.height) * zoom
+        val fit = maxOf(size.width, size.height)
+        val extra = 0.05f + 0.035f * sin(t / 5f)
         // o desvio nunca passa da sobra do zoom, para a borda da imagem não aparecer
-        val room = minOf((side - size.width) / 2, (side - size.height) / 2)
-        drawSquare(art.blurred, side, center + Offset(room * 0.9f * sin(t / 8f), room * 0.9f * cos(t / 11f)))
+        val room = fit * extra / 2
+        val middle = if (size.height > size.width) fit / 2 else size.height / 2
+        drawSquare(art.soft, fit * (1 + extra), Offset(size.width / 2 + room * 0.9f * sin(t / 8f), middle + room * 0.9f * cos(t / 11f)))
         drawRect(fade)
     }
 }

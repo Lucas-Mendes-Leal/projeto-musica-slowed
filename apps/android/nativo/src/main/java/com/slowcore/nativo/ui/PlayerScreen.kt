@@ -195,15 +195,17 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
         } else {
             // a capa cresce com a tela; com a letra do sistema grande, a tela rola
             val below = if (lyrics?.text?.synced == true) 576.dp else 468.dp // com a linha da letra
-            val side = minOf(maxHeight - below, maxWidth - 48.dp).coerceIn(160.dp, 280.dp)
+            val side = minOf(maxHeight - below, maxWidth - 48.dp).coerceIn(148.dp, 280.dp)
+            // sem folga para a capa, os espaços encolhem para a barra Letra / Fila / Mais aparecer (N7.2c)
+            val tight = maxHeight - below < 200.dp
             Column(
                 Modifier
                     .widthIn(max = 480.dp)
                     .heightIn(min = maxHeight)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = 24.dp, vertical = if (tight) 8.dp else 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (tight) 9.dp else 14.dp),
             ) {
                 Cover(state.coverUri, side, scene)
                 ReadableOver(scene) { PlayerControls(state, connection, lyrics, line, compact = false, onEffect = onOpenStudio, onStage = openStage, onSheet = { sheet = it }) }
@@ -246,7 +248,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
             },
             onDismiss = { sheet = null },
         )
-        PlayerSheet.Visual -> VisualSheet(onDismiss = { sheet = null })
+        PlayerSheet.Visual -> VisualPanel(state.coverUri, onDismiss = { sheet = null })
         null -> Unit
     }
     // depois da janela da letra, para abrir em cima dela
