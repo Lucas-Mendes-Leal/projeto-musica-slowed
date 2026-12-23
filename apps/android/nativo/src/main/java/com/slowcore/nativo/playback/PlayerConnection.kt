@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,9 +89,11 @@ class PlayerConnection(context: Context) {
             title = c.mediaMetadata.title?.toString().orEmpty(),
             artist = TrackDetails.cleanArtist(c.mediaMetadata.artist?.toString()),
             currentUri = c.currentMediaItem?.mediaId,
+            nextUri = c.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { c.getMediaItemAt(it).mediaId },
             coverUri = c.mediaMetadata.artworkUri?.toString(),
             isPlaying = c.isPlaying,
             positionMs = c.currentPosition,
+            positionReadMs = readTime(c),
             durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             index = c.currentMediaItemIndex,
             queueTitles = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaMetadata.title?.toString().orEmpty() },
@@ -132,8 +135,10 @@ class PlayerConnection(context: Context) {
 
     fun refreshPosition() {
         val c = controller ?: return
-        state = state.copy(positionMs = c.currentPosition)
+        state = state.copy(positionMs = c.currentPosition, positionReadMs = readTime(c))
     }
+
+    private fun readTime(player: Player) = if (player.isPlaying) SystemClock.elapsedRealtime() else 0L
 
     private fun readLoop(extras: Bundle): LoopState {
         val start = extras.getDouble(PlaybackCommands.EXTRA_SECTION_START_S, Double.NaN)

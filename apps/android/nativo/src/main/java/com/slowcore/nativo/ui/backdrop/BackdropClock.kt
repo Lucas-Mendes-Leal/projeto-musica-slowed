@@ -24,7 +24,10 @@ internal object BackdropPace {
 
     fun step(beforeNanos: Long, nowNanos: Long): Float = ((nowNanos - beforeNanos) / 1e9f).coerceIn(0f, MAX_STEP_S)
 
-    fun wait(spentMs: Long): Long = (FRAME_MS - spentMs).coerceAtLeast(1)
+    /** N7.5: um corpo que luta e dança pede mais; 45 é um quadro sim, outro não, numa tela de 90 Hz. */
+    const val BODY_FPS = 45
+
+    fun wait(spentMs: Long, frameMs: Long = FRAME_MS): Long = (frameMs - spentMs).coerceAtLeast(1)
 }
 
 /**
@@ -32,18 +35,18 @@ internal object BackdropPace {
  * app à vista; parados, guardam o ponto. "Remover animações" e a economia de bateria do Android também param.
  */
 @Composable
-internal fun rememberBackdropTime(running: Boolean, onStep: (Float) -> Unit): FloatState {
+internal fun rememberBackdropTime(running: Boolean, fps: Int = BackdropPace.FPS, onStep: (Float) -> Unit): FloatState {
     val step by rememberUpdatedState(onStep)
     val time = rememberSaveable { mutableFloatStateOf(0f) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(running, lifecycle) {
+    LaunchedEffect(running, lifecycle, fps) {
         if (!running) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             if (!ValueAnimator.areAnimatorsEnabled()) return@repeatOnLifecycle // conferido de novo ao voltar para o app
             var last = System.nanoTime()
             while (true) {
                 // sem pedir um quadro à tela para acertar a hora: cada passo desenhava duas vezes
-                delay(BackdropPace.wait((System.nanoTime() - last) / 1_000_000))
+                delay(BackdropPace.wait((System.nanoTime() - last) / 1_000_000, 1000L / fps))
                 val now = System.nanoTime()
                 val seconds = BackdropPace.step(last, now)
                 last = now

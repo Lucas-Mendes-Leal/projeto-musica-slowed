@@ -16,8 +16,12 @@ data class PlayerUiState(
     val coverUri: String? = null,
     /** N5.2b: o endereço da música atual, para marcá-la na biblioteca. */
     val currentUri: String? = null,
+    /** N7.5: a próxima da fila, na ordem de agora. */
+    val nextUri: String? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
+    /** N7.5: quando [positionMs] foi lida (`elapsedRealtime`), para os desenhos descontarem a demora; 0 em pausa. */
+    val positionReadMs: Long = 0,
     val durationMs: Long = 0,
     /** N5.1c: a onda da música atual (`TrackWaveform.encode`); null enquanto não foi medida. */
     val wave: String? = null,

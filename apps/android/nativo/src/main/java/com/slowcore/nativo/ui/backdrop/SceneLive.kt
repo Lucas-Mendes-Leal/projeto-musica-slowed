@@ -109,9 +109,16 @@ internal class SceneLive {
     /** Com a música parada, os desenhos ainda terminam o que estavam fazendo. */
     var awake by mutableStateOf(false)
 
-    fun feed(positionMs: Long, durationMs: Long) {
+    /** O segundo da música, ou o do dedo na onda. */
+    val secondsShown: Double get() = (dragged?.let { it * total } ?: at).toDouble()
+
+    /** Os ambientes ligados. */
+    var ambiences: List<String> = emptyList()
+
+    /** [late] = quanto a música andou desde que a posição foi lida. */
+    fun feed(positionMs: Long, durationMs: Long, late: Float = 0f) {
         total = (durationMs / 1000f).coerceAtLeast(1f)
-        val now = positionMs / 1000f
+        val now = positionMs / 1000f + late
         at = if (abs(now - at) > JUMP_S || !playing) now else lerp(at, now, 0.25f)
     }
 
@@ -120,7 +127,8 @@ internal class SceneLive {
         mood.step(seconds)
     }
 
-    private var uri: String? = null
+    var uri: String? = null
+        private set
     private var index = -1
     private var liked: Pair<String?, Boolean>? = null
 

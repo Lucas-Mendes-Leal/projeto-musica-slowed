@@ -108,7 +108,7 @@ internal fun AmbienceChips(effect: EffectChoice, onNone: (() -> Unit)? = null, o
 
 /** Chip de ambiente: apagado continua tocável, para mostrar o motivo. */
 @Composable
-private fun AmbienceChip(label: String, on: Boolean, disabled: Boolean, onClick: () -> Unit) {
+internal fun AmbienceChip(label: String, on: Boolean, disabled: Boolean, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         border = BorderStroke(1.dp, if (on) StudioColors.Violet else StudioColors.Border),

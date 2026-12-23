@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -92,6 +93,7 @@ import com.slowcore.nativo.ui.backdrop.SceneOnCover
 import com.slowcore.nativo.ui.backdrop.VinylCover
 import com.slowcore.nativo.ui.backdrop.sceneCover
 import com.slowcore.nativo.ui.backdrop.spot
+import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
 import com.slowcore.studio.SleepTimerMode
 import com.slowcore.studio.playlist.LyricsText
 import com.slowcore.studio.playlist.LyricsTiming
@@ -137,6 +139,9 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
     val withLyric = lyrics?.text?.synced ?: lyricRoom
 
     // no Mergulho, os versos sobem em bolhas (N7.4)
+    // e o Intérprete sabe onde a voz fala depressa (N7.5)
+    val rehearsals = Rehearsals.get(context)
+    LaunchedEffect(lyrics, timing) { if (lyrics?.text?.synced == true && timing != null) rehearsals.lyrics(state.currentUri, Rehearsals.syllables(lyrics.text.lines, timing::toTrack)) }
     LaunchedEffect(lyrics?.key, line) { scene?.live?.sing(lyrics?.text?.lines?.getOrNull(line)?.text) }
 
     // a posição (e o tempo do timer) andam sozinhos, mas só com a tela à vista (N4.9)
@@ -293,7 +298,7 @@ private fun ScenicPlayer(state: PlayerUiState, scene: PlayerScene, high: Dp, wid
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         ReadableOver(scene) {
-            if (look == PlayerBackground.Dive) {
+            if (look == PlayerBackground.Dive || look == PlayerBackground.Performer) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(state.coverUri, 52.dp, scene)
                     Column { Names(state, TextAlign.Start) }
@@ -309,8 +314,31 @@ private fun ScenicPlayer(state: PlayerUiState, scene: PlayerScene, high: Dp, wid
             }
             // na tela baixa a página rola, mas a cena continua aparecendo
             Spacer(Modifier.height(if (look == PlayerBackground.Sketch) 4.dp else 110.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) { controls() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (look == PlayerBackground.Performer) Listening(state.currentUri)
+                controls()
+            }
         }
+    }
+}
+
+/** N7.5: na primeira vez de uma música, o Intérprete a ouve antes de dançar. */
+@Composable
+private fun Listening(uri: String?) {
+    val rehearsals = Rehearsals.get(LocalContext.current)
+    val text = when (uri) {
+        null, rehearsals.show?.uri -> null
+        rehearsals.deaf -> "Ele não conseguiu ouvir esta música"
+        else -> "Ouvindo a música pela primeira vez…"
+    }
+    var shown by remember(uri) { mutableStateOf(false) }
+    LaunchedEffect(uri) {
+        delay(1500) // as já ouvidas ficam prontas antes disso
+        shown = true
+    }
+    // sem ocupar lugar, para os botões não pularem quando ele acaba de ouvir
+    Box(Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
+        if (shown && text != null) Text(text, color = LocalSoftText.current, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -340,6 +368,11 @@ private fun Cover(uri: String?, side: Dp, scene: PlayerScene?) {
     val place = Modifier.spot(scene?.live) { cover = it }
     if (scene?.look?.background == PlayerBackground.Sketch) {
         // a folha é desenhada pelo fundo, bem neste lugar
+        Spacer(place.size(side))
+        return
+    }
+    // deitado, o Intérprete dança no lugar da capa
+    if (scene?.look?.background == PlayerBackground.Performer && side > 80.dp) {
         Spacer(place.size(side))
         return
     }

@@ -70,8 +70,7 @@ internal abstract class StoryBackdrop(art: CoverArt, protected val story: SongSt
         unit = if (portrait || still) size.width / WIDTH else size.height / WIDTH
         wide = size.width / unit
         val high = size.height / unit
-        val ground = live.spots.wave?.takeUnless { still }?.let { it.top / unit } ?: (high * if (still) 0.96f else if (portrait) 0.6f else 0.86f)
-        top = GROUND - ground
+        top = GROUND - ground(high, portrait)
         bottom = top + high
         val canvas = drawContext.canvas.nativeCanvas
         val saved = canvas.save()
@@ -80,6 +79,10 @@ internal abstract class StoryBackdrop(art: CoverArt, protected val story: SongSt
         canvas.scene()
         canvas.restoreToCount(saved)
     }
+
+    /** Onde a onda começa, em unidades a partir do topo da tela. */
+    protected open fun ground(high: Float, portrait: Boolean): Float =
+        live.spots.wave?.takeUnless { still }?.let { it.top / unit } ?: (high * if (still) 0.96f else if (portrait) 0.6f else 0.86f)
 
     protected abstract fun Canvas.scene()
 

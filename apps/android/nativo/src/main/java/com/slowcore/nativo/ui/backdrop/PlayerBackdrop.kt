@@ -5,6 +5,7 @@ import android.graphics.BitmapShader
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -54,6 +56,7 @@ import androidx.core.graphics.withScale
 import androidx.core.net.toUri
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.StudioColors
+import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,8 +78,8 @@ class PlayerScene internal constructor(
     /** O fundo que desenha a cena conta com espaço livre em cima da onda. */
     val scenic: Boolean get() = look.background.story
 
-    /** O disco não cabe na capa pequena do Mergulho nem na folha do Desenhista. */
-    internal val disc: Vinyl? get() = vinyl.takeUnless { look.background == PlayerBackground.Dive || look.background == PlayerBackground.Sketch }
+    /** O disco não cabe na capa pequena do Mergulho e do Intérprete nem na folha do Desenhista. */
+    internal val disc: Vinyl? get() = vinyl.takeUnless { look.background == PlayerBackground.Dive || look.background == PlayerBackground.Sketch || look.background == PlayerBackground.Performer }
 
     /** Lido por quem desenha, para redesenhar a cada passo e também quando algo muda com a música parada. */
     internal fun now(): Float {
@@ -102,16 +105,20 @@ fun rememberPlayerScene(state: PlayerUiState, covered: Boolean, favorite: Boolea
     val art = rememberCoverArt(state.coverUri, needed = look.background != PlayerBackground.Classic || visual.pet)
     val tilt = rememberTilt(active = moving && look.background == PlayerBackground.Depth)
     val told = rememberStory(state, art, needed = look.background.story || visual.pet, sketch = look.background == PlayerBackground.Sketch)
+    val performer = look.background == PlayerBackground.Performer
+    val rehearsals = Rehearsals.get(LocalContext.current)
     val backdrop = if (look.background.story) {
-        remember(look.background, told) { told?.let { Backdrop.of(look.background, it.art, tilt, it.story, live) } }
+        // o Intérprete ouve a música por conta própria: não recomeça quando o relevo dela chega
+        remember(look.background, if (performer) told?.art else told) { told?.let { Backdrop.of(look.background, it.art, tilt, it.story, live, rehearsals) } }
     } else {
         remember(look.background, art) { art?.let { Backdrop.of(look.background, it, tilt, SongStory.of(null, null, 0), live) } }
     }
     val pet = remember(visual.pet, told?.art) { if (visual.pet) told?.let { PetArt(it.art.palette) } else null }
     val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
     if (look.background.story || visual.pet) Follow(live, state, rate, favorite, told)
+    if (performer) Rehearse(rehearsals, live, state, rate)
     val animated = backdrop?.animated == true || tape != null || vinyl != null || pet != null
-    val time = rememberBackdropTime((moving && animated) || (live.awake && !covered)) {
+    val time = rememberBackdropTime((moving && animated) || (live.awake && !covered), if (performer) BackdropPace.BODY_FPS else BackdropPace.FPS) {
         live.step(it, rate.toFloat())
         if (moving || backdrop is StoryBackdrop) backdrop?.step(it, rate.toFloat())
         if (moving) vinyl?.step(it, rate.toFloat())
@@ -147,7 +154,7 @@ private fun Follow(live: SceneLive, state: PlayerUiState, rate: Double, favorite
     LaunchedEffect(state.positionMs, state.durationMs, state.isPlaying, state.currentUri) {
         live.playing = state.isPlaying
         live.song(state.currentUri, state.index, state.crossfade.takeIf { it.enabled }?.seconds ?: 0, rate.toFloat())
-        live.feed(state.positionMs, state.durationMs)
+        live.feed(state.positionMs, state.durationMs, if (state.isPlaying) (SystemClock.elapsedRealtime() - state.positionReadMs).coerceIn(0, 500) / 1000f * rate.toFloat() else 0f)
         if (!state.isPlaying) live.touched()
     }
     LaunchedEffect(kind, told) {
@@ -158,6 +165,26 @@ private fun Follow(live: SceneLive, state: PlayerUiState, rate: Double, favorite
         if (!state.isPlaying) live.touched()
     }
     LaunchedEffect(state.currentUri, favorite) { live.favorite(state.currentUri, favorite) }
+}
+
+/** N7.5: pede ao Intérprete a coreografia da música de agora e que ele já ouça a próxima. */
+@Composable
+private fun Rehearse(rehearsals: Rehearsals, live: SceneLive, state: PlayerUiState, rate: Double) {
+    val uri = state.currentUri
+    val words = rehearsals.wordsFor(uri)
+    val style = rehearsals.styleOf(uri)
+    // com a passagem suave, a próxima entra por cima do fim: ele agradece antes
+    val overlap = if (state.crossfade.enabled && state.hasNext && !state.repeatTrack) state.crossfade.seconds * rate else 0.0
+    val finish = if (overlap > 0) ((state.durationMs / 1000.0 - overlap) * 2).roundToInt() / 2.0 else Double.MAX_VALUE
+    LaunchedEffect(uri, state.nextUri, words, style, finish, state.durationMs > 0) {
+        if (uri != null && state.durationMs > 0) rehearsals.want(uri, state.nextUri, finish)
+    }
+    LaunchedEffect(state.ambienceIds) {
+        live.ambiences = state.ambienceIds
+        live.touched()
+    }
+    LaunchedEffect(rehearsals.show) { live.touched() }
+    DisposableEffect(rehearsals) { onDispose { rehearsals.rest() } }
 }
 
 /** O fundo, atrás do Player inteiro. */
@@ -190,7 +217,7 @@ fun PlayerBackdrop(scene: PlayerScene, modifier: Modifier = Modifier) {
         val tape = scene.tape
         if (tape != null) {
             val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            Spacer(Modifier.fillMaxSize().drawBehind { with(tape) { draw(scene.now(), top.toPx(), scene.playing) } })
+            Spacer(Modifier.fillMaxSize().drawBehind { with(tape) { draw(scene.now(), top.toPx(), scene.playing, sign = !scene.scenic) } })
         }
     }
 }
@@ -310,9 +337,10 @@ internal class Tape(density: Density) {
         }
     }
 
-    fun DrawScope.draw(t: Float, top: Float, playing: Boolean) {
+    /** [sign]: nas cenas, o botão do efeito já ocupa o canto do "PLAY". */
+    fun DrawScope.draw(t: Float, top: Float, playing: Boolean, sign: Boolean) {
         drawLines()
-        drawSign(top, playing)
+        if (sign) drawSign(top, playing)
         val band = size.height * 0.14f
         translate(top = t % BAND_S / BAND_S * (size.height + band) - band) {
             drawRect(

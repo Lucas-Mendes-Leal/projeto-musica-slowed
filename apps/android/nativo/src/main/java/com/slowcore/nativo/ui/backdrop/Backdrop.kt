@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.slowcore.nativo.ui.StudioColors
+import com.slowcore.nativo.ui.backdrop.performer.PerformerBackdrop
+import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -74,10 +76,11 @@ internal abstract class Backdrop(protected val art: CoverArt) {
         if (size.height <= size.width) shade(0.45f) else Brush.verticalGradient(0f to StudioColors.Bg.copy(alpha = 0f), 0.45f to StudioColors.Bg.copy(alpha = 0.12f), 0.97f to StudioColors.Bg, startY = 0f, endY = coverSide)
 
     companion object {
-        fun of(background: PlayerBackground, art: CoverArt, tilt: Tilt, story: SongStory, live: SceneLive): Backdrop? = when (background) {
+        fun of(background: PlayerBackground, art: CoverArt, tilt: Tilt, story: SongStory, live: SceneLive, rehearsals: Rehearsals? = null): Backdrop? = when (background) {
             PlayerBackground.World -> WorldBackdrop(art, story, live)
             PlayerBackground.Dive -> DiveBackdrop(art, story, live)
             PlayerBackground.Sketch -> SketchBackdrop(art, story, live)
+            PlayerBackground.Performer -> PerformerBackdrop(art, live, rehearsals)
             PlayerBackground.Classic, PlayerBackground.Auto -> null
             PlayerBackground.Colors -> ColorsBackdrop(art)
             PlayerBackground.Cover -> CoverBackdrop(art)

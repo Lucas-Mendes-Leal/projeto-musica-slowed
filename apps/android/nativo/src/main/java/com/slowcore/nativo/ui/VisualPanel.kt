@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,6 +76,8 @@ import com.slowcore.nativo.R
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.backdrop.PlayerBackground
 import com.slowcore.nativo.ui.backdrop.PlayerVisual
+import com.slowcore.nativo.ui.backdrop.performer.PerformerStyle
+import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
 import com.slowcore.nativo.ui.backdrop.rememberBackdropPreviews
 
 /**
@@ -140,6 +144,7 @@ private fun PanelContent(state: PlayerUiState, onClose: () -> Unit) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Hint(visual.background.text)
+                if (visual.background == PlayerBackground.Performer && state.currentUri != null) PerformerStyles(state.currentUri)
                 SwitchRow("Morador", "Um bichinho que empurra a música e reage a você", visual.pet) { visual.usePet(it) }
                 SwitchRow("Vinil girando", null, visual.vinyl) { visual.useVinyl(it) }
                 SwitchRow("Fita VHS por cima", null, visual.vhs) { visual.useVhs(it) }
@@ -147,6 +152,20 @@ private fun PanelContent(state: PlayerUiState, onClose: () -> Unit) {
                 if (visual.isOn) SmallButton("Desligar tudo") { visual.turnOff() }
             }
         }
+    }
+}
+
+/** N7.5: o jeito do Intérprete nesta música. O Automático diz qual ele escolheu. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PerformerStyles(uri: String) {
+    val rehearsals = Rehearsals.get(LocalContext.current)
+    val chosen = rehearsals.styleOf(uri)
+    val found = rehearsals.show?.takeIf { it.uri == uri && chosen == null }?.style
+    Text("Jeito nesta música", color = StudioColors.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AmbienceChip(if (found == null) "Automático" else "Automático: ${found.label}", on = chosen == null, disabled = false) { rehearsals.choose(uri, null) }
+        for (style in PerformerStyle.entries) AmbienceChip(style.label, on = chosen == style, disabled = false) { rehearsals.choose(uri, style) }
     }
 }
 

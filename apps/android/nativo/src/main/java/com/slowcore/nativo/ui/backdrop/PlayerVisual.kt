@@ -13,6 +13,7 @@ enum class PlayerBackground(val id: String, val label: String, val text: String)
     World("world", "Mundo da Música", "As montanhas são a onda da música. Um viajante anda por elas do amanhecer à noite, e a capa é a lua."),
     Dive("dive", "Mergulho", "A música é uma descida ao fundo do mar. A letra sobe em bolhas e no fim há um tesouro."),
     Sketch("sketch", "Desenhista", "Uma mão desenha a capa enquanto a música toca e assina no fim. O material muda com o efeito."),
+    Performer("performer", "O Intérprete", "Um corpo de tinta apresenta a música: ele a ouve inteira uma vez e luta, dança, toca ou voa do jeito dela, com ápices e tudo. No fim aparece o quadro que ela pintou."),
     Colors("colors", "Cores da capa", "Luzes nas cores da capa, que andam devagar."),
     Cover("cover", "Capa viva", "A capa grande e um pouco borrada atrás dela mesma, chegando perto e se afastando."),
     Depth("depth", "Profundidade", "Três camadas que andam quando você inclina o celular. A capa inclina junto."),
@@ -24,7 +25,7 @@ enum class PlayerBackground(val id: String, val label: String, val text: String)
     ;
 
     /** N7.4: os que contam uma história com a onda da música e arrumam a tela do jeito deles. */
-    val story: Boolean get() = this == World || this == Dive || this == Sketch
+    val story: Boolean get() = this == World || this == Dive || this == Sketch || this == Performer
 
     companion object {
         /** Um fundo desconhecido (de uma versão mais nova, por exemplo) volta ao padrão. */
