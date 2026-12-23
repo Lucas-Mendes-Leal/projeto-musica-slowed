@@ -16,9 +16,13 @@ class BackdropTest {
     }
 
     @Test
-    fun waitsForTheRestOfTheFrame() {
-        assertTrue(BackdropPace.wait(0) in 20..BackdropPace.FRAME_MS)
-        assertEquals(1, BackdropPace.wait(500))
+    fun stepsFollowTheScreen() {
+        // de quantos em quantos quadros da tela o fundo anda
+        fun every(hz: Int, gapMs: Float) = (1..9).first { BackdropPace.due(it * 1_000_000_000L / hz - 500_000, gapMs) }
+        assertEquals(listOf(2, 3, 4), listOf(60, 90, 120).map { every(it, BackdropPace.CALM_MS) })
+        assertEquals(listOf(1, 2, 2), listOf(60, 90, 120).map { every(it, BackdropPace.BODY_MS) })
+        // numa tela de 90 Hz a cena pede 60
+        assertEquals(listOf(true, true, false, true, true), listOf(59.94f, 60f, 90f, 120f, 119.88f).map(BackdropPace::fits60))
     }
 
     @Test

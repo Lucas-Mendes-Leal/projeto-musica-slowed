@@ -1,21 +1,15 @@
 package com.slowcore.nativo.ui.backdrop.performer
 
 import android.animation.ValueAnimator
-import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.os.Build
-import androidx.core.graphics.createBitmap
 import com.slowcore.nativo.ui.backdrop.CoverArt
 import com.slowcore.nativo.ui.backdrop.SceneLive
 import com.slowcore.nativo.ui.backdrop.SongStory
+import com.slowcore.nativo.ui.backdrop.PlainSheet
 import com.slowcore.nativo.ui.backdrop.StoryBackdrop
 import com.slowcore.nativo.ui.backdrop.fade
 import com.slowcore.nativo.ui.backdrop.smooth
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * 27 · O Intérprete: um corpo de tinta que apresenta a música. Ela é ouvida inteira uma vez ([Rehearsals]) e vira uma
@@ -67,27 +61,9 @@ internal class PerformerBackdrop(art: CoverArt, live: SceneLive, private val reh
         painting = next?.let { StagePainting(it, StageInks(accent, second)) }
     }
 
-    override fun Canvas.scene() {
-        if (still || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return play(this)
-        // antes do Android 10 a placa de vídeo não pinta a malha: a cena sai numa folha à parte
-        val width = (wide * PLAIN_SCALE).roundToInt()
-        val height = ((bottom - top) * PLAIN_SCALE).roundToInt()
-        val sheet = sheet?.takeIf { it.width == width && it.height == height } ?: createBitmap(width, height).also {
-            sheet = it
-            sheetPlace.set(0f, top, wide, bottom)
-        }
-        sheet.eraseColor(Color.TRANSPARENT)
-        val on = Canvas(sheet)
-        on.scale(PLAIN_SCALE, PLAIN_SCALE)
-        on.translate(0f, -top)
-        play(on)
-        sheetPlace.set(0f, top, wide, bottom)
-        drawBitmap(sheet, null, sheetPlace, smoothPaint)
-    }
+    private val sheet = PlainSheet()
 
-    private var sheet: Bitmap? = null
-    private val sheetPlace = RectF()
-    private val smoothPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    override fun Canvas.scene() = sheet.draw(this, still, wide, top, bottom, ::play)
 
     private fun play(canvas: Canvas) {
         stage.wide = wide
@@ -140,6 +116,5 @@ internal class PerformerBackdrop(art: CoverArt, live: SceneLive, private val reh
 
         const val SINK_S = 0.45f
         const val RISE_S = 0.7f
-        const val PLAIN_SCALE = 1.25f
     }
 }

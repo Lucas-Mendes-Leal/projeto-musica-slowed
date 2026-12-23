@@ -31,7 +31,7 @@ internal object BackdropPreview {
         val scope = CanvasDrawScope()
         fun paint() = scope.draw(Density(DENSITY), LayoutDirection.Ltr, Canvas(image), Size(WIDTH.toFloat(), HEIGHT.toFloat())) { with(backdrop) { draw(2f) } }
         paint() // o tamanho só é conhecido ao desenhar
-        repeat(WARM_STEPS) { backdrop.step(1f / BackdropPace.FPS, 1f) }
+        repeat(WARM_STEPS) { backdrop.step(1f / 30, 1f) }
         paint()
         return image
     }

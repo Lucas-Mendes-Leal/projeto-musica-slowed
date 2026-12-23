@@ -10,7 +10,7 @@ import androidx.core.content.edit
 enum class PlayerBackground(val id: String, val label: String, val text: String) {
     Classic("classic", "Padrão", "O degradê roxo, parado."),
     Auto("auto", "Automático", "Segue o efeito: chuva no ambiente Chuva, horizonte nos acelerados, fita VHS no Lo-Fi e no Vinil e profundidade nos outros."),
-    World("world", "Mundo da Música", "As montanhas são a onda da música. Um viajante anda por elas do amanhecer à noite, e a capa é a lua."),
+    World("world", "Mundo da Música", "As montanhas são a onda da música, e a capa é a lua. Um viajante anda por elas no passo da batida; cada efeito muda o jeito de ele viajar, e cada ambiente, o lugar."),
     Dive("dive", "Mergulho", "A música é uma descida ao fundo do mar. A letra sobe em bolhas e no fim há um tesouro."),
     Sketch("sketch", "Desenhista", "Uma mão desenha a capa enquanto a música toca e assina no fim. O material muda com o efeito."),
     Performer("performer", "O Intérprete", "Um corpo de tinta apresenta a música: ele a ouve inteira uma vez e luta, dança, toca ou voa do jeito dela, com ápices e tudo. No fim aparece o quadro que ela pintou."),

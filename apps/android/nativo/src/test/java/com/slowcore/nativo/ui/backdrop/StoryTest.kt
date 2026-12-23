@@ -57,7 +57,7 @@ class StoryTest {
         assertEquals(Mood.Kind.Nightcore, moods["nightcore"])
         assertEquals(Mood.Kind.Sped, moods["sped-up"])
         assertEquals(Mood.Kind.Normal, moods["normal"])
-        val mood = Mood().apply { kind = Mood.Kind.Nightcore }
+        val mood = Mood().apply { aim(1.28) }
         assertFalse(mood.settled)
         repeat(200) { mood.step(0.033f) }
         assertTrue(mood.settled)
@@ -85,6 +85,23 @@ class StoryTest {
         }
         live.feed(120_000, 180_000) // pulou
         assertEquals(120f / 180, live.progress, 0.001f)
+        // com "Remover animações" ninguém anda entre as leituras: cada uma vale na hora
+        live.feed(120_250, 180_000, walking = false)
+        assertEquals(120.25f / 180, live.progress, 0.0001f)
+    }
+
+    @Test
+    fun aLateReadingIsCorrectedLittleByLittle() {
+        val live = live()
+        repeat(60) { live.step(1 / 60f, 1f) }
+        live.feed(1_300, 180_000)
+        var before = live.secondsShown
+        repeat(300) {
+            live.step(1 / 60f, 1f)
+            assertTrue(live.secondsShown - before in 0.016..0.026)
+            before = live.secondsShown
+        }
+        assertEquals(6.3, live.secondsShown, 0.01)
     }
 
     @Test

@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -193,7 +194,8 @@ private fun StageBar(state: PlayerUiState, connection: PlayerConnection) = Row(
     Thumbnail(state.coverUri?.toUri()?.path, 44.dp)
     Column(Modifier.weight(1f)) {
         Text(state.title.ifEmpty { "Carregando…" }, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${PlayerFormat.time(state.positionMs)} / ${PlayerFormat.time(state.durationMs)}", color = LocalSoftText.current, fontSize = 13.sp, maxLines = 1)
+        val shown by remember { derivedStateOf { PlayerFormat.time(connection.time.ms) } }
+        Text("$shown / ${PlayerFormat.time(state.durationMs)}", color = LocalSoftText.current, fontSize = 13.sp, maxLines = 1)
     }
     IconButton(
         onClick = { connection.togglePlay() },

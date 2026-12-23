@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slowcore.core.audio.TrackWaveform
 import com.slowcore.nativo.playback.PlayerFormat
+import com.slowcore.nativo.playback.PlayerTime
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.playback.WaveformTouch
 import com.slowcore.nativo.ui.backdrop.PlayerScene
@@ -64,15 +67,16 @@ import kotlin.math.abs
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Waveform(state: PlayerUiState, compact: Boolean, scene: PlayerScene?, onSeek: (Long) -> Unit) {
+internal fun Waveform(state: PlayerUiState, time: () -> PlayerTime, compact: Boolean, scene: PlayerScene?, onSeek: (Long) -> Unit) {
     // enquanto o dedo arrasta, a onda e o tempo acompanham o dedo; a música só pula ao soltar
     var dragged by remember { mutableStateOf<Float?>(null) }
     // nas cenas (N7.4) a onda vira os morros por onde a bolinha do tempo anda, e a cena segue o dedo
     val hills = scene?.story
     val live = scene?.live
     val duration = state.durationMs.coerceAtLeast(1)
-    val progress = dragged ?: (state.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-    val shown = PlayerFormat.time((progress.toDouble() * duration).toLong())
+    // lida só por quem desenha: a posição anda 4 vezes por segundo, e o texto muda uma (N7.6)
+    val progress = { dragged ?: time().of(duration) }
+    val shown = remember(duration) { derivedStateOf { PlayerFormat.time((progress().toDouble() * duration).toLong()) } }
     val total = PlayerFormat.time(state.durationMs)
     val bars = remember(state.wave) { TrackWaveform.decode(state.wave) ?: NOT_MEASURED }
     val region = state.loop.section?.takeIf { state.durationMs > 0 }?.let {
@@ -90,19 +94,19 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, scene: PlayerScene
                 .seekGesture(state.durationMs, onDrag = { dragged = it; if (hills != null) live?.drag(it) }, onSeek = { onSeek((it.toDouble() * duration).toLong()) })
                 .semantics {
                     contentDescription = "Posição da música"
-                    stateDescription = "$shown de $total"
-                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                    stateDescription = "${shown.value} de $total"
+                    progressBarRangeInfo = ProgressBarRangeInfo(progress(), 0f..1f)
                     setProgress { to ->
                         onSeek((to.coerceIn(0f, 1f).toDouble() * duration).toLong())
                         true
                     }
                 },
-        ) { if (hills != null) Hills(hills, progress, region, scene) else Bars(bars, WaveformTouch.played(progress, bars.size), region) }
+        ) { if (hills != null) Hills(hills, progress, region, scene) else Bars(bars, remember(bars, duration) { derivedStateOf { WaveformTouch.played(progress(), bars.size) } }, region) }
     }
 
     if (compact) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(shown, color = LocalSoftText.current, fontSize = 13.sp)
+            Elapsed(shown, "", LocalSoftText.current)
             bar(Modifier.weight(1f), 48.dp)
             Text(total, color = LocalSoftText.current, fontSize = 13.sp)
         }
@@ -115,7 +119,7 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, scene: PlayerScene
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("$shown / $total", color = StudioColors.Text, fontSize = 13.sp)
+            Elapsed(shown, " / $total", StudioColors.Text)
             state.loop.section?.let {
                 val text = "Trecho: ${PlayerFormat.time((it.start * 1000).toLong())} – ${PlayerFormat.time((it.end * 1000).toLong())}"
                 Text(
@@ -138,12 +142,16 @@ internal fun Waveform(state: PlayerUiState, compact: Boolean, scene: PlayerScene
     }
 }
 
+/** O tempo que já tocou, separado para só ele ser refeito a cada segundo. */
+@Composable
+private fun Elapsed(shown: State<String>, after: String, color: Color) = Text(shown.value + after, color = color, fontSize = 13.sp)
+
 /** O trecho marcado, em partes da música (0 a 1). */
 private data class Region(val start: Float, val end: Float, val active: Boolean)
 
 /** O desenho, separado do toque e dos tempos: só redesenha quando uma barrinha muda de cor, não a cada atualização da posição. */
 @Composable
-private fun Bars(bars: IntArray, played: Int, region: Region?) {
+private fun Bars(bars: IntArray, played: State<Int>, region: Region?) {
     val shape = RoundedCornerShape(12.dp)
     Canvas(
         Modifier
@@ -170,7 +178,7 @@ private fun Bars(bars: IntArray, played: Int, region: Region?) {
         for (i in bars.indices) {
             val h = full * WaveformTouch.height(bars[i])
             drawRoundRect(
-                if (i < played) StudioColors.VioletLight else BarColor,
+                if (i < played.value) StudioColors.VioletLight else BarColor,
                 Offset(left + i * slot + (slot - width) / 2, bottom - h),
                 Size(width, h),
                 CornerRadius(width / 2),
@@ -181,7 +189,7 @@ private fun Bars(bars: IntArray, played: Int, region: Region?) {
 
 /** N7.4: a onda em forma de morros, sem moldura, com a bolinha do tempo em cima. A bolinha é maior com o Morador, que a empurra. */
 @Composable
-private fun Hills(story: SongStory, progress: Float, region: Region?, scene: PlayerScene) {
+private fun Hills(story: SongStory, progress: () -> Float, region: Region?, scene: PlayerScene) {
     val ball = if (scene.pet != null) 7f else 4.5f
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Spacer(
@@ -196,7 +204,8 @@ private fun Hills(story: SongStory, progress: Float, region: Region?, scene: Pla
                     shape.lineTo(size.width, size.height * 0.95f)
                     shape.close()
                     onDrawBehind {
-                        val x = size.width * progress
+                        val done = progress()
+                        val x = size.width * done
                         drawPath(shape, Color.White.copy(alpha = 0.28f))
                         clipRect(right = x) { drawPath(shape, StudioColors.VioletLight) }
                         if (region != null && region.end > region.start) {
@@ -205,7 +214,7 @@ private fun Hills(story: SongStory, progress: Float, region: Region?, scene: Pla
                             for (at in listOf(region.start, region.end)) drawLine(color, Offset(size.width * at, 0f), Offset(size.width * at, size.height * 0.95f), 2.dp.toPx())
                         }
                         val r = ball.dp.toPx()
-                        drawCircle(Color.White, r, Offset(x.coerceIn(r, size.width - r), size.height * WaveHills.height(story, progress) - r + 2.dp.toPx()))
+                        drawCircle(Color.White, r, Offset(x.coerceIn(r, size.width - r), size.height * WaveHills.height(story, done) - r + 2.dp.toPx()))
                     }
                 },
         )

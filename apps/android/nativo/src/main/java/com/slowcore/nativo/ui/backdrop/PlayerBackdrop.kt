@@ -26,7 +26,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withScale
 import androidx.core.net.toUri
+import com.slowcore.nativo.playback.PlayerTime
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.StudioColors
 import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
@@ -93,7 +96,7 @@ class PlayerScene internal constructor(
 
 /** [covered] = uma janela cobre a tela: o fundo para, mesmo com a música tocando. */
 @Composable
-fun rememberPlayerScene(state: PlayerUiState, covered: Boolean, favorite: Boolean): PlayerScene {
+fun rememberPlayerScene(state: PlayerUiState, time: () -> PlayerTime, covered: Boolean, favorite: Boolean): PlayerScene {
     val visual = PlayerVisual.get(LocalContext.current)
     val live = visual.live
     val moving = state.isPlaying && !covered
@@ -115,17 +118,19 @@ fun rememberPlayerScene(state: PlayerUiState, covered: Boolean, favorite: Boolea
     }
     val pet = remember(visual.pet, told?.art) { if (visual.pet) told?.let { PetArt(it.art.palette) } else null }
     val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
-    if (look.background.story || visual.pet) Follow(live, state, rate, favorite, told)
-    if (performer) Rehearse(rehearsals, live, state, rate)
+    if (look.background.story || visual.pet) Follow(live, state, time, rate, favorite, told)
+    if (performer || look.background == PlayerBackground.World) Rehearse(rehearsals, live, state, rate, dance = performer)
     val animated = backdrop?.animated == true || tape != null || vinyl != null || pet != null
-    val time = rememberBackdropTime((moving && animated) || (live.awake && !covered), if (performer) BackdropPace.BODY_FPS else BackdropPace.FPS) {
+    val lively = performer || look.background == PlayerBackground.World
+    SteadyScreen(lively && moving)
+    val clock = rememberBackdropTime((moving && animated) || (live.awake && !covered), if (lively) BackdropPace.BODY_MS else BackdropPace.CALM_MS) {
         live.step(it, rate.toFloat())
         if (moving || backdrop is StoryBackdrop) backdrop?.step(it, rate.toFloat())
         if (moving) vinyl?.step(it, rate.toFloat())
         if (pet != null && told != null) live.stepPet(it, told.story, density.density, state)
         live.awake = !state.isPlaying && ((backdrop as? StoryBackdrop)?.busy == true || (pet != null && live.pet.restless) || !live.mood.settled)
     }
-    return remember(look, backdrop, tape, vinyl, time, state.isPlaying, told, pet) { PlayerScene(look, backdrop, tape, vinyl, time, state.isPlaying, live, told?.story, pet) }
+    return remember(look, backdrop, tape, vinyl, clock, state.isPlaying, told, pet) { PlayerScene(look, backdrop, tape, vinyl, clock, state.isPlaying, live, told?.story, pet) }
 }
 
 /** O relevo da música junto da capa dela, para os dois trocarem ao mesmo tempo. */
@@ -149,41 +154,44 @@ private fun rememberStory(state: PlayerUiState, art: CoverArt?, needed: Boolean,
 
 /** Conta à cena o que muda no tocador. */
 @Composable
-private fun Follow(live: SceneLive, state: PlayerUiState, rate: Double, favorite: Boolean, told: Told?) {
+private fun Follow(live: SceneLive, state: PlayerUiState, time: () -> PlayerTime, rate: Double, favorite: Boolean, told: Told?) {
     val kind = Mood.of(rate)
-    LaunchedEffect(state.positionMs, state.durationMs, state.isPlaying, state.currentUri) {
-        live.playing = state.isPlaying
-        live.song(state.currentUri, state.index, state.crossfade.takeIf { it.enabled }?.seconds ?: 0, rate.toFloat())
-        live.feed(state.positionMs, state.durationMs, if (state.isPlaying) (SystemClock.elapsedRealtime() - state.positionReadMs).coerceIn(0, 500) / 1000f * rate.toFloat() else 0f)
-        if (!state.isPlaying) live.touched()
-    }
-    LaunchedEffect(kind, told) {
-        if (live.mood.kind != kind) {
-            live.mood.kind = kind
-            live.pet.effectChanged(kind)
+    val speed by rememberUpdatedState(rate.toFloat())
+    LaunchedEffect(state.durationMs, state.isPlaying, state.currentUri, state.index, state.crossfade) {
+        snapshotFlow(time).collect { now ->
+            live.playing = state.isPlaying
+            live.song(state.currentUri, state.index, state.crossfade.takeIf { it.enabled }?.seconds ?: 0, speed)
+            val walking = ValueAnimator.areAnimatorsEnabled()
+            live.feed(now.ms, state.durationMs, if (state.isPlaying && now.readMs > 0) (SystemClock.elapsedRealtime() - now.readMs).coerceIn(0, 500) / 1000f * speed else 0f, walking)
+            if (!state.isPlaying) live.touched() else if (!walking) live.redraw()
         }
+    }
+    LaunchedEffect(rate, told) {
+        val before = live.mood.kind
+        live.mood.aim(rate)
+        if (kind != before) live.pet.effectChanged(kind)
         if (!state.isPlaying) live.touched()
     }
     LaunchedEffect(state.currentUri, favorite) { live.favorite(state.currentUri, favorite) }
 }
 
-/** N7.5: pede ao Intérprete a coreografia da música de agora e que ele já ouça a próxima. */
+/** N7.5: pede para ouvir a música de agora e já a próxima; com [dance], também a coreografia do Intérprete. */
 @Composable
-private fun Rehearse(rehearsals: Rehearsals, live: SceneLive, state: PlayerUiState, rate: Double) {
+private fun Rehearse(rehearsals: Rehearsals, live: SceneLive, state: PlayerUiState, rate: Double, dance: Boolean) {
     val uri = state.currentUri
     val words = rehearsals.wordsFor(uri)
     val style = rehearsals.styleOf(uri)
     // com a passagem suave, a próxima entra por cima do fim: ele agradece antes
     val overlap = if (state.crossfade.enabled && state.hasNext && !state.repeatTrack) state.crossfade.seconds * rate else 0.0
     val finish = if (overlap > 0) ((state.durationMs / 1000.0 - overlap) * 2).roundToInt() / 2.0 else Double.MAX_VALUE
-    LaunchedEffect(uri, state.nextUri, words, style, finish, state.durationMs > 0) {
-        if (uri != null && state.durationMs > 0) rehearsals.want(uri, state.nextUri, finish)
+    LaunchedEffect(uri, state.nextUri, words, style, finish, dance, state.durationMs > 0) {
+        if (uri != null && state.durationMs > 0) rehearsals.want(uri, state.nextUri, finish, dance)
     }
     LaunchedEffect(state.ambienceIds) {
         live.ambiences = state.ambienceIds
         live.touched()
     }
-    LaunchedEffect(rehearsals.show) { live.touched() }
+    LaunchedEffect(rehearsals.show, rehearsals.song) { live.touched() }
     DisposableEffect(rehearsals) { onDispose { rehearsals.rest() } }
 }
 

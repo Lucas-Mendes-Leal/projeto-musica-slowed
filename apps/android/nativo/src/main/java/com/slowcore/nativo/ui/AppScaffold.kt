@@ -113,7 +113,7 @@ fun AppScaffold() {
     ) { padding ->
         // N7.2: o fundo do Player vai até o topo da tela, atrás do relógio e da barra da Bolha
         var playerCovered by remember { mutableStateOf(false) }
-        val scene = if (selected == AppTab.Player && player.state.hasQueue) rememberPlayerScene(player.state, covered = playerCovered, favorite = library.isFavorite(player.state.currentUri)) else null
+        val scene = if (selected == AppTab.Player && player.state.hasQueue) rememberPlayerScene(player.state, { player.time }, covered = playerCovered, favorite = library.isFavorite(player.state.currentUri)) else null
         // a cena ocupa o lugar do botão do efeito, que sobe para a linha da Bolha (N7.4)
         val effectOnTop = (scene?.scenic == true || scene?.pet != null) && LocalConfiguration.current.let { it.screenHeightDp >= it.screenWidthDp || it.screenHeightDp >= 640 }
         if (scene != null) PlayerBackdrop(scene, Modifier.fillMaxSize().padding(bottom = if (stage) 0.dp else padding.calculateBottomPadding()))

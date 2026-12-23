@@ -15,6 +15,7 @@ import androidx.core.net.toUri
 import com.slowcore.core.audio.SongListener
 import com.slowcore.core.audio.SongMap
 import com.slowcore.core.audio.SongMapFile
+import com.slowcore.nativo.ui.backdrop.world.SongPulse
 import com.slowcore.studio.playlist.LyricsText
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -28,7 +29,12 @@ import java.util.concurrent.Executors
  * novo ao trocar de aba.
  */
 internal class Rehearsals private constructor(private val context: Context) {
-    private class Wish(val uri: String, val next: String?, val finish: Double, val words: DoubleArray, val style: PerformerStyle?)
+    private class Wish(val uri: String, val next: String?, val finish: Double, val words: DoubleArray, val style: PerformerStyle?, val dance: Boolean)
+
+    /** Uma música já ouvida, e o pulso dela para o Mundo da Música (N7.6). */
+    class Song(val uri: String, val map: SongMap) {
+        val pulse = SongPulse(map)
+    }
 
     private val folder = File(context.cacheDir, "interprete")
     private val styles = context.getSharedPreferences("performer_style", Context.MODE_PRIVATE)
@@ -41,6 +47,10 @@ internal class Rehearsals private constructor(private val context: Context) {
 
     /** A última apresentação pronta; confira a música dela. */
     var show by mutableStateOf<Show?>(null)
+        private set
+
+    /** A última música ouvida; confira qual é. */
+    var song by mutableStateOf<Song?>(null)
         private set
 
     /** Uma música que não deu para ouvir: ele fica de pé, respirando. */
@@ -69,9 +79,9 @@ internal class Rehearsals private constructor(private val context: Context) {
         chosen++
     }
 
-    /** Ensaia [uri] até o segundo [finish] e deixa [next] já ouvida. */
-    fun want(uri: String, next: String?, finish: Double) {
-        wish = Wish(uri, next, finish, wordsFor(uri), styleOf(uri))
+    /** Ouve [uri], ensaia até o segundo [finish] se for para dançar e deixa [next] já ouvida. */
+    fun want(uri: String, next: String?, finish: Double, dance: Boolean) {
+        wish = Wish(uri, next, finish, wordsFor(uri), styleOf(uri), dance)
         worker.execute(::work)
     }
 
@@ -80,20 +90,23 @@ internal class Rehearsals private constructor(private val context: Context) {
     }
 
     private var made: Wish? = null
-    private var heard: Pair<String, SongMap>? = null
+    private var heard: Song? = null
 
     private fun work() {
         val w = wish ?: return
-        if (made.let { it == null || it.uri != w.uri || it.finish != w.finish || it.words !== w.words || it.style != w.style }) {
-            val map = heard?.takeIf { it.first == w.uri }?.second ?: hear(w.uri)
-            if (map == null) {
-                if (wish?.uri == w.uri) main.post { deaf = w.uri }
-                return
-            }
-            heard = w.uri to map
-            if (wish !== w) return // já pediram outra coisa, que está na fila
+        val song = heard?.takeIf { it.uri == w.uri } ?: hear(w.uri)?.let { Song(w.uri, it) }
+        if (song == null) {
+            if (wish?.uri == w.uri) main.post { deaf = w.uri }
+            return
+        }
+        if (song !== heard) {
+            heard = song
+            main.post { this.song = song }
+        }
+        if (wish !== w) return // já pediram outra coisa, que está na fila
+        if (w.dance && made.let { it == null || it.uri != w.uri || it.finish != w.finish || it.words !== w.words || it.style != w.style }) {
             val t0 = System.nanoTime()
-            val show = Show(w.uri, map, w.words, w.style, w.finish)
+            val show = Show(w.uri, song.map, w.words, w.style, w.finish)
             Log.i(TAG, "coreografia pronta em ${(System.nanoTime() - t0) / 1_000_000} ms: ${show.style.label}, ${show.dance.peaks.size} ápices")
             made = w
             main.post { this.show = show }

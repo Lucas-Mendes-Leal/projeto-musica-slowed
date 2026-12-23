@@ -45,6 +45,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -131,7 +132,8 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
     // na troca de música, a letra de antes não aparece na nova
     val lyrics = lyricsLibrary.current?.takeIf { it.key == lyricsSong?.key }
     val timing = remember(lyrics, state.durationMs) { lyrics?.record?.let { LyricsTiming(it, lyrics.text, state.durationMs / 1000.0) } }
-    val line = if (lyrics == null || timing == null) -1 else LyricsText.activeLine(lyrics.text.lines, timing.toLyrics(state.positionMs / 1000.0))
+    // a tela só é refeita quando o verso muda, e não a cada leitura da posição (N7.6)
+    val line by remember(lyrics, timing) { derivedStateOf { if (lyrics == null || timing == null) -1 else LyricsText.activeLine(lyrics.text.lines, timing.toLyrics(connection.time.ms / 1000.0)) } }
 
     // enquanto a letra da próxima é lida, o espaço da linha fica: senão a tela inteira pula a cada troca (N7.4)
     var lyricRoom by remember { mutableStateOf(false) }
@@ -153,7 +155,7 @@ fun PlayerScreen(connection: PlayerConnection, library: MusicLibrary, scene: Pla
                 connection.refreshPosition()
                 now = SystemClock.elapsedRealtime()
                 // a linha da letra troca na hora dela, sem esperar a próxima volta (N5.4e)
-                val next = if (state.isPlaying) untilNextLine(connection.state.positionMs / 1000.0) else null
+                val next = if (state.isPlaying) untilNextLine(connection.time.ms / 1000.0) else null
                 delay(if (next == null) 250 else (next * 1000 / connection.playbackSpeed).toLong().coerceIn(20, 250))
             }
         }
@@ -460,7 +462,7 @@ private fun PlayerControls(
     }
     // no lugar do botão, espaço para a cabeça do Morador
     if (!compact && effect) EffectButton(state, onClick = onEffect) else if (!compact && names) Spacer(Modifier.height(48.dp))
-    Waveform(state, compact, scene, onSeek = { connection.seekTo(it) })
+    Waveform(state, { connection.time }, compact, scene, onSeek = { connection.seekTo(it) })
     TransportControls(state, connection, scene, playSize = if (compact) 64.dp else 72.dp)
     if (verses != null) Box(Modifier.spot(scene?.live) { lyric = it }) { LyricsNowLine(verses, line, compact, onStage) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

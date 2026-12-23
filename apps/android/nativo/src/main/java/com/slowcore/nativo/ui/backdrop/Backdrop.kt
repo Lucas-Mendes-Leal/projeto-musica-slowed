@@ -77,7 +77,7 @@ internal abstract class Backdrop(protected val art: CoverArt) {
 
     companion object {
         fun of(background: PlayerBackground, art: CoverArt, tilt: Tilt, story: SongStory, live: SceneLive, rehearsals: Rehearsals? = null): Backdrop? = when (background) {
-            PlayerBackground.World -> WorldBackdrop(art, story, live)
+            PlayerBackground.World -> WorldBackdrop(art, story, live, rehearsals)
             PlayerBackground.Dive -> DiveBackdrop(art, story, live)
             PlayerBackground.Sketch -> SketchBackdrop(art, story, live)
             PlayerBackground.Performer -> PerformerBackdrop(art, live, rehearsals)

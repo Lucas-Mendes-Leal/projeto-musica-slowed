@@ -2,6 +2,7 @@ package com.slowcore.nativo.ui.backdrop
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -9,6 +10,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.util.LruCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -42,6 +44,9 @@ internal abstract class StoryBackdrop(art: CoverArt, protected val story: SongSt
     /** O tempo deste passo, parado com a música. */
     protected var passed = 0f
         private set
+    /** A velocidade do efeito. */
+    protected var rate = 1f
+        private set
     protected val at: Float get() = if (still) stillAt else live.toldShown
     protected val mood: Mood get() = live.mood
 
@@ -58,6 +63,7 @@ internal abstract class StoryBackdrop(art: CoverArt, protected val story: SongSt
     final override fun move(seconds: Float, rate: Float) {
         passed = if (live.playing || still) seconds else 0f
         clock += passed
+        this.rate = rate
         advance(seconds)
     }
 
@@ -131,6 +137,35 @@ internal abstract class StoryBackdrop(art: CoverArt, protected val story: SongSt
         const val WIDTH = 360f
         const val GROUND = 404f
         const val BG = 0xFF0E1016.toInt()
+    }
+}
+
+/**
+ * Antes do Android 10 a placa de vídeo não pinta malhas de triângulos ([Canvas.drawVertices]): a cena sai numa folha à
+ * parte, menos fina, que depois vai inteira para a tela.
+ */
+internal class PlainSheet {
+    private var sheet: Bitmap? = null
+    private val place = RectF()
+    private val smoothPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    fun draw(canvas: Canvas, still: Boolean, wide: Float, top: Float, bottom: Float, scene: (Canvas) -> Unit) {
+        if (still || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return scene(canvas)
+        val width = (wide * SCALE).roundToInt()
+        val height = ((bottom - top) * SCALE).roundToInt()
+        val sheet = sheet?.takeIf { it.width == width && it.height == height } ?: createBitmap(width, height).also { sheet = it }
+        sheet.eraseColor(Color.TRANSPARENT)
+        val on = Canvas(sheet)
+        on.scale(SCALE, SCALE)
+        on.translate(0f, -top)
+        scene(on)
+        place.set(0f, top, wide, bottom)
+        canvas.drawBitmap(sheet, null, place, smoothPaint)
+    }
+
+    private companion object {
+        /** Pontos da folha por unidade. */
+        const val SCALE = 1.25f
     }
 }
 

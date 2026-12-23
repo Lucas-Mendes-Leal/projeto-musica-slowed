@@ -61,6 +61,10 @@ class PlayerConnection(context: Context) {
     var state by mutableStateOf(PlayerUiState())
         private set
 
+    /** Leia só onde a posição é usada (no desenho, num `derivedStateOf`): quem a lê é refeito 4 vezes por segundo. */
+    var time by mutableStateOf(PlayerTime())
+        private set
+
     /** N5.7a: avisa quem não é tela (a Bolha) a cada mudança do estado. */
     var onChange: ((PlayerUiState) -> Unit)? = null
 
@@ -92,8 +96,6 @@ class PlayerConnection(context: Context) {
             nextUri = c.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { c.getMediaItemAt(it).mediaId },
             coverUri = c.mediaMetadata.artworkUri?.toString(),
             isPlaying = c.isPlaying,
-            positionMs = c.currentPosition,
-            positionReadMs = readTime(c),
             durationMs = c.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             index = c.currentMediaItemIndex,
             queueTitles = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaMetadata.title?.toString().orEmpty() },
@@ -126,16 +128,17 @@ class PlayerConnection(context: Context) {
                 seconds = c.sessionExtras.getInt(PlaybackCommands.EXTRA_CROSSFADE_S, CrossfadeSetting.DEFAULT_SECONDS),
             ),
         )
+        refreshPosition()
         onChange?.invoke(state)
     }
 
-    /** Só a posição (N4.9): o resto do estado chega pelos eventos do tocador e da sessão. */
     /** A velocidade que está tocando, com o efeito. */
     val playbackSpeed: Float get() = controller?.playbackParameters?.speed ?: 1f
 
+    /** Só a posição (N4.9): o resto do estado chega pelos eventos do tocador e da sessão. */
     fun refreshPosition() {
         val c = controller ?: return
-        state = state.copy(positionMs = c.currentPosition, positionReadMs = readTime(c))
+        time = PlayerTime(c.currentPosition, readTime(c))
     }
 
     private fun readTime(player: Player) = if (player.isPlaying) SystemClock.elapsedRealtime() else 0L

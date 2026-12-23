@@ -133,13 +133,12 @@ fun MiniPlayer(connection: PlayerConnection, onOpen: () -> Unit) {
                 modifier = Modifier.size(48.dp),
             ) { Icon(painterResource(R.drawable.ic_skip_next), "Próxima") }
         }
-        val progress = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(3.dp)
                 .background(StudioColors.Border)
-                .drawBehind { drawRect(StudioColors.Violet, size = Size(size.width * progress, size.height)) },
+                .drawBehind { drawRect(StudioColors.Violet, size = Size(size.width * connection.time.of(state.durationMs), size.height)) },
         )
     }
 }

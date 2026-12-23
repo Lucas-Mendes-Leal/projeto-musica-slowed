@@ -20,6 +20,7 @@ internal class Mood {
     enum class Kind { Normal, Slowed, Sped, Nightcore }
 
     var kind = Kind.Normal
+        private set
     var slowed = 0f
         private set
     var sped = 0f
@@ -27,18 +28,34 @@ internal class Mood {
     var nightcore = 0f
         private set
 
+    /** N7.6: além de lenta, muito lenta (Super e Ultra Slowed); soma com [slowed]. */
+    var deep = 0f
+        private set
+    private var deeper = false
+
+    fun aim(rate: Double) {
+        kind = of(rate)
+        deeper = rate <= DEEP_RATE
+    }
+
     /** A troca de efeito já terminou. */
-    val settled: Boolean get() = abs(slowed - if (kind == Kind.Slowed) 1f else 0f) + abs(sped - if (kind == Kind.Sped) 1f else 0f) + abs(nightcore - if (kind == Kind.Nightcore) 1f else 0f) < 0.02f
+    val settled: Boolean get() = abs(deep - if (deeper) 1f else 0f) + abs(slowed - if (kind == Kind.Slowed) 1f else 0f) + abs(sped - if (kind == Kind.Sped) 1f else 0f) + abs(nightcore - if (kind == Kind.Nightcore) 1f else 0f) < 0.02f
 
     fun step(seconds: Float) = move(1 - exp(-seconds * 2.4f))
 
+    /** Troca de uma vez, sem animação. */
+    fun snap() = move(1f)
+
     private fun move(by: Float) {
+        deep = lerp(deep, if (deeper) 1f else 0f, by)
         slowed = lerp(slowed, if (kind == Kind.Slowed) 1f else 0f, by)
         sped = lerp(sped, if (kind == Kind.Sped) 1f else 0f, by)
         nightcore = lerp(nightcore, if (kind == Kind.Nightcore) 1f else 0f, by)
     }
 
     companion object {
+        private const val DEEP_RATE = 0.785
+
         fun of(rate: Double): Kind = when {
             rate <= 0.93 -> Kind.Slowed
             rate >= 1.22 -> Kind.Nightcore
@@ -75,6 +92,9 @@ internal class SceneLive {
 
     /** A posição em segundos da música, andando sem os degraus das leituras do tocador (4 por segundo). */
     private var at = 0f
+
+    /** O quanto a última leitura estava à frente de [at]. */
+    private var drift = 0f
     private var total = 1f
 
     /** O dedo arrastando a onda (0 a 1). */
@@ -115,15 +135,24 @@ internal class SceneLive {
     /** Os ambientes ligados. */
     var ambiences: List<String> = emptyList()
 
-    /** [late] = quanto a música andou desde que a posição foi lida. */
-    fun feed(positionMs: Long, durationMs: Long, late: Float = 0f) {
+    /** [late] = quanto a música andou desde que a posição foi lida; [walking] = [step] está andando entre as leituras. */
+    fun feed(positionMs: Long, durationMs: Long, late: Float = 0f, walking: Boolean = true) {
         total = (durationMs / 1000f).coerceAtLeast(1f)
         val now = positionMs / 1000f + late
-        at = if (abs(now - at) > JUMP_S || !playing) now else lerp(at, now, 0.25f)
+        drift = now - at
+        if (abs(drift) > JUMP_S || !playing || !walking) {
+            at = now
+            drift = 0f
+        }
     }
 
     fun step(seconds: Float, rate: Float) {
-        if (playing) at = minOf(total, at + seconds * rate)
+        if (playing) {
+            // acerta a diferença aos poucos, sem a cena dar um pulinho a cada leitura
+            val fix = drift * (1 - exp(-seconds * 1.5f))
+            drift -= fix
+            at = minOf(total, at + seconds * rate + fix)
+        }
         mood.step(seconds)
     }
 
@@ -203,6 +232,11 @@ internal class SceneLive {
 
     fun touched() {
         awake = true
+        tick++
+    }
+
+    /** Desenha de novo, sem ligar o relógio: com "Remover animações", a cena só acompanha as leituras da posição. */
+    fun redraw() {
         tick++
     }
 

@@ -22,28 +22,36 @@ import kotlin.math.sin
  * pinta de uma vez ([flush]). Formas comuns (`Path`), novas a cada quadro, pesam demais num celular de entrada. A borda
  * macia é uma faixa fina que some até o transparente.
  */
-internal class InkMesh {
-    private var points = FloatArray(1 shl 14)
-    private var colors = IntArray(1 shl 13)
-    private var order = ShortArray(3 shl 13)
-    private var used = 0
-    private var corners = 0
-    private val plain = Paint().apply { color = WHITE }
-    private val light = Paint().apply {
-        color = WHITE
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+internal open class InkMesh {
+    protected var points = FloatArray(1 shl 14)
+    protected var colors = IntArray(1 shl 13)
+    protected var order = ShortArray(3 shl 13)
+    protected var used = 0
+        private set
+    protected var corners = 0
+        private set
+    private val plain by lazy { Paint().apply { color = WHITE } }
+    private val light by lazy {
+        Paint().apply {
+            color = WHITE
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+        }
     }
 
     lateinit var canvas: Canvas
 
+    /** Metade da borda macia agora: menor quando o desenho está ampliado. */
+    var soft = SOFT
+        protected set
+
     /** Com [bright], as cores se somam ao que está embaixo, como luz. */
-    fun flush(bright: Boolean = false) {
+    open fun flush(bright: Boolean = false) {
         if (corners > 0) canvas.drawVertices(Canvas.VertexMode.TRIANGLES, used * 2, points, 0, null, 0, colors, 0, order, 0, corners, if (bright) light else plain)
         used = 0
         corners = 0
     }
 
-    private fun point(x: Float, y: Float, color: Int): Int {
+    protected open fun point(x: Float, y: Float, color: Int): Int {
         if (used == colors.size) {
             points = points.copyOf(points.size * 2)
             colors = colors.copyOf(colors.size * 2)
@@ -54,14 +62,14 @@ internal class InkMesh {
         return used++
     }
 
-    private fun triangle(a: Int, b: Int, c: Int) {
+    protected fun triangle(a: Int, b: Int, c: Int) {
         if (corners + 3 > order.size) order = order.copyOf(order.size * 2)
         order[corners++] = a.toShort()
         order[corners++] = b.toShort()
         order[corners++] = c.toShort()
     }
 
-    private fun quad(a: Int, b: Int, c: Int, d: Int) {
+    protected fun quad(a: Int, b: Int, c: Int, d: Int) {
         triangle(a, b, c)
         triangle(b, d, c)
     }
@@ -81,7 +89,7 @@ internal class InkMesh {
     }
 
     /** Mais uma linha da tira, da esquerda para a direita. A borda vai de [inside] para dentro até [outside] para fora. */
-    fun row(lx: Float, ly: Float, rx: Float, ry: Float, left: Int, right: Int, outside: Float = SOFT, inside: Float = SOFT) {
+    fun row(lx: Float, ly: Float, rx: Float, ry: Float, left: Int, right: Int, outside: Float = soft, inside: Float = soft) {
         val dx = lx - rx
         val dy = ly - ry
         val wide = hypot(dx, dy)
@@ -131,10 +139,10 @@ internal class InkMesh {
         val dx = x - cx
         val dy = y - cy
         val far = max(0.01f, hypot(dx, dy))
-        val inner = min(SOFT, far) / far
+        val inner = min(soft, far) / far
         val color = ink.at(y)
         point(x - dx * inner, y - dy * inner, color)
-        point(x + dx / far * SOFT, y + dy / far * SOFT, color and 0xFFFFFF)
+        point(x + dx / far * soft, y + dy / far * soft, color and 0xFFFFFF)
     }
 
     private fun close(middle: Int, first: Int) {

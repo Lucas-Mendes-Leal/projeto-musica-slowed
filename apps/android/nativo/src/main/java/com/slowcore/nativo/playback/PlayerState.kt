@@ -7,6 +7,19 @@ import com.slowcore.studio.LoopState
 import com.slowcore.studio.SleepTimerLogic
 import com.slowcore.studio.SleepTimerMode
 
+/**
+ * Onde a música está. Fica fora de [PlayerUiState] (N7.6): ela muda 4 vezes por segundo, e o Player inteiro era remontado
+ * a cada leitura, o que atrasava um quadro dos fundos animados.
+ */
+data class PlayerTime(
+    val ms: Long = 0,
+    /** Quando [ms] foi lida (`elapsedRealtime`), para os desenhos descontarem a demora; 0 em pausa. */
+    val readMs: Long = 0,
+) {
+    /** A parte da música que já tocou, de 0 a 1. */
+    fun of(durationMs: Long): Float = if (durationMs > 0) (ms.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+}
+
 /** O que a aba Player mostra, lido do tocador (MediaController). */
 data class PlayerUiState(
     val connected: Boolean = false,
@@ -19,9 +32,6 @@ data class PlayerUiState(
     /** N7.5: a próxima da fila, na ordem de agora. */
     val nextUri: String? = null,
     val isPlaying: Boolean = false,
-    val positionMs: Long = 0,
-    /** N7.5: quando [positionMs] foi lida (`elapsedRealtime`), para os desenhos descontarem a demora; 0 em pausa. */
-    val positionReadMs: Long = 0,
     val durationMs: Long = 0,
     /** N5.1c: a onda da música atual (`TrackWaveform.encode`); null enquanto não foi medida. */
     val wave: String? = null,
