@@ -1,29 +1,33 @@
 package com.slowcore.nativo.ui.backdrop
 
 import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * 25 · O roteiro do Desenhista, sempre igual para a mesma capa: primeiro os contornos, na ordem de quem desenha (o traço
- * mais perto da mão, começando pelo meio), depois as hachuras das partes escuras e por fim as pinceladas, das grandes para
- * as pequenas, seguindo as linhas da imagem. Kotlin puro.
+ * 25 · O roteiro do Desenhista, sempre igual para a mesma capa: os contornos e as hachuras das partes escuras, depois as
+ * pinceladas das grandes para as pequenas, seguindo as linhas da imagem. Cada camada é dividida em 25 pedaços da folha
+ * ([bins]), e dentro do pedaço vem sempre o traço mais perto do anterior. Kotlin puro.
  */
 internal class SketchPlan(pixels: IntArray, seed: Int) {
     enum class Kind { Line, Hatch, Paint }
 
     /** [points] = x, y, x, y… na folha de [PAGE] por [PAGE]. */
-    class Stroke(val kind: Kind, val points: FloatArray, val width: Float, val color: Int = 0, val order: Float = 0f) {
+    class Stroke(val kind: Kind, val points: FloatArray, val width: Float, val color: Int = 0, val layer: Int = 0) {
+        /** O número do traço, para os sorteios que são sempre os mesmos. */
+        var id = 0
+            internal set
         val lastX: Float get() = points[points.size - 2]
         val lastY: Float get() = points[points.size - 1]
     }
 
     val strokes: List<Stroke>
-    val lines: Int
-    private val hatched: Int
+
+    /** Os traços de cada camada, pedaço por pedaço da folha (linha por linha). */
+    val bins: List<List<List<Stroke>>>
+    private val sizes: IntArray
 
     private val random = Random(seed)
     private val soft: FloatArray
@@ -40,20 +44,53 @@ internal class SketchPlan(pixels: IntArray, seed: Int) {
         softer = blur(luma, 3)
         slopes(soft, gx, gy)
         for (i in edge.indices) edge[i] = hypot(gx[i], gy[i])
-        val outlines = outlines()
-        val hatches = hatches()
-        val paints = paints(pixels)
-        lines = outlines.size
-        hatched = lines + hatches.size
-        strokes = outlines + hatches + paints
+        strokes = outlines() + hatches() + paints(pixels)
+        strokes.forEachIndexed { i, s -> s.id = i }
+        bins = List(LAYERS) { layer ->
+            val cells = List(CELLS * CELLS) { ArrayList<Stroke>() }
+            for (s in strokes) if (s.layer == layer) {
+                val m = s.points.size / 4 * 2
+                cells[(s.points[m + 1] / CELL).toInt().coerceIn(0, CELLS - 1) * CELLS + (s.points[m] / CELL).toInt().coerceIn(0, CELLS - 1)] += s
+            }
+            cells.mapIndexed { i, it -> Kind.entries.flatMap { kind -> walk(it.filter { s -> s.kind == kind }, (i % CELLS + 0.5f) * CELL, (i / CELLS + 0.3f) * CELL) } }
+        }
+        sizes = IntArray(LAYERS) { bins[it].sumOf { cell -> cell.size } }
     }
 
     /** Quantos traços estão prontos com [work] do trabalho feito (0 a 1). */
-    fun upTo(work: Float): Int = when {
-        work < 0.3f -> lines * work / 0.3f
-        work < 0.45f -> lines + (hatched - lines) * (work - 0.3f) / 0.15f
-        else -> hatched + (strokes.size - hatched) * ((work - 0.45f) / 0.53f).coerceAtMost(1f)
-    }.toInt()
+    fun upTo(work: Float): Int {
+        var before = 0
+        for (i in 0 until LAYERS) {
+            if (work < SHARES[i + 1]) return before + (sizes[i] * ((work - SHARES[i]) / (SHARES[i + 1] - SHARES[i])).coerceAtLeast(0f)).toInt()
+            before += sizes[i]
+        }
+        return before
+    }
+
+    /** Sempre o traço mais perto da mão. */
+    private fun walk(list: List<Stroke>, x: Float, y: Float): List<Stroke> {
+        val left = list.toMutableList()
+        val out = ArrayList<Stroke>(list.size)
+        var hx = x
+        var hy = y
+        while (left.isNotEmpty()) {
+            var best = 0
+            var least = Float.MAX_VALUE
+            for (i in left.indices) {
+                val p = left[i].points
+                val far = (p[0] - hx) * (p[0] - hx) + (p[1] - hy) * (p[1] - hy)
+                if (far < least) {
+                    least = far
+                    best = i
+                }
+            }
+            val s = left.removeAt(best)
+            out += s
+            hx = s.lastX
+            hy = s.lastY
+        }
+        return out
+    }
 
     private fun blur(from: FloatArray, reach: Int): FloatArray {
         val half = FloatArray(from.size)
@@ -126,19 +163,7 @@ internal class SketchPlan(pixels: IntArray, seed: Int) {
             found += Stroke(Kind.Line, points, (edge[k] * 1.5f).coerceIn(0.5f, 1.35f))
             if (found.size == MAX_LINES) break
         }
-        // o traço mais perto da mão vem depois
-        val left = found.toMutableList()
-        val ordered = ArrayList<Stroke>(found.size)
-        var hx = PAGE / 2f
-        var hy = PAGE * 0.36f
-        while (left.isNotEmpty()) {
-            val near = (0 until minOf(left.size, 240)).minBy { val p = left[it].points; (p[0] - hx) * (p[0] - hx) + (p[1] - hy) * (p[1] - hy) }
-            val s = left.removeAt(near)
-            ordered += s
-            hx = s.lastX
-            hy = s.lastY
-        }
-        return ordered
+        return found
     }
 
     private fun hatches(): List<Stroke> = buildList {
@@ -173,8 +198,7 @@ internal class SketchPlan(pixels: IntArray, seed: Int) {
         val sx = FloatArray(SIDE * SIDE)
         val sy = FloatArray(SIDE * SIDE)
         slopes(softer, sx, sy)
-        for (brush in listOf(Brush(21f, 7.6f, 8, 0f), Brush(10f, 5f, 7, 0f), Brush(4.6f, 2.7f, 6, 0.055f))) {
-            val layer = ArrayList<Stroke>()
+        listOf(Brush(21f, 7.6f, 8, 0f), Brush(10f, 5f, 7, 0f), Brush(4.6f, 2.7f, 6, 0.055f)).forEachIndexed { i, brush ->
             var y = brush.gap / 2
             while (y < SIDE) {
                 var x = brush.gap / 2
@@ -186,16 +210,10 @@ internal class SketchPlan(pixels: IntArray, seed: Int) {
                     if (brush.least > 0 && edge[b.toInt() * SIDE + a.toInt()] < brush.least && random.nextFloat() > 0.16f) continue
                     var points = follow(a, b, ceil(brush.length * (1 + random.nextFloat() * 0.7f)).toInt(), sx, sy, 0f, if (random.nextBoolean()) 1 else -1).toFloatArray()
                     if (points.size < 4) points = floatArrayOf(a * ZOOM, b * ZOOM, a * ZOOM + 3, b * ZOOM + 1)
-                    val row = floor(b / SIDE * 7).toInt()
-                    layer += Stroke(
-                        Kind.Paint, points, brush.size * (0.8f + random.nextFloat() * 0.4f), color(pixels, a, b, (brush.size / 9).roundToInt()),
-                        // em faixas, indo e voltando, com um pouco de desordem
-                        order = row * 2 + (if (row % 2 == 1) 1 - a / SIDE else a / SIDE) * 1.8f + random.nextFloat() * 0.9f,
-                    )
+                    add(Stroke(Kind.Paint, points, brush.size * (0.8f + random.nextFloat() * 0.4f), color(pixels, a, b, (brush.size / 9).roundToInt()), layer = i + 1))
                 }
                 y += brush.gap
             }
-            addAll(layer.sortedBy { it.order })
         }
     }
 
@@ -221,5 +239,13 @@ internal class SketchPlan(pixels: IntArray, seed: Int) {
         const val PAGE = 544
         const val ZOOM = PAGE.toFloat() / SIDE
         private const val MAX_LINES = 900
+
+        /** Desenho, pinceladas grandes, médias e finas; e até onde do trabalho vai cada uma. */
+        const val LAYERS = 4
+        private val SHARES = floatArrayOf(0f, 0.34f, 0.52f, 0.72f, 0.985f)
+
+        /** Pedaços da folha por lado. */
+        const val CELLS = 5
+        const val CELL = PAGE.toFloat() / CELLS
     }
 }

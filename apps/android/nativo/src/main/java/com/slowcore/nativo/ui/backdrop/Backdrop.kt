@@ -79,7 +79,7 @@ internal abstract class Backdrop(protected val art: CoverArt) {
         fun of(background: PlayerBackground, art: CoverArt, tilt: Tilt, story: SongStory, live: SceneLive, rehearsals: Rehearsals? = null): Backdrop? = when (background) {
             PlayerBackground.World -> WorldBackdrop(art, story, live, rehearsals)
             PlayerBackground.Dive -> DiveBackdrop(art, story, live, rehearsals, tilt)
-            PlayerBackground.Sketch -> SketchBackdrop(art, story, live)
+            PlayerBackground.Sketch -> SketchBackdrop(art, story, live, rehearsals, tilt)
             PlayerBackground.Performer -> PerformerBackdrop(art, live, rehearsals)
             PlayerBackground.Classic, PlayerBackground.Auto -> null
             PlayerBackground.Colors -> ColorsBackdrop(art)

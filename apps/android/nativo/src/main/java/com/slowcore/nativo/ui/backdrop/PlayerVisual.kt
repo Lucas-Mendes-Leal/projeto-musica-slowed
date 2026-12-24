@@ -12,7 +12,7 @@ enum class PlayerBackground(val id: String, val label: String, val text: String)
     Auto("auto", "Automático", "Segue o efeito: chuva no ambiente Chuva, horizonte nos acelerados, fita VHS no Lo-Fi e no Vinil e profundidade nos outros."),
     World("world", "Mundo da Música", "As montanhas são a onda da música, e a capa é a lua. Um viajante anda por elas no passo da batida; cada efeito muda o jeito de ele viajar, e cada ambiente, o lugar."),
     Dive("dive", "Mergulho", "A música é uma descida ao fundo do mar: quanto mais lenta, mais escuro e sozinho. Incline o celular para levar o mergulhador de um lado ao outro. A letra sobe em bolhas e no fim há um tesouro."),
-    Sketch("sketch", "Desenhista", "Uma mão desenha a capa enquanto a música toca e assina no fim. O material muda com o efeito."),
+    Sketch("sketch", "Desenhista", "Um boneco de madeira num balanço pinta a capa num mural gigante e assina no fim. Cada efeito muda o lugar e o material; cada ambiente, a cena. Incline o celular para levar o artista de um lado ao outro."),
     Performer("performer", "O Intérprete", "Um corpo de tinta apresenta a música: ele a ouve inteira uma vez e luta, dança, toca ou voa do jeito dela, com ápices e tudo. No fim aparece o quadro que ela pintou."),
     Colors("colors", "Cores da capa", "Luzes nas cores da capa, que andam devagar."),
     Cover("cover", "Capa viva", "A capa grande e um pouco borrada atrás dela mesma, chegando perto e se afastando."),

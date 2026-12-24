@@ -2,7 +2,10 @@ package com.slowcore.nativo.ui.backdrop.dive
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import com.slowcore.nativo.ui.backdrop.Blends
+import com.slowcore.nativo.ui.backdrop.Lean
 import com.slowcore.nativo.ui.backdrop.SongStory
+import com.slowcore.nativo.ui.backdrop.Thunder
 import com.slowcore.nativo.ui.backdrop.WHITE
 import com.slowcore.nativo.ui.backdrop.dim
 import com.slowcore.nativo.ui.backdrop.lerp
@@ -117,38 +120,19 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
 
     // ---- a velocidade e os ambientes ----
 
-    private val paces = FloatArray(Pace.entries.size).also { it[0] = 1f }
-    var pace = Pace.Normal
-        private set
-    private val air = FloatArray(Air.entries.size)
-    private val aims = FloatArray(Air.entries.size)
-    operator fun get(a: Air): Float = air[a.ordinal]
-    operator fun get(p: Pace): Float = paces[p.ordinal]
-
-    val settled: Boolean get() = air.indices.all { air[it] == aims[it] } && paces[pace.ordinal] == 1f
+    private val blends = Blends()
+    val pace: Pace get() = blends.pace
+    operator fun get(a: Air): Float = blends[a]
+    operator fun get(p: Pace): Float = blends[p]
+    val settled: Boolean get() = blends.settled
 
     fun aim(pace: Pace) {
-        this.pace = pace
+        blends.pace = pace
     }
 
-    fun aim(ambiences: List<String>) {
-        aims.fill(0f)
-        for (a in Air.entries) if (a.id in ambiences) aims[a.ordinal] = 1f
-        // dois lugares não cabem na mesma cena: vale o primeiro
-        for (group in ALONE) {
-            var taken = false
-            for (a in group) if (taken) aims[a.ordinal] = 0f else taken = aims[a.ordinal] > 0
-        }
-        if (aims[Air.Water.ordinal] + aims[Air.Mall.ordinal] > 0) {
-            aims[Air.Rain.ordinal] = 0f
-            aims[Air.Storm.ordinal] = 0f
-        }
-    }
+    fun aim(ambiences: List<String>) = blends.aim(ambiences)
 
-    fun snap() {
-        aims.copyInto(air)
-        for (i in paces.indices) paces[i] = if (i == pace.ordinal) 1f else 0f
-    }
+    fun snap() = blends.snap()
 
     // ---- a cor da água e o escuro ----
 
@@ -173,13 +157,10 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
 
     // ---- o raio ----
 
-    var bolt = 0f
-    var boltX = 200f
-        private set
-    var boltSeed = 1
-        private set
-    private var lastBolt = -9f
-    private var lastHit = -1
+    private val thunder = Thunder()
+    val bolt: Float get() = thunder.bolt
+    val boltX: Float get() = wide * thunder.place
+    val boltSeed: Int get() = thunder.seed
 
     /** A volta do som no 8D Audio. */
     val pan: Float get() = clock * TAU * 0.14f
@@ -212,15 +193,11 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
     private var placed = false
 
     /** A inclinação do celular contra o jeito de segurar, a linha da água e a sacudida. */
-    var tilt = 0f
-        private set
+    private val hold = Lean()
+    val tilt: Float get() = hold.tilt
+    val shake: Float get() = hold.shake
     var roll = 0f
         private set
-    var shake = 0f
-        private set
-    private var rest = Float.NaN
-    private var felt = 0f
-    private var quiet = 9f
 
     /** As pernas. */
     var kick = 0f
@@ -251,51 +228,14 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
     /** [leaning] = a inclinação lida do sensor (1 = uns 25 graus para a direita); sem sensor, NaN. */
     fun step(seconds: Float, passed: Float, rate: Float, leaning: Float) {
         this.rate = rate.coerceAtLeast(0.25f)
-        val k = 1 - exp(-seconds * 2.6f)
-        for (i in air.indices) air[i] = if (abs(air[i] - aims[i]) < 0.004f) aims[i] else lerp(air[i], aims[i], k)
-        for (i in paces.indices) {
-            val to = if (i == pace.ordinal) 1f else 0f
-            paces[i] = if (abs(paces[i] - to) < 0.004f) to else lerp(paces[i], to, k)
-        }
+        blends.step(seconds)
         clock += passed * lerp(1f, 0.62f, this[Pace.Ultra])
         spin += passed * rate
-        bolt *= exp(-seconds * 4.6f)
-        if (bolt < 0.02f) bolt = 0f
-        if (passed > 0 && this[Air.Storm] > 0.4f) thunder()
-        lastHit = now.hit
-        if (bolt in 0.45f..0.55f && chance(boltSeed + 3) > 0.4f) bolt = 0.9f * bolt + 0.12f
-        feel(seconds, leaning)
-        if (passed > 0) swim(passed)
-    }
-
-    private fun thunder() {
-        val waited = clock - lastBolt
-        val struck = now.hit != lastHit && now.hitAge < 0.12f
-        if (waited > 2.4f && struck && (now.since < 0.5f || now.strengthOf(0) > 0.62f && waited > 3.4f || waited > 8) || waited > 11) {
-            bolt = 1f
-            lastBolt = clock
-            boltSeed = (if (now.hit >= 0) now.hit else clock.toInt()) * 7 + 1
-            boltX = wide * (0.17f + 0.66f * chance(boltSeed))
-        }
-    }
-
-    private fun feel(seconds: Float, leaning: Float) {
-        shake *= exp(-seconds * 1.5f)
-        if (!leaning.isNaN()) {
-            if (rest.isNaN()) {
-                rest = leaning
-                felt = leaning
-            }
-            val before = felt
-            felt = lerp(felt, leaning, 1 - exp(-seconds * 14))
-            if (abs(felt - before) > SHAKEN * seconds) shake = min(1f, shake + seconds * 9)
-            // o jeito de segurar vira o centro aos poucos, mas só depois que ele teve tempo de chegar à parede;
-            // ao voltar para o meio, depressa: ele fica no lado para onde foi
-            rest += (felt - rest) * (1 - exp(-seconds / if (abs(felt) < abs(rest)) 0.9f else if (arrived) 7f else 30f))
-            tilt = (felt - rest).coerceIn(-1f, 1f)
-        }
+        thunder.step(seconds, clock, passed > 0 && this[Air.Storm] > 0.4f, now)
+        // o jeito de segurar só vira o centro depois que ele teve tempo de chegar à parede
+        hold.feel(seconds, leaning, if (arrived) 7f else 30f)
         roll = lerp(roll, tilt * 0.42f, 1 - exp(-seconds * 5))
-        quiet = if (abs(tilt) > 0.1f) 0f else quiet + seconds
+        if (passed > 0) swim(passed)
     }
 
     /** O quanto ele pode chegar perto da parede. */
@@ -319,7 +259,7 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
         // um vai e vem lento, nunca igual, que não fica encostado em nenhuma
         roam += seconds * ease / ROUND
         val goal = if (found) wide * 0.3f else lerp(from, to, 0.5f + 0.44f * sin(roam * TAU + (story.noise(roam * 0.8f + 31) - 0.5f) * 5))
-        val alone = ((goal - x) * 0.5f * ease).coerceIn(-most, most) * smooth(if (found) 0f else 2.5f, if (found) 1f else 6f, quiet)
+        val alone = ((goal - x) * 0.5f * ease).coerceIn(-most, most) * smooth(if (found) 0f else 2.5f, if (found) 1f else 6f, hold.quiet)
         // inclinar escolhe o lado e a força da braçada, nunca passa da velocidade da água
         val asked = sign(tilt) * smooth(0.06f, 0.4f, abs(tilt)) * most
         var want = (asked + alone * (1 - abs(asked) / most)).coerceIn(-most, most)
@@ -461,9 +401,6 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
     }
 
     companion object {
-        /** A inclinação muda mais depressa que isto por segundo: foi uma sacudida. */
-        private const val SHAKEN = 5.5f
-
         /** Uma travessia, em segundos: no raso, em 1x. Slowed (0,85x) leva 1/0,85 disto, e assim por diante. */
         private const val CROSSING = 8f
 
@@ -476,8 +413,6 @@ internal class Sea(val story: SongStory, val accent: Int, val second: Int) {
         /** O vão entre as paredes com o celular em pé; deitado há mais mar, e ele demora um pouco mais. */
         private const val NARROW = 250f
         val DARK = hex(0x060A12)
-
-        private val ALONE = listOf(listOf(Air.Water, Air.Mall, Air.Phonk, Air.Concert), listOf(Air.Vinyl, Air.Tape, Air.Bass, Air.Round), listOf(Air.Radio, Air.Room), listOf(Air.Storm, Air.Rain))
 
         /** A cor da água em cima e embaixo, da superfície ao fundo: a profundidade em centésimos. */
         private val DEPTHS = listOf(

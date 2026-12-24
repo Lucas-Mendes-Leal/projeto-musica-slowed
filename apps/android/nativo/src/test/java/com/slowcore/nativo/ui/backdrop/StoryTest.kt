@@ -249,7 +249,8 @@ class StoryTest {
         for (i in plan.strokes.indices) assertArrayEquals(plan.strokes[i].points, again.strokes[i].points, 0f)
         val kinds = plan.strokes.map { it.kind }
         assertEquals("contorno, sombra, tinta", kinds.sorted(), kinds)
-        assertTrue(plan.lines > 0)
+        assertTrue(plan.strokes.any { it.kind == SketchPlan.Kind.Line })
+        assertEquals(plan.strokes.size, plan.bins.sumOf { layer -> layer.sumOf { it.size } })
         assertEquals(0, plan.upTo(0f))
         assertEquals(plan.strokes.size, plan.upTo(1f))
         for (i in 1..100) assertTrue(plan.upTo(i / 100f) >= plan.upTo((i - 1) / 100f))
