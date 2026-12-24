@@ -21,7 +21,7 @@ Após concluir todas as funcionalidades das Fases 5–14 no aplicativo Android, 
 ## Decisões
 
 ### 1. Ciclo de vida tardio (*lazy*) e suspensão do navegador interno (`P2`)
-- `youtubeWebView` em [`MainActivity.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt) passou a ser criado somente ao abrir YouTube, YouTube Music ou Web, governado por políticas puras testadas em [`WebTabLifecycle.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/WebTabLifecycle.kt).
+- `youtubeWebView` em [`MainActivity.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt) passou a ser criado somente ao abrir YouTube, YouTube Music ou Web, governado por políticas puras testadas em [`WebTabLifecycle.kt`](../../apps/android/core/data/src/main/java/com/slowcore/studio/WebTabLifecycle.kt).
 - Ao voltar para Playlists/Arquivo Local sem áudio web ativo, o `youtubeWebView` entra em `onPause()`; sob pressão de memória (`onTrimMemory(RUNNING_LOW)`), o navegador oculto é descartado automaticamente e recriado limpo quando o usuário retorna à aba.
 - `onRenderProcessGone` recupera os dois `WebView`s sem derrubar o app, e `WebInjectionProbeGuard` executa sondagem leve de `42 B` antes de injetar `slowcore-inject.js` (`~143 kB`).
 
@@ -32,8 +32,8 @@ Após concluir todas as funcionalidades das Fases 5–14 no aplicativo Android, 
 - [`build.gradle.kts`](../../apps/android/app/build.gradle.kts) ganhou a propriedade opcional `-PabiFilter` (gerando APK `arm64-v8a` enxuto de `~59,6 MB` sem alterar o APK universal padrão usado pelo CI).
 
 ### 3. Modularização estrutural mantendo contratos (`P4`)
-- [`SafeJsonFile.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/storage/SafeJsonFile.kt) centralizou leitura, escrita atômica (`.bak`), remoção e *parsing* JSON dos 7 repositórios Kotlin.
-- Os cinco maiores monólitos foram divididos em módulos coesos sem alterar os `64` métodos `@JavascriptInterface`: [`SlowCoreJsBridge.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/SlowCoreJsBridge.kt), [`MainActivityDialogs.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MainActivityDialogs.kt), [`YouTubeDownloadMetadata.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/playlist/YouTubeDownloadMetadata.kt), [`BubblePanelViews.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/bubble/BubblePanelViews.kt), [`textFormat.ts`](../../apps/extension/src/shared/textFormat.ts) (livre de React/DOM para preservar chunks *lazy*), [`localStudioHelpers.ts`](../../apps/extension/src/local-studio/localStudioHelpers.ts), [`PlaylistCover.tsx`](../../apps/extension/src/local-studio/components/PlaylistCover.tsx) e [`PlaylistFormModal.tsx`](../../apps/extension/src/local-studio/components/PlaylistFormModal.tsx).
+- [`SafeJsonFile.kt`](../../apps/android/core/data/src/main/java/com/slowcore/studio/playlist/SafeJsonFile.kt) centralizou leitura, escrita atômica (`.bak`), remoção e *parsing* JSON dos 7 repositórios Kotlin.
+- Os cinco maiores monólitos foram divididos em módulos coesos sem alterar os `64` métodos `@JavascriptInterface`: [`SlowCoreJsBridge.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/SlowCoreJsBridge.kt), [`MainActivityDialogs.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MainActivityDialogs.kt), [`YouTubeDownloadMetadata.kt`](../../apps/android/core/data/src/main/java/com/slowcore/studio/playlist/YouTubeDownloadMetadata.kt), [`BubblePanelViews.kt`](../../apps/android/core/effects/src/main/java/com/slowcore/studio/bubble/BubblePanelViews.kt), [`textFormat.ts`](../../apps/extension/src/shared/textFormat.ts) (livre de React/DOM para preservar chunks *lazy*), [`localStudioHelpers.ts`](../../apps/extension/src/local-studio/localStudioHelpers.ts), [`PlaylistCover.tsx`](../../apps/extension/src/local-studio/components/PlaylistCover.tsx) e [`PlaylistFormModal.tsx`](../../apps/extension/src/local-studio/components/PlaylistFormModal.tsx).
 
 ### 4. Confiabilidade de áudio Android e transições sem estalos (`P5.1`–`P5.2`)
 - [`AudioFocusPolicy.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/AudioFocusPolicy.kt) + [`MediaPlaybackService.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MediaPlaybackService.kt) tratam `ACTION_AUDIO_BECOMING_NOISY` (pausa imediata sem retomada automática) e `AudioFocus` (`LOSS`, `LOSS_TRANSIENT`, `LOSS_TRANSIENT_CAN_DUCK` com `setDuck` suave em `duckGain`).
@@ -43,7 +43,7 @@ Após concluir todas as funcionalidades das Fases 5–14 no aplicativo Android, 
 ### 5. Segurança da ponte, higiene de disco e `StrictMode` debug (`P5.3`)
 - [`SlowCoreJsBridge.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/SlowCoreJsBridge.kt) travou `saveWavFile` e `saveJsonFile` em `SOURCE_LOCAL` e protegeu chamadas de UI/JS com `runOnUiIfAlive`.
 - [`LocalWavSaver.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/LocalWavSaver.kt) passou a validar cabeçalho `RIFF....WAVE` (máx. `128 MB`) e payload JSON não vazio (máx. `2 MB`).
-- [`StorageHygiene.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/storage/StorageHygiene.kt) limpa pastas/arquivos `tmp_*` órfãos (>10 min) e exige espaço livre mínimo antes de baixar (`50 MB`) ou importar (`20 MB`).
+- [`StorageHygiene.kt`](../../apps/android/core/data/src/main/java/com/slowcore/studio/storage/StorageHygiene.kt) limpa pastas/arquivos `tmp_*` órfãos (>10 min) e exige espaço livre mínimo antes de baixar (`50 MB`) ou importar (`20 MB`).
 - [`MainActivity.kt`](../../apps/android/app/src/main/java/com/slowcore/studio/MainActivity.kt) salva/restaura aba ativa e URL web em `onSaveInstanceState` e ativa `StrictMode` (`penaltyLog`) apenas em builds debug.
 
 ---

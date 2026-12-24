@@ -573,7 +573,9 @@ Ainda não. Não há app para iOS, e o Safari do iPhone não aceita esse tipo de
 
 ## 🧭 Próximos passos
 
-O planejamento vive em [`docs/plano.md`](docs/plano.md). Ideias em aberto:
+O planejamento vive em [`docs/plano.md`](docs/plano.md). Agora o foco é o **SlowCore Nativo**, o app Android novo em Kotlin com motor de som em C++, feito ao lado do atual ([onde paramos](docs/plano-app-nativo.md#onde-paramos-2026-12-24)). Ele já tem as funções do app atual e visuais animados novos; falta deixá-lo mais leve, usar no dia a dia e lançar a primeira versão.
+
+Outras ideias em aberto:
 
 - Distribuição mais simples (APK assinado e loja de extensões).
 - Estúdio no PC com instalador e suporte melhor fora do Windows.
@@ -589,6 +591,7 @@ O planejamento vive em [`docs/plano.md`](docs/plano.md). Ideias em aberto:
 | [`docs/spec.md`](docs/spec.md) | Especificação completa e glossário |
 | [`docs/arquitetura-v1.md`](docs/arquitetura-v1.md) | Arquitetura técnica |
 | [`docs/plano.md`](docs/plano.md) | Plano por etapas e micro-etapas (com resultados dos testes) |
+| [`docs/plano-app-nativo.md`](docs/plano-app-nativo.md) | App Android nativo: onde paramos, próximos passos e resultados |
 | [`docs/players-web-e-drm.md`](docs/players-web-e-drm.md) | Sites suportados, CORS e limites de DRM |
 | [`docs/plano-android-v2-5.md`](docs/plano-android-v2-5.md) | Plano do app Android (Bolha e Modo Estúdio, sem root) |
 | [`docs/pesquisa-bolha-velocidade.md`](docs/pesquisa-bolha-velocidade.md) | O que dá e o que não dá para fazer sem root |
@@ -598,7 +601,7 @@ O planejamento vive em [`docs/plano.md`](docs/plano.md). Ideias em aberto:
 | [`docs/manual-novo-estilo.md`](docs/manual-novo-estilo.md) | Como criar um estilo novo de troca por IA |
 | [`docs/benchmark-rtx3060.md`](docs/benchmark-rtx3060.md) | Tempos e memória medidos na RTX 3060 |
 | [`docs/processo.md`](docs/processo.md) | Processo de trabalho e testes |
-| [`docs/decisoes/`](docs/decisoes/) | 12 decisões de arquitetura (ADRs), da arquitetura híbrida à otimização do APK |
+| [`docs/decisoes/`](docs/decisoes/) | 14 decisões de arquitetura (ADRs), da arquitetura híbrida ao motor de som nativo |
 
 ---
 
@@ -615,7 +618,7 @@ Contribuições são bem-vindas! Leia o [`CONTRIBUTING.md`](CONTRIBUTING.md) ant
 
 ## 🙏 Créditos
 
-- [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) e [Signalsmith Linear](https://github.com/Signalsmith-Audio/linear) (MIT), no motor nativo de tom do Android ([atribuição](apps/android/app/src/main/cpp/third_party/README.md)).
+- [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) e [Signalsmith Linear](https://github.com/Signalsmith-Audio/linear) (MIT), no motor nativo de tom do Android ([atribuição](apps/android/core/effects/src/main/cpp/third_party/README.md)).
 - [Demucs](https://github.com/facebookresearch/demucs), [ACE-Step](https://github.com/ace-step/ACE-Step), [faster-whisper](https://github.com/SYSTRAN/faster-whisper) e [stable-ts](https://github.com/jianfch/stable-ts), na IA do Estúdio.
 - [FFmpeg](https://ffmpeg.org/), [Rubber Band](https://breakfastquay.com/rubberband/), [pedalboard](https://github.com/spotify/pedalboard), [librosa](https://librosa.org/) e [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm), no processamento de áudio.
 - [youtubedl-android](https://github.com/yausername/youtubedl-android) e [yt-dlp](https://github.com/yt-dlp/yt-dlp), nos downloads do app.

@@ -11,7 +11,13 @@ Todas as entregas notáveis por marco do roadmap ([`docs/plano.md`](docs/plano.m
 - **Letra do Player mais destacada:** sai o título "Letra"; a frase atual fica grande, em negrito, com brilho suave, e entra com uma animação curta quando muda. A próxima frase fica menor e apagada embaixo.
 
 ### Adicionado
-- **SlowCore Nativo (Fase 18, começo):** esqueleto do app Android nativo em Kotlin + Compose, com as 4 abas e o visual Dark Studio. Ele instala ao lado do app atual, que continua igual. As telas de verdade e o motor de som nativo vêm nas próximas etapas.
+- **SlowCore Nativo (Fase 18):** app Android novo, em Kotlin + Compose com motor de som próprio em C++. Instala ao lado do app atual, que continua igual. Ainda sem versão lançada:
+  - **Som:** todos os presets, ambientes, modo Automático, limitador, volume igual entre as músicas, passagem suave e exportar WAV, comparados por medida com o motor da extensão. Com a tela apagada, faz 38% do trabalho do app atual.
+  - **Telas:** Player, Playlists, Estúdio, Letra, Descobrir (histórico, retrospectiva, lançamentos, rádios e backup), Online (YouTube, YT Music, SoundCloud e Bandcamp) e Bolha.
+  - **Mudança de app:** traz do app atual as músicas, playlists, letras, histórico e presets salvos, sem mexer nele.
+  - **Visuais do Player:** oito fundos animados, vinil girando, fita VHS e modo palco.
+  - **Visuais com história:** Mundo da Música, Mergulho, Desenhista e O Intérprete, que acompanham a música; os três primeiros mudam de cena com as 7 velocidades e os 12 ambientes. E o Morador, um bichinho que vive no Player.
+  - **Inclinar o celular** leva o mergulhador e o desenhista de um lado ao outro.
 
 ### Corrigido
 - **CI do Android voltou a passar:** um caractere invisível (BOM) escrito no código da busca de letra do KuGou fazia o lint falhar desde a Fase 15.5.

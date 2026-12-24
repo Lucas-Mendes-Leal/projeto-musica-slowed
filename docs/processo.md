@@ -64,3 +64,15 @@ Como este projeto é destinado ao **GitHub público**, antes de **qualquer `git 
 - **`/compact`:** usar no meio de uma etapa grande se a conversa ficar longa.
 - **`/clear`:** usar somente ao terminar uma etapa completa com testes verdes e tudo salvo no Git e no `ai-memory`.
 - **`ai-memory`:** nunca depender do projeto padrão sem confirmar; usar sempre `workspace = "default"` e `project = "projeto-musica-slowed"`.
+
+---
+
+## 7. Testar o App Nativo no Celular
+
+- **Montar e instalar:** JDK 17 e Gradle 8.10.2 (o repositório não tem `gradlew`), a partir de `apps/android`: `gradle -p . :nativo:assembleMedicao -PabiFilter=arm64-v8a`. A variante `medicao` é o código da versão final com a chave de teste: usar sempre ela para medir, porque a `debug` é bem mais lenta. Instalar com `adb install -r`, por cima, sem apagar os dados.
+- **Erro "Unresolved reference" em função que existe**, depois de um "Daemon compilation failed": é o cache do compilador estragado. Apagar `apps/android/nativo/build/kotlin` e `apps/android/nativo/build/tmp/kotlin-classes` e montar de novo.
+- **Fluidez:** `adb shell dumpsys gfxinfo com.slowcore.nativo framestats`. Olhar o intervalo entre os quadros (16 a 17 ms), e não só o uso do processador.
+- **"Remover animações":** depois do teste, gravar `settings put global animator_duration_scale 1` e só então apagar o ajuste. Só apagar deixa o celular com as animações desligadas.
+- **Antes de mexer em um ajuste do celular** (rotação, animações, visual escolhido), anotar o valor e devolver no fim.
+- **O aparelho é do usuário:** ele desbloqueia; nunca digitar o PIN, nunca mexer nos dados do app antigo e nunca publicar o que aparece na tela (nomes de músicas, avisos, contatos).
+- **Peso no PC:** montagem do Android e testes em Python juntos ocupam o processador inteiro. Ver antes se há jogo ou outro trabalho pesado aberto e, ao acabar, encerrar o Gradle (`gradle --stop`).

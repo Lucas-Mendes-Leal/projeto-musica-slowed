@@ -2,6 +2,43 @@
 
 > Decisão do usuário em 2026-12-17, registrada na [ADR 013](decisoes/013-app-android-nativo-kotlin.md). O app atual (casca Kotlin + telas em WebView) **continua instalado e funcionando** até o novo ter tudo; o novo é construído ao lado, do zero, reaproveitando o que já existe.
 
+## Onde paramos (2026-12-24)
+
+**Resumo:** o app nativo já faz o que o app atual faz (som, telas, dados e Bolha) e ganhou visuais novos no Player. Está instalado no moto g05 ao lado do antigo. Última entrega: **N7.8, o Desenhista** (commit `a9b5f22`), com os testes e a montagem no GitHub sem erros.
+
+| Parte | Situação |
+|---|---|
+| N0 a N3 — pesquisa, referência do som, esqueleto e código compartilhado | Pronto |
+| N4 — motor de som em C++ | Pronto; falta só medir a bateria fora do cabo (N4.9b) |
+| N5 — telas (Player, Playlists, Estúdio, Letra, Descobrir, Online, Bolha) | Pronto |
+| N6 — trazer os dados do app antigo | Pronto |
+| N7 — paridade e visuais | N7.1, N7.2 e N7.4 a N7.8 prontas; falta a N7.3 (deixar mais leve) |
+| N8 — uso no dia a dia, versão e aposentar o antigo | Não começou |
+
+### Próximos passos, na ordem sugerida
+1. **Refazer o Morador** (o bichinho do Player), como foi feito com o Mundo, o Mergulho e o Desenhista: primeiro um protótipo no PC, com as 7 velocidades e os 12 ambientes; ao app só depois do OK do usuário. Aproveitar para corrigir: às vezes ele cobre o tempo ou o título. *Proposto ao usuário, ainda sem resposta.*
+2. **N7.3 — Deixar o app mais leve** sem perder qualidade. Ponto de partida: os visuais com história usam de 135 a 139% de um núcleo; pausado, zero.
+3. **N8.1 a N8.3:** usar os dois apps lado a lado, fechar documentos e versão, e aposentar o antigo (só com o OK do usuário).
+
+### Esperando o usuário
+- Inclinar o celular no Mergulho e no Desenhista e dizer se vão para o lado certo. Se for ao contrário, trocar o sinal de `-tilt.pull` em `DiveBackdrop.advance` e `SketchBackdrop.advance`.
+- Julgar de ouvido o som do Estúdio, o tempo da letra e a sincronia do Intérprete.
+
+### Pendências conhecidas
+- **Som:** cauda do reverb no fim da fila, passagem suave entre taxas diferentes e duração errada em alguns MP3 (18.P2 a 18.P4, em [`plano.md`](plano.md)); pausar e tocar ainda são secos.
+- **Visuais:** no Intérprete, o rock varia pouco os passos e no rap o pé ainda desliza um pouco; o final das histórias com a passagem suave ligada não foi resolvido; o Desenhista leva até uns 3 s para trocar de material. No Android 8 e 9, o que passa na frente da capa não aparece sobre ela.
+- **Telas:** deitado, a última fileira de botões do Player fica cortada.
+- **Nunca testado:** o leitor de tela TalkBack em uso real, baixar com a conta do YouTube conectada e a bateria fora do cabo.
+- **Ideias guardadas:** Jardim, Rota das Estrelas e Carta Rara (visuais).
+
+### Como refazer um visual (o caminho que deu certo)
+1. Protótipo em página web no PC (`docs/prototipos/`, fora do Git), com todas as velocidades e ambientes, até o usuário aprovar. Fotos paradas escondem defeito: ver em movimento.
+2. Levar ao app como uma cena só, na mesma malha (`InkMesh` e `Brush`), com os fundos parados guardados em imagem. Muitos desenhos pequenos derrubam o moto para uns 10 quadros por segundo.
+3. Conferir no moto as 7 velocidades, os 12 ambientes, pausado, deitado, o fim da música, a miniatura e "Remover animações". Meta: 60 quadros por segundo com intervalo regular. O roteiro de medição está em [`processo.md`](processo.md#7-testar-o-app-nativo-no-celular).
+4. As regras de clima e movimento estão em [`design.md`](design.md#10-visuais-do-player-no-app-nativo).
+
+---
+
 ## Por que
 No app atual, as telas Player, Playlists e Estúdio e o motor de som rodam dentro de um WebView (o "Chrome embutido" do Android). Isso deixou a extensão do PC e o app com um código só, mas cobra caro no celular: na medição da Etapa 17.2, no moto g05, qualquer animação faz o WebView redesenhar a tela inteira (um quadradinho de 4 px mudando 10 vezes por segundo já somou ~55% de processador). Um app nativo desenha só o que muda, usa a placa de vídeo direto e toca o som sem passar pelo navegador.
 
@@ -15,7 +52,7 @@ No app atual, as telas Player, Playlists e Estúdio e o motor de som rodam dentr
 | Aba Online (YouTube) | WebView | **continua WebView**: é o próprio site do YouTube, com os efeitos ao vivo de hoje |
 | Extensão do PC | Web Audio | **sem mudança** (o motor web continua sendo a referência) |
 
-O app novo tem outro identificador (`com.slowcore.studio.nativo`), outro nome na tela ("SlowCore Nativo") e outro ícone, para os dois ficarem instalados juntos.
+O app novo tem outro identificador (`com.slowcore.nativo`), outro nome na tela ("SlowCore Nativo") e outro ícone, para os dois ficarem instalados juntos.
 
 ## Regra dos testes "antes e depois"
 Toda parte que existe no app atual só é aceita no novo quando um teste prova que ela faz o mesmo. Para o **som**, a prova é medida, não "de ouvido":
@@ -123,7 +160,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Testes no PC: motor com reverb igual às peças separadas (filtros → reverb) em blocos de 100 a 4096; trocar de sala não muda a cauda antiga e a sala nova responde certo; trocas salão → catedral → sala → Normal sem estalo (curvatura na troca ≤ 1,15 × logo depois), cauda no Normal a −16 dB caindo para −42 dB em 2 s e depois igual ao original. Erros de propósito pegos: quantidade sem deslizar, Normal cortando a cauda, troca de sala zerando a antiga.
     - No aparelho (10 testes do motor): RT60 do salão pelo ExoPlayer **3,11 s (Chrome 3,10 s)**; custo do motor inteiro com a catedral: média 2,0 ms por bloco de 23,2 ms (8,5%), 99% até 5,0 ms, pior 5,5 ms. App real: tom de teste com o Slowed + Reverb, trocas Normal → Nightcore → Slowed + Reverb tocando sem erro, 5% de CPU com a tela acesa.
     - Pendência 18.P2 (em `plano.md`): no fim da última música da fila a cauda do reverb é cortada junto (o motor não entrega a cauda depois do fim do fluxo). Decidir na N4.9/N5 se o fim da fila deixa a cauda soar.
-- [ ] **N4.6 — Movimento e texturas:** estéreo com LFO, wow/flutter, chiado de fita, chuva e tempestade (mesmas texturas geradas). Teste: parâmetros e espectro.
+- [x] **N4.6 — Movimento e texturas:** estéreo com LFO, wow/flutter, chiado de fita, chuva e tempestade (mesmas texturas geradas). Teste: parâmetros e espectro.
   - [x] **N4.6a — 8D:** o `StereoPannerNode` do Chromium (ganho em double, estéreo sem perder canal) movido por um oscilador senoidal lento (`pan8dRateHz`, profundidade 0,85), depois do reverb e só com os efeitos ligados; profundidade e ritmo deslizam (15 ms). Referência `stages/8d` no Chrome. Teste: resíduo contra o Chrome, ritmo e profundidade medidos no som, troca liga/desliga sem estalo.
     - Feito: `pan8d.h/.cpp` com a conta do `StereoPanner` do Chromium (ganho em double; no estéreo, o lado que sai é somado ao outro) e o oscilador como seno direto (o do Chromium lê uma tabela com interpolação de 5 pontos nesses ritmos; diferença ~1e-7). Entra depois do reverb, no caminho dos efeitos (a cauda do reverb no Normal também passa por ele); ritmo e profundidade deslizam em 15 ms; parado no centro não mexe no som. `EngineSettings.pan8d`/`pan8dRateHz` levam o liga/desliga e o ritmo do catálogo até o motor (os presets de velocidade não usam 8D; ele chega ao tocador com os ambientes, na N4.6d).
     - Testes no PC: contra o Chrome (`stages/pan8d`, ritmos 0,05, 0,14 e 0,4 Hz, 14 renderizações) **resíduo de −124 dB do pico ou menos**; num tom igual nos dois lados, a 0,4 Hz: lados ±18,53 dB (conta: ±18,54), direita no máximo em 0,62 s (0,625) e 4 cruzamentos do centro em 6 s; ligar e desligar ao vivo sem estalo e, desligado, igual ao som sem 8D. Ligar sem deslizar é pego.
@@ -320,7 +357,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Letra no tempo do som: a linha trocava de 0,07 a 0,26 s depois do tempo dela, porque a tela só olhava a posição a cada 0,25 s. Agora olha também na hora da próxima linha: de 0,01 s antes a 0,10 s depois, no Normal e no Slowed. Medido no vídeo da tela contra a posição do tocador; o som na caixa não foi gravado.
     - Processador, em % de um núcleo: Letra aberta 32, Player 29; com Slowed + Reverb, 40 nos dois. Nenhuma falha de som.
     - Telas: 360 dp com fonte 1,35, e deitado, dá para alcançar tudo; todos os controles têm nome. O TalkBack não foi ligado.
-- [ ] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.
+- [x] **N5.5 — Descobrir e extras:** rádio, recomendações, resumo do mês, backup, configurações.
   - **Base:** a seção 7 do [inventário](inventario-app-atual.md), `DiscoverSection.tsx`, `MonthlyRecapCard.tsx` e `BackupPanel.tsx`. Guardar o histórico (`PlayHistoryStore`), ler os lançamentos (`ChannelReleasesStore`), as rádios (`SavedRadioStore`) e o backup (`LocalBackupArchive`) já estão em Kotlin, no formato do app antigo. Faltam as telas, contar o que se ouve (`playHistoryTracker.ts`) e as contas do resumo (`monthlyRecap.ts`), que só existem em TypeScript.
   - **Testes:** N5.5a a N5.5d no emulador; o moto g05 só na N5.5e.
   - [x] **N5.5a — Histórico e "Ouvir de novo":** o tocador conta o que foi ouvido (30 s ou metade da música, o tempo real e o efeito), também com a tela apagada; a parte "Descobrir" na aba Playlists, com as músicas paradas há 14 dias ou nunca tocadas, e limpar o histórico com confirmação. Teste: as regras do app antigo; pular, pausar, trocar de efeito e de música; fechar e reabrir.
@@ -345,7 +382,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - Tela apagada: 83 s contados em 84 s de relógio no Automático (0,81 → 0,82x quando o ritmo foi achado), sem falhas de som; o processador ficou em 29 a 37% de um núcleo, com o app medindo as músicas da fila ao mesmo tempo. Com a tela acesa: 40 em 40 s e 60 em 62 s.
     - Igual ao app antigo agora: a quantidade em "Ouvir de novo (n)". Diferente: o botão de rádio fica no menu "…" da música, e não em cada linha.
   - **Fica para depois:** abrir lançamento e rádio com o efeito e guardar a fila de uma rádio (N5.6, precisam do YouTube dentro do app). As configurações do app antigo são da Bolha e entram com ela.
-- [ ] **N5.6 — Online:** aba do YouTube em WebView, com os efeitos ao vivo de hoje e o aviso ao sair.
+- [x] **N5.6 — Online:** aba do YouTube em WebView, com os efeitos ao vivo de hoje e o aviso ao sair.
   - **Base:** a seção 8 do [inventário](inventario-app-atual.md). O site continua sendo o próprio site, com o mesmo script do app antigo (`slowcore-inject.js`, feito de `apps/extension/src/android/injectEntry.ts` pelo `npm run build:android-assets`): a gaveta de efeitos dentro da página, o som pelo *Web Audio* e o efeito lembrado por música. Já estão em Kotlin: `SharedUrlParser`, `YouTubeLeaveNotice`, `SharedPresetStore`, `EffectState` e `YouTubeUrlValidator`. Faltam a aba, a ponte `SlowCoreAndroid` que o script chama e o controle do site pela notificação.
   - **Testes:** N5.6a a N5.6e no emulador; o moto g05 só na N5.6f.
   - [x] **N5.6a — O site com o efeito:** YouTube e YouTube Music dentro da aba, com o script e a gaveta do app antigo, os presets salvos, o voltar andando no site e uma música por vez (o app pausa quando o site toca, e o contrário). Teste: um vídeo com Slowed, trocar o efeito, um anúncio, girar a tela, trocar de aba e voltar.
@@ -370,7 +407,7 @@ Cada micro-etapa termina como hoje: testes verdes, checagem de privacidade, comm
     - *Conferido no celular virtual:* painel mostra "✓ Já baixada", "Adicionar a uma playlist" (pôs em Favoritas e criou "Teste do Site" já com a música) e "Timer para dormir"; 1 min: "Faltam 00:59", começou a abaixar o som a 20 s do fim e pausou; "Fim desta música": a próxima carregou e ficou pausada no 0; "Baixar música" pelo site começou e mostrou o andamento, mas o YouTube recusou/limitou os downloads desta internet no momento (o aviso voltou ao painel: "Erro ao baixar · Tentar novamente"); cancelar na aba Playlists → "Download cancelado."; "Entrar no YouTube" abriu o YouTube e o login do Google dentro do app, sem o botão; voltar volta ao YouTube; 0 quedas. **Fica para a N5.6f:** baixar até o fim pelo site e com a conta ligada (entrar é a pessoa, no moto).
   - [x] **N5.6f — Conferência:** moto g05, lado a lado com o app antigo; 360 dp, fonte 1,35, nomes dos controles, e a tela apagada com o processador medido.
     - *Conferido no moto g05:* YouTube com Slowed + Reverb a 0,85x; o mesmo álbum do Bandcamp a 0,85x nos dois apps. Processador (app + página, % de um núcleo): app novo 29,5% aberto, 18,1% minimizado e 28,6% com a tela apagada (a música seguiu a 0,85x, notificação com título e "Pausar"); app antigo 68,0% aberto e 32,2% minimizado. O YouTube sem Premium para ao sair do app nos dois apps (regra do site, não contornada). Baixar pelo site terminou em ~20 s ("✓ Baixado com sucesso", depois "Adicionar a uma playlist" e "Música baixada" na janela do app); a música de teste foi excluída depois. Em 360 dp com fonte 1,35 cabem a barra de sites, o campo do Link com "Abrir", o painel (Ações e timer), "Adicionar a uma playlist" e "Baixar do YouTube" com "Entrar no YouTube". Nomes para leitor de tela: "Abrir controles do SlowCore Studio", "Fechar painel", "Esconder barra de sites", "Fechar janela", "Alça de arrastar". SoundCloud e Bandcamp pedem para aceitar cookies na primeira vez (escolha da pessoa). 0 quedas. **Falta só:** baixar com a conta ligada (a pessoa entra na conta dela).
-- [ ] **N5.7 — Bolha com o motor nativo:** trocar efeito fora do app, aparecer sozinha (Fase 11).
+- [x] **N5.7 — Bolha com o motor nativo:** trocar efeito fora do app, aparecer sozinha (Fase 11).
   - **Como é no app antigo:** a Bolha (`FloatingBubbleService`, já em `:core:effects` desde a N3.2b) só fala com o tocador pela porta `BubbleHost`. Um botão "Bolha" fica no topo do Player, das Playlists e do Estúdio (`MobileTopBar.tsx`), com uma engrenagem que abre "Mostrar/Fechar Bolha", "Mostrar ao sair com música" e "Opções avançadas" (mistura no celular todo, detecção extra pelo PC, ver o nome da música). A permissão "sobre outros apps" só é pedida ao ligar.
   - [x] **N5.7a — A Bolha falando com o Player:** o app novo passa a usar `:core:effects` (manifesto com a Bolha, o Modo Estúdio e o acesso ao nome da música, mesmas permissões, pedidas só ao ligar) e instala a `NativeBubbleHost`: efeito, velocidade, ambientes (com os mesmos bloqueios), tocando, título e timer vêm do Player, e os toques na Bolha vão para ele. Botão "Bolha" no topo das três abas, com a janela da permissão. Teste: regras da porta (unidade) e, no celular virtual, Nightcore pela Bolha leva o Player a 1,28x, um ambiente entra e o timer liga.
     - *Feito:* o `:nativo` usa o `:core:effects`; o manifesto declara a Bolha, o Modo Estúdio, o acesso ao nome da música e a lista de players (conferida por teste, como no app antigo); o catálogo `audio-presets.json` vai junto com os sons de chuva. A `NativeBubbleHost` (instalada no novo `SlowCoreNativoApp`) tem a própria conexão com o Player e monta o retrato do efeito como o `buildEffectState` da página (Normal + ambientes, "custom" no ajuste fino e nos salvos, os mesmos ambientes apagados do Estúdio, comparando = som original). A barra de cima do Player, das Playlists e do Estúdio tem o botão "Bolha" (ponto verde quando ligada) e a janela "Mostrar Bolha Flutuante" com "Permitir", que abre a tela do Android. A passagem para a aba Online fica para a N5.7d.

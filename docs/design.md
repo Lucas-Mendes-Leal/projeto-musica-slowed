@@ -313,3 +313,33 @@ Padrão "Abas" da D5: cabeçalho `SlowCore` com o estado em texto (`Ativo` / `De
 - Alvos de toque de 48dp no nativo e 44px na web. Sem rolagem para o lado em 360dp, também com a fonte em 1,35.
 - Estado sempre em texto, não só em cor.
 - Conferir no celular: trocar as 4 abas com música tocando, abrir e fechar a Bolha, fechar o app à força e reabrir, `logcat` sem `FATAL EXCEPTION`, `ANR` ou `StrictMode`.
+
+## 10. Visuais do Player no app nativo
+
+Os visuais com história (Mundo da Música, Mergulho, Desenhista e O Intérprete) ficam atrás do Player e contam algo enquanto a música toca.
+
+### 10.1 A escada das velocidades
+O clima muda com a velocidade, e a ordem importa:
+
+| Velocidade | Clima |
+|---|---|
+| Normal | O meio-termo |
+| Slowed | Profundeza e solidão. É o charme do app: pouca coisa na tela, pouca luz |
+| Super Slowed | **Mais** sombrio que o Slowed |
+| Ultra Slowed | O espaço |
+| Daycore | Máquinas antigas, industrial, com o clima do Slowed |
+| Sped Up e Nightcore | Vivos e coloridos |
+
+- Cada um dos 12 ambientes muda a cena de verdade, não só um enfeite por cima, e soma com a velocidade.
+- Ao somar coisas novas, não perder a essência que já existia.
+
+### 10.2 Movimento
+- **Pesado e lento** onde a cena pede (água, balanço): uns 10 s para cruzar a tela em 1x, divididos pela velocidade do efeito.
+- **Acompanha a música:** pouco nas partes calmas, muito nas fortes. Antes de um ápice a cena prende o ar; na hora, explode. Intensidade sempre igual parece defeito.
+- Trocas de efeito e de ambiente são graduais, sem corte.
+- Um personagem tem um jeito só por música. No Intérprete, corpo neutro, sem roupa nem rosto inventados.
+
+### 10.3 Leitura e limites
+- O nome da música, a onda e os botões vêm antes do desenho. O que precisa ser visto no chão fica na faixa livre entre o nome e a onda.
+- 60 quadros por segundo no moto g05 enquanto toca e zero de processador com a música pausada.
+- Com "Remover animações" ligado no Android, a cena aparece parada e completa.
