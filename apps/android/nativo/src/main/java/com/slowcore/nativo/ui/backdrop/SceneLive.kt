@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.slowcore.nativo.playback.PlayerUiState
+import com.slowcore.nativo.ui.backdrop.dive.Pace
 import com.slowcore.studio.SleepTimerMode
 import kotlin.math.abs
 import kotlin.math.exp
@@ -134,6 +135,9 @@ internal class SceneLive {
 
     /** Os ambientes ligados. */
     var ambiences: List<String> = emptyList()
+
+    /** N7.7: qual das 7 velocidades está ligada. */
+    var pace = Pace.Normal
 
     /** [late] = quanto a música andou desde que a posição foi lida; [walking] = [step] está andando entre as leituras. */
     fun feed(positionMs: Long, durationMs: Long, late: Float = 0f, walking: Boolean = true) {

@@ -25,6 +25,13 @@ internal class Tilt {
         private set
     var y = 0f
         private set
+
+    /** O que o sensor diz agora para os lados, na mesma medida e sem descontar o jeito de segurar. */
+    var pull = 0f
+        private set
+
+    /** Já houve leitura. */
+    val felt: Boolean get() = !restX.isNaN()
     private var restX = Float.NaN
     private var restY = Float.NaN
 
@@ -33,6 +40,7 @@ internal class Tilt {
             restX = gx
             restY = gy
         }
+        pull = gx / FULL
         x = ((gx - restX) / FULL).coerceIn(-1f, 1f)
         y = ((gy - restY) / FULL).coerceIn(-1f, 1f)
         restX += (gx - restX) * SETTLE
@@ -48,13 +56,13 @@ internal class Tilt {
     }
 }
 
-/** Lê o sensor só com [active] e o app à vista. */
+/** Lê o sensor só com [active] e o app à vista; [quick] = umas 50 vezes por segundo, para o Mergulho. */
 @Composable
-internal fun rememberTilt(active: Boolean): Tilt {
+internal fun rememberTilt(active: Boolean, quick: Boolean): Tilt {
     val tilt = remember { Tilt() }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(active, lifecycle) {
+    LaunchedEffect(active, quick, lifecycle) {
         if (!active) return@LaunchedEffect
         val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY) ?: sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return@LaunchedEffect
@@ -74,7 +82,7 @@ internal fun rememberTilt(active: Boolean): Tilt {
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            sensors.registerListener(listener, sensor, if (quick) SensorManager.SENSOR_DELAY_GAME else SensorManager.SENSOR_DELAY_UI)
             try {
                 awaitCancellation()
             } finally {

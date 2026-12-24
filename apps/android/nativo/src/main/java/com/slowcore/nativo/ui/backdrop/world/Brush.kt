@@ -91,6 +91,24 @@ internal class Brush : InkMesh() {
         pop()
     }
 
+    /** Estica cada eixo por conta própria; negativo espelha. */
+    fun stretch(sx: Float, sy: Float) {
+        xx *= sx
+        xy *= sx
+        yx *= sy
+        yy *= sy
+        size *= max(abs(sx), abs(sy))
+        soft = SOFT / size.coerceAtLeast(0.05f)
+    }
+
+    inline fun at(x: Float, y: Float, sx: Float, sy: Float, turn: Float, draw: () -> Unit) {
+        push()
+        move(x, y, 1f, turn)
+        stretch(sx, sy)
+        draw()
+        pop()
+    }
+
     /** Tudo em [draw] com a opacidade [by]. */
     inline fun ghost(by: Float, draw: () -> Unit) {
         push()
@@ -148,6 +166,17 @@ internal class Brush : InkMesh() {
             val a = from + (until - from) * i / n
             to(x + cos(a) * rx, y + sin(a) * ry)
         }
+    }
+
+    /** Um cartão de cantos redondos. */
+    fun card(left: Float, top: Float, right: Float, bottom: Float, r: Float, color: Int, alpha: Float = 1f) {
+        path()
+        val q = TAU / 4
+        arc(right - r, top + r, r, r, -q, 0f)
+        arc(right - r, bottom - r, r, r, 0f, q)
+        arc(left + r, bottom - r, r, r, q, 2 * q)
+        arc(left + r, top + r, r, r, 2 * q, 3 * q)
+        fill(color, alpha)
     }
 
     /** O contorno em linha. */
@@ -354,6 +383,58 @@ internal class Brush : InkMesh() {
         line(mx, my, x1, y1, width, color, color and 0xFFFFFF)
     }
 
+    /** Um facho de luz do ponto zero para a direita: forte no meio, some para os lados e na ponta. [spread] = meia largura por unidade. */
+    fun fan(long: Float, spread: Float, color: Int, alpha: Float) {
+        if (alpha <= 0.004f) return
+        val none = color and 0xFFFFFF
+        val from = 3f
+        for (i in 0 until RAYS) {
+            val a = i * 2f / RAYS - 1
+            val c = (i + 1) * 2f / RAYS - 1
+            val strong = fade(color, alpha * (1 - a * a) * (1 - a * a))
+            val next = fade(color, alpha * (1 - c * c) * (1 - c * c))
+            val half = long * 0.45f
+            val u = fade(strong, (strong ushr 24) / 255f * 0.42f)
+            val v = fade(next, (next ushr 24) / 255f * 0.42f)
+            patch(from, from * a * spread, from, from * c * spread, half, half * a * spread, half, half * c * spread, strong, next, u, v)
+            patch(half, half * a * spread, half, half * c * spread, long, long * a * spread, long, long * c * spread, u, v, none, none)
+        }
+    }
+
+    /** Uma folha de quadradinhos, com uma cor em cada canto: o escuro do Mergulho. */
+    fun sheet(x: Float, y: Float, cell: Float, across: Int, rows: Int, colors: IntArray) {
+        room()
+        val first = used
+        for (j in 0..rows) for (i in 0..across) point(x + i * cell, y + j * cell, colors[j * (across + 1) + i])
+        for (j in 0 until rows) for (i in 0 until across) {
+            val a = first + j * (across + 1) + i
+            // onde não há escuro, nada a pintar
+            if ((colors[a - first] or colors[a - first + 1] or colors[a - first + across + 1] or colors[a - first + across + 2]) ushr 24 != 0) quad(a, a + 1, a + across + 1, a + across + 2)
+        }
+    }
+
+    // ---- letreiros: o texto entra depois da tinta que já foi pintada ----
+
+    private class Sign(val text: String, val x: Float, val y: Float, val size: Float, val color: Int)
+
+    private val signs = ArrayList<Sign>()
+
+    fun sign(text: String, x: Float, y: Float, high: Float, color: Int, by: Float) {
+        val a = by * alpha
+        if (a > 0.02f) signs += Sign(text, x * xx + y * yx + ox, x * xy + y * yy + oy, high * size, fade(grade?.of(color) ?: color, a))
+    }
+
+    fun signs(paint: Paint) {
+        if (signs.isEmpty()) return
+        flush()
+        for (s in signs) {
+            paint.textSize = s.size
+            paint.color = s.color
+            canvas.drawText(s.text, s.x, s.y, paint)
+        }
+        signs.clear()
+    }
+
     // ---- o espelho d'água ----
 
     /** O que é pintado agora também vai para o reflexo. */
@@ -425,6 +506,7 @@ internal class Brush : InkMesh() {
         /** O reflexo é mais baixo que o que ele reflete. */
         const val SQUASH = 1.95f
         private const val WAVES = 120
+        private const val RAYS = 12
         private const val WAVE_STEP = 1.6f
         private val GLOW = floatArrayOf(0.56f, 0.18f, 0f)
     }

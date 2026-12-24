@@ -59,6 +59,7 @@ import androidx.core.net.toUri
 import com.slowcore.nativo.playback.PlayerTime
 import com.slowcore.nativo.playback.PlayerUiState
 import com.slowcore.nativo.ui.StudioColors
+import com.slowcore.nativo.ui.backdrop.dive.Pace
 import com.slowcore.nativo.ui.backdrop.performer.Rehearsals
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -104,11 +105,13 @@ fun rememberPlayerScene(state: PlayerUiState, time: () -> PlayerTime, covered: B
     val look = PlayerLook.of(visual.background, visual.vhs, state.ambienceIds, rate)
     val density = LocalDensity.current
     live.unit = LocalWindowInfo.current.containerSize.let { minOf(it.width, it.height) }.coerceAtLeast(1) / StoryBackdrop.WIDTH
+    val dive = look.background == PlayerBackground.Dive
+    val performer = look.background == PlayerBackground.Performer
+    val lively = performer || dive || look.background == PlayerBackground.World
     val tape = remember(look.vhs, density) { if (look.vhs) Tape(density) else null }
     val art = rememberCoverArt(state.coverUri, needed = look.background != PlayerBackground.Classic || visual.pet)
-    val tilt = rememberTilt(active = moving && look.background == PlayerBackground.Depth)
+    val tilt = rememberTilt(active = moving && (look.background == PlayerBackground.Depth || dive), quick = dive)
     val told = rememberStory(state, art, needed = look.background.story || visual.pet, sketch = look.background == PlayerBackground.Sketch)
-    val performer = look.background == PlayerBackground.Performer
     val rehearsals = Rehearsals.get(LocalContext.current)
     val backdrop = if (look.background.story) {
         // o Intérprete ouve a música por conta própria: não recomeça quando o relevo dela chega
@@ -119,9 +122,8 @@ fun rememberPlayerScene(state: PlayerUiState, time: () -> PlayerTime, covered: B
     val pet = remember(visual.pet, told?.art) { if (visual.pet) told?.let { PetArt(it.art.palette) } else null }
     val vinyl = remember(visual.vinyl) { if (visual.vinyl) Vinyl() else null }
     if (look.background.story || visual.pet) Follow(live, state, time, rate, favorite, told)
-    if (performer || look.background == PlayerBackground.World) Rehearse(rehearsals, live, state, rate, dance = performer)
+    if (lively) Rehearse(rehearsals, live, state, rate, dance = performer)
     val animated = backdrop?.animated == true || tape != null || vinyl != null || pet != null
-    val lively = performer || look.background == PlayerBackground.World
     SteadyScreen(lively && moving)
     val clock = rememberBackdropTime((moving && animated) || (live.awake && !covered), if (lively) BackdropPace.BODY_MS else BackdropPace.CALM_MS) {
         live.step(it, rate.toFloat())
@@ -187,8 +189,10 @@ private fun Rehearse(rehearsals: Rehearsals, live: SceneLive, state: PlayerUiSta
     LaunchedEffect(uri, state.nextUri, words, style, finish, dance, state.durationMs > 0) {
         if (uri != null && state.durationMs > 0) rehearsals.want(uri, state.nextUri, finish, dance)
     }
-    LaunchedEffect(state.ambienceIds) {
+    val pace = Pace.of(state.speedPresetId.takeUnless { state.comparing || state.auto || state.isCustom }, rate)
+    LaunchedEffect(state.ambienceIds, pace) {
         live.ambiences = state.ambienceIds
+        live.pace = pace
         live.touched()
     }
     LaunchedEffect(rehearsals.show, rehearsals.song) { live.touched() }
